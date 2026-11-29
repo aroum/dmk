@@ -226,8 +226,7 @@ static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint16_t via_kc) {
     for (uint8_t c = 0; c < CHORDS_COUNT; ++c) {
         const Chord *chord = &my_chords[c];
         for (uint8_t k = 0; k < chord->key_count; ++k) {
-            if (chord->keys[k].row == row && chord->keys[k].col == col &&
-                chord->keys[k].layer == cur_layer) {
+            if (chord->keys[k].row == row && chord->keys[k].col == col && chord->keys[k].layer == cur_layer) {
                 return true;
             }
         }
@@ -350,4 +349,3 @@ bool combos_process_event(uint8_t r, uint8_t c, bool p, TickType_t now) {
 }
 
 #endif
-

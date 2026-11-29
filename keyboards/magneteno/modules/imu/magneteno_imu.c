@@ -1,8 +1,8 @@
 #include "magneteno_imu.h"
 #include "FreeRTOS.h"
-#include "task.h"
 #include "config.h"
 #include "hal_i2c.h"
+#include "task.h"
 
 #include "../sequencer/sequencer.h"
 #include "../synth/synth.h"
@@ -23,20 +23,15 @@
 #define BMI270_SCL_PIN 5
 #endif
 
-#define BMI270_REG_CHIP_ID  0x00
+#define BMI270_REG_CHIP_ID 0x00
 #define BMI270_REG_DATA_GYR 0x0C
 #define BMI270_REG_DATA_ACC 0x12
 #define BMI270_REG_PWR_CONF 0x7C
 #define BMI270_REG_PWR_CTRL 0x7D
-#define BMI270_CHIP_ID_VAL  0x24
+#define BMI270_CHIP_ID_VAL 0x24
 
 MagnetenoIMUState g_imu_state = {
-    .roll_deg = 0.0f,
-    .pitch_deg = 0.0f,
-    .is_shaking = false,
-    .tap_detected = 0,
-    .sensor_ready = false
-};
+    .roll_deg = 0.0f, .pitch_deg = 0.0f, .is_shaking = false, .tap_detected = 0, .sensor_ready = false};
 
 static float s_prev_acc_mag = 1.0f;
 static uint32_t s_last_tap_time_ms = 0;

@@ -1,8 +1,8 @@
-#include "keyboard.h"
 #include "hal_gpio.h"
+#include "keyboard.h"
 #include "stm32f0xx.h"
-#include "stm32f0xx_ll_rcc.h"
 #include "stm32f0xx_ll_crs.h"
+#include "stm32f0xx_ll_rcc.h"
 #include "stm32f0xx_ll_system.h"
 #include "tusb.h"
 #include <string.h>
@@ -14,15 +14,18 @@ void USB_IRQHandler(void) {
 void platform_init(void) {
     // 1. Enable Flash Prefetch Buffer and set latency to 1 wait state for 48 MHz operation
     FLASH->ACR |= FLASH_ACR_PRFTBE | FLASH_ACR_LATENCY;
-    while ((FLASH->ACR & FLASH_ACR_LATENCY) != FLASH_ACR_LATENCY);
+    while ((FLASH->ACR & FLASH_ACR_LATENCY) != FLASH_ACR_LATENCY)
+        ;
 
     // 2. Enable HSI48 internal 48 MHz oscillator
     LL_RCC_HSI48_Enable();
-    while (!LL_RCC_HSI48_IsReady());
+    while (!LL_RCC_HSI48_IsReady())
+        ;
 
     // 3. Switch SYSCLK to HSI48
     LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_HSI48);
-    while (LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_HSI48);
+    while (LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_HSI48)
+        ;
 
     // Set AHB and APB prescalers to /1 (HCLK = 48MHz, PCLK = 48MHz)
     LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);

@@ -15,7 +15,8 @@ static inline void cal_request_post(volatile uint8_t *slot, cal_request_t req) {
 }
 
 static inline cal_request_t cal_request_take(volatile uint8_t *slot) {
-    if (*slot == CAL_REQ_NONE) return CAL_REQ_NONE;
+    if (*slot == CAL_REQ_NONE)
+        return CAL_REQ_NONE;
     CAL_REQ_ENTER();
     cal_request_t req = (cal_request_t)*slot;
     *slot = CAL_REQ_NONE;

@@ -1,9 +1,9 @@
 #ifndef MAGNETENO_UI_H
 #define MAGNETENO_UI_H
 
+#include "../leds/magneteno_leds.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include "../leds/magneteno_leds.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,7 +14,7 @@ extern int8_t g_piano_octave;
 extern uint8_t g_mixer_bank;
 
 #define KC_SYNTH_TOGGLE 0x7E40
-#define KC_SYNTH_TOGG   KC_SYNTH_TOGGLE
+#define KC_SYNTH_TOGG KC_SYNTH_TOGGLE
 
 /**
  * @brief Initialize Magneteno UI state machine and start periodic UI task.

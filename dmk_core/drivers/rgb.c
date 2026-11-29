@@ -11,8 +11,8 @@
 
 #include "FreeRTOS.h"
 #include "hal_gpio.h"
-#include "task.h"
 #include "semphr.h"
+#include "task.h"
 #include <string.h>
 
 #if defined(RGB_NUM)
@@ -134,9 +134,12 @@ static void set_led_color(uint32_t index, uint32_t color) {
     uint8_t r = (color >> 16) & 0xFF;
     uint8_t g = (color >> 8) & 0xFF;
     uint8_t b = color & 0xFF;
-    if (r > RGB_LIMIT_VAL) r = RGB_LIMIT_VAL;
-    if (g > RGB_LIMIT_VAL) g = RGB_LIMIT_VAL;
-    if (b > RGB_LIMIT_VAL) b = RGB_LIMIT_VAL;
+    if (r > RGB_LIMIT_VAL)
+        r = RGB_LIMIT_VAL;
+    if (g > RGB_LIMIT_VAL)
+        g = RGB_LIMIT_VAL;
+    if (b > RGB_LIMIT_VAL)
+        b = RGB_LIMIT_VAL;
     color = ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
 #endif
 #ifndef SPLIT_RGB_OFFSET
@@ -161,8 +164,7 @@ static void rgb_send_frame(void) {
     if (!s_rgb_powered)
         return;
 #endif
-    bool send = !s_rgb_frame_sent ||
-                memcmp(s_rgb_frame, s_rgb_sent_frame, sizeof(s_rgb_frame)) != 0;
+    bool send = !s_rgb_frame_sent || memcmp(s_rgb_frame, s_rgb_sent_frame, sizeof(s_rgb_frame)) != 0;
 #if RGB_REFRESH_INTERVAL_S > 0
     const TickType_t refresh_ticks = RGB_REFRESH_INTERVAL_S * configTICK_RATE_HZ;
     send |= (TickType_t)(xTaskGetTickCount() - s_rgb_last_send) >= refresh_ticks;
@@ -197,7 +199,8 @@ static inline void rgb_notify_change(void) {
 }
 
 void rgb_set_pixel_raw(uint32_t index, uint32_t color) {
-    if (index >= RGB_NUM) return;
+    if (index >= RGB_NUM)
+        return;
     rgb_lock();
     if (s_overlay_active[index] && s_overlay[index] == color) {
         rgb_unlock();
@@ -211,7 +214,8 @@ void rgb_set_pixel_raw(uint32_t index, uint32_t color) {
 }
 
 void rgb_clear_pixel_raw(uint32_t index) {
-    if (index >= RGB_NUM) return;
+    if (index >= RGB_NUM)
+        return;
     rgb_lock();
     s_overlay_active[index] = false;
     rgb_unlock();
@@ -220,7 +224,8 @@ void rgb_clear_pixel_raw(uint32_t index) {
 
 void rgb_show(void) {
     rgb_lock();
-    if (!s_rgb_suspended) rgb_send_frame();
+    if (!s_rgb_suspended)
+        rgb_send_frame();
     rgb_unlock();
 }
 
@@ -394,7 +399,8 @@ void rgb_task(void *pvParameters) {
                 break;
             }
             for (uint32_t i = 0; i < RGB_NUM; ++i)
-                if (s_overlay_active[i]) set_led_color(i, s_overlay[i]);
+                if (s_overlay_active[i])
+                    set_led_color(i, s_overlay[i]);
         } else {
             set_all_leds(0);
         }

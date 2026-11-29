@@ -125,12 +125,14 @@ typedef struct {
     bool (*mouse_move)(int8_t *x, int8_t *y);
     bool (*mouse_scroll)(int8_t *wheel, int8_t *pan);
     void (*mouse_report)(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, int8_t pan);
-    bool (*gamepad_report)(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat, uint32_t *buttons);
+    bool (*gamepad_report)(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat,
+                           uint32_t *buttons);
     void (*midi_send)(const uint8_t *msg, uint8_t len);
     void (*midi_receive)(const uint8_t *packet);
 } dmk_hook_subscriber_t;
-#define DMK_HOOK_SUBSCRIBER(name, ...) \
-    static const dmk_hook_subscriber_t name __attribute__((used, section("dmk_hooks"), aligned(sizeof(void *)))) = { __VA_ARGS__ }
+#define DMK_HOOK_SUBSCRIBER(name, ...)                                                                                 \
+    static const dmk_hook_subscriber_t name                                                                            \
+        __attribute__((used, section("dmk_hooks"), aligned(sizeof(void *)))) = {__VA_ARGS__}
 
 void hooks_dispatch_early_init(void);
 void hooks_dispatch_layer_change(uint8_t layer);
@@ -141,7 +143,8 @@ void hooks_dispatch_hid_led_change(uint8_t leds);
 bool hooks_dispatch_mouse_move(int8_t *x, int8_t *y);
 bool hooks_dispatch_mouse_scroll(int8_t *wheel, int8_t *pan);
 void hooks_dispatch_mouse_report(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, int8_t pan);
-bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat, uint32_t *buttons);
+bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat,
+                                   uint32_t *buttons);
 void hooks_dispatch_midi_send(const uint8_t *msg, uint8_t len);
 void hooks_dispatch_midi_receive(const uint8_t *packet);
 

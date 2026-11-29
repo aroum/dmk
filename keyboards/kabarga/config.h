@@ -118,7 +118,6 @@
 #ifdef DEFINE_KEYMAP
 #define QUICK_TAP_TERM 150
 
-
 // Layer identifiers used directly in the keymap
 enum layers { DEF = 0, LWR = 1, RSE = 2, ADJ = 3 };
 
@@ -228,4 +227,4 @@ const size_t keymap_layers = sizeof(keymap) / sizeof(keymap[0]);
 
 #define LED_HID_CAPS_LOCK 0 // Index in LED_PINS for diagnostic heartbeat LED (PM_LED)
 
-#endif // CONFIG_H 
+#endif // CONFIG_H

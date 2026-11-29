@@ -1,9 +1,9 @@
+#include "ec_settings.h"
 #include "hooks.h"
 #include "keyboard.h"
 #include "keys.h"
 #include "oneshot.h"
 #include "usb.h"
-#include "ec_settings.h"
 #include <stdint.h>
 
 // QMK/VIA QK_GRAVE_ESCAPE (QK_GESC). Multiple bindings share one held action.
@@ -12,7 +12,8 @@ static uint16_t held;
 static uint16_t selected;
 
 static bool grave_escape_process(uint32_t key, bool pressed) {
-    if (key != HHKB_GESC) return false;
+    if (key != HHKB_GESC)
+        return false;
     if (pressed) {
         if (held++ == 0) {
             // GESC defers One-Shot consumption until its output is released.
@@ -23,11 +24,9 @@ static bool grave_escape_process(uint32_t key, bool pressed) {
                                 ((overrides & 2) && (mods & (MOD_LCTRL | MOD_RCTRL))) ||
                                 ((overrides & 4) && (mods & (MOD_LGUI | MOD_RGUI))) ||
                                 ((overrides & 8) && (mods & (MOD_LSHIFT | MOD_RSHIFT)));
-            selected = !force_escape && mods
-                     ? K_GRAV : K_ESC;
-            static const uint8_t ignored_masks[] = {0, MOD_LALT|MOD_RALT,
-                MOD_LCTRL|MOD_RCTRL, MOD_LGUI|MOD_RGUI};
-            usb_press_key_suppressed(selected,ignored_masks[hhkb_gesc_ignore()]);
+            selected = !force_escape && mods ? K_GRAV : K_ESC;
+            static const uint8_t ignored_masks[] = {0, MOD_LALT | MOD_RALT, MOD_LCTRL | MOD_RCTRL, MOD_LGUI | MOD_RGUI};
+            usb_press_key_suppressed(selected, ignored_masks[hhkb_gesc_ignore()]);
         }
     } else if (held && --held == 0) {
         keyboard_send_key(selected, false);

@@ -1,8 +1,8 @@
 #include "dip_switch.h"
-#include "pin_defs.h"
+#include "../via_settings/hhkb_compact_storage.h"
 #include "config.h"
 #include "ec_settings.h"
-#include "../via_settings/hhkb_compact_storage.h"
+#include "pin_defs.h"
 #include "stm32l0xx.h"
 #include "stm32l0xx_ll_gpio.h"
 #include <stdbool.h>
@@ -23,12 +23,12 @@ static const struct {
     GPIO_TypeDef *port;
     uint32_t pin_mask;
 } s_dip_map[DIP_SWITCH_COUNT] = {
-    { GPIOA, 1U << 3 }, // SW1
-    { GPIOA, 1U << 4 }, // SW2
-    { GPIOA, 1U << 5 }, // SW3
-    { GPIOA, 1U << 6 }, // SW4
-    { GPIOA, 1U << 7 }, // SW5
-    { GPIOC, 1U << 4 }  // SW6
+    {GPIOA, 1U << 3}, // SW1
+    {GPIOA, 1U << 4}, // SW2
+    {GPIOA, 1U << 5}, // SW3
+    {GPIOA, 1U << 6}, // SW4
+    {GPIOA, 1U << 7}, // SW5
+    {GPIOC, 1U << 4}  // SW6
 };
 
 // Recovery diagnostics in owned RAM, never at an arbitrary SRAM address.
@@ -44,11 +44,14 @@ static void write_eeprom_byte(uint32_t addr, uint8_t val) {
         FLASH->PEKEYR = 0x89ABCDEF; // FLASH_PEKEY1
         FLASH->PEKEYR = 0x02030405; // FLASH_PEKEY2
     }
-    while (FLASH->PECR & FLASH_PECR_PELOCK);
+    while (FLASH->PECR & FLASH_PECR_PELOCK)
+        ;
 
-    while (FLASH->SR & FLASH_SR_BSY);
+    while (FLASH->SR & FLASH_SR_BSY)
+        ;
     *(volatile uint8_t *)addr = val;
-    while (FLASH->SR & FLASH_SR_BSY);
+    while (FLASH->SR & FLASH_SR_BSY)
+        ;
 
     FLASH->PECR |= FLASH_PECR_PELOCK;
 }
@@ -58,8 +61,7 @@ static void write_eeprom_byte(uint32_t addr, uint8_t val) {
  * Executed strictly from RAM with interrupts disabled to prevent instruction fetch
  * stalls during flash write/erase operations.
  */
-__attribute__((section(".RamFunc"), noinline))
-static void erase_bank2_vector_page_ram(void) {
+__attribute__((section(".RamFunc"), noinline)) static void erase_bank2_vector_page_ram(void) {
     __disable_irq();
 
     // 1. Unlock FLASH_PECR using PEKEY1 & PEKEY2 if locked
@@ -67,22 +69,24 @@ static void erase_bank2_vector_page_ram(void) {
         FLASH->PEKEYR = 0x89ABCDEF;
         FLASH->PEKEYR = 0x02030405;
     }
-    while (FLASH->PECR & FLASH_PECR_PELOCK);
+    while (FLASH->PECR & FLASH_PECR_PELOCK)
+        ;
 
     // 2. Unlock Program memory using PRGKEY1 & PRGKEY2 if PRGLOCK is set
     if (FLASH->PECR & FLASH_PECR_PRGLOCK) {
         FLASH->PRGKEYR = 0x8C9DAEBF; // FLASH_PRGKEY1
         FLASH->PRGKEYR = 0x13141516; // FLASH_PRGKEY2
     }
-    while (FLASH->PECR & FLASH_PECR_PRGLOCK);
+    while (FLASH->PECR & FLASH_PECR_PRGLOCK)
+        ;
 
     // Wait until FLASH is ready
-    while (FLASH->SR & FLASH_SR_BSY);
+    while (FLASH->SR & FLASH_SR_BSY)
+        ;
 
     // Clear any pending error/completion flags before starting
-    FLASH->SR = FLASH_SR_EOP | FLASH_SR_WRPERR | FLASH_SR_PGAERR
-              | FLASH_SR_SIZERR | FLASH_SR_OPTVERR | FLASH_SR_RDERR
-              | FLASH_SR_FWWERR | FLASH_SR_NOTZEROERR;
+    FLASH->SR = FLASH_SR_EOP | FLASH_SR_WRPERR | FLASH_SR_PGAERR | FLASH_SR_SIZERR | FLASH_SR_OPTVERR | FLASH_SR_RDERR |
+                FLASH_SR_FWWERR | FLASH_SR_NOTZEROERR;
 
     // 3. Set ERASE and PROG bits in PECR for page erase
     FLASH->PECR |= (FLASH_PECR_ERASE | FLASH_PECR_PROG);
@@ -91,14 +95,14 @@ static void erase_bank2_vector_page_ram(void) {
     *(volatile uint32_t *)HHKB_BANK2_VECTOR_PAGE_ADDR = 0x00000000;
 
     // 5. Wait for erase operation to complete
-    while (FLASH->SR & FLASH_SR_BSY);
+    while (FLASH->SR & FLASH_SR_BSY)
+        ;
 
     // 6. Check for flash errors (useful for debugging via J-Link / SWD readout)
     // Errors are non-fatal here: EEPROM flags and the erase itself provide redundancy.
     // Inspect hhkb_recovery_flash_error with a breakpoint before reset.
     volatile uint32_t sr = FLASH->SR;
-    if (sr & (FLASH_SR_WRPERR | FLASH_SR_PGAERR | FLASH_SR_SIZERR
-            | FLASH_SR_NOTZEROERR | FLASH_SR_FWWERR)) {
+    if (sr & (FLASH_SR_WRPERR | FLASH_SR_PGAERR | FLASH_SR_SIZERR | FLASH_SR_NOTZEROERR | FLASH_SR_FWWERR)) {
         hhkb_recovery_flash_error = sr;
         // Clear error flags
         FLASH->SR = sr;
@@ -124,22 +128,29 @@ static void erase_bank2_vector_page_ram(void) {
     // 9. Trigger system reset into Bank 1 bootloader
     NVIC_SystemReset();
 
-    while (1) { __NOP(); }
+    while (1) {
+        __NOP();
+    }
 }
 
 #if defined(HHKB_SW6_REBOOT_TO_BANK1) && (HHKB_SW6_REBOOT_TO_BANK1 == 1)
-__attribute__((noinline))
-static bool recovery_switches_stable_on(uint32_t sw5_mask) {
+__attribute__((noinline)) static bool recovery_switches_stable_on(uint32_t sw5_mask) {
     // Called before HAL/timers/scheduler setup, using the startup core clock.
     for (unsigned sample = 0; sample < 10; ++sample) {
-        for (volatile uint32_t n = 0; n < SystemCoreClock / 1000U; ++n) __NOP();
-        if ((GPIOC->IDR & (1U << 4)) || (GPIOA->IDR & sw5_mask)) return false;
+        for (volatile uint32_t n = 0; n < SystemCoreClock / 1000U; ++n)
+            __NOP();
+        if ((GPIOC->IDR & (1U << 4)) || (GPIOA->IDR & sw5_mask))
+            return false;
     }
     return true;
 }
 
-static bool sw6_stable_on(void) { return recovery_switches_stable_on(0); }
-static bool sw5_stable_on(void) { return recovery_switches_stable_on(1U << 7); }
+static bool sw6_stable_on(void) {
+    return recovery_switches_stable_on(0);
+}
+static bool sw5_stable_on(void) {
+    return recovery_switches_stable_on(1U << 7);
+}
 #endif
 
 void hhkb_enter_bank1(void) {
@@ -160,20 +171,21 @@ void hhkb_early_dip_check(void) {
     // Configure PC4 (SW6) as Input with Pull-Up
     GPIOC->MODER &= ~(3U << (4 * 2));
     GPIOC->PUPDR &= ~(3U << (4 * 2));
-    GPIOC->PUPDR |=  (1U << (4 * 2)); // 01: Pull-up
+    GPIOC->PUPDR |= (1U << (4 * 2)); // 01: Pull-up
 
     // PA3 (SW1) is sampled at boot for paranoid mode (disables VIA/Console/PFU USB interfaces).
     GPIOA->MODER &= ~(3U << (3 * 2));
     GPIOA->PUPDR &= ~(3U << (3 * 2));
-    GPIOA->PUPDR |=  (1U << (3 * 2));
+    GPIOA->PUPDR |= (1U << (3 * 2));
 
     // PA7 (SW5) is sampled only to request an explicit DMK settings erase.
     GPIOA->MODER &= ~(3U << (7 * 2));
     GPIOA->PUPDR &= ~(3U << (7 * 2));
-    GPIOA->PUPDR |=  (1U << (7 * 2));
+    GPIOA->PUPDR |= (1U << (7 * 2));
 
     // Small delay to let line settle
-    for (volatile uint32_t i = 0; i < 500; i++) __NOP();
+    for (volatile uint32_t i = 0; i < 500; i++)
+        __NOP();
 
     // SW1 is active LOW (ON = 0). Latched once at boot; reboot/replug to switch modes.
     s_paranoid_mode = (GPIOA->IDR & (1U << 3)) == 0;
@@ -187,7 +199,8 @@ void hhkb_early_dip_check(void) {
             hhkb_recovery_flash_error = 0x40000000U;
             // Leave Bank 2 intact for a retry; never boot after a partial reset.
             __disable_irq();
-            while (1) __WFI();
+            while (1)
+                __WFI();
         }
         hhkb_enter_bank1();
     }
@@ -201,13 +214,13 @@ void dip_switch_init(void) {
     for (uint8_t pin = 3; pin <= 7; pin++) {
         GPIOA->MODER &= ~(3U << (pin * 2));
         GPIOA->PUPDR &= ~(3U << (pin * 2));
-        GPIOA->PUPDR |=  (1U << (pin * 2)); // Pull-up
+        GPIOA->PUPDR |= (1U << (pin * 2)); // Pull-up
     }
 
     // SW6 on GPIOC (PC4)
     GPIOC->MODER &= ~(3U << (4 * 2));
     GPIOC->PUPDR &= ~(3U << (4 * 2));
-    GPIOC->PUPDR |=  (1U << (4 * 2)); // Pull-up
+    GPIOC->PUPDR |= (1U << (4 * 2)); // Pull-up
 }
 
 uint8_t dip_switch_read(void) {
@@ -222,7 +235,8 @@ uint8_t dip_switch_read(void) {
 }
 
 bool dip_switch_get(dip_switch_num_t sw) {
-    if (sw >= DIP_SWITCH_COUNT) return false;
+    if (sw >= DIP_SWITCH_COUNT)
+        return false;
     return (s_dip_map[sw].port->IDR & s_dip_map[sw].pin_mask) == 0;
 }
 

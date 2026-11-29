@@ -2,9 +2,9 @@
 // Adapted from l3tnun's MIT-licensed hhkb_hybrid/power.c STOP wake sequence.
 // The upstream copyright and license are in LICENSE.protocol.
 #include "FreeRTOS.h"
-#include "task.h"
 #include "hybrid.h"
 #include "stm32l072xx.h"
+#include "task.h"
 
 #define WAKE_EXTI_MASK ((1UL << 5) | (1UL << 13) | (1UL << 29))
 // Volatile RAM markers for SWD; these are not persisted across reset.
@@ -16,13 +16,16 @@ volatile uint32_t hhkb_stop_wake_count;
 
 static TaskHandle_t sleep_wake_task;
 static volatile bool sleep_exti_enabled;
-void hhkb_hybrid_set_wake_task(void *task) { sleep_wake_task = task; }
+void hhkb_hybrid_set_wake_task(void *task) {
+    sleep_wake_task = task;
+}
 
 void hhkb_hybrid_sleep_exti(bool enabled) {
     const uint32_t lines = (1UL << 5) | (1UL << 13);
     sleep_exti_enabled = false;
     EXTI->IMR &= ~lines;
-    if (!enabled) return;
+    if (!enabled)
+        return;
     RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
     SYSCFG->EXTICR[1] = (SYSCFG->EXTICR[1] & ~SYSCFG_EXTICR2_EXTI5) | SYSCFG_EXTICR2_EXTI5_PC;
     SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~SYSCFG_EXTICR4_EXTI13) | SYSCFG_EXTICR4_EXTI13_PC;
@@ -46,9 +49,12 @@ void hhkb_hybrid_notify_wake_from_isr(void) {
 void EXTI4_15_IRQHandler(void) {
     uint32_t pending = EXTI->PR & ((1UL << 5) | (1UL << 13));
     EXTI->PR = pending;
-    if (pending) hhkb_hybrid_notify_wake_from_isr();
+    if (pending)
+        hhkb_hybrid_notify_wake_from_isr();
 }
-void LPTIM1_IRQHandler(void) { LPTIM1->ICR = LPTIM_ICR_ARRMCF; }
+void LPTIM1_IRQHandler(void) {
+    LPTIM1->ICR = LPTIM_ICR_ARRMCF;
+}
 
 static uint16_t stable_lptim_count(void) {
     uint16_t first, second;
@@ -72,10 +78,8 @@ static bool stop_button_down(void) {
 static void prepare_wake_sources(bool critical) {
     uint32_t mask = stop_wake_mask(critical);
     RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
-    SYSCFG->EXTICR[1] = (SYSCFG->EXTICR[1] & ~SYSCFG_EXTICR2_EXTI5) |
-                         SYSCFG_EXTICR2_EXTI5_PC;
-    SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~SYSCFG_EXTICR4_EXTI13) |
-                         SYSCFG_EXTICR4_EXTI13_PC;
+    SYSCFG->EXTICR[1] = (SYSCFG->EXTICR[1] & ~SYSCFG_EXTICR2_EXTI5) | SYSCFG_EXTICR2_EXTI5_PC;
+    SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~SYSCFG_EXTICR4_EXTI13) | SYSCFG_EXTICR4_EXTI13_PC;
     // Terminal path owns EXTI: do not inherit unrelated bootloader sources.
     EXTI->FTSR = mask & ((1UL << 5) | (1UL << 13));
     EXTI->IMR = mask;
@@ -83,17 +87,18 @@ static void prepare_wake_sources(bool critical) {
     EXTI->RTSR = mask & ((1UL << 5) | (1UL << 29));
 
     RCC->CSR |= RCC_CSR_LSION;
-    while (!(RCC->CSR & RCC_CSR_LSIRDY)) {}
+    while (!(RCC->CSR & RCC_CSR_LSIRDY)) {
+    }
     RCC->APB1ENR |= RCC_APB1ENR_LPTIM1EN | RCC_APB1ENR_PWREN;
-    RCC->CCIPR = (RCC->CCIPR & ~RCC_CCIPR_LPTIM1SEL) |
-                 RCC_CCIPR_LPTIM1SEL_0;
+    RCC->CCIPR = (RCC->CCIPR & ~RCC_CCIPR_LPTIM1SEL) | RCC_CCIPR_LPTIM1SEL_0;
     LPTIM1->CR = 0;
     LPTIM1->CFGR = 7UL << LPTIM_CFGR_PRESC_Pos;
     LPTIM1->IER = LPTIM_IER_ARRMIE;
     LPTIM1->CR = LPTIM_CR_ENABLE;
     LPTIM1->ICR = LPTIM_ICR_ARROKCF;
     LPTIM1->ARR = LPTIM_ARR;
-    while (!(LPTIM1->ISR & LPTIM_ISR_ARROK)) {}
+    while (!(LPTIM1->ISR & LPTIM_ISR_ARROK)) {
+    }
     LPTIM1->CR |= LPTIM_CR_CNTSTRT;
 
     NVIC->ICER[0] = 0xFFFFFFFFUL;
@@ -105,7 +110,8 @@ static void prepare_wake_sources(bool critical) {
 // LSI/128 is nominally 289 ticks/s. Wake only after release; a stuck
 // button at >=10 seconds cancels the attempt, as in the analyzed stock path.
 static unsigned off_press_action(uint32_t ticks, bool released) {
-    if (ticks >= 2890U) return 2;
+    if (ticks >= 2890U)
+        return 2;
     return released && ticks >= 289U ? 1 : 0;
 }
 
@@ -117,7 +123,8 @@ static void lptim_wait_ticks(uint32_t ticks) {
         elapsed += now >= prev ? now - prev : LPTIM_ARR + 1U - prev + now;
         prev = now;
         IWDG->KR = 0xAAAA;
-        if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+        if (!(GPIOC->IDR & (1UL << 13)))
+            NVIC_SystemReset();
     }
 }
 
@@ -131,7 +138,8 @@ static void stop_once(uint32_t stage) {
     hhkb_stop_stage = stage;
     __DSB();
     __WFI();
-    if (stage == 3) hhkb_stop_stage = 4;
+    if (stage == 3)
+        hhkb_stop_stage = 4;
     ++hhkb_stop_wake_count;
     SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
 }
@@ -157,7 +165,8 @@ void hhkb_hybrid_enter_stop(void) {
     SPI1->CR1 &= ~SPI_CR1_SPE;
     if (ADC1->CR & ADC_CR_ADEN) {
         ADC1->CR |= ADC_CR_ADDIS;
-        while (ADC1->CR & ADC_CR_ADEN) {}
+        while (ADC1->CR & ADC_CR_ADEN) {
+        }
     }
     ADC1->CR &= ~ADC_CR_ADVREGEN;
     GPIOC->BRR = (1UL << 14) | (1UL << 7) | (1UL << 8);
@@ -184,14 +193,14 @@ void hhkb_hybrid_enter_stop(void) {
     USB->CNTR = USB_CNTR_FRES | USB_CNTR_PDWN;
     RCC->APB1ENR &= ~(RCC_APB1ENR_USBEN | RCC_APB1ENR_CRSEN);
     RCC->CRRCR &= ~RCC_CRRCR_HSI48ON;
-    SYSCFG->CFGR3 &= ~(SYSCFG_CFGR3_ENREF_HSI48 |
-                          SYSCFG_CFGR3_ENBUF_VREFINT_ADC |
-                          SYSCFG_CFGR3_ENBUF_SENSOR_ADC);
+    SYSCFG->CFGR3 &= ~(SYSCFG_CFGR3_ENREF_HSI48 | SYSCFG_CFGR3_ENBUF_VREFINT_ADC | SYSCFG_CFGR3_ENBUF_SENSOR_ADC);
     // No code after this point needs the PLL or the 32 MHz system clock.
     RCC->CR |= RCC_CR_HSION;
-    while (!(RCC->CR & RCC_CR_HSIRDY)) {}
+    while (!(RCC->CR & RCC_CR_HSIRDY)) {
+    }
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_HSI;
-    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {}
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {
+    }
     RCC->CR &= ~(RCC_CR_PLLON | RCC_CR_MSION);
 
     // Finish the OFF press before sleeping. Otherwise its release can be
@@ -199,16 +208,19 @@ void hhkb_hybrid_enter_stop(void) {
     hhkb_stop_stage = 2;
     while (stop_button_down()) {
         IWDG->KR = 0xAAAA;
-        if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+        if (!(GPIOC->IDR & (1UL << 13)))
+            NVIC_SystemReset();
         stop_once(2);
     }
 
     for (;;) {
         IWDG->KR = 0xAAAA;
-        if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+        if (!(GPIOC->IDR & (1UL << 13)))
+            NVIC_SystemReset();
         stop_once(3);
 
-        if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+        if (!(GPIOC->IDR & (1UL << 13)))
+            NVIC_SystemReset();
         if (stop_button_down()) {
             hhkb_stop_stage = 5;
             // LPTIM continues through STOP; accumulate across its ARR wrap.
@@ -219,7 +231,8 @@ void hhkb_hybrid_enter_stop(void) {
                 held_ticks += now >= prev ? now - prev : LPTIM_ARR + 1U - prev + now;
                 prev = now;
                 IWDG->KR = 0xAAAA;
-                if (held_ticks >= 289U) GPIOA->BSRR = 1UL << 8;
+                if (held_ticks >= 289U)
+                    GPIOA->BSRR = 1UL << 8;
                 if (off_press_action(held_ticks, false) == 2) {
                     GPIOA->BRR = 1UL << 8;
                     GPIOA->BSRR = 1UL << 9;
@@ -227,12 +240,14 @@ void hhkb_hybrid_enter_stop(void) {
                     GPIOA->BRR = 1UL << 9;
                     while (stop_button_down()) {
                         IWDG->KR = 0xAAAA;
-                        if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+                        if (!(GPIOC->IDR & (1UL << 13)))
+                            NVIC_SystemReset();
                         stop_once(2);
                     }
                     goto restore_context;
                 }
-                if (!(GPIOC->IDR & (1UL << 13))) NVIC_SystemReset();
+                if (!(GPIOC->IDR & (1UL << 13)))
+                    NVIC_SystemReset();
             }
             GPIOA->BRR = 1UL << 8;
             if (off_press_action(held_ticks, true) == 1) {
@@ -246,19 +261,26 @@ restore_context:
     // Keep Nordic running. Restore clocks while interrupts and
     // the scheduler remain masked; RTOS OFF time stays frozen.
     RCC->CR |= RCC_CR_HSION;
-    while (!(RCC->CR & RCC_CR_HSIRDY)) {}
+    while (!(RCC->CR & RCC_CR_HSIRDY)) {
+    }
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_HSI;
-    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {}
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {
+    }
     RCC->CR |= RCC_CR_PLLON;
-    while (!(RCC->CR & RCC_CR_PLLRDY)) {}
+    while (!(RCC->CR & RCC_CR_PLLRDY)) {
+    }
     RCC->CFGR = saved_cfgr;
-    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {
+    }
     SystemCoreClock = saved_core_clock;
     PWR->CR = saved_pwr;
     LPTIM1->IER = 0;
-    EXTI->IMR = saved_imr; EXTI->EMR = saved_emr;
-    EXTI->RTSR = saved_rtsr; EXTI->FTSR = saved_ftsr;
-    SYSCFG->EXTICR[1] = saved_exti5; SYSCFG->EXTICR[3] = saved_exti13;
+    EXTI->IMR = saved_imr;
+    EXTI->EMR = saved_emr;
+    EXTI->RTSR = saved_rtsr;
+    EXTI->FTSR = saved_ftsr;
+    SYSCFG->EXTICR[1] = saved_exti5;
+    SYSCFG->EXTICR[3] = saved_exti13;
     GPIOB->BSRR = saved_mux | ((0xFC07UL & ~saved_mux) << 16);
     if (wake) {
         GPIOC->BSRR = 1UL << 14;

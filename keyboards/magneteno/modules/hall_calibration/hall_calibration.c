@@ -63,7 +63,8 @@ void hall_calibration_load(void) {
  */
 void hall_calibration_save(void) {
 #if defined(MCU_rp2040) || defined(MCU_rp2350)
-    if (memcmp((const void *)(XIP_BASE + HE_FLASH_STORAGE_OFFSET), &storage, sizeof(storage)) == 0) return;
+    if (memcmp((const void *)(XIP_BASE + HE_FLASH_STORAGE_OFFSET), &storage, sizeof(storage)) == 0)
+        return;
     static uint8_t sector_buf[FLASH_SECTOR_SIZE];
     memset(sector_buf, 0xFF, FLASH_SECTOR_SIZE);
     memcpy(sector_buf, &storage, sizeof(storage));

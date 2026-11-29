@@ -1,6 +1,6 @@
 #include "hold_tap.h"
-#include "hold_tap_keycode.h"
 #include "config.h"
+#include "hold_tap_keycode.h"
 #include "keys.h"
 #include "layers.h"
 #include "task.h"
@@ -20,11 +20,16 @@ static uint8_t s_active_ht_count = 0;
 
 __attribute__((weak)) uint16_t hold_tap_config_value(uint8_t id) {
     switch (id) {
-    case 0: return TAPPING_TERM_DEFAULT;
-    case 1: return DMK_PERMISSIVE_HOLD_ENABLED;
-    case 2: return 0;
-    case 3: return QUICK_TAP_TERM;
-    default: return 0;
+    case 0:
+        return TAPPING_TERM_DEFAULT;
+    case 1:
+        return DMK_PERMISSIVE_HOLD_ENABLED;
+    case 2:
+        return 0;
+    case 3:
+        return QUICK_TAP_TERM;
+    default:
+        return 0;
     }
 }
 
@@ -44,12 +49,17 @@ bool hold_tap_has_active(void) {
 }
 
 static void send_action(uint32_t action, bool pressed) {
-    if (action == K_NULL || action == K_TRNS) return;
+    if (action == K_NULL || action == K_TRNS)
+        return;
     uint32_t type = action & 0xFF000000u;
     if (type == DMK_MO) {
-        if (pressed) layers_on(action & 15); else layers_off(action & 15);
+        if (pressed)
+            layers_on(action & 15);
+        else
+            layers_off(action & 15);
     } else if (type == DMK_TG) {
-        if (pressed) layers_toggle(action & 15);
+        if (pressed)
+            layers_toggle(action & 15);
     } else if (type == DMK_MK) {
         keyboard_send_modifier_mask((action >> 8) & 0xFF, pressed);
     } else {
@@ -57,13 +67,17 @@ static void send_action(uint32_t action, bool pressed) {
     }
 }
 static void send_hold_action(uint32_t key, bool pressed) {
-    uint32_t hold, tap; uint8_t ms;
-    if (ht_decode(key, &hold, &tap, &ms)) send_action(hold, pressed);
+    uint32_t hold, tap;
+    uint8_t ms;
+    if (ht_decode(key, &hold, &tap, &ms))
+        send_action(hold, pressed);
 }
 static void send_tap_action(uint32_t tap, bool pressed) {
-    if (pressed && tap <= 0xFF) oneshot_send_lazy_mods();
+    if (pressed && tap <= 0xFF)
+        oneshot_send_lazy_mods();
     send_action(tap, pressed);
-    if (!pressed && tap <= 0xFF) oneshot_on_tap_key();
+    if (!pressed && tap <= 0xFF)
+        oneshot_on_tap_key();
 }
 
 static void activate_hold(HTTracker *tracker) {
@@ -75,7 +89,8 @@ static void activate_hold(HTTracker *tracker) {
 }
 
 void hold_tap_permissive_resolve(uint8_t except_row, uint8_t except_col) {
-    if (!s_active_ht_count || !hold_tap_config_value(1) || hold_tap_config_value(2)) return;
+    if (!s_active_ht_count || !hold_tap_config_value(1) || hold_tap_config_value(2))
+        return;
     for (int i = 0; i < MAX_HT_TRACKERS; i++) {
         if (ht_trackers[i].state == HT_STATE_PRESSED &&
             (ht_trackers[i].row != except_row || ht_trackers[i].col != except_col)) {
@@ -108,8 +123,10 @@ bool hold_tap_process_event(uint8_t row, uint8_t col, uint32_t key, bool pressed
     if (!DMK_IS_HT(key))
         return false;
 
-    uint32_t hold, tap; uint8_t ms;
-    if (pressed && !ht_decode(key, &hold, &tap, &ms)) return true;
+    uint32_t hold, tap;
+    uint8_t ms;
+    if (pressed && !ht_decode(key, &hold, &tap, &ms))
+        return true;
     TickType_t now = xTaskGetTickCount();
 
     if (pressed) {
@@ -117,22 +134,31 @@ bool hold_tap_process_event(uint8_t row, uint8_t col, uint32_t key, bool pressed
         // If the exact same Hold-Tap key was recently tapped and released within QUICK_TAP_TERM,
         // treat this press as a continuous tap hold (repeating the tap keycode).
         uint16_t quick_tap_ms = hold_tap_config_value(3);
-        bool repeat=s_last_release.valid && quick_tap_ms &&
-            s_last_release.row==row && s_last_release.col==col && s_last_release.keycode==key &&
-            (now-s_last_release.release_time)<=pdMS_TO_TICKS(quick_tap_ms);
-        s_last_release.valid=false;
-        for(int i=0;i<MAX_HT_TRACKERS;++i) if(ht_trackers[i].state==HT_STATE_IDLE) {
-            ht_trackers[i]=(HTTracker){.row=row,.col=col,.keycode=key,.press_time=now,
-                .timeout_ticks=repeat ? 0 : pdMS_TO_TICKS(ms ? ms : hold_tap_config_value(0)),
-                .state=repeat ? HT_STATE_REPEAT : HT_STATE_PRESSED};
-            if(repeat) send_tap_action(tap,true); else ++s_active_ht_count;
-            break;
-        }
+        bool repeat = s_last_release.valid && quick_tap_ms && s_last_release.row == row && s_last_release.col == col &&
+                      s_last_release.keycode == key &&
+                      (now - s_last_release.release_time) <= pdMS_TO_TICKS(quick_tap_ms);
+        s_last_release.valid = false;
+        for (int i = 0; i < MAX_HT_TRACKERS; ++i)
+            if (ht_trackers[i].state == HT_STATE_IDLE) {
+                ht_trackers[i] =
+                    (HTTracker){.row = row,
+                                .col = col,
+                                .keycode = key,
+                                .press_time = now,
+                                .timeout_ticks = repeat ? 0 : pdMS_TO_TICKS(ms ? ms : hold_tap_config_value(0)),
+                                .state = repeat ? HT_STATE_REPEAT : HT_STATE_PRESSED};
+                if (repeat)
+                    send_tap_action(tap, true);
+                else
+                    ++s_active_ht_count;
+                break;
+            }
     } else {
         for (int i = 0; i < MAX_HT_TRACKERS; i++) {
             if (ht_trackers[i].state != HT_STATE_IDLE && ht_trackers[i].row == row && ht_trackers[i].col == col) {
 
-                if(!ht_decode(ht_trackers[i].keycode,&hold,&tap,&ms)) return true;
+                if (!ht_decode(ht_trackers[i].keycode, &hold, &tap, &ms))
+                    return true;
                 if (ht_trackers[i].state == HT_STATE_REPEAT) {
                     send_tap_action(tap, false);
                     s_last_release.valid = false;
@@ -150,7 +176,7 @@ bool hold_tap_process_event(uint8_t row, uint8_t col, uint32_t key, bool pressed
                     s_last_release.release_time = now;
                     s_last_release.valid = true;
                 } else if (ht_trackers[i].state == HT_STATE_HOLD) {
-                    send_action(hold,false);
+                    send_action(hold, false);
                     s_last_release.valid = false;
                 }
                 ht_trackers[i].state = HT_STATE_IDLE;

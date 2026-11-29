@@ -8,7 +8,8 @@ void split_transport_send_packet(const split_packet_t *packet) {
         SPLIT_UART_WRITE(bytes[i]);
     }
     // Hold the local sender until the master has had its reply slot.
-    if (!is_master()) vTaskDelay(pdMS_TO_TICKS(12));
+    if (!is_master())
+        vTaskDelay(pdMS_TO_TICKS(12));
 }
 
 void split_transport_reply_packet(const split_packet_t *packet) {

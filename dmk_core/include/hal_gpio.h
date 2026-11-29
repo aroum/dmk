@@ -106,11 +106,12 @@ static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
 
 static inline void hal_gpio_put(pin_t gpio, bool value) {
     uint8_t idx = gpio / 16;
-    MDR_PORT_TypeDef *port = (idx == 0) ? MDR_PORTA :
-                             (idx == 1) ? MDR_PORTB :
-                             (idx == 2) ? MDR_PORTC :
-                             (idx == 3) ? MDR_PORTD :
-                             (idx == 4) ? MDR_PORTE : MDR_PORTF;
+    MDR_PORT_TypeDef *port = (idx == 0)   ? MDR_PORTA
+                             : (idx == 1) ? MDR_PORTB
+                             : (idx == 2) ? MDR_PORTC
+                             : (idx == 3) ? MDR_PORTD
+                             : (idx == 4) ? MDR_PORTE
+                                          : MDR_PORTF;
     uint16_t pin = (1 << (gpio & 0x0F));
     if (value)
         PORT_SetBits(port, pin);
@@ -120,11 +121,12 @@ static inline void hal_gpio_put(pin_t gpio, bool value) {
 
 static inline bool hal_gpio_get(pin_t gpio) {
     uint8_t idx = gpio / 16;
-    MDR_PORT_TypeDef *port = (idx == 0) ? MDR_PORTA :
-                             (idx == 1) ? MDR_PORTB :
-                             (idx == 2) ? MDR_PORTC :
-                             (idx == 3) ? MDR_PORTD :
-                             (idx == 4) ? MDR_PORTE : MDR_PORTF;
+    MDR_PORT_TypeDef *port = (idx == 0)   ? MDR_PORTA
+                             : (idx == 1) ? MDR_PORTB
+                             : (idx == 2) ? MDR_PORTC
+                             : (idx == 3) ? MDR_PORTD
+                             : (idx == 4) ? MDR_PORTE
+                                          : MDR_PORTF;
     uint16_t pin = (1 << (gpio & 0x0F));
     return PORT_ReadInputDataBit(port, pin) != RESET;
 }
@@ -156,20 +158,23 @@ static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
 #endif
 
 static inline void hal_gpio_put(pin_t gpio, bool value) {
-    if (gpio == 0xFF) return;
+    if (gpio == 0xFF)
+        return;
     uint8_t port_idx = gpio >> 4;
 #if defined(MCU_stm32l072)
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOH;
+    GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
+                         : (port_idx == 1) ? GPIOB
+                         : (port_idx == 2) ? GPIOC
+                         : (port_idx == 3) ? GPIOD
+                         : (port_idx == 4) ? GPIOE
+                                           : GPIOH;
 #else
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOF;
+    GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
+                         : (port_idx == 1) ? GPIOB
+                         : (port_idx == 2) ? GPIOC
+                         : (port_idx == 3) ? GPIOD
+                         : (port_idx == 4) ? GPIOE
+                                           : GPIOF;
 #endif
     uint32_t pin_mask = 1U << (gpio & 0x0F);
     if (value) {
@@ -180,20 +185,23 @@ static inline void hal_gpio_put(pin_t gpio, bool value) {
 }
 
 static inline bool hal_gpio_get(pin_t gpio) {
-    if (gpio == 0xFF) return false;
+    if (gpio == 0xFF)
+        return false;
     uint8_t port_idx = gpio >> 4;
 #if defined(MCU_stm32l072)
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOH;
+    GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
+                         : (port_idx == 1) ? GPIOB
+                         : (port_idx == 2) ? GPIOC
+                         : (port_idx == 3) ? GPIOD
+                         : (port_idx == 4) ? GPIOE
+                                           : GPIOH;
 #else
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOF;
+    GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
+                         : (port_idx == 1) ? GPIOB
+                         : (port_idx == 2) ? GPIOC
+                         : (port_idx == 3) ? GPIOD
+                         : (port_idx == 4) ? GPIOE
+                                           : GPIOF;
 #endif
     return (port->IDR & (1U << (gpio & 0x0F))) != 0;
 }

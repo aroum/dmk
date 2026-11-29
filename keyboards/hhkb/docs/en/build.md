@@ -160,10 +160,10 @@ The [HHKB linker layout](../../../../platforms/stm32l072/stm32l072_bank2.ld) pro
 
 ### HHKB Classic
 
-| Variant | Flash used / 65,536 B | Flash free | RAM used (`.data+.bss`) / 20,480 B | RAM free |
-| --- | ---: | ---: | ---: | ---: |
-| ANSI: Classic / Classic Type-S | 52,132 (79.55%) | 13,404 | 15,408 (75.23%) | 5,072 |
-| JIS: Classic Type-S | 52,468 (80.06%) | 13,068 | 15,992 (78.09%) | 4,488 |
+| Variant                        | Flash used / 65,536 B | Flash free | RAM used (`.data+.bss`) / 20,480 B | RAM free |
+| ------------------------------ | --------------------: | ---------: | ---------------------------------: | -------: |
+| ANSI: Classic / Classic Type-S |       52,132 (79.55%) |     13,404 |                    15,408 (75.23%) |    5,072 |
+| JIS: Classic Type-S            |       52,468 (80.06%) |     13,068 |                    15,992 (78.09%) |    4,488 |
 
 Classic and Classic Type-S ANSI were built separately and have identical memory usage.
 
@@ -171,10 +171,10 @@ Classic and Classic Type-S ANSI were built separately and have identical memory 
 
 Includes the Nordic SPI transport, PFU channel, battery telemetry, and sleep/OFF state machines. Type-S uses the same build.
 
-| Variant | Flash used / 65,536 B | Flash free | RAM used (`.data+.bss`) / 20,480 B | RAM free |
-| --- | ---: | ---: | ---: | ---: |
-| ANSI: Hybrid / Type-S | 64,100 (97.81%) | 1,436 | 15,880 (77.54%) | 4,600 |
-| JIS: Hybrid / Type-S | 64,540 (98.48%) | 996 | 16,472 (80.43%) | 4,008 |
+| Variant               | Flash used / 65,536 B | Flash free | RAM used (`.data+.bss`) / 20,480 B | RAM free |
+| --------------------- | --------------------: | ---------: | ---------------------------------: | -------: |
+| ANSI: Hybrid / Type-S |       64,100 (97.81%) |      1,436 |                    15,880 (77.54%) |    4,600 |
+| JIS: Hybrid / Type-S  |       64,540 (98.48%) |        996 |                    16,472 (80.43%) |    4,008 |
 
 Hybrid ANSI has **1,436 bytes** of Bank 2 Flash remaining; JIS has **996 bytes**. Compiler, feature flags and firmware-version strings can change these values.
 

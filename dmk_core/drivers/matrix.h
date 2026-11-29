@@ -21,8 +21,8 @@ typedef struct matrix_event_s {
 } matrix_event_t;
 
 #define MATRIX_EVENT_ROW_SNAPSHOT 0x80U
-#define MATRIX_EVENT_SCAN_START   0x40U
-#define MATRIX_EVENT_ROW_MASK     0x3fU
+#define MATRIX_EVENT_SCAN_START 0x40U
+#define MATRIX_EVENT_ROW_MASK 0x3fU
 
 extern QueueHandle_t matrix_queue;
 

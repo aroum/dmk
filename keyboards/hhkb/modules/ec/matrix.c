@@ -1,13 +1,13 @@
 #include "matrix.h"
 #include "classic_matrix.h"
+#include "config.h"
 #include "keyboard.h"
 #include "queue.h"
+#include "sof_lock.h"
 #include "task.h"
 #include "task_internal.h"
-#include "config.h"
 #include "tusb.h"
 #include "usb.h"
-#include "sof_lock.h"
 #ifdef HHKB_HYBRID
 #include "hybrid.h"
 #endif
@@ -27,7 +27,8 @@ static matrix_row_t s_matrix_state[MATRIX_ROWS] = {0};
 static TaskHandle_t s_matrix_task;
 
 void keyboard_usb_resume_cb(void) {
-    if (s_matrix_task != NULL) xTaskNotifyGive(s_matrix_task);
+    if (s_matrix_task != NULL)
+        xTaskNotifyGive(s_matrix_task);
 }
 static volatile uint16_t s_scan_period_ticks;
 static volatile uint8_t s_scan_divider;
@@ -38,7 +39,8 @@ static bool s_scan_calibrating;
 static void update_scan_period(void) {
     static const uint16_t period_us[] = {10000, 8000, 4000, 2000, 1000, 5000, 11000};
     uint8_t rate = hhkb_get_effective_scan_rate();
-    if (rate >= sizeof(period_us) / sizeof(period_us[0])) rate = 4;
+    if (rate >= sizeof(period_us) / sizeof(period_us[0]))
+        rate = 4;
     s_scan_rate_applied = rate;
     s_scan_period_ticks = period_us[rate] * HHKB_SCAN_TIMER_TICKS_PER_US;
     s_scan_calibrating = hhkb_is_calibrating();
@@ -48,7 +50,8 @@ static void update_scan_period(void) {
 }
 
 void TIM2_IRQHandler(void) {
-    if (!(TIM2->SR & TIM_SR_CC1IF)) return;
+    if (!(TIM2->SR & TIM_SR_CC1IF))
+        return;
     TIM2->SR = (uint32_t)~TIM_SR_CC1IF;
 
     uint16_t fired = (uint16_t)TIM2->CCR1;
@@ -66,7 +69,8 @@ void TIM2_IRQHandler(void) {
         TIM2->CCR1 = (uint16_t)(TIM2->CNT + step);
     }
 
-    if (++s_scan_phase < s_scan_divider) return;
+    if (++s_scan_phase < s_scan_divider)
+        return;
     s_scan_phase = 0;
 
     BaseType_t higher_priority_woken = pdFALSE;
@@ -83,8 +87,10 @@ void hhkb_note_rt_rebuild(uint32_t ms) {
 }
 
 void hhkb_get_rt_rebuild(uint32_t *ms, uint32_t *count) {
-    if (ms) *ms = s_rt_rebuild_ms;
-    if (count) *count = s_rt_rebuild_count;
+    if (ms)
+        *ms = s_rt_rebuild_ms;
+    if (count)
+        *count = s_rt_rebuild_count;
 }
 
 static volatile uint32_t s_matrix_scan_count;
@@ -98,7 +104,8 @@ static volatile uint32_t s_matrix_scan_deadline_misses;
 #endif
 
 bool matrix_is_pressed(unsigned char row, unsigned char col) {
-    if (row >= MATRIX_ROWS || col >= MATRIX_COLS) return false;
+    if (row >= MATRIX_ROWS || col >= MATRIX_COLS)
+        return false;
     return (s_matrix_state[row] & (1U << col)) != 0;
 }
 
@@ -108,55 +115,67 @@ bool matrix_is_pressed(unsigned char row, unsigned char col) {
 static void update_battery_clock(bool battery) {
     bool low = battery;
     uint32_t hz = low ? 4000000U : 32000000U;
-    if (SystemCoreClock == hz) return;
+    if (SystemCoreClock == hz)
+        return;
     taskENTER_CRITICAL();
     uint16_t count = (uint16_t)TIM2->CNT;
     uint32_t timer_control = TIM2->CR1;
     TIM2->CR1 &= ~TIM_CR1_CEN;
     // ADC clock selection may only change while disabled.
     ADC1->CR |= ADC_CR_ADDIS;
-    while (ADC1->CR & ADC_CR_ADEN) {}
+    while (ADC1->CR & ADC_CR_ADEN) {
+    }
     // Change PLL configuration only while running from HSI and PLL is off.
     // Battery matches the analyzed stock tree: HSI16/4 *4 /4 = 4 MHz.
     // USB restores the original DMK HSI16 *4 /2 = 32 MHz tree.
     FLASH->ACR |= FLASH_ACR_LATENCY;
-    while (!(FLASH->ACR & FLASH_ACR_LATENCY)) {}
+    while (!(FLASH->ACR & FLASH_ACR_LATENCY)) {
+    }
     RCC->CR |= RCC_CR_HSION;
-    while (!(RCC->CR & RCC_CR_HSIRDY)) {}
+    while (!(RCC->CR & RCC_CR_HSIRDY)) {
+    }
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_HSI;
-    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {}
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI) {
+    }
     RCC->CR &= ~RCC_CR_PLLON;
-    while (RCC->CR & RCC_CR_PLLRDY) {}
+    while (RCC->CR & RCC_CR_PLLRDY) {
+    }
     if (low) {
         RCC->CR |= RCC_CR_HSIDIVEN;
-        while (!(RCC->CR & RCC_CR_HSIDIVF)) {}
+        while (!(RCC->CR & RCC_CR_HSIDIVF)) {
+        }
     } else {
         RCC->CR &= ~RCC_CR_HSIDIVEN;
-        while (RCC->CR & RCC_CR_HSIDIVF) {}
+        while (RCC->CR & RCC_CR_HSIDIVF) {
+        }
     }
-    RCC->CFGR = (RCC->CFGR & ~(RCC_CFGR_HPRE | RCC_CFGR_PLLSRC |
-                               RCC_CFGR_PLLMUL | RCC_CFGR_PLLDIV)) |
+    RCC->CFGR = (RCC->CFGR & ~(RCC_CFGR_HPRE | RCC_CFGR_PLLSRC | RCC_CFGR_PLLMUL | RCC_CFGR_PLLDIV)) |
                 RCC_CFGR_PLLMUL4 | (low ? RCC_CFGR_PLLDIV4 : RCC_CFGR_PLLDIV2);
     RCC->CR |= RCC_CR_PLLON;
-    while (!(RCC->CR & RCC_CR_PLLRDY)) {}
+    while (!(RCC->CR & RCC_CR_PLLRDY)) {
+    }
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_PLL;
-    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {
+    }
     RCC->CR &= ~RCC_CR_MSION;
-    if (low) FLASH->ACR &= ~FLASH_ACR_LATENCY;
+    if (low)
+        FLASH->ACR &= ~FLASH_ACR_LATENCY;
     SystemCoreClock = hz;
     TIM2->PSC = hz / (1000000U * HHKB_SCAN_TIMER_TICKS_PER_US) - 1U;
     TIM2->EGR = TIM_EGR_UG;
     TIM2->CNT = count;
     TIM2->SR &= ~TIM_SR_UIF;
     TIM2->CR1 = timer_control;
-    ADC1->CFGR2 = (ADC1->CFGR2 & ~ADC_CFGR2_CKMODE) |
-                 (low ? ADC_CFGR2_CKMODE_1 : ADC_CFGR2_CKMODE_0);
-    if (low) ADC1->CFGR1 |= ADC_CFGR1_AUTOFF;
-    else ADC1->CFGR1 &= ~ADC_CFGR1_AUTOFF;
+    ADC1->CFGR2 = (ADC1->CFGR2 & ~ADC_CFGR2_CKMODE) | (low ? ADC_CFGR2_CKMODE_1 : ADC_CFGR2_CKMODE_0);
+    if (low)
+        ADC1->CFGR1 |= ADC_CFGR1_AUTOFF;
+    else
+        ADC1->CFGR1 &= ~ADC_CFGR1_AUTOFF;
     if (!low) {
         ADC1->ISR = ADC_ISR_ADRDY;
         ADC1->CR |= ADC_CR_ADEN;
-        while (!(ADC1->ISR & ADC_ISR_ADRDY)) {}
+        while (!(ADC1->ISR & ADC_ISR_ADRDY)) {
+        }
     }
     vPortUpdateSysTickClock(hz);
 #if HHKB_SOF_LOCK
@@ -170,8 +189,7 @@ static void publish_released_matrix(matrix_row_t published_state[MATRIX_ROWS]) {
     for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
         s_matrix_state[row] = 0;
         matrix_event_t event = {
-            .row = MATRIX_EVENT_ROW_SNAPSHOT |
-                   (row == 0 ? MATRIX_EVENT_SCAN_START : 0) | row,
+            .row = MATRIX_EVENT_ROW_SNAPSHOT | (row == 0 ? MATRIX_EVENT_SCAN_START : 0) | row,
             .col = 0,
             .row_state_hi = 0,
         };
@@ -225,14 +243,16 @@ void matrix_task(void *pvParameters) {
 #endif
     for (;;) {
 #if HHKB_SOF_LOCK
-        if (!tud_mounted() || tud_suspended()) sof_lock_reset();
+        if (!tud_mounted() || tud_suspended())
+            sof_lock_reset();
 #endif
         // Also reached while sleeping/powered off/power saving.
         hhkb_calibration_apply_pending();
         bool battery = false;
 #ifdef HHKB_HYBRID
         hhkb_hybrid_critical_battery_poll(xTaskGetTickCount());
-        if (hhkb_hybrid_powered()) hhkb_hybrid_button_poll(xTaskGetTickCount());
+        if (hhkb_hybrid_powered())
+            hhkb_hybrid_button_poll(xTaskGetTickCount());
         if (!hhkb_hybrid_powered()) {
             if (!off_suspended) {
                 TIM2->DIER = 0;
@@ -278,20 +298,21 @@ void matrix_task(void *pvParameters) {
         bool button = hhkb_hybrid_button();
         TickType_t now = xTaskGetTickCount();
         uint8_t minutes = hhkb_bt_sleep_minutes();
-        if (hhkb_hybrid_pairing() && minutes > 10) minutes = 10;
+        if (hhkb_hybrid_pairing() && minutes > 10)
+            minutes = 10;
         if (hhkb_hybrid_sleep_requested()) {
             hhkb_hybrid_clear_sleep_request();
             manual_sleep = true;
-            if (sleeping) sleep_started = now;
+            if (sleeping)
+                sleep_started = now;
         }
         if (button || minutes == 0 || hhkb_is_calibrating()) {
             last_activity = now;
         }
         bool critical = hhkb_hybrid_critical_battery();
-        bool disconnected_due = minutes != 0 && !hhkb_is_calibrating() &&
-                                hhkb_hybrid_disconnected_sleep_due(now);
-        if (!sleeping && (critical || manual_sleep || disconnected_due || (minutes != 0 &&
-            now - last_activity >= pdMS_TO_TICKS((uint32_t)minutes * 60000U)))) {
+        bool disconnected_due = minutes != 0 && !hhkb_is_calibrating() && hhkb_hybrid_disconnected_sleep_due(now);
+        if (!sleeping && (critical || manual_sleep || disconnected_due ||
+                          (minutes != 0 && now - last_activity >= pdMS_TO_TICKS((uint32_t)minutes * 60000U)))) {
             // Without key wake there is no intermediate sleep state.
             // Critical-battery warning keeps its separate, USB-only safety path.
             if (!critical && !hhkb_bt_matrix_wake()) {
@@ -311,17 +332,18 @@ void matrix_task(void *pvParameters) {
             last_wake_scan = now;
             // Nordic idle is independent of the optional matrix wake probes.
             publish_released_matrix(published_state);
-            if (!critical) hhkb_hybrid_sleep_radio_idle();
+            if (!critical)
+                hhkb_hybrid_sleep_radio_idle();
         }
         if (sleeping) {
             bool button_wake = hhkb_hybrid_take_button_wake();
             bool critical_recovered = critical_sleep && !critical;
             critical_sleep = critical;
             bool radio_wake = hhkb_hybrid_take_link_wake();
-            bool wake = battery != sleep_battery ||
-                        (!critical && (button_wake || radio_wake)) || critical_recovered;
+            bool wake = battery != sleep_battery || (!critical && (button_wake || radio_wake)) || critical_recovered;
             uint8_t deep_minutes = hhkb_bt_deep_minutes();
-            bool deep_due = battery && !critical && deep_minutes && now - sleep_started >= pdMS_TO_TICKS((uint32_t)deep_minutes * 60000U);
+            bool deep_due = battery && !critical && deep_minutes &&
+                            now - sleep_started >= pdMS_TO_TICKS((uint32_t)deep_minutes * 60000U);
             hhkb_hybrid_service();
             if (!critical && !wake && !hhkb_bt_matrix_wake()) {
                 hhkb_hybrid_toggle_power();
@@ -329,11 +351,15 @@ void matrix_task(void *pvParameters) {
             }
             TickType_t probe_period = pdMS_TO_TICKS(1000U / hhkb_bt_sleep_hz());
             bool scan = !critical && hhkb_bt_matrix_wake() && now - last_wake_scan >= probe_period;
-            if (!wake && !button && deep_due && !scan) { hhkb_hybrid_toggle_power(); continue; }
+            if (!wake && !button && deep_due && !scan) {
+                hhkb_hybrid_toggle_power();
+                continue;
+            }
             if (!wake && !scan) {
                 TickType_t elapsed = now - last_wake_scan;
-                TickType_t remaining = (critical || !hhkb_bt_matrix_wake()) ? pdMS_TO_TICKS(1000) :
-                    (elapsed < probe_period ? probe_period - elapsed : 1);
+                TickType_t remaining = (critical || !hhkb_bt_matrix_wake())
+                                           ? pdMS_TO_TICKS(1000)
+                                           : (elapsed < probe_period ? probe_period - elapsed : 1);
                 uint32_t button_wait = hhkb_hybrid_button_wait_ms(now);
                 if (button_wait != UINT32_MAX && pdMS_TO_TICKS(button_wait) < remaining)
                     remaining = pdMS_TO_TICKS(button_wait);
@@ -352,11 +378,15 @@ void matrix_task(void *pvParameters) {
                 matrix_row_t probe[MATRIX_ROWS] = {0};
                 hhkb_matrix_scan_raw(probe);
                 for (unsigned row = 0; row < MATRIX_ROWS; ++row) {
-                    if (probe[row]) wake = true;
+                    if (probe[row])
+                        wake = true;
                 }
             }
             if (!wake) {
-                if (!button && deep_due) { hhkb_hybrid_toggle_power(); continue; }
+                if (!button && deep_due) {
+                    hhkb_hybrid_toggle_power();
+                    continue;
+                }
                 TIM2->CR1 &= ~TIM_CR1_CEN;
                 ADC1->CR |= ADC_CR_ADDIS;
                 GPIOC->BRR = (1U << 14) | (1U << 7);
@@ -413,8 +443,7 @@ void matrix_task(void *pvParameters) {
             TIM2->CR1 |= TIM_CR1_CEN;
         }
 
-        if (s_scan_rate_applied != hhkb_get_effective_scan_rate() ||
-            s_scan_calibrating != hhkb_is_calibrating()) {
+        if (s_scan_rate_applied != hhkb_get_effective_scan_rate() || s_scan_calibrating != hhkb_is_calibrating()) {
             NVIC_DisableIRQ(TIM2_IRQn);
             update_scan_period();
             TIM2->CCR1 = (uint16_t)(TIM2->CNT + s_scan_period_ticks);
@@ -439,7 +468,8 @@ void matrix_task(void *pvParameters) {
         uint16_t sof_fire = sof_lock_last_fire();
 #endif
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        if (notifications > 1) s_matrix_scan_deadline_misses += notifications - 1;
+        if (notifications > 1)
+            s_matrix_scan_deadline_misses += notifications - 1;
 #else
         (void)notifications;
 #endif
@@ -455,7 +485,8 @@ void matrix_task(void *pvParameters) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
         uint32_t scan_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
         s_matrix_scan_us = scan_us;
-        if (scan_us > s_matrix_scan_max_us) s_matrix_scan_max_us = scan_us;
+        if (scan_us > s_matrix_scan_max_us)
+            s_matrix_scan_max_us = scan_us;
         s_matrix_scan_count++;
 #endif
 
@@ -466,9 +497,11 @@ void matrix_task(void *pvParameters) {
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
             matrix_row_t state = calibrating ? 0 : s_matrix_state[row];
 #ifdef HHKB_HYBRID
-            if (state || state != published_state[row]) last_activity = xTaskGetTickCount();
+            if (state || state != published_state[row])
+                last_activity = xTaskGetTickCount();
 #endif
-            if (state == published_state[row]) continue;
+            if (state == published_state[row])
+                continue;
             matrix_event_t event = {
                 .row = MATRIX_EVENT_ROW_SNAPSHOT | (first_event ? MATRIX_EVENT_SCAN_START : 0) | row,
                 .col = (uint8_t)state,
@@ -488,13 +521,16 @@ void matrix_task(void *pvParameters) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
         if (!first_event) {
             UBaseType_t waiting = uxQueueMessagesWaiting(matrix_queue);
-            if (waiting > s_matrix_queue_peak) s_matrix_queue_peak = waiting;
+            if (waiting > s_matrix_queue_peak)
+                s_matrix_queue_peak = waiting;
         }
         uint32_t work_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
-        if (work_us > s_matrix_work_max_us) s_matrix_work_max_us = work_us;
+        if (work_us > s_matrix_work_max_us)
+            s_matrix_work_max_us = work_us;
 #endif
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        if (!first_event) sof_lock_note_publish();
+        if (!first_event)
+            sof_lock_note_publish();
 #endif
 #if HHKB_SOF_LOCK
         sof_lock_note_work(sof_fire);
@@ -511,12 +547,18 @@ void matrix_task(void *pvParameters) {
 }
 
 #ifdef HHKB_SCAN_DIAGNOSTICS
-void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed, uint32_t *q_full) {
-    if (scan_us) *scan_us = s_matrix_scan_us;
-    if (scan_max_us) *scan_max_us = s_matrix_scan_max_us;
-    if (work_max_us) *work_max_us = s_matrix_work_max_us;
-    if (missed) *missed = s_matrix_scan_deadline_misses;
-    if (q_full) *q_full = s_matrix_queue_full;
+void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
+                               uint32_t *q_full) {
+    if (scan_us)
+        *scan_us = s_matrix_scan_us;
+    if (scan_max_us)
+        *scan_max_us = s_matrix_scan_max_us;
+    if (work_max_us)
+        *work_max_us = s_matrix_work_max_us;
+    if (missed)
+        *missed = s_matrix_scan_deadline_misses;
+    if (q_full)
+        *q_full = s_matrix_queue_full;
 }
 
 void hhkb_reset_scan_diagnostics_peaks(void) {

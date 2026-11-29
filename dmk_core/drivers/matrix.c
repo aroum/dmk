@@ -13,8 +13,8 @@
 
 // Project includes
 #include "config.h"
-#include "led.h"
 #include "keyboard.h"
+#include "led.h"
 #include "matrix.h"
 #include "split.h"
 #include "task_internal.h"
@@ -296,7 +296,8 @@ static inline void matrix_update_direct_key(uint8_t key_idx, bool raw_state) {
     debounce_filter(&debounce_counters[key_idx], key_idx, key_idx, 0, raw_state, &active_direct_debounce);
     // A transition observed during lockout needs another scan even if the
     // GPIO snapshot no longer changes after the debounce counter expires.
-    if (raw_state != get_debounced_bit(key_idx)) direct_recheck_pending = true;
+    if (raw_state != get_debounced_bit(key_idx))
+        direct_recheck_pending = true;
 }
 #endif
 
@@ -314,8 +315,7 @@ void matrix_scan(void) {
 
         // Early-exit check: if snapshot is unchanged and no keys are debouncing for this drive line
         if (snapshot.p0 == prev_row_snapshots[d].p0 && snapshot.p1 == prev_row_snapshots[d].p1 &&
-            snapshot.p2 == prev_row_snapshots[d].p2 && active_debounce_per_drv[d] == 0 &&
-            !matrix_recheck_pending[d]) {
+            snapshot.p2 == prev_row_snapshots[d].p2 && active_debounce_per_drv[d] == 0 && !matrix_recheck_pending[d]) {
             hal_gpio_put(MATRIX_DRV_PINS[d], MATRIX_DRV_IDL);
             continue;
         }
@@ -334,7 +334,8 @@ void matrix_scan(void) {
             debounce_filter(&debounce_counters[d][s], key_idx, (uint8_t)d, (uint8_t)s, raw,
                             &active_debounce_per_drv[d]);
 #endif
-            if (raw != get_debounced_bit(key_idx)) matrix_recheck_pending[d] = true;
+            if (raw != get_debounced_bit(key_idx))
+                matrix_recheck_pending[d] = true;
         }
         hal_gpio_put(MATRIX_DRV_PINS[d], MATRIX_DRV_IDL);
     }

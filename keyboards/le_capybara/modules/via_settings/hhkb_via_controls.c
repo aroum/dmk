@@ -1,27 +1,35 @@
 #include "capybara_matrix.h"
-#include "ec_settings.h"
 #include "ec_curve.h"
+#include "ec_settings.h"
 #include "usb_descriptors.h"
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 
 /* Channel 0: calibration, actuation and Rapid Trigger settings in VIA */
 bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
-    if (request[1] != 0) return false;
+    if (request[1] != 0)
+        return false;
     uint8_t id = request[2];
-    if (request[0] == 0x09) { hhkb_settings_mark_dirty(); return true; }
-    if (id >= EC_CURVE_ENABLE && id <= EC_CURVE_STATUS) {
-        if (request[0] == 0x08) {
-            if (id == EC_CURVE_STATUS) strcpy((char *)&response[3], ec_curve_status);
-            else response[3] = ec_curve_settings[id - EC_CURVE_ENABLE];
-            return true;
-        }
-        if (request[0] != 0x07 || !ec_curve_set(id, request[3])) return false;
+    if (request[0] == 0x09) {
         hhkb_settings_mark_dirty();
         return true;
     }
-    if (id < 1 || id > 29) return false;
+    if (id >= EC_CURVE_ENABLE && id <= EC_CURVE_STATUS) {
+        if (request[0] == 0x08) {
+            if (id == EC_CURVE_STATUS)
+                strcpy((char *)&response[3], ec_curve_status);
+            else
+                response[3] = ec_curve_settings[id - EC_CURVE_ENABLE];
+            return true;
+        }
+        if (request[0] != 0x07 || !ec_curve_set(id, request[3]))
+            return false;
+        hhkb_settings_mark_dirty();
+        return true;
+    }
+    if (id < 1 || id > 29)
+        return false;
     if (request[0] == 0x08) {
         if (id == 12) {
             const char *status = hhkb_settings_storage_writable() ? "Writable" : "Occupied: not saved";
@@ -70,24 +78,31 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return true;
     }
     if (request[0] == 0x07) {
-        if (id == 12 || id == 26 || id == 28 || (id >= 20 && id <= 22)) return false;
+        if (id == 12 || id == 26 || id == 28 || (id >= 20 && id <= 22))
+            return false;
         if (id == 29) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_power_saving(request[3] != 0);
         } else if (id == 19) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_debug_flag(DEBUG_FLAG_TOPRE, request[3] != 0);
         } else if (id == 23) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_debug_flag(DEBUG_FLAG_VIA, request[3] != 0);
         } else if (id == 24) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_debug_flag(DEBUG_FLAG_RATE, request[3] != 0);
         } else if (id == 25) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_debug_flag(DEBUG_FLAG_CAL, request[3] != 0);
         } else if (id == 18) {
-            if (request[3] > 1) return false;
+            if (request[3] > 1)
+                return false;
             hhkb_set_oversampling(request[3] != 0);
         } else if (id >= 14 && id <= 17) {
             hhkb_set_hold_tap_setting(id - 14, request[3]);

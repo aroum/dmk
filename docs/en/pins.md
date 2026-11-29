@@ -37,12 +37,13 @@
 - Port C: PC0-PC15
 
 ### Baikal BE-U1000 PIO Interface Architecture
+
 The Baikal BE-U1000 microcontroller incorporates an independent auxiliary 32-bit RISC-V core: **CloudBEAR BM-310 (Core 2)**, clocked at up to 100 MHz with 10 KB dedicated TCM memory (`TCMA` 2 KB + `TCMB` 8 KB).
 
-* **Purpose**: Software-defined implementation of custom external digital interfaces (Programmable Input/Output, PIO).
-* **Hardware Register**: Core 2 accesses its fast dedicated 16-bit register `CORE2_PIO` (`IN`, `EN`, `OU`) for single-cycle pin manipulation.
-* **Pin Routing Constraints**: The 16 lines `PIO[0]`..`PIO[15]` are hardware-mapped via the chip's internal crossbar **strictly to Port PC** (`PC[0]` through `PC[15]` as Alternate Function `AF 1`).
-* **Port PA & PB Limitation**: Pins on **Port PA** and **Port PB** do not have physical connectivity to the Core 2 PIO peripheral. Any protocols implemented via the Core 2 PIO coprocessor must use pins on Port PC.
+- **Purpose**: Software-defined implementation of custom external digital interfaces (Programmable Input/Output, PIO).
+- **Hardware Register**: Core 2 accesses its fast dedicated 16-bit register `CORE2_PIO` (`IN`, `EN`, `OU`) for single-cycle pin manipulation.
+- **Pin Routing Constraints**: The 16 lines `PIO[0]`..`PIO[15]` are hardware-mapped via the chip's internal crossbar **strictly to Port PC** (`PC[0]` through `PC[15]` as Alternate Function `AF 1`).
+- **Port PA & PB Limitation**: Pins on **Port PA** and **Port PB** do not have physical connectivity to the Core 2 PIO peripheral. Any protocols implemented via the Core 2 PIO coprocessor must use pins on Port PC.
 
 ## RGB LED Pin Assignments
 

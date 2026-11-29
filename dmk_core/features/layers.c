@@ -54,10 +54,11 @@ static inline uint8_t compute_active_layer(uint16_t state) {
  * @brief Initialize layer stack and pre-compute 2D row/col to flat key index mapping table.
  */
 void layers_init(void) {
-    memset(layout_map,0xFF,sizeof(layout_map));
-    for(size_t i=0;i<sizeof(keyboard_layout)/sizeof(keyboard_layout[0]);++i) {
-        uint8_t r=keyboard_layout[i][0],c=keyboard_layout[i][1];
-        if(r<NUM_ROWS && c<NUM_COLS) layout_map[r][c]=i;
+    memset(layout_map, 0xFF, sizeof(layout_map));
+    for (size_t i = 0; i < sizeof(keyboard_layout) / sizeof(keyboard_layout[0]); ++i) {
+        uint8_t r = keyboard_layout[i][0], c = keyboard_layout[i][1];
+        if (r < NUM_ROWS && c < NUM_COLS)
+            layout_map[r][c] = i;
     }
     layer_state = latched_state = 1;
     default_state = 0;
@@ -96,15 +97,19 @@ static void publish_layers(void) {
     uint16_t state = latched_state | held_state;
     overlay_state = state;
     state |= default_state;
-    if (!state) state = 1;
-    if (state == layer_state) return;
+    if (!state)
+        state = 1;
+    if (state == layer_state)
+        return;
     layer_state = state;
     layer = compute_active_layer(state);
     macros_run_layer_triggers(layer);
     hooks_dispatch_layer_change(layer);
 }
 
-uint16_t layers_get_latched_state(void) { return latched_state; }
+uint16_t layers_get_latched_state(void) {
+    return latched_state;
+}
 
 // Absolute persistent state; momentary owners remain effective until released.
 void layers_set_state(uint16_t state) {
@@ -113,36 +118,47 @@ void layers_set_state(uint16_t state) {
 }
 
 // TO/DF integration inspired by bf39l, PR #26 (MIT); share publication and owners.
-uint16_t layers_get_default(void) { return default_state; }
+uint16_t layers_get_default(void) {
+    return default_state;
+}
 void layers_set_default(uint8_t index) {
-    if(index>=16) return;
+    if (index >= 16)
+        return;
     // Replace the old base bit, preserving TG and held MO/HT/One-Shot owners.
-    if(!default_state) latched_state &= ~1U;
+    if (!default_state)
+        latched_state &= ~1U;
     default_state = 1U << index;
     publish_layers();
 }
 void layers_move(uint8_t index) {
-    if(index>=16) return;
+    if (index >= 16)
+        return;
     latched_state = 1U << index;
     publish_layers();
 }
 
 void layers_on(uint8_t layer_idx) {
-    if (layer_idx >= 16) return;
-    if (held_refs[layer_idx] != UINT8_MAX) ++held_refs[layer_idx];
+    if (layer_idx >= 16)
+        return;
+    if (held_refs[layer_idx] != UINT8_MAX)
+        ++held_refs[layer_idx];
     held_state |= 1U << layer_idx;
     publish_layers();
 }
 
 void layers_off(uint8_t layer_idx) {
-    if (layer_idx >= 16) return;
-    if (held_refs[layer_idx]) --held_refs[layer_idx];
-    if (!held_refs[layer_idx]) held_state &= ~(1U << layer_idx);
+    if (layer_idx >= 16)
+        return;
+    if (held_refs[layer_idx])
+        --held_refs[layer_idx];
+    if (!held_refs[layer_idx])
+        held_state &= ~(1U << layer_idx);
     publish_layers();
 }
 
 void layers_toggle(uint8_t layer_idx) {
-    if (layer_idx >= 16) return;
+    if (layer_idx >= 16)
+        return;
     latched_state ^= 1U << layer_idx;
     publish_layers();
 }
@@ -175,9 +191,9 @@ static uint32_t lookup_index(uint8_t layer_idx, unsigned ki) {
     return layer_idx < keymap_layers ? keymap[layer_idx][ki] : 0;
 #endif
 }
-uint32_t layers_lookup_key_on_layer(uint8_t layer_idx,uint8_t row,uint8_t col) {
-    int16_t ki=keyboard_get_flat_key_index(row,col);
-    return ki>=0 && ki<NUM_KEYS ? lookup_index(layer_idx,ki) : 0;
+uint32_t layers_lookup_key_on_layer(uint8_t layer_idx, uint8_t row, uint8_t col) {
+    int16_t ki = keyboard_get_flat_key_index(row, col);
+    return ki >= 0 && ki < NUM_KEYS ? lookup_index(layer_idx, ki) : 0;
 }
 
 /**
@@ -198,12 +214,12 @@ uint32_t layers_lookup_key(uint8_t row, uint8_t col) {
         if (!(lookup_state & (1U << l))) {
             continue;
         }
-        uint32_t key=lookup_index(l,ki);
+        uint32_t key = lookup_index(l, ki);
         if (key != 0 && key != K_TRNS) {
             return key;
         }
     }
-    if(default_state && lookup_state != default_state)
-        return lookup_index(compute_active_layer(default_state),ki);
+    if (default_state && lookup_state != default_state)
+        return lookup_index(compute_active_layer(default_state), ki);
     return 0;
 }

@@ -58,15 +58,15 @@ On USB power, the matrix scan rate remains configurable in [VIA](https://www.use
 
 Bluetooth, 3.0 V, measured on one keyboard. DMK aims to match stock battery consumption. The stock firmware powers off rather than providing DMK's optional matrix-wake sleep.
 
-| Mode                           | Stock   | DMK     |
-| ------------------------------ | ------- | ------- |
-| OFF                            | 0.21 mA | 0.21 mA |
-| Sleep with matrix wake at 1 Hz | —       | 1.44 mA |
-| Sleep with matrix wake at 10 Hz | — | 1.68 mA |
-| Idle                           | 3.28 mA | 3.0 mA  |
-| Typing                         | 3.55 mA | 3.8 mA  |
-| Typing on Fn layer, LED off    | 3.4 mA  | 3.5 mA  |
-| Typing on Fn layer, LED on     | —       | 5.8 mA  |
+| Mode                            | Stock   | DMK     |
+| ------------------------------- | ------- | ------- |
+| OFF                             | 0.21 mA | 0.21 mA |
+| Sleep with matrix wake at 1 Hz  | —       | 1.44 mA |
+| Sleep with matrix wake at 10 Hz | —       | 1.68 mA |
+| Idle                            | 3.28 mA | 3.0 mA  |
+| Typing                          | 3.55 mA | 3.8 mA  |
+| Typing on Fn layer, LED off     | 3.4 mA  | 3.5 mA  |
+| Typing on Fn layer, LED on      | —       | 5.8 mA  |
 
 Stock has no Fn-layer LED indication: its 3.4 mA measurement belongs in the LED-off row. The extra DMK Fn-layer current with the LED on was confirmed to come from that indicator. The tester measured 1.68 mA at 10 Hz and confirmed reconnection on the first key press.
 

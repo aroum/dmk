@@ -16,8 +16,6 @@ void hal_gpio_set_dir(pin_t gpio, bool is_output) {
     gpio_set_dir(gpio, is_output);
 }
 
-
-
 void hal_gpio_pull_down(pin_t gpio) {
     gpio_pull_down(gpio);
 }
@@ -34,7 +32,8 @@ void platform_init(void) {}
 
 void platform_system_reset(void) {
     watchdog_reboot(0, 0, 1);
-    for (;;) tight_loop_contents();
+    for (;;)
+        tight_loop_contents();
 }
 
 void platform_bootloader_jump(void) {
@@ -59,8 +58,6 @@ void hal_gpio_set_dir(pin_t gpio, bool is_output) {
     }
 }
 
-
-
 void hal_gpio_pull_down(pin_t gpio) {
     nrf_gpio_cfg_input(gpio, NRF_GPIO_PIN_PULLDOWN);
 }
@@ -77,7 +74,8 @@ void platform_init(void) {}
 
 void platform_system_reset(void) {
     NVIC_SystemReset();
-    for (;;) {}
+    for (;;) {
+    }
 }
 
 void platform_bootloader_jump(void) {
@@ -137,8 +135,6 @@ void hal_gpio_set_dir(pin_t gpio, bool is_output) {
     init.Mode = is_output ? GPIO_MODE_OUTPUT : GPIO_MODE_INPUT;
     GPIO_Init(port, &init);
 }
-
-
 
 void hal_gpio_pull_down(pin_t gpio) {
     uint8_t port = gpio / 16;
@@ -217,13 +213,8 @@ void platform_init(void) {
     CLIC_SetLevelThreshold(0U);
 
     /* Configure timer interrupt for FreeRTOS */
-    CLIC_ConfigIRQ(CLIC_MT_IRQn,
-                   CLIC_INTATTR_MODE_MACHINE,
-                   1U,
-                   1U,
-                   CLIC_INTATTR_SHV_VECTORED,
-                   CLIC_INTATTR_TRIG_TYPE_LEVEL,
-                   CLIC_INTATTR_TRIG_POL_P);
+    CLIC_ConfigIRQ(CLIC_MT_IRQn, CLIC_INTATTR_MODE_MACHINE, 1U, 1U, CLIC_INTATTR_SHV_VECTORED,
+                   CLIC_INTATTR_TRIG_TYPE_LEVEL, CLIC_INTATTR_TRIG_POL_P);
 
     __enable_irq();
 }
@@ -234,12 +225,13 @@ void platform_system_reset(void) {
     WDT_SetMode(WDT0, WDT_MODE_RESET);
     WDT_SetReloadCounter(WDT0, WDT_TIME_PERIOD_0);
     WDT_Enable(WDT0);
-    for (;;) {}
+    for (;;) {
+    }
 }
 
 void platform_bootloader_jump(void) {
     /* Set TinyUF2 double-tap signature in TCMB */
-    *(__IO uint32_t*)TCMB_BASE = 0xf01669efUL;
+    *(__IO uint32_t *)TCMB_BASE = 0xf01669efUL;
 
     /* Reset MCU via WDT0 */
     CRU_APB0_EnableClock(CRU_APB0_PERIPH_WDT0);
@@ -306,8 +298,6 @@ void hal_gpio_set_dir(uint8_t gpio, bool is_output) {
     configure_port(gpio, is_output ? PORT_OE_OUT : PORT_OE_IN, PORT_PULL_UP_OFF, PORT_PULL_DOWN_OFF);
 }
 
-
-
 void hal_gpio_pull_down(uint8_t gpio) {
     configure_port(gpio, PORT_OE_IN, PORT_PULL_UP_OFF, PORT_PULL_DOWN_ON);
 }
@@ -335,7 +325,8 @@ void platform_init(void) {
 
 void platform_system_reset(void) {
     NVIC_SystemReset();
-    for (;;) {}
+    for (;;) {
+    }
 }
 
 void platform_bootloader_jump(void) {
@@ -358,22 +349,30 @@ void platform_bootloader_jump(void) {
 #include "stm32f0xx_ll_gpio.h"
 #endif
 
-static inline GPIO_TypeDef* stm32_get_port(pin_t pin) {
+static inline GPIO_TypeDef *stm32_get_port(pin_t pin) {
     uint8_t port_idx = pin >> 4;
     switch (port_idx) {
-        case 0: return GPIOA;
-        case 1: return GPIOB;
-        case 2: return GPIOC;
-        case 3: return GPIOD;
+    case 0:
+        return GPIOA;
+    case 1:
+        return GPIOB;
+    case 2:
+        return GPIOC;
+    case 3:
+        return GPIOD;
 #if defined(GPIOE)
-        case 4: return GPIOE;
+    case 4:
+        return GPIOE;
 #endif
 #if defined(GPIOF)
-        case 5: return GPIOF;
+    case 5:
+        return GPIOF;
 #elif defined(GPIOH)
-        case 5: return GPIOH;
+    case 5:
+        return GPIOH;
 #endif
-        default: return GPIOA;
+    default:
+        return GPIOA;
     }
 }
 
@@ -382,16 +381,18 @@ static inline uint32_t stm32_get_ll_pin(pin_t pin) {
 }
 
 void hal_gpio_init(pin_t pin) {
-    if (pin == 0xFF) return;
-    GPIO_TypeDef* port = stm32_get_port(pin);
+    if (pin == 0xFF)
+        return;
+    GPIO_TypeDef *port = stm32_get_port(pin);
     uint32_t ll_pin = stm32_get_ll_pin(pin);
     LL_GPIO_SetPinMode(port, ll_pin, LL_GPIO_MODE_INPUT);
     LL_GPIO_SetPinPull(port, ll_pin, LL_GPIO_PULL_NO);
 }
 
 void hal_gpio_set_dir(pin_t pin, bool is_output) {
-    if (pin == 0xFF) return;
-    GPIO_TypeDef* port = stm32_get_port(pin);
+    if (pin == 0xFF)
+        return;
+    GPIO_TypeDef *port = stm32_get_port(pin);
     uint32_t ll_pin = stm32_get_ll_pin(pin);
     if (is_output) {
         LL_GPIO_SetPinMode(port, ll_pin, LL_GPIO_MODE_OUTPUT);
@@ -403,12 +404,14 @@ void hal_gpio_set_dir(pin_t pin, bool is_output) {
 }
 
 void hal_gpio_pull_down(pin_t pin) {
-    if (pin == 0xFF) return;
+    if (pin == 0xFF)
+        return;
     LL_GPIO_SetPinPull(stm32_get_port(pin), stm32_get_ll_pin(pin), LL_GPIO_PULL_DOWN);
 }
 
 void hal_gpio_pull_up(pin_t pin) {
-    if (pin == 0xFF) return;
+    if (pin == 0xFF)
+        return;
     LL_GPIO_SetPinPull(stm32_get_port(pin), stm32_get_ll_pin(pin), LL_GPIO_PULL_UP);
 }
 
@@ -424,11 +427,12 @@ void hal_sleep_us(uint32_t us) {
     }
 }
 
-__attribute__((section(".RamFunc"), noinline))
-void platform_bootloader_jump(void) {
+__attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(void) {
     __disable_irq();
     NVIC_SystemReset();
-    while (1) { __NOP(); }
+    while (1) {
+        __NOP();
+    }
 }
 
 #endif

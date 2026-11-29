@@ -288,7 +288,8 @@ static uint32_t s_cfg_freq;
 static uint8_t s_cfg_mode;
 
 bool hal_spi_acquire(void) {
-    if (xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED) return true;
+    if (xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED)
+        return true;
     return s_spi_mutex && xSemaphoreTakeRecursive(s_spi_mutex, portMAX_DELAY) == pdTRUE;
 }
 void hal_spi_release(void) {
@@ -298,11 +299,15 @@ void hal_spi_release(void) {
 
 bool hal_spi_init(pin_t sck, pin_t mosi, pin_t miso, uint32_t freq_hz, uint8_t mode) {
     if (!s_spi_mutex) {
-        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) taskENTER_CRITICAL();
-        if (!s_spi_mutex) s_spi_mutex = xSemaphoreCreateRecursiveMutexStatic(&s_spi_mutex_storage);
-        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) taskEXIT_CRITICAL();
+        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+            taskENTER_CRITICAL();
+        if (!s_spi_mutex)
+            s_spi_mutex = xSemaphoreCreateRecursiveMutexStatic(&s_spi_mutex_storage);
+        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+            taskEXIT_CRITICAL();
     }
-    if (!s_spi_mutex || !hal_spi_acquire()) return false;
+    if (!s_spi_mutex || !hal_spi_acquire())
+        return false;
     uint32_t freq = freq_hz ? freq_hz : HAL_SPI_FREQ_4MHZ;
     bool ok;
     if (s_spi_configured) {
@@ -311,23 +316,34 @@ bool hal_spi_init(pin_t sck, pin_t mosi, pin_t miso, uint32_t freq_hz, uint8_t m
         ok = spi_backend_init(sck, mosi, miso, freq, mode);
         if (ok) {
             s_spi_configured = true;
-            s_cfg_sck = sck; s_cfg_mosi = mosi; s_cfg_miso = miso; s_cfg_freq = freq; s_cfg_mode = mode;
+            s_cfg_sck = sck;
+            s_cfg_mosi = mosi;
+            s_cfg_miso = miso;
+            s_cfg_freq = freq;
+            s_cfg_mode = mode;
         }
     }
-    hal_spi_release(); return ok;
+    hal_spi_release();
+    return ok;
 }
 bool hal_spi_write(const uint8_t *tx, size_t len) {
-    if (!hal_spi_acquire()) return false;
+    if (!hal_spi_acquire())
+        return false;
     bool ok = s_spi_configured && spi_backend_write(tx, len);
-    hal_spi_release(); return ok;
+    hal_spi_release();
+    return ok;
 }
 bool hal_spi_read(uint8_t fill, uint8_t *rx, size_t len) {
-    if (!hal_spi_acquire()) return false;
+    if (!hal_spi_acquire())
+        return false;
     bool ok = s_spi_configured && spi_backend_read(fill, rx, len);
-    hal_spi_release(); return ok;
+    hal_spi_release();
+    return ok;
 }
 bool hal_spi_transfer(const uint8_t *tx, uint8_t *rx, size_t len) {
-    if (!hal_spi_acquire()) return false;
+    if (!hal_spi_acquire())
+        return false;
     bool ok = s_spi_configured && spi_backend_transfer(tx, rx, len);
-    hal_spi_release(); return ok;
+    hal_spi_release();
+    return ok;
 }

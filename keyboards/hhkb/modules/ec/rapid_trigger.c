@@ -5,16 +5,16 @@ uint32_t rt_range_revision;
 
 void rt_cfg_defaults(rt_cfg_t *c) {
     c->rt_enabled = false;
-    c->bottom_dz  = 5;
-    c->act_pm     = 750;  /* 75 % of range                   */
-    c->press_pm   = 30;   /* 3 %                             */
-    c->release_pm = 30;   /* 3 %                             */
-    c->reset_pm   = 50;   /* 5 % dead zone near the top      */
+    c->bottom_dz = 5;
+    c->act_pm = 750;    /* 75 % of range                   */
+    c->press_pm = 30;   /* 3 %                             */
+    c->release_pm = 30; /* 3 %                             */
+    c->reset_pm = 50;   /* 5 % dead zone near the top      */
 }
 
 void rt_key_reset(rt_key_t *k) {
-    k->ext     = 0;
-    k->down    = false;
+    k->ext = 0;
+    k->down = false;
     k->latched = false;
 }
 
@@ -23,7 +23,7 @@ void rt_key_set_range(rt_key_t *k, uint16_t base, uint16_t peak) {
     if (range < RT_MIN_RANGE) {
         range = RT_DEFAULT_RANGE;
     }
-    k->base  = base;
+    k->base = base;
     k->scale = ((uint32_t)RT_FULL_SCALE << 16) / range;
     ++rt_range_revision;
 }
@@ -35,7 +35,8 @@ static inline __attribute__((always_inline)) uint16_t normalize(const rt_key_t *
     uint32_t d = (uint32_t)(raw - k->base);
     // Split the Q16 scale so both products fit in 32 bits, even for a full uint16_t sample.
     uint32_t pm = d * (k->scale >> 16) + ((d * (k->scale & UINT16_MAX) + (lut ? 32768u : 0u)) >> 16);
-    if (lut) return ec_curve_apply(lut, pm > 1000 ? 1000 : (uint16_t)pm);
+    if (lut)
+        return ec_curve_apply(lut, pm > 1000 ? 1000 : (uint16_t)pm);
     return (pm > RT_MAX_PM) ? (uint16_t)RT_MAX_PM : (uint16_t)pm;
 }
 
@@ -60,8 +61,10 @@ static uint16_t raw_threshold(const rt_key_t *key, const rt_scan_cfg_t *scan, ui
     uint16_t low = 0, high = 4096;
     while (low < high) {
         uint16_t middle = low + (high - low) / 2;
-        if (normalize(key, middle, scan->curve) >= threshold) high = middle;
-        else low = middle + 1;
+        if (normalize(key, middle, scan->curve) >= threshold)
+            high = middle;
+        else
+            low = middle + 1;
     }
     return low;
 }
@@ -69,8 +72,10 @@ void rt_prepare_raw_cache(rt_raw_cache_t *cache, const rt_key_t *key, const rt_s
     uint16_t press = scan->cfg.act_pm > scan->cfg.reset_pm ? scan->cfg.act_pm : scan->cfg.reset_pm + 1;
     cache->press_raw = raw_threshold(key, scan, press);
     uint16_t bottom = scan->curve ? scan->curve[125] : RT_FULL_SCALE;
-    cache->release_raw = scan->cfg.rt_enabled && scan->cfg.reset_pm >= bottom ? 4096 :
-        raw_threshold(key, scan, (scan->cfg.rt_enabled ? scan->cfg.reset_pm : scan->classic_release) + 1);
+    cache->release_raw =
+        scan->cfg.rt_enabled && scan->cfg.reset_pm >= bottom
+            ? 4096
+            : raw_threshold(key, scan, (scan->cfg.rt_enabled ? scan->cfg.reset_pm : scan->classic_release) + 1);
 }
 
 #ifdef __arm__
@@ -78,67 +83,71 @@ void rt_prepare_raw_cache(rt_raw_cache_t *cache, const rt_key_t *key, const rt_s
 #else
 #define RT_SCAN_CODE(name)
 #endif
-static inline __attribute__((always_inline)) uint16_t scan_normalize(const rt_key_t *key, uint16_t raw, const rt_scan_cfg_t *scan) {
+static inline __attribute__((always_inline)) uint16_t scan_normalize(const rt_key_t *key, uint16_t raw,
+                                                                     const rt_scan_cfg_t *scan) {
     uint32_t delta = raw > key->base ? (uint32_t)(raw - key->base) : 0;
     // range>=150 and raw<=4095: the complete Q16 product fits uint32_t.
     uint32_t pm = (delta * key->scale + (scan->curve ? 32768u : 0u)) >> 16;
-    if (scan->curve) return ec_curve_apply(scan->curve, pm > 1000 ? 1000 : (uint16_t)pm);
+    if (scan->curve)
+        return ec_curve_apply(scan->curve, pm > 1000 ? 1000 : (uint16_t)pm);
     return pm > RT_MAX_PM ? RT_MAX_PM : (uint16_t)pm;
 }
 
-RT_SCAN_CODE(rt_scan_normalize) uint16_t rt_scan_normalize(const rt_key_t *key, uint16_t raw, const rt_scan_cfg_t *scan) {
+RT_SCAN_CODE(rt_scan_normalize)
+uint16_t rt_scan_normalize(const rt_key_t *key, uint16_t raw, const rt_scan_cfg_t *scan) {
     return scan_normalize(key, raw, scan);
 }
 
-static inline __attribute__((always_inline))
-bool update_rt_travel(rt_key_t *k, const rt_cfg_t *c, int16_t v, uint16_t bottom) {
-    unsigned zone=c->bottom_dz*25U;
-    int16_t edge=bottom>zone ? bottom-zone : 0;
-    int16_t anchor=v>edge ? edge : v;
+static inline __attribute__((always_inline)) bool update_rt_travel(rt_key_t *k, const rt_cfg_t *c, int16_t v,
+                                                                   uint16_t bottom) {
+    unsigned zone = c->bottom_dz * 25U;
+    int16_t edge = bottom > zone ? bottom - zone : 0;
+    int16_t anchor = v > edge ? edge : v;
     /* Rapid Trigger, not armed yet: needs the normal actuation point once. */
     if (!k->latched) {
         if (v >= (int16_t)c->act_pm) {
             k->latched = true;
-            k->down    = true;
-            k->ext     = anchor;
+            k->down = true;
+            k->ext = anchor;
             return true;
         }
         k->down = false;
-        k->ext  = v;
+        k->ext = v;
         return false;
     }
 
     /* Armed: follow the direction of motion. */
     if (k->down) {
-        if(k->ext>edge) k->ext=edge;
+        if (k->ext > edge)
+            k->ext = edge;
         if (anchor > k->ext) {
-            k->ext = anchor;                                   /* deepest point so far  */
+            k->ext = anchor; /* deepest point so far  */
         } else if ((int16_t)(k->ext - v) >= (int16_t)c->release_pm) {
-            k->down = false;                              /* moved up enough       */
-            k->ext  = v;
+            k->down = false; /* moved up enough       */
+            k->ext = v;
         }
     } else {
         if (v < k->ext) {
-            k->ext = v;                                   /* highest point so far  */
+            k->ext = v; /* highest point so far  */
         } else if ((int16_t)(v - k->ext) >= (int16_t)c->press_pm) {
-            k->down = true;                               /* moved down enough     */
-            k->ext  = anchor;
+            k->down = true; /* moved down enough     */
+            k->ext = anchor;
         }
     }
     return k->down;
 }
-static inline __attribute__((always_inline))
-bool update_travel(rt_key_t *k, const rt_scan_cfg_t *scan, int16_t v) {
+static inline __attribute__((always_inline)) bool update_travel(rt_key_t *k, const rt_scan_cfg_t *scan, int16_t v) {
     const rt_cfg_t *c = &scan->cfg;
     // Pressure beyond calibrated bottom-out must not deepen the RT release anchor.
     // The configurable bottom zone caps the release anchor below this endpoint.
     uint16_t bottom = scan->curve ? scan->curve[125] : RT_FULL_SCALE;
-    if (c->rt_enabled && v > (int16_t)bottom) v = (int16_t)bottom;
+    if (c->rt_enabled && v > (int16_t)bottom)
+        v = (int16_t)bottom;
     /* Top dead zone: key is definitely up, RT disarmed until act_pm is crossed again. */
     if (v <= (int16_t)c->reset_pm) {
-        k->down    = false;
+        k->down = false;
         k->latched = false;
-        k->ext     = v;
+        k->ext = v;
         return false;
     }
 
@@ -153,30 +162,34 @@ bool update_travel(rt_key_t *k, const rt_scan_cfg_t *scan, int16_t v) {
             k->down = true;
         }
         k->latched = k->down;
-        k->ext     = v;
+        k->ext = v;
         return k->down;
     }
 
     return update_rt_travel(k, c, v, bottom);
 }
 
-RT_SCAN_CODE(rt_update_scan_travel) bool rt_update_scan_travel(rt_key_t *key, const rt_scan_cfg_t *scan, uint16_t travel) {
+RT_SCAN_CODE(rt_update_scan_travel)
+bool rt_update_scan_travel(rt_key_t *key, const rt_scan_cfg_t *scan, uint16_t travel) {
     return update_travel(key, scan, (int16_t)travel);
 }
 
-RT_SCAN_CODE(rt_update_scan_sample) bool rt_update_scan_sample(rt_key_t *key, const rt_scan_cfg_t *scan, uint16_t raw, uint16_t *travel) {
+RT_SCAN_CODE(rt_update_scan_sample)
+bool rt_update_scan_sample(rt_key_t *key, const rt_scan_cfg_t *scan, uint16_t raw, uint16_t *travel) {
     *travel = rt_scan_normalize(key, raw, scan);
     return rt_update_scan_travel(key, scan, *travel);
 }
 
 // In the reset zone no previous RT anchor survives. Zero is a canonical
 // anchor until actuation arms the key again; telemetry still gets exact travel.
-RT_SCAN_CODE(rt_update_scan_cached_slow) bool rt_update_scan_cached_slow(rt_key_t *key,
-        const rt_scan_cfg_t *scan, uint16_t raw, uint16_t *travel) {
+RT_SCAN_CODE(rt_update_scan_cached_slow)
+bool rt_update_scan_cached_slow(rt_key_t *key, const rt_scan_cfg_t *scan, uint16_t raw, uint16_t *travel) {
     uint16_t value = scan_normalize(key, raw, scan);
-    if (travel) *travel = value;
+    if (travel)
+        *travel = value;
     uint16_t bottom = scan->curve ? scan->curve[125] : RT_FULL_SCALE;
-    if (value > bottom) value = bottom;
+    if (value > bottom)
+        value = bottom;
     return update_rt_travel(key, &scan->cfg, (int16_t)value, bottom);
 }
 

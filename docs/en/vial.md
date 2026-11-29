@@ -146,8 +146,8 @@ While the Vial interface shows a full list of QMK animations, `dmk` implements a
 
 Here is the current implementation status of various Vial / VIA features in `dmk`:
 
-| Vial / VIA Feature         | Status in dmk    | Description / Limitations                                                                                                                                                                    |
-| -------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vial / VIA Feature         | Status in dmk | Description / Limitations                                                                                                                                                                    |
+| -------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dynamic Keymap**         | Supported     | Configurable in real-time. Changes persist in EEPROM (currently supported on Milandr MCUs) when saved.                                                                                       |
 | **Layers**                 | Supported     | Up to 16 independent layers are supported.                                                                                                                                                   |
 | **Matrix Tester**          | Supported     | Works out of the box using the standard VIA/Vial protocol.                                                                                                                                   |

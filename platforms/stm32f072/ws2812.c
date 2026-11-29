@@ -1,8 +1,8 @@
 #include "FreeRTOS.h"
-#include "hal_gpio.h"
-#include "task.h"
-#include "stm32f0xx.h"
 #include "config.h"
+#include "hal_gpio.h"
+#include "stm32f0xx.h"
+#include "task.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -71,16 +71,15 @@ static void ws2812_init_tim2_dma(void) {
 
     // PWM Mode 1 on Channel 1, preload enabled
     TIM2->CCMR1 = (6U << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
-    TIM2->CCER = TIM_CCER_CC1E;  // Active high, enable output
+    TIM2->CCER = TIM_CCER_CC1E; // Active high, enable output
     TIM2->DIER = 0;
-    TIM2->CR1 |= TIM_CR1_ARPE;   // Preload ARR
+    TIM2->CR1 |= TIM_CR1_ARPE; // Preload ARR
 
     DMA1_Channel2->CCR = 0;
     DMA1_Channel2->CPAR = (uint32_t)&TIM2->CCR1;
     DMA1_Channel2->CMAR = (uint32_t)ws2812_dma_buf;
     // CCR1 is 32-bit on TIM2. Narrow APB writes replicate the value.
-    DMA1_Channel2->CCR = DMA_CCR_MINC | DMA_CCR_DIR | DMA_CCR_PSIZE_1 |
-                         DMA_CCR_PL_1 | DMA_CCR_TCIE | DMA_CCR_TEIE;
+    DMA1_Channel2->CCR = DMA_CCR_MINC | DMA_CCR_DIR | DMA_CCR_PSIZE_1 | DMA_CCR_PL_1 | DMA_CCR_TCIE | DMA_CCR_TEIE;
 
     NVIC_SetPriority(DMA1_Channel2_3_IRQn, 3);
     NVIC_EnableIRQ(DMA1_Channel2_3_IRQn);
@@ -130,30 +129,28 @@ static void ws2812_show_tim2_dma(void) {
 
 static uint8_t ws2812_fallback_stream[WS2812_MAX_LEDS * 3];
 
-__attribute__((section(".RamFunc"), noinline))
-static void ws2812_send_stream(volatile uint32_t *bsrr, uint32_t set_mask, uint32_t reset_mask,
-                               const uint8_t *data, uint32_t len) {
+__attribute__((section(".RamFunc"), noinline)) static void
+ws2812_send_stream(volatile uint32_t *bsrr, uint32_t set_mask, uint32_t reset_mask, const uint8_t *data, uint32_t len) {
     while (len--) {
         uint32_t bits = (uint32_t)*data++ << 24;
         unsigned count = 8;
         // Keep the instruction sequence between edges fixed at 48 MHz.
         // The shorter high pulse uses the untaken branch.
-        __asm__ volatile(
-            "1: str %[set], [%[out]]\n"
-            "lsl %[bits], %[bits], #1\n"
-            "bcs 2f\n"
-            ".rept 14\n nop\n .endr\n"
-            "str %[clear], [%[out]]\n"
-            ".rept 31\n nop\n .endr\n"
-            "b 3f\n"
-            "2: .rept 30\n nop\n .endr\n"
-            "str %[clear], [%[out]]\n"
-            ".rept 16\n nop\n .endr\n"
-            "3: sub %[count], %[count], #1\n"
-            "bne 1b\n"
-            : [bits] "+&l" (bits), [count] "+&l" (count)
-            : [out] "l" (bsrr), [set] "l" (set_mask), [clear] "l" (reset_mask)
-            : "cc", "memory");
+        __asm__ volatile("1: str %[set], [%[out]]\n"
+                         "lsl %[bits], %[bits], #1\n"
+                         "bcs 2f\n"
+                         ".rept 14\n nop\n .endr\n"
+                         "str %[clear], [%[out]]\n"
+                         ".rept 31\n nop\n .endr\n"
+                         "b 3f\n"
+                         "2: .rept 30\n nop\n .endr\n"
+                         "str %[clear], [%[out]]\n"
+                         ".rept 16\n nop\n .endr\n"
+                         "3: sub %[count], %[count], #1\n"
+                         "bne 1b\n"
+                         : [bits] "+&l"(bits), [count] "+&l"(count)
+                         : [out] "l"(bsrr), [set] "l"(set_mask), [clear] "l"(reset_mask)
+                         : "cc", "memory");
     }
 }
 
@@ -211,10 +208,11 @@ void ws2812_show(void) {
     }
 
     uint8_t port_idx = (uint8_t)(ws2812_pin >> 4);
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD : GPIOF;
+    GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
+                         : (port_idx == 1) ? GPIOB
+                         : (port_idx == 2) ? GPIOC
+                         : (port_idx == 3) ? GPIOD
+                                           : GPIOF;
     uint32_t pin_mask = 1U << (ws2812_pin & 0x0F);
     uint32_t set_mask = pin_mask;
     uint32_t reset_mask = pin_mask << 16;

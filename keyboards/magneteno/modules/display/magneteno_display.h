@@ -1,9 +1,9 @@
 #ifndef MAGNETENO_DISPLAY_H
 #define MAGNETENO_DISPLAY_H
 
+#include "../leds/magneteno_leds.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include "../leds/magneteno_leds.h"
 
 #ifdef __cplusplus
 extern "C" {

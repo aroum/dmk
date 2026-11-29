@@ -8,18 +8,19 @@ The **Kabarga** is an ergonomic split/monoblock mechanical keyboard powered by D
 
 There are three hardware revisions of the Kabarga PCB with differing matrix layouts, key counts, and backlight capabilities:
 
-| Feature | Standard (Classic) | Kabarga CE (Community Edition) | Kabarga Mini |
-| :--- | :--- | :--- | :--- |
-| **Layout** | 6 columns (42 keys) | 6 columns (42 keys) | **5 columns (36 keys)** |
-| **Row Pins (7 rows)** | `{PM_21, PM_20, PM_19, PM_1, PM_0, PM_2, PM_3}` | `{PM_0, PM_3, PM_2, PM_21, PM_20, PM_19, PM_18}` | `{PM_0, PM_2, PM_3, PM_21, PM_20, PM_18, PM_19}` |
-| **Col Pins** | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` |
-| **Pin `PM_1` (Pro Micro D1 / TX)** | Used for Matrix Row 3 | Freed from matrix, used for **RGB Backlight** (`RGB_PIN`) | Unused |
-| **RGB Underglow/Backlight** | Not available | **42 WS2812 LEDs** on `PM_1` | Not available |
-| **Build Flag Required** | None (default) | `-d CE` (`--define CE`) | `-d MINI` (`--define MINI`) |
-| **Binary Suffix** | `dmk_kabarga_<mcu>` | `dmk_kabarga_<mcu>_ce` | `dmk_kabarga_<mcu>_mini` |
+| Feature                            | Standard (Classic)                              | Kabarga CE (Community Edition)                            | Kabarga Mini                                     |
+| :--------------------------------- | :---------------------------------------------- | :-------------------------------------------------------- | :----------------------------------------------- |
+| **Layout**                         | 6 columns (42 keys)                             | 6 columns (42 keys)                                       | **5 columns (36 keys)**                          |
+| **Row Pins (7 rows)**              | `{PM_21, PM_20, PM_19, PM_1, PM_0, PM_2, PM_3}` | `{PM_0, PM_3, PM_2, PM_21, PM_20, PM_19, PM_18}`          | `{PM_0, PM_2, PM_3, PM_21, PM_20, PM_18, PM_19}` |
+| **Col Pins**                       | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}`          | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}`                    | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}`           |
+| **Pin `PM_1` (Pro Micro D1 / TX)** | Used for Matrix Row 3                           | Freed from matrix, used for **RGB Backlight** (`RGB_PIN`) | Unused                                           |
+| **RGB Underglow/Backlight**        | Not available                                   | **42 WS2812 LEDs** on `PM_1`                              | Not available                                    |
+| **Build Flag Required**            | None (default)                                  | `-d CE` (`--define CE`)                                   | `-d MINI` (`--define MINI`)                      |
+| **Binary Suffix**                  | `dmk_kabarga_<mcu>`                             | `dmk_kabarga_<mcu>_ce`                                    | `dmk_kabarga_<mcu>_mini`                         |
 
 > [!WARNING]
 > If you flash a Kabarga CE board with firmware built **without** `-d CE`:
+>
 > 1. RGB lighting will be completely compiled out (`NO_RGB`), appearing as disabled ("All Off", brightness 0) in Vial.
 > 2. `PM_1` will be driven as a matrix row line instead of WS2812 data, preventing the LEDs from turning on.
 
@@ -28,6 +29,7 @@ There are three hardware revisions of the Kabarga PCB with differing matrix layo
 ## Building Firmware
 
 ### 1. Kabarga CE (with RGB Backlight)
+
 To compile for the CE revision with RGB enabled, you **must pass the `-d CE` flag**:
 
 ```bash
@@ -42,9 +44,11 @@ To compile for the CE revision with RGB enabled, you **must pass the `-d CE` fla
 ```
 
 The resulting binary will be placed at:
+
 - `build/dmk_kabarga_baikal_ce.uf2` (or `.bin` / `.hex`)
 
 ### 2. Standard (Classic) Kabarga
+
 To compile for the classic PCB revision without RGB:
 
 ```bash
@@ -52,9 +56,11 @@ To compile for the classic PCB revision without RGB:
 ```
 
 The resulting binary will be placed at:
+
 - `build/dmk_kabarga_baikal.uf2`
 
 ### 3. Kabarga Mini (5 columns, 36 keys, no RGB)
+
 Pass the `-d MINI` flag (or uncomment `#define MINI` in [`keyboards/kabarga/config.h`](config.h)):
 
 ```bash
@@ -62,6 +68,7 @@ Pass the `-d MINI` flag (or uncomment `#define MINI` in [`keyboards/kabarga/conf
 ```
 
 The resulting binary will be placed at:
+
 - `build/dmk_kabarga_nrf52840_mini.uf2`
 
 VIA/Vial automatically switches to the 5-column layout (`VIA_FIXED_LAYOUT_OPTIONS = 1U`).
@@ -83,18 +90,20 @@ VIA/Vial automatically switches to the 5-column layout (`VIA_FIXED_LAYOUT_OPTION
 ## Configuration Options
 
 In [`keyboards/kabarga/config.h`](config.h):
-* `RGB_LIMIT_VAL`: Clamps peak brightness (0–255) for all 42 WS2812 LEDs to keep thermal dissipation low on onboard regulators. Default is `60`.
-* `TAPPING_TERM_DEFAULT`: Configures hold-tap timing (default `200` ms).
-* `vial.json`: Layout definitions for real-time keymap and underglow editing via [Vial GUI](https://get.vial.today/).
+
+- `RGB_LIMIT_VAL`: Clamps peak brightness (0–255) for all 42 WS2812 LEDs to keep thermal dissipation low on onboard regulators. Default is `60`.
+- `TAPPING_TERM_DEFAULT`: Configures hold-tap timing (default `200` ms).
+- `vial.json`: Layout definitions for real-time keymap and underglow editing via [Vial GUI](https://get.vial.today/).
 
 ---
 
 ## Layer Indication LEDs
 
 The Kabarga board features 4 onboard status LEDs (`PM_15`, `PM_14`, `PM_16`, `PM_10`) handled automatically by the [`modules/layer_leds`](modules/layer_leds/) module:
-* **Layer 0**: LED 1 (`PM_15`) ON.
-* **Layer 1**: LED 2 (`PM_14`) ON.
-* **Layer 2**: LED 3 (`PM_16`) ON.
-* **Layer 3**: LED 4 (`PM_10`) ON.
+
+- **Layer 0**: LED 1 (`PM_15`) ON.
+- **Layer 1**: LED 2 (`PM_14`) ON.
+- **Layer 2**: LED 3 (`PM_16`) ON.
+- **Layer 3**: LED 4 (`PM_10`) ON.
 
 Only one LED is active at a time to clearly indicate the currently active keyboard layer.

@@ -75,13 +75,15 @@
 #define NUM_KEYS 69
 #define HHKB_ROW_MASK 0x0C07U
 #define HHKB_ROW_BITS {1U, 2U, 4U, 0x400U, 0x800U}
-#define LAYOUT { \
-    {4, 0}, {4, 3}, {4, 2}, {4, 4}, {4, 5}, {4, 6}, {4, 7}, {4, 11}, {4, 8}, {4, 9}, {4, 10}, {4, 12}, {4, 14}, {4, 13}, {2, 13}, \
-    {2, 0}, {2, 3}, {2, 2}, {2, 4}, {2, 5}, {2, 6}, {2, 7}, {2, 11}, {2, 8}, {2, 9}, {2, 10}, {2, 12}, {2, 14}, {0, 13}, \
-    {0, 0}, {0, 3}, {0, 2}, {0, 4}, {0, 5}, {0, 6}, {0, 7}, {0, 11}, {0, 8}, {0, 9}, {0, 10}, {0, 12}, {0, 14}, \
-    {3, 0}, {3, 3}, {3, 2}, {3, 4}, {3, 5}, {3, 6}, {3, 7}, {3, 11}, {3, 8}, {3, 9}, {3, 10}, {3, 12}, {3, 14}, {3, 13}, \
-    {4, 1}, {1, 1}, {1, 3}, {0, 1}, {3, 1}, {1, 6}, {1, 11}, {1, 8}, {1, 9}, {1, 10}, {1, 12}, {1, 14}, {1, 13}, \
-}
+#define LAYOUT                                                                                                         \
+    {                                                                                                                  \
+        {4, 0},  {4, 3},  {4, 2},  {4, 4},  {4, 5},  {4, 6},  {4, 7},  {4, 11}, {4, 8},  {4, 9}, {4, 10}, {4, 12},     \
+        {4, 14}, {4, 13}, {2, 13}, {2, 0},  {2, 3},  {2, 2},  {2, 4},  {2, 5},  {2, 6},  {2, 7}, {2, 11}, {2, 8},      \
+        {2, 9},  {2, 10}, {2, 12}, {2, 14}, {0, 13}, {0, 0},  {0, 3},  {0, 2},  {0, 4},  {0, 5}, {0, 6},  {0, 7},      \
+        {0, 11}, {0, 8},  {0, 9},  {0, 10}, {0, 12}, {0, 14}, {3, 0},  {3, 3},  {3, 2},  {3, 4}, {3, 5},  {3, 6},      \
+        {3, 7},  {3, 11}, {3, 8},  {3, 9},  {3, 10}, {3, 12}, {3, 14}, {3, 13}, {4, 1},  {1, 1}, {1, 3},  {0, 1},      \
+        {3, 1},  {1, 6},  {1, 11}, {1, 8},  {1, 9},  {1, 10}, {1, 12}, {1, 14}, {1, 13},                               \
+    }
 #else
 #define MATRIX_ROWS 4
 #define NUM_ROWS 4
@@ -125,16 +127,16 @@
 // Dual 4051 Demux: U1 (cols 0-7, PC6) and U2 (cols 8-14, PB15)
 #define HHKB_U1_PIN C6
 #define HHKB_U2_PIN B15
-#define HHKB_MUX_ADDR_PINS { B12, B13, B14 }
+#define HHKB_MUX_ADDR_PINS {B12, B13, B14}
 
 /* --- Analog & Strobe Control Pins --- */
-#define HHKB_POWER_PIN     C14 // Power switch for sensor board
-#define HHKB_OPAMP_EN_PIN  C7  // OpAmp enable
-#define HHKB_DISCHARGE_PIN C8  // Capacitor discharge switch
-#define HHKB_ADC_CHANNEL   1   // ADC1_IN1 on PA1
+#define HHKB_POWER_PIN C14    // Power switch for sensor board
+#define HHKB_OPAMP_EN_PIN C7  // OpAmp enable
+#define HHKB_DISCHARGE_PIN C8 // Capacitor discharge switch
+#define HHKB_ADC_CHANNEL 1    // ADC1_IN1 on PA1
 
 /* --- DIP Switches (Active Low) --- */
-#define HHKB_DIP_PINS { A3, A4, A5, A6, A7, C4 }
+#define HHKB_DIP_PINS {A3, A4, A5, A6, A7, C4}
 
 /*
  * SW6 Operation Mode:
@@ -161,19 +163,14 @@
 #endif
 
 /* --- Status & Indicator LEDs --- */
-#define LED_PINS { A8, A9 }
+#define LED_PINS {A8, A9}
 // HHKB module owns both LED outputs.
 
 #ifdef DEFINE_KEYMAP
 #include "keys.h"
 
 // Layer identifiers
-enum layers {
-    BASE = 0,
-    HHKB = 1,
-    BASE_2 = 2,
-    HHKB_2 = 3
-};
+enum layers { BASE = 0, HHKB = 1, BASE_2 = 2, HHKB_2 = 3 };
 
 #define ___ K_TRNS
 

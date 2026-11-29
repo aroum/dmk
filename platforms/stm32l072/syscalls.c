@@ -1,10 +1,11 @@
+#include <errno.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <errno.h>
 
 void _exit(int status) {
     (void)status;
-    while (1);
+    while (1)
+        ;
 }
 
 int _close(int file) {

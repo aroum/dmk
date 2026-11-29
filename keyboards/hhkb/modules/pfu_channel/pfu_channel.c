@@ -48,9 +48,11 @@ static void eeprom_write_word(uint32_t addr, uint32_t value) {
         FLASH->PEKEYR = 0x89ABCDEFU;
         FLASH->PEKEYR = 0x02030405U;
     }
-    while (FLASH->SR & FLASH_SR_BSY) {}
+    while (FLASH->SR & FLASH_SR_BSY) {
+    }
     *(volatile uint32_t *)addr = value;
-    while (FLASH->SR & FLASH_SR_BSY) {}
+    while (FLASH->SR & FLASH_SR_BSY) {
+    }
     FLASH->PECR |= FLASH_PECR_PELOCK;
 }
 
@@ -78,12 +80,14 @@ static uint8_t *reply(uint8_t cmd, uint8_t status, uint8_t len) {
 
 static void copy_field(uint8_t *dst, uint32_t addr, uint8_t n) {
     const volatile uint8_t *src = (const volatile uint8_t *)addr;
-    for (uint8_t i = 0; i < n && src[i] >= 0x20 && src[i] < 0x7F; i++) dst[i] = src[i];
+    for (uint8_t i = 0; i < n && src[i] >= 0x20 && src[i] < 0x7F; i++)
+        dst[i] = src[i];
 }
 
 void pfu_channel_request(uint8_t itf, const uint8_t *buf, uint16_t len) {
     s_itf = itf;
-    if (s_tx_pending || s_handoff || len < 5 || buf[0] != 0xAA || buf[1] != 0xAA) return;
+    if (s_tx_pending || s_handoff || len < 5 || buf[0] != 0xAA || buf[1] != 0xAA)
+        return;
     const uint8_t cmd = buf[2];
     switch (cmd) {
     case 0x01:
@@ -108,8 +112,22 @@ void pfu_channel_request(uint8_t itf, const uint8_t *buf, uint16_t len) {
             reply(cmd, 1, 0);
         }
         break;
-    case 0x04: case 0x05: case 0x06: case 0x07: case 0x08: case 0x09: case 0x86: case 0x87:
-    case 0xD0: case 0xE1: case 0xE2: case 0xE3: case 0xE4: case 0xE5: case 0xE6: case 0xE7:
+    case 0x04:
+    case 0x05:
+    case 0x06:
+    case 0x07:
+    case 0x08:
+    case 0x09:
+    case 0x86:
+    case 0x87:
+    case 0xD0:
+    case 0xE1:
+    case 0xE2:
+    case 0xE3:
+    case 0xE4:
+    case 0xE5:
+    case 0xE6:
+    case 0xE7:
         reply(cmd, 1, 0); /* the keymap and settings are DMK's (Vial); update data goes to Bank 1 */
         break;
     default:
@@ -122,7 +140,8 @@ void pfu_channel_request(uint8_t itf, const uint8_t *buf, uint16_t len) {
 void pfu_channel_task(void) {
     if (s_tx_pending && tud_mounted() && tud_hid_n_ready(s_itf) && tud_hid_n_report(s_itf, 0, s_tx, 64))
         s_tx_pending = 0;
-    if (s_handoff && !s_tx_pending && (int32_t)(xTaskGetTickCount() - s_handoff_at) >= 0) enter_stock_updater();
+    if (s_handoff && !s_tx_pending && (int32_t)(xTaskGetTickCount() - s_handoff_at) >= 0)
+        enter_stock_updater();
 }
 
 #endif

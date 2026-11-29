@@ -2720,15 +2720,37 @@
               "label": "Power off after sleep (minutes)",
               "showIf": "{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1",
               "type": "dropdown",
-              "options": [["Never",0],["1",1],["3",3],["5",5],["10",10],["20",20],["30",30],["40",40],["50",50],["60",60]],
-              "content": ["id_hhkb_bt_deep_minutes",0,55]
+              "options": [
+                ["Never", 0],
+                ["1", 1],
+                ["3", 3],
+                ["5", 5],
+                ["10", 10],
+                ["20", 20],
+                ["30", 30],
+                ["40", 40],
+                ["50", 50],
+                ["60", 60]
+              ],
+              "content": ["id_hhkb_bt_deep_minutes", 0, 55]
             },
             {
               "label": "Sleep matrix scan rate (Hz)",
               "type": "dropdown",
               "showIf": "{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1",
-              "options": [["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]],
-              "content": ["id_hhkb_bt_sleep_hz",0,56]
+              "options": [
+                ["1", 1],
+                ["2", 2],
+                ["3", 3],
+                ["4", 4],
+                ["5", 5],
+                ["6", 6],
+                ["7", 7],
+                ["8", 8],
+                ["9", 9],
+                ["10", 10]
+              ],
+              "content": ["id_hhkb_bt_sleep_hz", 0, 56]
             },
             {
               "label": "Battery level (%)",

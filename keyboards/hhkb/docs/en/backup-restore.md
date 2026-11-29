@@ -160,12 +160,12 @@ This combination is implemented in the **dev** branch. For a normal update that 
 
 At startup:
 
-| SW5 | SW6 | Recovery / erase action |
-| --- | --- | --- |
+| SW5 | SW6 | Recovery / erase action                                  |
+| --- | --- | -------------------------------------------------------- |
 | OFF | OFF | Normal DMK startup; no EEPROM erase or Bank 1 transition |
-| ON | OFF | Normal DMK startup; no EEPROM erase or Bank 1 transition |
-| OFF | ON | Enter Bank 1, keeping DMK settings |
-| ON | ON | Erase recognized DMK records, then enter Bank 1 |
+| ON  | OFF | Normal DMK startup; no EEPROM erase or Bank 1 transition |
+| OFF | ON  | Enter Bank 1, keeping DMK settings                       |
+| ON  | ON  | Erase recognized DMK records, then enter Bank 1          |
 
 With SW6 OFF, SW5 retains its normal DIP-switch function; it never triggers recovery or erasure by itself.
 
@@ -181,13 +181,13 @@ If an EEPROM write fails, Bank 2 is not invalidated or erased: startup stops, an
 
 The available full EEPROM backup (`hhkb-eeprom.bin`, 6,144 bytes; paired Flash identifies **PD-KB401W**) is Classic. No separate complete Hybrid EEPROM dump was found, so the Hybrid column below is based on the stock A0.48 reverse engineering in [l3tnun/hhkb_hybrid](https://github.com/l3tnun/hhkb_hybrid), not a byte-for-byte comparison of two backups.
 
-| Region | Available Classic backup | Hybrid A0.48 EEPROM map |
-| --- | --- | --- |
-| `0x08080380–0x0808047F` | All zero | Bluetooth connection journal: 16 × 16 bytes |
-| `0x08080700–0x08080CFF` | All zero | Stock keymap table B, 1,536 bytes |
-| `0x08081400–0x080816FF` | All zero | Second half of stock keymap table A, 768 bytes |
-| `0x08081000–0x080812FF` | Individual nonzero sensor tables | Individual sensor/calibration tables; preserve the same-board data |
-| Recovery fields | Backup has `0x348=0`, `0x360=1`, CRC bytes at `0x370=07 DE`; DMK Classic recovery changes `0x348` and CRC | DMK Hybrid recovery clears boot-enable byte `0x360` |
+| Region                  | Available Classic backup                                                                                  | Hybrid A0.48 EEPROM map                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `0x08080380–0x0808047F` | All zero                                                                                                  | Bluetooth connection journal: 16 × 16 bytes                        |
+| `0x08080700–0x08080CFF` | All zero                                                                                                  | Stock keymap table B, 1,536 bytes                                  |
+| `0x08081400–0x080816FF` | All zero                                                                                                  | Second half of stock keymap table A, 768 bytes                     |
+| `0x08081000–0x080812FF` | Individual nonzero sensor tables                                                                          | Individual sensor/calibration tables; preserve the same-board data |
+| Recovery fields         | Backup has `0x348=0`, `0x360=1`, CRC bytes at `0x370=07 DE`; DMK Classic recovery changes `0x348` and CRC | DMK Hybrid recovery clears boot-enable byte `0x360`                |
 
 The **DMK** compressed record format is the same for Classic and Hybrid with the same matrix geometry. Hybrid power, button and LED options occupy packed reserved fields; they do not require another EEPROM region. ANSI and JIS have different ownership identifiers and calibration geometry. A zero Classic region must not be treated as free Hybrid EEPROM, and a Classic EEPROM backup must never be copied onto Hybrid.
 
@@ -220,16 +220,16 @@ The primary host microcontroller across HHKB Classic and Hybrid is the **STMicro
 
 Both families employ a dual-bank Flash structure, but boot validation flags and EEPROM layout differ:
 
-| Region                    | Address Range                      | Classic Purpose                                   | Hybrid Purpose                                                         |
-| :------------------------ | :--------------------------------- | :------------------------------------------------ | :--------------------------------------------------------------------- |
-| **Bank 1**                | `0x08000000–0x0800FFFF` (64 KB)    | Factory PFU recovery bootloader                   | Factory PFU recovery bootloader (coordinates both STM32 & nRF via SPI) |
-| **Bank 2**                | `0x08010000–0x0801FFFF` (64 KB)    | Application firmware (stock A4.xx / A8.xx or DMK) | Application firmware (stock A0.xx / A2.xx or DMK)                      |
-| **Bank 3 / Reserved**     | `0x08020000–0x0802FFFF` (64 KB)    | Unused by PFU scheme                              | Unused by PFU scheme                                                   |
-| **Embedded EEPROM**       | `0x08080000–0x080817FF` (6 KB)     | Factory calibrations, Bank 2 boot flags           | Factory calibrations, Bank 2 & Bluetooth boot flags                    |
-| ↳ _Bank 2 status flags_   | `0x08080348` and `0x08080370`      | Status (`0x01` = broken) and 2-byte CRC tag       | Hybrid uses byte `0x08080360` (`0x01` = Bank 2 valid/boot-enabled)     |
-| ↳ _EC Matrix calibration_ | `0x08081000–0x080812FF`            | Factory baselines and thresholds                  | Factory thresholds (structure differs)                                 |
-| ↳ _User DMK Data_ | Fragmented, 1,772 bytes | [Compressed snapshots](via-debug.md#compressed-eeprom-storage): calibration, keymaps, macros, combos, settings | Same format, plus Hybrid power/button/indicator settings; PFU pairing data stays separate |
-| **Option Bytes**          | `0x1FF80000–0x1FF8001F` (32 bytes) | Readout protection (RDP Level 0/1) & boot flags   | Readout protection (RDP Level 0/1) & boot flags                        |
+| Region                    | Address Range                      | Classic Purpose                                                                                                | Hybrid Purpose                                                                            |
+| :------------------------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **Bank 1**                | `0x08000000–0x0800FFFF` (64 KB)    | Factory PFU recovery bootloader                                                                                | Factory PFU recovery bootloader (coordinates both STM32 & nRF via SPI)                    |
+| **Bank 2**                | `0x08010000–0x0801FFFF` (64 KB)    | Application firmware (stock A4.xx / A8.xx or DMK)                                                              | Application firmware (stock A0.xx / A2.xx or DMK)                                         |
+| **Bank 3 / Reserved**     | `0x08020000–0x0802FFFF` (64 KB)    | Unused by PFU scheme                                                                                           | Unused by PFU scheme                                                                      |
+| **Embedded EEPROM**       | `0x08080000–0x080817FF` (6 KB)     | Factory calibrations, Bank 2 boot flags                                                                        | Factory calibrations, Bank 2 & Bluetooth boot flags                                       |
+| ↳ _Bank 2 status flags_   | `0x08080348` and `0x08080370`      | Status (`0x01` = broken) and 2-byte CRC tag                                                                    | Hybrid uses byte `0x08080360` (`0x01` = Bank 2 valid/boot-enabled)                        |
+| ↳ _EC Matrix calibration_ | `0x08081000–0x080812FF`            | Factory baselines and thresholds                                                                               | Factory thresholds (structure differs)                                                    |
+| ↳ _User DMK Data_         | Fragmented, 1,772 bytes            | [Compressed snapshots](via-debug.md#compressed-eeprom-storage): calibration, keymaps, macros, combos, settings | Same format, plus Hybrid power/button/indicator settings; PFU pairing data stays separate |
+| **Option Bytes**          | `0x1FF80000–0x1FF8001F` (32 bytes) | Readout protection (RDP Level 0/1) & boot flags                                                                | Readout protection (RDP Level 0/1) & boot flags                                           |
 
 ### STM32 SWD Pinout (CN3 Pads)
 

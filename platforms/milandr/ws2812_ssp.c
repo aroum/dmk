@@ -1,11 +1,11 @@
+#include "FreeRTOS.h"
+#include "MDR32FxQI_dma.h"
 #include "MDR32FxQI_port.h"
 #include "MDR32FxQI_rst_clk.h"
 #include "MDR32FxQI_ssp.h"
-#include "MDR32FxQI_dma.h"
-#include "FreeRTOS.h"
-#include "task.h"
-#include "pin_defs.h"
 #include "hal_gpio.h"
+#include "pin_defs.h"
+#include "task.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -125,7 +125,8 @@ void ws2812_set_color(uint32_t index, uint32_t color) {
 }
 
 void ws2812_show(void) {
-    if (!ws2812_len) return;
+    if (!ws2812_len)
+        return;
     // rgb.c serializes setters and show(), so DMA owns an immutable frame.
     const uint8_t channel = active_ssp_idx == 1 ? DMA_Channel_SSP1_TX : DMA_Channel_SSP2_TX;
     RST_CLK_PCLKcmd(RST_CLK_PCLK_DMA, ENABLE);
@@ -171,6 +172,7 @@ void ws2812_show(void) {
     }
     SSP_DMACmd(active_ssp, SSP_DMA_TXE, DISABLE);
     // DMA completion is not completion of the final bit in the SSP shifter.
-    while (SSP_GetFlagStatus(active_ssp, SSP_FLAG_BSY) == SET) {}
+    while (SSP_GetFlagStatus(active_ssp, SSP_FLAG_BSY) == SET) {
+    }
     hal_sleep_us(350);
 }

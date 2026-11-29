@@ -1,7 +1,7 @@
 #include "FreeRTOS.h"
+#include "bmcu_cru.h"
 #include "hal_gpio.h"
 #include "task.h"
-#include "bmcu_cru.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -28,18 +28,17 @@ void ws2812_set_color(uint32_t index, uint32_t color) {
     ws2812_colors[index] = color;
 }
 
-#define DELAY_CYCLES(count) do { \
-    uint32_t _c = (count); \
-    if (_c > 0) { \
-        __asm__ volatile( \
-            "1: addi %0, %0, -1\n" \
-            "   bnez %0, 1b\n" \
-            : "+r"(_c) \
-            : \
-            : "cc" \
-        ); \
-    } \
-} while (0)
+#define DELAY_CYCLES(count)                                                                                            \
+    do {                                                                                                               \
+        uint32_t _c = (count);                                                                                         \
+        if (_c > 0) {                                                                                                  \
+            __asm__ volatile("1: addi %0, %0, -1\n"                                                                    \
+                             "   bnez %0, 1b\n"                                                                        \
+                             : "+r"(_c)                                                                                \
+                             :                                                                                         \
+                             : "cc");                                                                                  \
+        }                                                                                                              \
+    } while (0)
 
 void ws2812_show(void) {
     if (ws2812_len == 0)

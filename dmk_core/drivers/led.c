@@ -21,12 +21,15 @@ static uint8_t s_led_output_mask;
 static bool s_led_output_state[LED_COUNT];
 static bool s_remote_output_control;
 static void led_write_index(unsigned index, bool on) {
-    if (index >= LED_COUNT) return;
+    if (index >= LED_COUNT)
+        return;
     bool running = xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
-    if (running) taskENTER_CRITICAL();
+    if (running)
+        taskENTER_CRITICAL();
     if (s_remote_output_control) {
         if (!is_master()) {
-            if (running) taskEXIT_CRITICAL();
+            if (running)
+                taskEXIT_CRITICAL();
             return;
         }
         s_remote_output_control = false;
@@ -34,11 +37,14 @@ static void led_write_index(unsigned index, bool on) {
     s_led_output_state[index] = on;
     hal_gpio_put(led_pins[index], on && !s_led_suspended);
     if (index < 8) {
-        if (on) s_led_output_mask |= (uint8_t)(1u << index);
-        else s_led_output_mask &= (uint8_t)~(1u << index);
+        if (on)
+            s_led_output_mask |= (uint8_t)(1u << index);
+        else
+            s_led_output_mask &= (uint8_t)~(1u << index);
         split_set_remote_leds(s_led_suspended ? 0 : s_led_output_mask);
     }
-    if (running) taskEXIT_CRITICAL();
+    if (running)
+        taskEXIT_CRITICAL();
 }
 #endif
 
@@ -77,7 +83,7 @@ void led_init(void) {
     for (uint32_t i = 0; i < LED_COUNT; i++) {
         hal_gpio_init(led_pins[i]);
         hal_gpio_set_dir(led_pins[i], true); // Output
-        led_write_index(i, false);    // Default off
+        led_write_index(i, false);           // Default off
     }
 #endif
 
@@ -248,7 +254,8 @@ void led_suspend(void) {
     split_set_remote_leds(0);
 #endif
 #ifdef LED_ACTIVITY_PIN
-    if (s_activity_initialized) hal_gpio_put(LED_ACTIVITY_PIN, false);
+    if (s_activity_initialized)
+        hal_gpio_put(LED_ACTIVITY_PIN, false);
 #endif
     taskEXIT_CRITICAL();
 }
@@ -260,10 +267,12 @@ void led_resume(void) {
     for (uint32_t i = 0; i < LED_COUNT; ++i) {
         hal_gpio_put(led_pins[i], s_led_output_state[i]);
     }
-    if (!s_remote_output_control) split_set_remote_leds(s_led_output_mask);
+    if (!s_remote_output_control)
+        split_set_remote_leds(s_led_output_mask);
 #endif
 #ifdef LED_ACTIVITY_PIN
-    if (s_activity_initialized) hal_gpio_put(LED_ACTIVITY_PIN, s_active_keys_count > 0);
+    if (s_activity_initialized)
+        hal_gpio_put(LED_ACTIVITY_PIN, s_active_keys_count > 0);
 #endif
     taskEXIT_CRITICAL();
 }

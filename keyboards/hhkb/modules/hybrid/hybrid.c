@@ -4,10 +4,10 @@
 // See LICENSE.protocol for the upstream notice.
 #include "hybrid.h"
 #include "FreeRTOS.h"
+#include "app_usb_hid.h"
+#include "ec_settings.h"
 #include "hal_gpio.h"
 #include "hooks.h"
-#include "ec_settings.h"
-#include "app_usb_hid.h"
 #include "stm32l072xx.h"
 #include "task.h"
 #include <string.h>
@@ -19,10 +19,10 @@ static uint8_t consumer_bits[4];
 // Factory nRF BLE report IDs 2..5: one byte of consumer bits per report.
 // Mapping adapted from l3tnun's MIT hhkb_hybrid.c; see LICENSE.protocol.
 static const uint16_t consumer_usages[4][8] = {
-    {0x06f,0x070,0x030,0x0b7,0x0e2,0x0e9,0x0ea,0x0b8},
-    {0x087,0x18a,0x192,0x088,0x196,0x221,0x223,0x224},
-    {0x225,0x226,0x227,0x22a,0x0cd,0x0b5,0x0b6,0x153},
-    {0x154,0x155,0x206,0x0b2,0x0b3,0x0b4,0x003,0x152},
+    {0x06f, 0x070, 0x030, 0x0b7, 0x0e2, 0x0e9, 0x0ea, 0x0b8},
+    {0x087, 0x18a, 0x192, 0x088, 0x196, 0x221, 0x223, 0x224},
+    {0x225, 0x226, 0x227, 0x22a, 0x0cd, 0x0b5, 0x0b6, 0x153},
+    {0x154, 0x155, 0x206, 0x0b2, 0x0b3, 0x0b4, 0x003, 0x152},
 };
 static uint8_t queue_read;
 static uint8_t queue_write;
@@ -53,7 +53,10 @@ static bool button_sleep_wake;
 static volatile bool critical_battery;
 static uint32_t critical_battery_since;
 
-void hhkb_hybrid_set_sleeping(bool sleeping) { matrix_sleeping = sleeping; button_sleep_wake = false; }
+void hhkb_hybrid_set_sleeping(bool sleeping) {
+    matrix_sleeping = sleeping;
+    button_sleep_wake = false;
+}
 static bool off_from_battery;
 static bool off_is_deep;
 static volatile bool manual_bt_output;
@@ -111,11 +114,15 @@ void SPI1_IRQHandler(void) {
                 hhkb_hybrid_notify_wake_from_isr();
                 display_slot = active_slot;
                 profile_display_until = xTaskGetTickCountFromISR() + pdMS_TO_TICKS(3000);
-                if (battery_reported <= 100) battery_pending = battery_reported + 1;
+                if (battery_reported <= 100)
+                    battery_pending = battery_reported + 1;
             }
         } else if (reply_length == 0 && command != 0) {
             switch (command) {
-            case 0x83: case 0x85: case 0x61: case 0x93:
+            case 0x83:
+            case 0x85:
+            case 0x61:
+            case 0x93:
                 notification_value = true;
                 notification_type = command;
                 break;
@@ -126,8 +133,9 @@ void SPI1_IRQHandler(void) {
                 break;
             case 0x02:
                 if (control_command) {
-                    payload[0] = (control_command == 0x03 || control_command == 0x04) ? 0x40 :
-                                 control_command == 0x06 ? 0x10 : 0x01;
+                    payload[0] = (control_command == 0x03 || control_command == 0x04) ? 0x40
+                                 : control_command == 0x06                            ? 0x10
+                                                                                      : 0x01;
                     control_polled = true;
                 } else if (battery_pending) {
                     payload[0] = 0x80;
@@ -148,7 +156,8 @@ void SPI1_IRQHandler(void) {
                 start_reply(payload, 1);
                 break;
             case 0x03:
-                if (!control_polled || (control_command != 0x03 && control_command != 0x04)) break;
+                if (!control_polled || (control_command != 0x03 && control_command != 0x04))
+                    break;
                 control_polled = false;
                 if (control_command == command) {
                     payload[0] = 1; // Start pairing on the selected slot.
@@ -161,7 +170,8 @@ void SPI1_IRQHandler(void) {
                 start_reply(payload, 2);
                 break;
             case 0x06:
-                if (!control_polled || control_command != 0x06) break;
+                if (!control_polled || control_command != 0x06)
+                    break;
                 control_polled = false;
                 if (control_command == command) {
                     payload[0] = control_slot;
@@ -186,16 +196,15 @@ void SPI1_IRQHandler(void) {
 }
 
 void hhkb_hybrid_init(void) {
-    RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN |
-                   RCC_IOPENR_GPIOCEN | RCC_IOPENR_GPIODEN;
+    RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN | RCC_IOPENR_GPIOCEN | RCC_IOPENR_GPIODEN;
     GPIOA->AFR[1] &= ~(15UL << 28);
     GPIOA->MODER = (GPIOA->MODER & ~(3UL << 30)) | (2UL << 30);
     GPIOB->AFR[0] &= ~(0xfffUL << 12);
     GPIOB->MODER = (GPIOB->MODER & ~(0x3fUL << 6)) | (0x2aUL << 6);
     GPIOB->OSPEEDR |= 3UL << 8;
     GPIOB->MODER &= ~((3UL << 14) | (3UL << 16) | (3UL << 18));
-    GPIOB->PUPDR = (GPIOB->PUPDR & ~((3UL << 14) | (3UL << 16) | (3UL << 18))) |
-                   (1UL << 14) | (1UL << 16) | (1UL << 18);
+    GPIOB->PUPDR =
+        (GPIOB->PUPDR & ~((3UL << 14) | (3UL << 16) | (3UL << 18))) | (1UL << 14) | (1UL << 16) | (1UL << 18);
 
     GPIOB->BSRR = 1U << 6;
     GPIOB->MODER = (GPIOB->MODER & ~(3UL << 12)) | (1UL << 12);
@@ -215,15 +224,27 @@ void hhkb_hybrid_init(void) {
     GPIOD->MODER = (GPIOD->MODER & ~(3UL << 4)) | (1UL << 4);
 }
 
-bool hhkb_hybrid_on_battery(void) { return (GPIOC->IDR & (1U << 13)) != 0; }
-bool hhkb_hybrid_button(void) { return (GPIOC->IDR & (1U << 5)) == 0; }
-bool hhkb_hybrid_powered(void) { return powered; }
+bool hhkb_hybrid_on_battery(void) {
+    return (GPIOC->IDR & (1U << 13)) != 0;
+}
+bool hhkb_hybrid_button(void) {
+    return (GPIOC->IDR & (1U << 5)) == 0;
+}
+bool hhkb_hybrid_powered(void) {
+    return powered;
+}
 bool hhkb_hybrid_output_bluetooth(void) {
     return hhkb_hybrid_on_battery() || manual_bt_output;
 }
-bool hhkb_hybrid_sleep_requested(void) { return sleep_requested; }
-void hhkb_hybrid_clear_sleep_request(void) { sleep_requested = false; }
-void hhkb_hybrid_request_sleep(void) { sleep_requested = true; }
+bool hhkb_hybrid_sleep_requested(void) {
+    return sleep_requested;
+}
+void hhkb_hybrid_clear_sleep_request(void) {
+    sleep_requested = false;
+}
+void hhkb_hybrid_request_sleep(void) {
+    sleep_requested = true;
+}
 
 static void release_current_output(void) {
     const USB_HID_KeyboardReport_TypeDef released = {.ReportID = 1};
@@ -244,10 +265,14 @@ void hhkb_hybrid_toggle_output(void) {
             hhkb_hybrid_service();
             vTaskDelay(pdMS_TO_TICKS(1));
         }
-        if (!control_command) { control_polled = false; control_command = 0x04; }
+        if (!control_command) {
+            control_polled = false;
+            control_command = 0x04;
+        }
         manual_bt_output = false;
     } else if (!hhkb_hybrid_on_battery()) {
-        if (!hello_seen) return;
+        if (!hello_seen)
+            return;
         manual_bt_output = true;
         hhkb_hybrid_request_slot(hhkb_bt_last_slot(), false);
     } else {
@@ -282,21 +307,23 @@ static bool nordic_idle_wait(bool cancel_on_usb, uint16_t minimum_ms) {
     NVIC_EnableIRQ(SPI1_IRQn);
     uint8_t sleep_retries = 0;
     for (uint16_t i = 0; i < 3000; ++i) {
-        if (cancel_on_usb && !hhkb_hybrid_on_battery()) return false;
+        if (cancel_on_usb && !hhkb_hybrid_on_battery())
+            return false;
         hhkb_hybrid_service();
         // Stock standby repeats the full idle exchange, not only PB6 pulses.
-        if (!minimum_ms && i && i % 200U == 0 && sleep_retries < 6 &&
-            active_slot != 0xff && !control_command && !control_polled &&
-            !reply_length && !(SPI1->SR & SPI_SR_BSY)) {
+        if (!minimum_ms && i && i % 200U == 0 && sleep_retries < 6 && active_slot != 0xff && !control_command &&
+            !control_polled && !reply_length && !(SPI1->SR & SPI_SR_BSY)) {
             NVIC_DisableIRQ(SPI1_IRQn);
             control_command = 0x04;
             attention_retries = 0;
             NVIC_EnableIRQ(SPI1_IRQn);
             ++sleep_retries;
         }
-        if ((i & 0x1ffU) == 0) IWDG->KR = 0xAAAA;
+        if ((i & 0x1ffU) == 0)
+            IWDG->KR = 0xAAAA;
         if (i >= minimum_ms && !control_command && !control_polled && active_slot == 0xff && !reply_length &&
-            !(SPI1->SR & SPI_SR_BSY)) break;
+            !(SPI1->SR & SPI_SR_BSY))
+            break;
         vTaskDelay(pdMS_TO_TICKS(1));
     }
     return true;
@@ -336,13 +363,14 @@ void hhkb_hybrid_wake_radio(void) {
         return;
     }
     // Preserve an explicit VIA/PC5 pairing or profile-selection action.
-    auto_select_needed = hhkb_hybrid_output_bluetooth() && active_slot == 0xff &&
-                         !pairing && control_command != 0x03 && control_command != 0x06;
+    auto_select_needed = hhkb_hybrid_output_bluetooth() && active_slot == 0xff && !pairing && control_command != 0x03 &&
+                         control_command != 0x06;
     radio_disconnected = false;
     radio_link_wake = false;
     // Replace an idle request only if its follow-up has not begun.
     NVIC_DisableIRQ(SPI1_IRQn);
-    if (control_command == 0x04 && !control_polled) control_command = 0;
+    if (control_command == 0x04 && !control_polled)
+        control_command = 0;
     NVIC_EnableIRQ(SPI1_IRQn);
 }
 
@@ -366,7 +394,10 @@ static void request_power_off(bool deep) {
             vTaskDelay(pdMS_TO_TICKS(1));
         }
     }
-    if (!nordic_idle_wait(battery, 1500)) { poweroff_pending = false; return; }
+    if (!nordic_idle_wait(battery, 1500)) {
+        poweroff_pending = false;
+        return;
+    }
     // BT Power can run in the keyboard task. Publish OFF only after all
     // state is ready, so the matrix task cannot enter a half-initialized OFF.
     taskENTER_CRITICAL();
@@ -380,9 +411,15 @@ static void request_power_off(bool deep) {
     powered = false;
     taskEXIT_CRITICAL();
 }
-void hhkb_hybrid_toggle_power(void) { request_power_off(false); }
-void hhkb_hybrid_enter_deep_sleep(void) { request_power_off(true); }
-bool hhkb_hybrid_off_is_deep(void) { return off_is_deep; }
+void hhkb_hybrid_toggle_power(void) {
+    request_power_off(false);
+}
+void hhkb_hybrid_enter_deep_sleep(void) {
+    request_power_off(true);
+}
+bool hhkb_hybrid_off_is_deep(void) {
+    return off_is_deep;
+}
 void hhkb_hybrid_resume_after_stop(bool wake) {
     powered = wake;
     poweroff_pending = false;
@@ -413,10 +450,14 @@ void hhkb_hybrid_resume_after_stop(bool wake) {
 // Foreground service for USB soft-OFF and a cancelled battery wake.
 // USB stays enumerated; no matrix events are generated while powered is false.
 void hhkb_hybrid_off_service(uint32_t now_ms) {
-    if (powered) return;
+    if (powered)
+        return;
     IWDG->KR = 0xAAAA;
     bool battery = hhkb_hybrid_on_battery();
-    if (!battery && off_from_battery) { NVIC_SystemReset(); return; }
+    if (!battery && off_from_battery) {
+        NVIC_SystemReset();
+        return;
+    }
     if (battery) {
         off_from_battery = true;
         if (off_retry_pending) {
@@ -429,16 +470,19 @@ void hhkb_hybrid_off_service(uint32_t now_ms) {
     }
     bool down = hhkb_hybrid_button();
     if (off_wait_release) {
-        if (down) return;
+        if (down)
+            return;
         off_wait_release = false;
         button_was_down = button_handled = false;
     }
     if (button_handled) {
-        if (down || (int32_t)(power_off_flash_until - now_ms) > 0) return;
+        if (down || (int32_t)(power_off_flash_until - now_ms) > 0)
+            return;
         button_handled = button_was_down = false;
         off_retry_pending = true;
     }
-    if (down && !button_was_down) button_down_since = now_ms;
+    if (down && !button_was_down)
+        button_down_since = now_ms;
     uint32_t held = now_ms - button_down_since;
     if (down) {
         off_wake_ready = held >= 1000U;
@@ -459,8 +503,8 @@ void hhkb_hybrid_off_service(uint32_t now_ms) {
     }
     button_was_down = down;
     // Repeat the idle transaction without blocking USB or PC5 polling.
-    if (!idle_polling && (off_retry_pending || now_ms - off_idle_since >= 3000U) &&
-        !control_polled && !reply_length && !(SPI1->SR & SPI_SR_BSY)) {
+    if (!idle_polling && (off_retry_pending || now_ms - off_idle_since >= 3000U) && !control_polled && !reply_length &&
+        !(SPI1->SR & SPI_SR_BSY)) {
         NVIC_DisableIRQ(SPI1_IRQn);
         control_command = 0x04;
         attention_retries = 0;
@@ -471,8 +515,8 @@ void hhkb_hybrid_off_service(uint32_t now_ms) {
     }
     if (idle_polling) {
         hhkb_hybrid_service();
-        if ((!control_command && !control_polled && active_slot == 0xff && !reply_length &&
-             !(SPI1->SR & SPI_SR_BSY)) || now_ms - idle_poll_started >= 3000U) {
+        if ((!control_command && !control_polled && active_slot == 0xff && !reply_length && !(SPI1->SR & SPI_SR_BSY)) ||
+            now_ms - idle_poll_started >= 3000U) {
             if (now_ms - idle_poll_started >= 3000U) {
                 // Discard an incomplete idle transaction before retrying it.
                 NVIC_DisableIRQ(SPI1_IRQn);
@@ -492,17 +536,19 @@ void hhkb_hybrid_off_service(uint32_t now_ms) {
 
 // Called by the matrix task even while connected sleep has disabled scanning.
 // This safety path is independent of VIA sleep timers and indicator settings.
-bool hhkb_hybrid_critical_battery(void) { return critical_battery; }
+bool hhkb_hybrid_critical_battery(void) {
+    return critical_battery;
+}
 void hhkb_hybrid_critical_battery_poll(uint32_t now_ms) {
-    if (!powered) return; // OFF is checked for critical battery after wake.
+    if (!powered)
+        return; // OFF is checked for critical battery after wake.
     bool critical = hhkb_hybrid_on_battery() && hhkb_hybrid_battery_level() == 0;
     if (critical != critical_battery) {
         critical_battery = critical;
         critical_battery_since = now_ms;
         hhkb_hybrid_refresh_indicators();
     }
-    if (critical && powered && !poweroff_pending &&
-        now_ms - critical_battery_since >= 180000U)
+    if (critical && powered && !poweroff_pending && now_ms - critical_battery_since >= 180000U)
         hhkb_hybrid_enter_deep_sleep();
 }
 
@@ -512,27 +558,45 @@ bool hhkb_hybrid_take_button_wake(void) {
     return wake;
 }
 uint32_t hhkb_hybrid_button_wait_ms(uint32_t now_ms) {
-    if (!button_was_down || button_handled) return UINT32_MAX;
+    if (!button_was_down || button_handled)
+        return UINT32_MAX;
     uint32_t held = now_ms - button_down_since;
     return held >= 2000 ? 1 : 2000 - held;
 }
 
 static void button_short_action(void) {
     switch (hhkb_bt_button_action(false)) {
-    case 1: hhkb_hybrid_show_profile(); break;
-    case 2: hhkb_hybrid_show_battery(); break;
-    case 3: hhkb_hybrid_request_sleep(); break;
-    case 4: hhkb_hybrid_cycle_profile(); break;
-    case 5: hhkb_hybrid_toggle_output(); break;
-    default: break;
+    case 1:
+        hhkb_hybrid_show_profile();
+        break;
+    case 2:
+        hhkb_hybrid_show_battery();
+        break;
+    case 3:
+        hhkb_hybrid_request_sleep();
+        break;
+    case 4:
+        hhkb_hybrid_cycle_profile();
+        break;
+    case 5:
+        hhkb_hybrid_toggle_output();
+        break;
+    default:
+        break;
     }
 }
 
 static void button_long_action(void) {
     switch (hhkb_bt_button_action(true)) {
-    case 0: hhkb_hybrid_toggle_power(); break;
-    case 1: hhkb_hybrid_request_sleep(); break;
-    case 2: hhkb_hybrid_pair_last_profile(); break;
+    case 0:
+        hhkb_hybrid_toggle_power();
+        break;
+    case 1:
+        hhkb_hybrid_request_sleep();
+        break;
+    case 2:
+        hhkb_hybrid_pair_last_profile();
+        break;
     }
 }
 
@@ -550,55 +614,71 @@ void hhkb_hybrid_button_poll(uint32_t now_ms) {
         if (!powered && held >= 1000) {
             NVIC_SystemReset(); // Bootloader restarts the nRF and DMK cleanly.
         } else if (powered && held >= 2000) {
-            if (critical_battery) hhkb_hybrid_enter_deep_sleep();
-            else button_long_action();
+            if (critical_battery)
+                hhkb_hybrid_enter_deep_sleep();
+            else
+                button_long_action();
             button_handled = true;
         }
     }
     if (!down && button_was_down && !button_handled && powered) {
         uint32_t held = now_ms - button_down_since;
         if (held >= 2000) {
-            if (critical_battery) hhkb_hybrid_enter_deep_sleep();
-            else button_long_action();
+            if (critical_battery)
+                hhkb_hybrid_enter_deep_sleep();
+            else
+                button_long_action();
         } else if (critical_battery) {
             // A short press cannot dismiss the critical-battery warning.
         } else if (matrix_sleeping) {
-            if (held >= 100) button_sleep_wake = true;
-        } else if (held <= 500) button_short_action();
+            if (held >= 100)
+                button_sleep_wake = true;
+        } else if (held <= 500)
+            button_short_action();
     }
-    if (!down) button_handled = false;
+    if (!down)
+        button_handled = false;
     button_was_down = down;
 }
 uint8_t hhkb_hybrid_battery_level(void) {
-    if (!hhkb_hybrid_on_battery()) return 100;
+    if (!hhkb_hybrid_on_battery())
+        return 100;
     uint32_t pins = GPIOB->IDR;
-    if (!(pins & (1U << 9))) return 0;
-    if (!(pins & (1U << 8))) return 5;
-    if (!(pins & (1U << 7))) return 15;
+    if (!(pins & (1U << 9)))
+        return 0;
+    if (!(pins & (1U << 8)))
+        return 5;
+    if (!(pins & (1U << 7)))
+        return 15;
     return 100;
 }
-uint8_t hhkb_hybrid_active_slot(void) { return active_slot; }
-bool hhkb_hybrid_pairing(void) { return pairing; }
+uint8_t hhkb_hybrid_active_slot(void) {
+    return active_slot;
+}
+bool hhkb_hybrid_pairing(void) {
+    return pairing;
+}
 void hhkb_hybrid_show_battery(void) {
     if (hhkb_bt_indicator_flags() & 1)
         battery_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(4000);
 }
 uint32_t hhkb_hybrid_indicator_wait_ms(uint32_t now_ms) {
-    if (!powered) return 50;
-    if (matrix_sleeping) return 1000;
+    if (!powered)
+        return 50;
+    if (matrix_sleeping)
+        return 1000;
     uint8_t flags = hhkb_bt_indicator_flags();
     if (((flags & 1) && (int32_t)(battery_display_until - now_ms) > 0) ||
-        ((flags & 8) && (int32_t)(profile_display_until - now_ms) > 0) ||
-        ((flags & 4) && pairing) ||
-        ((flags & 2) && hhkb_hybrid_battery_level() <= 15)) return 50;
+        ((flags & 8) && (int32_t)(profile_display_until - now_ms) > 0) || ((flags & 4) && pairing) ||
+        ((flags & 2) && hhkb_hybrid_battery_level() <= 15))
+        return 50;
     // Poll unsolicited radio/host status at 4 Hz; key events wake the core sooner.
     return 250;
 }
 
 bool hhkb_hybrid_led_override(uint8_t index, uint32_t now_ms, bool *on) {
     if (!powered) {
-        *on = (index == 0 && off_wake_ready) ||
-              (index == 1 && (int32_t)(power_off_flash_until - now_ms) > 0);
+        *on = (index == 0 && off_wake_ready) || (index == 1 && (int32_t)(power_off_flash_until - now_ms) > 0);
         return true;
     }
     if (poweroff_pending) {
@@ -689,7 +769,8 @@ bool hhkb_hybrid_consumer_report(uint16_t usage) {
             }
         }
     }
-    if (!supported) return false; // No such usage in the factory BLE report map.
+    if (!supported)
+        return false; // No such usage in the factory BLE report map.
     taskENTER_CRITICAL();
     bool accepted = control_command == 0;
     if (accepted) {
@@ -701,9 +782,11 @@ bool hhkb_hybrid_consumer_report(uint16_t usage) {
 }
 
 bool hhkb_hybrid_request_slot(uint8_t slot, bool pair) {
-    if (slot > 3 || !hello_seen || control_command) return false;
+    if (slot > 3 || !hello_seen || control_command)
+        return false;
     release_current_output();
-    if (!hhkb_hybrid_on_battery()) manual_bt_output = true;
+    if (!hhkb_hybrid_on_battery())
+        manual_bt_output = true;
     taskENTER_CRITICAL();
     bool accepted = control_command == 0;
     if (accepted) {
@@ -724,14 +807,16 @@ bool hhkb_hybrid_request_slot(uint8_t slot, bool pair) {
     if (accepted) {
         auto_select_needed = false;
         radio_disconnected = false;
-        if (matrix_sleeping) button_sleep_wake = true;
+        if (matrix_sleeping)
+            button_sleep_wake = true;
         hhkb_bt_set_last_slot(slot);
     }
     return accepted;
 }
 
 void hhkb_hybrid_service(void) {
-    if (!powered && !poweroff_pending && !idle_polling) return;
+    if (!powered && !poweroff_pending && !idle_polling)
+        return;
     bool battery = hhkb_hybrid_on_battery();
     if (!source_seen) {
         source_seen = true;
@@ -744,11 +829,14 @@ void hhkb_hybrid_service(void) {
             static const uint8_t released[6] = {0};
             hhkb_hybrid_report(0, released);
             hhkb_hybrid_consumer_report(0);
-            if (!control_command) { control_polled = false; control_command = 0x04; }
+            if (!control_command) {
+                control_polled = false;
+                control_command = 0x04;
+            }
         }
     }
-    if (powered && !matrix_sleeping && !poweroff_pending && !idle_polling &&
-        (battery || manual_bt_output) && auto_select_needed && hello_seen && !control_command)
+    if (powered && !matrix_sleeping && !poweroff_pending && !idle_polling && (battery || manual_bt_output) &&
+        auto_select_needed && hello_seen && !control_command)
         hhkb_hybrid_request_slot(hhkb_bt_last_slot(), false);
     if (active_slot < 4 && active_slot != hhkb_bt_last_slot())
         hhkb_bt_set_last_slot(active_slot);
@@ -767,9 +855,11 @@ void hhkb_hybrid_service(void) {
         }
     }
     if (!hello_seen || (!queue_count && !control_command && !battery_pending) ||
-        now - last_request < pdMS_TO_TICKS(attention_retries < 5 ? 5 : 100)) return;
+        now - last_request < pdMS_TO_TICKS(attention_retries < 5 ? 5 : 100))
+        return;
     last_request = now;
-    if (attention_retries < 5) ++attention_retries;
+    if (attention_retries < 5)
+        ++attention_retries;
     GPIOB->BRR = 1U << 6;
     hal_sleep_us(500);
     GPIOB->BSRR = 1U << 6;
@@ -777,25 +867,46 @@ void hhkb_hybrid_service(void) {
 
 static bool process_profile_key(uint32_t key, bool pressed) {
     enum {
-        SELECT_FIRST = 0x7e02, PAIR_FIRST = 0x7e06, SHOW_BATTERY = 0x7e0a,
-        POWER = 0x7e0b, SLEEP = 0x7e0c, PAIR_LAST = 0x7e0d,
-        SHOW_PROFILE = 0x7e0e, CYCLE = 0x7e0f, TOGGLE_OUTPUT = 0x7e10,
+        SELECT_FIRST = 0x7e02,
+        PAIR_FIRST = 0x7e06,
+        SHOW_BATTERY = 0x7e0a,
+        POWER = 0x7e0b,
+        SLEEP = 0x7e0c,
+        PAIR_LAST = 0x7e0d,
+        SHOW_PROFILE = 0x7e0e,
+        CYCLE = 0x7e0f,
+        TOGGLE_OUTPUT = 0x7e10,
         END = 0x7e11
     };
-    if (key < SELECT_FIRST || key >= END) return false;
+    if (key < SELECT_FIRST || key >= END)
+        return false;
     if (pressed) {
         if (key < SHOW_BATTERY) {
             bool pair = key >= PAIR_FIRST;
             hhkb_hybrid_request_slot(key - (pair ? PAIR_FIRST : SELECT_FIRST), pair);
         } else {
             switch (key) {
-            case SHOW_BATTERY: hhkb_hybrid_show_battery(); break;
-            case POWER: hhkb_hybrid_toggle_power(); break;
-            case SLEEP: hhkb_hybrid_request_sleep(); break;
-            case PAIR_LAST: hhkb_hybrid_pair_last_profile(); break;
-            case SHOW_PROFILE: hhkb_hybrid_show_profile(); break;
-            case CYCLE: hhkb_hybrid_cycle_profile(); break;
-            case TOGGLE_OUTPUT: hhkb_hybrid_toggle_output(); break;
+            case SHOW_BATTERY:
+                hhkb_hybrid_show_battery();
+                break;
+            case POWER:
+                hhkb_hybrid_toggle_power();
+                break;
+            case SLEEP:
+                hhkb_hybrid_request_sleep();
+                break;
+            case PAIR_LAST:
+                hhkb_hybrid_pair_last_profile();
+                break;
+            case SHOW_PROFILE:
+                hhkb_hybrid_show_profile();
+                break;
+            case CYCLE:
+                hhkb_hybrid_cycle_profile();
+                break;
+            case TOGGLE_OUTPUT:
+                hhkb_hybrid_toggle_output();
+                break;
             }
         }
     }

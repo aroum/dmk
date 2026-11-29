@@ -54,7 +54,8 @@ static uint32_t s_active_keys[NUM_KEYS];
 
 void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key) {
     int16_t index = keyboard_get_flat_key_index(row, col);
-    if (index >= 0 && index < NUM_KEYS) s_active_keys[index] = key;
+    if (index >= 0 && index < NUM_KEYS)
+        s_active_keys[index] = key;
 }
 
 static uint32_t pop_pressed_key(uint8_t row, uint8_t col) {
@@ -99,8 +100,12 @@ void keyboard_send_modifiers(uint8_t mod_mask, bool pressed) {
  * @brief Initialize all keyboard submodules (layers, hold-tap, one-shot, combos, MIDI, Vial).
  */
 __attribute__((weak)) void keyboard_platform_init(void) {}
-__attribute__((weak)) void keyboard_platform_tick(TickType_t now) { (void)now; }
-__attribute__((weak)) TickType_t keyboard_platform_timeout(void) { return portMAX_DELAY; }
+__attribute__((weak)) void keyboard_platform_tick(TickType_t now) {
+    (void)now;
+}
+__attribute__((weak)) TickType_t keyboard_platform_timeout(void) {
+    return portMAX_DELAY;
+}
 
 void keyboard_init(void) {
     layers_init();
@@ -168,7 +173,8 @@ static bool process_system_key(uint32_t key, bool pressed) {
  */
 static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool pressed, bool batched) {
 #ifdef MATRIX_REPORT_BATCH
-    if (!batched || key >= 0xe0) usb_flush_batched_keys();
+    if (!batched || key >= 0xe0)
+        usb_flush_batched_keys();
 #else
     (void)batched;
 #endif
@@ -182,7 +188,8 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
 
     // Ordinary HID keys cannot be macros/MIDI/layer actions. Keep module
     // interception first; One-Shot and permissive HT were handled by caller.
-    if (key < 0xC0 || (key >= 0xE0 && key <= 0xE7)) goto send_hid;
+    if (key < 0xC0 || (key >= 0xE0 && key <= 0xE7))
+        goto send_hid;
 
     // 1. Process MIDI keycodes (notes, CC, pitch bend, octave changes)
     if (dmk_midi_process_keycode(key, pressed)) {
@@ -216,9 +223,11 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
 
     // PR #26 by bf39l inspired VIA TO/DF support; no tap-toggle state.
     if ((key & 0xFF000000) == DMK_TO || (key & 0xFF000000) == DMK_DF) {
-        if(pressed && (key & 0xFFFFFF) < 16) {
-            if((key & 0xFF000000) == DMK_DF) layers_set_default(key & 15);
-            else layers_move(key & 15);
+        if (pressed && (key & 0xFFFFFF) < 16) {
+            if ((key & 0xFF000000) == DMK_DF)
+                layers_set_default(key & 15);
+            else
+                layers_move(key & 15);
         }
         return;
     }
@@ -290,23 +299,30 @@ static BaseType_t receive_matrix_event(matrix_event_t *event, TickType_t wait) {
                    "matrix row snapshot is limited to 16 columns and 64 rows");
 
     while (pending == 0) {
-        if (xQueueReceive(matrix_queue, event, wait) != pdTRUE) return pdFALSE;
+        if (xQueueReceive(matrix_queue, event, wait) != pdTRUE)
+            return pdFALSE;
         // 0xff is the encoder marker.
-        if (!(event->row & MATRIX_EVENT_ROW_SNAPSHOT) || event->row == 0xff) return pdTRUE;
+        if (!(event->row & MATRIX_EVENT_ROW_SNAPSHOT) || event->row == 0xff)
+            return pdTRUE;
         row = event->row & MATRIX_EVENT_ROW_MASK;
-        if (row >= NUM_ROWS) continue;
+        if (row >= NUM_ROWS)
+            continue;
         uint16_t state = ((uint16_t)event->row_state_hi << 8) | event->col;
         pending = (state ^ rows[row]) & (UINT32_C(0xffff) >> (16 - NUM_COLS));
         rows[row] = state;
         col = 0;
         first = (event->row & MATRIX_EVENT_SCAN_START) != 0;
     }
-    while (!(pending & (1U << col))) ++col;
+    while (!(pending & (1U << col)))
+        ++col;
     uint16_t bit = (uint16_t)(1U << col);
     pending &= (uint16_t)~bit;
     *event = (matrix_event_t){
-        .row = row, .col = col, .pressed = (rows[row] & bit) != 0,
-        .batched = true, .batch_start = first,
+        .row = row,
+        .col = col,
+        .pressed = (rows[row] & bit) != 0,
+        .batched = true,
+        .batch_start = first,
     };
     first = false;
     return pdTRUE;
@@ -339,10 +355,15 @@ void keyboard_check(void) {
         next_deadline = r;
 #endif
     r = led_check_timeouts(now);
-    if(r <= 1) { led_update(now); r=led_check_timeouts(now); }
-    if(r<next_deadline) next_deadline=r;
+    if (r <= 1) {
+        led_update(now);
+        r = led_check_timeouts(now);
+    }
+    if (r < next_deadline)
+        next_deadline = r;
     keyboard_platform_tick(now);
-    if ((r = keyboard_platform_timeout()) < next_deadline) next_deadline = r;
+    if ((r = keyboard_platform_timeout()) < next_deadline)
+        next_deadline = r;
 
     if (next_deadline < 1)
         next_deadline = 1;
@@ -353,7 +374,8 @@ void keyboard_check(void) {
         do {
 #ifdef MATRIX_REPORT_BATCH
             bool batched = matrix_event.batched;
-            if (!batched || matrix_event.batch_start) usb_flush_batched_keys();
+            if (!batched || matrix_event.batch_start)
+                usb_flush_batched_keys();
 #else
             const bool batched = false;
 #endif
