@@ -9,7 +9,19 @@ extern "C" {
 
 #define CFG_TUSB_RHPORT0_MODE OPT_MODE_DEVICE
 #define CFG_TUD_ENDPOINT0_SIZE 64
+#if defined(MCU_stm32l072)
+// The highest endpoint any stm32l072 configuration uses is 5 (PFU OUT),
+// counting keyboard IN 0x81, Vial 0x04/0x82, console 0x83, MIDI
+// 0x03/0x83 and PFU 0x05/0x84. CFG_TUD_ENDPPOINT_MAX sizes two
+// [N][2] tables in usbd.c at 16 B per entry; PMA and BTABLE sizing use
+// CFG_TUSB_FSDEV_PMA_SIZE and the driver's own FSDEV_EP_COUNT and are
+// unaffected. The event queue is drained on every USB task wake, at
+// most 2 ms apart on this MCU, so 8 entries replace the default 16.
+#define CFG_TUD_ENDPPOINT_MAX 6
+#define CFG_TUD_TASK_QUEUE_SZ 8
+#else
 #define CFG_TUD_ENDPPOINT_MAX 8
+#endif
 
 // A keyboard module can register one trailing HID interface at build time.
 #ifdef DMK_USB_HID_EXTENSION_HEADER
