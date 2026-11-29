@@ -90,8 +90,10 @@ void platform_init(void) {
     while (PWR->CSR & PWR_CSR_VOSF)
         ;
 
-    // Flash latency: 1 wait state for 32MHz Range 1
-    FLASH->ACR |= FLASH_ACR_LATENCY;
+    // Flash latency: 1 wait state for 32MHz Range 1. Enable the prefetch
+    // buffer with it: at one wait state the buffer is what keeps sequential
+    // flash fetches from paying that state on every line.
+    FLASH->ACR |= FLASH_ACR_LATENCY | FLASH_ACR_PRFTEN;
     while (!(FLASH->ACR & FLASH_ACR_LATENCY))
         ;
 
