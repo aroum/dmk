@@ -59,14 +59,14 @@ set(PLATFORM_INC
     "${DEP_DIR}/cmsis_device_f0/Include"
     "${DEP_DIR}/stm32f0xx_hal_driver/Inc"
     "${DMK_ROOT}/lib/freertos/include"
-    "${PLATFORM_DIR}/freertos_port"
+    "${DMK_ROOT}/platforms/stm32_common/freertos_port"
     "${TINYUSB_DIR}/src"
     "${TINYUSB_DIR}/hw"
 )
 
 set(PLATFORM_SRC
     ${FREERTOS_COMMON_SRC}
-    "${PLATFORM_DIR}/freertos_port/port.c"
+    "${DMK_ROOT}/platforms/stm32_common/freertos_port/port.c"
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/syscalls.c"
     "${DEP_DIR}/cmsis_device_f0/Source/Templates/gcc/startup_stm32f072xb.s"
