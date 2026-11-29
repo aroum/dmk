@@ -57,13 +57,15 @@ DMK сфокусирована на ограниченном наборе воз
 
 Ниже приведено сравнение размера кодовой базы DMK с другими прошивками. Измерение выполнено в строках исходного кода (SLOC) — учитываются только файлы `.c`, `.h`, `.cpp`, `.rs`. Документация, конфигурации, сторонние библиотеки и автоматически сгенерированные файлы исключены.
 
+Строка DMK учитывает `dmk_core` и `platforms` по результату `python3 tools/count_sloc.py`. Сравнение использует прежние приблизительные оценки для других проектов.
+
 | Проект | Язык | SLOC | Относительно DMK |
 | :----- | :--- | :--- | :--------------- |
-| **DMK** (~10.6K ядро + ~2.5K платформы) | C | ~13.1K | 1× (100%) |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app) | C | ~24.5K | 1.9× (187%) |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C | ~33K | 2.5× (252%) |
-| [RMK](https://github.com/HaoboGu/rmk) | Rust | ~54K | 4.1× (413%) |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk) | C | ~76K | 5.8× (581%) |
+| **DMK** (~10.5K ядро + ~2.5K платформы) | C | ~13.0K | 1× (100%) |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app) | C | ~24.5K | 1.9× (188%) |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C | ~33K | 2.5× (253%) |
+| [RMK](https://github.com/HaoboGu/rmk) | Rust | ~54K | 4.1× (415%) |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk) | C | ~76K | 5.8× (583%) |
 
 ---
 
