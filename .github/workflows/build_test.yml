@@ -13,6 +13,11 @@ on:
         type: boolean
         default: false
 
+      hhkb_jis_phase_profile:
+        description: Build only HHKB Hybrid JIS with ADC scan phase profiling
+        type: boolean
+        default: false
+
       hhkb_scan_compare:
         description: Compare scan instruction profiles against 6af2737
         type: boolean
@@ -20,7 +25,7 @@ on:
 
 jobs:
   build-keyboards:
-    if: ${{ !inputs.hhkb_scan_diagnostics }}
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
     name: Build ${{ matrix.keyboard }} (${{ matrix.mcu }})
     runs-on: ubuntu-latest
     strategy:
@@ -95,6 +100,7 @@ jobs:
           if-no-files-found: error
 
   build-hhkb-classic:
+    if: ${{ !inputs.hhkb_jis_phase_profile }}
     name: Build HHKB Classic ${{ matrix.variant }}${{ inputs.hhkb_scan_diagnostics && ' (scan debug)' || '' }}
     runs-on: ubuntu-latest
     strategy:
@@ -180,17 +186,13 @@ jobs:
           if-no-files-found: error
 
   build-hhkb-hybrid:
-    if: ${{ !inputs.hhkb_scan_diagnostics }}
-    name: Build HHKB Hybrid ${{ matrix.layout }}${{ inputs.hhkb_scan_diagnostics && ' (scan debug)' || '' }}
+    if: ${{ inputs.hhkb_jis_phase_profile || !inputs.hhkb_scan_diagnostics }}
+    name: Build HHKB Hybrid ${{ matrix.layout }}${{ inputs.hhkb_jis_phase_profile && ' (phase profile)' || '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - layout: ansi
-            defines: HHKB_HYBRID
-          - layout: jis
-            defines: HHKB_HYBRID,HHKB_JIS
+        include: ${{ fromJSON(inputs.hhkb_jis_phase_profile && '[{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_SCAN_PHASE_PROFILE=1"}]' || '[{"layout":"ansi","defines":"HHKB_HYBRID"},{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -208,7 +210,7 @@ jobs:
 
       - name: Build and package Hybrid STM32 binary
         env:
-          HHKB_DEFINES: ${{ matrix.defines }}${{ inputs.hhkb_scan_diagnostics && ',HHKB_SCAN_DIAGNOSTICS=1' || '' }}
+          HHKB_DEFINES: ${{ matrix.defines }}
           HHKB_LAYOUT: ${{ matrix.layout }}
         run: |
           ./build_all.sh -b hhkb -d "$HHKB_DEFINES" -c
@@ -222,13 +224,13 @@ jobs:
       - name: Upload Hybrid STM32 binary
         uses: actions/upload-artifact@v7
         with:
-          name: dmk-hhkb-hybrid-${{ matrix.layout }}-stm32${{ inputs.hhkb_scan_diagnostics && '-scan-debug' || '' }}
+          name: dmk-hhkb-hybrid-${{ matrix.layout }}-stm32${{ inputs.hhkb_jis_phase_profile && '-phase-profile' || '' }}
           path: build/hhkb-hybrid-release/
           retention-days: 3
           if-no-files-found: error
 
   build-le-capybara:
-    if: ${{ !inputs.hhkb_scan_diagnostics }}
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
     name: Build Le Capybara (${{ matrix.target }})
     runs-on: ubuntu-latest
     strategy:
