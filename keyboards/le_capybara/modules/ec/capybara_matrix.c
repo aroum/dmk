@@ -1,6 +1,7 @@
 #include "capybara_matrix.h"
 #include "ec_settings.h"
 #include "ec_curve.h"
+#include "layers.h"
 #include "rapid_trigger.h"
 #include "usb_descriptors.h"
 #include "stm32f0xx.h"
@@ -15,10 +16,13 @@ static const uint8_t s_col_channels[EC_COLS] = {
     0, 1, 2, 3, 4, 10, 12, 14, 15, 13
 };
 
-static inline void delay_nop(uint32_t n) {
-    for (volatile uint32_t i = 0; i < n; i++) {
-        __NOP();
-    }
+// TIM3 runs at 48 MHz on F072 (APB prescaler /1). TIM2 drives WS2812.
+enum { SCAN_TIMER_TICKS_PER_US = 48, DISCHARGE_US = 2, ROW_SETTLE_US = 2 };
+static uint8_t populated_rows[EC_COLS];
+
+static inline void scan_wait_us(uint16_t us) {
+    uint16_t start = (uint16_t)TIM3->CNT;
+    while ((uint16_t)(TIM3->CNT - start) < us * SCAN_TIMER_TICKS_PER_US) {}
 }
 
 static inline void select_col(uint8_t col) {
@@ -131,6 +135,17 @@ void capybara_matrix_hardware_init(void) {
     ADC1->CR |= ADC_CR_ADEN;
     while (!(ADC1->ISR & ADC_ISR_ADRDY));
 
+    RCC->APB1ENR |= RCC_APB1ENR_TIM3EN;
+    TIM3->PSC = 0;
+    TIM3->ARR = UINT16_MAX;
+    TIM3->EGR = TIM_EGR_UG;
+    TIM3->CR1 = TIM_CR1_CEN;
+
+    for (unsigned i = 0; i < NUM_KEYS; ++i) {
+        uint8_t row = keyboard_layout[i][0], col = keyboard_layout[i][1];
+        if (row < EC_ROWS && col < EC_COLS) populated_rows[col] |= 1U << row;
+    }
+
     // Initialize EC settings, calibration and Rapid Trigger structures
     hhkb_settings_init();
 }
@@ -159,19 +174,21 @@ bool capybara_matrix_scan_raw(matrix_row_t current_matrix[]) {
 
     // 1. Scan the EC matrix (rows 0..3, cols 0..9).
     for (uint8_t col = 0; col < EC_COLS; col++) {
+        if (!populated_rows[col]) continue;
         select_col(col);
         const uint16_t *col_peak = s_cal_peak[col];
         rt_key_t *col_keys = s_rt_keys[col];
 
         for (uint8_t row = 0; row < EC_ROWS; row++) {
+            if (!(populated_rows[col] & (1U << row))) continue;
             row_low(row);
             GPIOA->BRR = (1U << 1); // Discharge active (PA1 LOW)
-            delay_nop(12);
+            scan_wait_us(DISCHARGE_US);
 
             taskENTER_CRITICAL();
             GPIOA->BSRR = (1U << 1); // Block discharge route
             row_high(row);           // Row pulse HIGH
-            delay_nop(6);
+            scan_wait_us(ROW_SETTLE_US);
 
             uint16_t sample = adc_read_sample();
             row_low(row);
@@ -206,6 +223,8 @@ bool capybara_matrix_scan_raw(matrix_row_t current_matrix[]) {
             }
         }
     }
+
+    if (capture) hhkb_cal_finish_baseline_scan();
 
     // 2. Scan Discrete Switch: KNOB_SW (PB3) at Row 4, Col 0 (Active LOW with pull-up)
     bool knob_pressed = (GPIOB->IDR & (1U << 3)) == 0;

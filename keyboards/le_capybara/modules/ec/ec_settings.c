@@ -581,21 +581,22 @@ void hhkb_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val) {
     s_cal_baseline_accum[col][row] += val;
     if (val < s_capture_base[col][row]) s_capture_base[col][row] = val;
     if (val > s_capture_peak[col][row]) s_capture_peak[col][row] = val;
-    if (col == EC_COLS - 1 && row == EC_ROWS - 1) {
-        if (++s_cal_baseline_samples >= CAL_BASELINE_SAMPLES) {
-            s_capture_baseline = false;
-            for (uint8_t c = 0; c < EC_COLS; c++) {
-                for (uint8_t r = 0; r < EC_ROWS; r++) {
-                    uint16_t min = s_capture_base[c][r];
-                    uint16_t max = s_capture_peak[c][r];
-                    s_capture_base[c][r] = (min != 0 && max - min <= RT_MIN_RANGE)
-                        ? s_cal_baseline_accum[c][r] / CAL_BASELINE_SAMPLES : UINT16_MAX;
-                    s_capture_peak[c][r] = 0;
-                }
+}
+
+void hhkb_cal_finish_baseline_scan(void) {
+    if (++s_cal_baseline_samples >= CAL_BASELINE_SAMPLES) {
+        s_capture_baseline = false;
+        for (uint8_t c = 0; c < EC_COLS; c++) {
+            for (uint8_t r = 0; r < EC_ROWS; r++) {
+                uint16_t min = s_capture_base[c][r];
+                uint16_t max = s_capture_peak[c][r];
+                s_capture_base[c][r] = (min != UINT16_MAX && min != 0 && max - min <= RT_MIN_RANGE)
+                    ? s_cal_baseline_accum[c][r] / CAL_BASELINE_SAMPLES : UINT16_MAX;
+                s_capture_peak[c][r] = 0;
             }
-            if (hhkb_get_debug_flag(DEBUG_FLAG_CAL))
-                cal_log_push(CAL_LOG_BASE_READY, 0, 0, 0, 0, 0);
         }
+        if (hhkb_get_debug_flag(DEBUG_FLAG_CAL))
+            cal_log_push(CAL_LOG_BASE_READY, 0, 0, 0, 0, 0);
     }
 }
 

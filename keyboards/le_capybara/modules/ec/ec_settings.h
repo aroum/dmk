@@ -108,6 +108,7 @@ uint16_t hhkb_get_cal_baseline(uint8_t col, uint8_t row);
 uint16_t hhkb_get_cal_peak(uint8_t col, uint8_t row);
 void hhkb_update_dynamic_peak(uint8_t col, uint8_t row, uint16_t val);
 void hhkb_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val);
+void hhkb_cal_finish_baseline_scan(void);
 void hhkb_cal_record_peak(uint8_t col, uint8_t row, uint16_t val);
 bool hhkb_cal_is_capturing_baseline(void);
 rt_key_t *hhkb_get_rt_key(uint8_t col, uint8_t row);
