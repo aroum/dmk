@@ -1056,90 +1056,41 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
         break;
     }
 
-    case VIA_CUSTOM_GET_VALUE: { // 0x08
+    case VIA_CUSTOM_GET_VALUE:
+    case VIA_CUSTOM_SET_VALUE: {
         if (via_custom_value_command_kb(request, response)) {
             break;
         }
-        uint8_t channel_or_id = request[1];
-        if (channel_or_id == 2) { // VIA v3 qmk_rgblight channel
-            uint8_t qmk_val = request[2];
-            switch (qmk_val) {
-            case 1: // brightness
-                response[3] = rgb_get_brightness();
-                break;
-            case 2: // effect
-                response[3] = rgb_get_mode();
-                break;
-            case 3: // speed
-                response[3] = rgb_get_speed();
-                break;
-            case 4: // color
-                response[3] = rgb_get_hue();
-                response[4] = rgb_get_sat();
-                break;
-            }
-            break;
-        }
-        // Legacy VIA v2 fallback
-        switch (channel_or_id) {
-        case 0x80: // id_qmk_rgblight_brightness
-            response[2] = rgb_get_brightness();
-            break;
-        case 0x81: // id_qmk_rgblight_effect
-            response[2] = rgb_get_mode();
-            break;
-        case 0x82: // id_qmk_rgblight_effect_speed
-            response[2] = rgb_get_speed();
-            break;
-        case 0x83: // id_qmk_rgblight_color
-            response[2] = rgb_get_hue();
-            response[3] = rgb_get_sat();
-            break;
-        default:
-            break;
-        }
-        break;
-    }
 
-    case VIA_CUSTOM_SET_VALUE: { // 0x07
-        if (via_custom_value_command_kb(request, response)) {
+        uint8_t id = request[1];
+        uint8_t value_offset;
+        if (id == 2) { // VIA v3 qmk_rgblight channel
+            id = request[2];
+            value_offset = 3;
+        } else if (id >= 0x80 && id <= 0x83) { // VIA v2 qmk_rgblight IDs
+            id = id - 0x80 + 1;
+            value_offset = 2;
+        } else {
             break;
         }
-        uint8_t channel_or_id = request[1];
-        if (channel_or_id == 2) { // VIA v3 qmk_rgblight channel
-            uint8_t qmk_val = request[2];
-            switch (qmk_val) {
-            case 1: // brightness
-                rgb_set_brightness(request[3]);
-                break;
-            case 2: // effect
-                rgb_set_mode(request[3]);
-                break;
-            case 3: // speed
-                rgb_set_speed(request[3]);
-                break;
-            case 4: // color
-                rgb_set_color(request[3], request[4]);
+
+        if (command_id == VIA_CUSTOM_GET_VALUE) {
+            switch (id) {
+            case 1: response[value_offset] = rgb_get_brightness(); break;
+            case 2: response[value_offset] = rgb_get_mode(); break;
+            case 3: response[value_offset] = rgb_get_speed(); break;
+            case 4:
+                response[value_offset] = rgb_get_hue();
+                response[value_offset + 1] = rgb_get_sat();
                 break;
             }
-            break;
-        }
-        // Legacy VIA v2 fallback
-        switch (channel_or_id) {
-        case 0x80: // id_qmk_rgblight_brightness
-            rgb_set_brightness(request[2]);
-            break;
-        case 0x81: // id_qmk_rgblight_effect
-            rgb_set_mode(request[2]);
-            break;
-        case 0x82: // id_qmk_rgblight_effect_speed
-            rgb_set_speed(request[2]);
-            break;
-        case 0x83: // id_qmk_rgblight_color
-            rgb_set_color(request[2], request[3]);
-            break;
-        default:
-            break;
+        } else {
+            switch (id) {
+            case 1: rgb_set_brightness(request[value_offset]); break;
+            case 2: rgb_set_mode(request[value_offset]); break;
+            case 3: rgb_set_speed(request[value_offset]); break;
+            case 4: rgb_set_color(request[value_offset], request[value_offset + 1]); break;
+            }
         }
         break;
     }
