@@ -23,12 +23,12 @@ EXCLUDED_PARTS = {
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 COMPETITORS = [
-    ("[KMK](https://github.com/KMKfw/kmk_firmware) (kmk)", "Python", 7626),
-    ("[JMK](https://github.com/JanLunge/jmk) (crates + firmware)", "Rust", 10840),
-    ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500),
-    ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000),
-    ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000),
-    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000),
+    ("[KMK](https://github.com/KMKfw/kmk_firmware) (kmk)", "Python", 7626, "✓"),
+    ("[JMK](https://github.com/JanLunge/jmk) (crates + firmware)", "Rust", 10840, "✗"),
+    ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500, "✓"),
+    ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000, "✗"),
+    ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000, "✗"),
+    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000, "✗"),
 ]
 
 
@@ -76,22 +76,22 @@ def main() -> int:
     print(f"Total    : {total_sloc:6d} SLOC ({core_files + plat_files} files)\n")
 
     print("=== Markdown (EN) ===")
-    print("| Project | Language | SLOC | Relative to DMK |")
-    print("| :------ | :------- | :--- | :-------------- |")
-    print(f"| **DMK** ({fmt_k(core_sloc)} core + {fmt_k(plat_sloc)} platforms) | C | {fmt_k(total_sloc)} | 1× (100%) |")
-    for name, lang, sloc in COMPETITORS:
+    print("| Project | Language | SLOC | Relative to DMK | Modularity |")
+    print("| :------ | :------- | :--- | :-------------- | :--------- |")
+    print(f"| **DMK** ({fmt_k(core_sloc)} core + {fmt_k(plat_sloc)} platforms) | C | {fmt_k(total_sloc)} | 1× (100%) | ✓ |")
+    for name, lang, sloc, mod in COMPETITORS:
         ratio = sloc / total_sloc
         pct = round(ratio * 100)
-        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) |")
+        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) | {mod} |")
 
     print("\n=== Markdown (RU) ===")
-    print("| Проект | Язык | SLOC | Относительно DMK |")
-    print("| :----- | :--- | :--- | :--------------- |")
-    print(f"| **DMK** ({fmt_k(core_sloc)} ядро + {fmt_k(plat_sloc)} платформы) | C | {fmt_k(total_sloc)} | 1× (100%) |")
-    for name, lang, sloc in COMPETITORS:
+    print("| Проект | Язык | SLOC | Относительно DMK | Модульность |")
+    print("| :----- | :--- | :--- | :--------------- | :---------- |")
+    print(f"| **DMK** ({fmt_k(core_sloc)} ядро + {fmt_k(plat_sloc)} платформы) | C | {fmt_k(total_sloc)} | 1× (100%) | ✓ |")
+    for name, lang, sloc, mod in COMPETITORS:
         ratio = sloc / total_sloc
         pct = round(ratio * 100)
-        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) |")
+        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) | {mod} |")
 
     return 0
 
