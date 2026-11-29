@@ -289,10 +289,6 @@ static void usb_device_task(void *param) {
         extern TickType_t vial_eeprom_poll_interval(void);
         wait = vial_eeprom_poll_interval();
 #endif
-#ifdef HHKB_HYBRID
-        if (battery_usb_off)
-            wait = pdMS_TO_TICKS(100);
-#endif
 #if defined(MCU_stm32l072)
         // Enumeration control transfers must keep progressing even if an
         // event notification was coalesced with other task work.
@@ -300,6 +296,13 @@ static void usb_device_task(void *param) {
             wait = pdMS_TO_TICKS(1);
         else if (wait > pdMS_TO_TICKS(2))
             wait = pdMS_TO_TICKS(2);
+#endif
+#ifdef HHKB_HYBRID
+        // After the l072 clamp: on battery the device stack is deinited, so
+        // tud_mounted() is false and the clamp above would otherwise rewrite
+        // this cadence to 1 ms and poll at 1 kHz until STOP entry.
+        if (battery_usb_off)
+            wait = pdMS_TO_TICKS(100);
 #endif
         ulTaskNotifyTake(pdTRUE, wait);
     }
