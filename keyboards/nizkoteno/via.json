@@ -223,6 +223,50 @@
           "label": "LED 1",
           "content": [
             {
+              "label": "LED 1",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_1_enabled",
+                3,
+                31
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_1_source",
+                3,
+                32
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_1_color",
+                3,
+                33
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -266,6 +310,50 @@
         {
           "label": "LED 2",
           "content": [
+            {
+              "label": "LED 2",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_2_enabled",
+                3,
+                34
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_2_source",
+                3,
+                35
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_2_color",
+                3,
+                36
+              ]
+            },
             {
               "label": "Red",
               "type": "range",
@@ -311,6 +399,50 @@
           "label": "LED 3",
           "content": [
             {
+              "label": "LED 3",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_3_enabled",
+                3,
+                37
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_3_source",
+                3,
+                38
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_3_color",
+                3,
+                39
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -355,6 +487,50 @@
           "label": "LED 4",
           "content": [
             {
+              "label": "LED 4",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_4_enabled",
+                3,
+                40
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_4_source",
+                3,
+                41
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_4_color",
+                3,
+                42
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -398,6 +574,50 @@
         {
           "label": "LED 5",
           "content": [
+            {
+              "label": "LED 5",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_5_enabled",
+                3,
+                43
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_5_source",
+                3,
+                44
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_5_color",
+                3,
+                45
+              ]
+            },
             {
               "label": "Red",
               "type": "range",
@@ -448,6 +668,50 @@
           "label": "LED 6",
           "content": [
             {
+              "label": "LED 6",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_6_enabled",
+                3,
+                46
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_6_source",
+                3,
+                47
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_6_color",
+                3,
+                48
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -491,6 +755,50 @@
         {
           "label": "LED 7",
           "content": [
+            {
+              "label": "LED 7",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_7_enabled",
+                3,
+                49
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_7_source",
+                3,
+                50
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_7_color",
+                3,
+                51
+              ]
+            },
             {
               "label": "Red",
               "type": "range",
@@ -536,6 +844,50 @@
           "label": "LED 8",
           "content": [
             {
+              "label": "LED 8",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_8_enabled",
+                3,
+                52
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_8_source",
+                3,
+                53
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_8_color",
+                3,
+                54
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -580,6 +932,50 @@
           "label": "LED 9",
           "content": [
             {
+              "label": "LED 9",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_9_enabled",
+                3,
+                55
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_9_source",
+                3,
+                56
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_9_color",
+                3,
+                57
+              ]
+            },
+            {
               "label": "Red",
               "type": "range",
               "options": [
@@ -623,6 +1019,50 @@
         {
           "label": "LED 10",
           "content": [
+            {
+              "label": "LED 10",
+              "type": "label",
+              "content": [
+                "Choose a color source and enable this LED."
+              ]
+            },
+            {
+              "label": "Enabled",
+              "type": "toggle",
+              "content": [
+                "id_led_10_enabled",
+                3,
+                58
+              ]
+            },
+            {
+              "label": "Color source",
+              "type": "dropdown",
+              "content": [
+                "id_led_10_source",
+                3,
+                59
+              ],
+              "options": [
+                [
+                  "RGB sliders",
+                  0
+                ],
+                [
+                  "Color picker",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Color",
+              "type": "color",
+              "content": [
+                "id_led_10_color",
+                3,
+                60
+              ]
+            },
             {
               "label": "Red",
               "type": "range",
