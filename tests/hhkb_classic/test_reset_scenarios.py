@@ -12,8 +12,9 @@ class ResetScenariosTest(unittest.TestCase):
         source = (ROOT / 'dmk_core/features/vial.c').read_text()
         start = source.index('#ifdef VIA_FULL_SETTINGS_RESET\nenum {')
         end = source.index('static void vial_storage_init_default', start)
-        dispatcher = source[start:end].replace(
-            '__attribute__((weak)) bool vial_keyboard_reset_allowed(void) { return true; }',
+        dispatcher = source[start:end]
+        dispatcher = dispatcher.replace(
+            function(dispatcher, '__attribute__((weak)) bool vial_keyboard_reset_allowed('),
             'static bool vial_keyboard_reset_allowed(void) { return allowed; }')
         code = r'''
 #include <assert.h>
