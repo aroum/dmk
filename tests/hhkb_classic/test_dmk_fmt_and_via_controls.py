@@ -74,7 +74,7 @@ int main(void) {
 uint8_t ec_curve_settings[8];
 const char *ec_curve_status = "Curve OK";
 static uint8_t s_dbg_flags, s_gesc_ovr, s_gesc_ign, s_power_saving, s_oversampling;
-static uint8_t s_scan_rate = 4, s_ht[4], s_led[2], s_rt[12];
+static uint8_t s_scan_rate = 4, s_ht[4], s_led[2], s_rt[66];
 static bool s_cal_enabled = true, s_sof = true, s_bt_over, s_bt_wake;
 static uint8_t s_bt_hz = 1, s_bt_deep = 3, s_bt_sleep = 30, s_bt_ind = 0x0f;
 static uint8_t s_bt_act[2] = {1, 0};
@@ -172,6 +172,11 @@ int main(void) {
     assert(call(0x07, 9, 3, resp) && call(0x08, 9, 0, resp) && resp[3] == 3);
     assert(call(0x07, 14, 22, resp) && call(0x08, 14, 0, resp) && resp[3] == 22);
     assert(call(0x07, 3, 50, resp) && call(0x08, 3, 0, resp) && resp[3] == 50);
+    // id 65 (bottom dead zone) sits above the 1..29 block and must still
+    // reach hhkb_rt_get/hhkb_rt_set instead of being rejected by the
+    // range check.
+    assert(call(0x07, 65, 7, resp) && s_rt[65] == 7);
+    assert(call(0x08, 65, 0, resp) && resp[3] == 7);
     return 0;
 }
 '''
