@@ -1,6 +1,6 @@
-🌐 **Язык / Language:** [Русский](build.md) | [English](../en/build.md)
+**Язык / Language:** [Русский](build.md) | [English](../en/build.md)
 
-📖 **Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
 
 ---
 
@@ -153,7 +153,7 @@
   - **DFU-загрузчик (при передаче флага `--dfu`)**: [`dfu-util`](http://dfu-util.sourceforge.net/) — прошивка с бутлоадером [K1986BE92FI-dfu-bootloader](https://github.com/aroum/K1986BE92FI-dfu-bootloader).
     - macOS: `brew install dfu-util`
     - Linux: `sudo apt install dfu-util`
-- **Baikal (BE-U1000)**: автоматическое копирование `.uf2` на смонтированный диск `BAIKAL_LI` (с бутлоадером [baikal-uf2-bootloader](https://github.com/aroum/baikal-uf2-bootloader)).
+- **Baikal BE-U1000**: автоматическое копирование `.uf2` на смонтированный диск `BAIKAL_LI` (с бутлоадером [baikal-uf2-bootloader](https://github.com/aroum/baikal-uf2-bootloader)).
 
 ### 3. Прошивка через внешний отладчик (`-f`, `--flash`)
 
@@ -225,7 +225,7 @@
 ./build_all.sh -b pncateho --uf2 --mcu rp2040 -cf --memory 512KB
 ```
 
-### Baikal (BE-U1000)
+### Baikal BE-U1000
 
 **Чистая сборка с поддержкой USB 2.0 High Speed (480 Мбит/с, 8 кГц polling rate) и прошивка через USB (UF2):**
 

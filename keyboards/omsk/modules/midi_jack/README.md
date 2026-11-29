@@ -7,7 +7,7 @@ External modular hardware MIDI DIN-5 / TRS Jack (31250 baud serial UART) transpo
 - Transmits all DMK keypress-generated MIDI messages (Notes, Control Change, Pitch Bend) over hardware UART at the standard 31250 baud rate.
 - Intercepts outgoing MIDI messages automatically via `hook_midi_send()`.
 - Spawns a background FreeRTOS task (`midi_rx_task`) for incoming MIDI stream handling and optional `MIDI_THRU` pass-through.
-- Hardware implementations for **Raspberry Pi (RP2040 / RP2350)** and **Milandr (K1986BE92FI)**.
+- Hardware implementations for **Raspberry Pi RP2040 / RP2350** and **Milandr K1986BE92FI**.
 
 ## Configuration (`config.h`)
 

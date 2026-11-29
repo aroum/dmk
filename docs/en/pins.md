@@ -1,12 +1,12 @@
-🌐 **Language / Язык:** [English](pins.md) | [Русский](../ru/pins.md)
+**Language / Язык:** [English](pins.md) | [Русский](../ru/pins.md)
 
-📖 **Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
 
 ---
 
 # Pins
 
-## Milandr (K1986BE92FI)
+## Milandr K1986BE92FI
 
 - Port A: PA0-PA15
 - Port B: PB0-PB15
@@ -48,7 +48,7 @@ The Baikal BE-U1000 microcontroller incorporates an independent auxiliary 32-bit
 
 Depending on the microcontroller platform, the pins allowed for WS2812 RGB data output are constrained by the hardware peripheral used:
 
-- **Milandr (K1986BE92FI)**: RGB uses the SSP (SPI) hardware blocks. You **must** connect the RGB data line to one of these specific hardware TXD pins:
+- **Milandr K1986BE92FI**: RGB uses the SSP (SPI) hardware blocks. You **must** connect the RGB data line to one of these specific hardware TXD pins:
   - **SSP1**: `PA15` or `PF0`
   - **SSP2**: `PD3` or `PD15`
 - **Raspberry Pi (RP2040/RP2350)**: RGB uses hardware PIO (Programmable I/O) state machines. You can configure **any** GPIO pin (`GPIO0`-`GPIO29` / `GPIO0`-`GPIO47`) for the RGB connection.
@@ -80,7 +80,7 @@ For split keyboards, the communication line (`SERIAL_PIN`) works over a single-w
      - **STM32**: **Supports single-pin operation**. The built-in USART has a native Single-wire mode (enabled via the `USART_CR3_HDSEL` bit in QMK/ChibiOS), which internally routes the receiver channel to the TX pin. Only the TX pin is connected externally.
 
    - **Tied TX/RX Configurations**:
-     - **Milandr (K1986BE92FI)**: **Requires physically connecting two pins**. The hardware UART block (ARM PL011) does not support a native single-wire mode, and the GPIO multiplexer does not allow mapping both TX and RX to the same physical pin. To use hardware UART, you **must physically connect the TX and RX pins together on the PCB** and run that single node to the split communication line. The TX pin must be set to open-drain with a pull-up resistor.
+     - **Milandr K1986BE92FI**: **Requires physically connecting two pins**. The hardware UART block (ARM PL011) does not support a native single-wire mode, and the GPIO multiplexer does not allow mapping both TX and RX to the same physical pin. To use hardware UART, you **must physically connect the TX and RX pins together on the PCB** and run that single node to the split communication line. The TX pin must be set to open-drain with a pull-up resistor.
      - **Available Hardware Pin Pairs on Milandr**:
        - **UART1**: TX `PC3` + RX `PC4` (Main) or TX `PB5` + RX `PB6` (Alternate)
        - **UART2**: TX `PF1` + RX `PF0` (Override) or TX `PD1` + RX `PD0` (Alternate)

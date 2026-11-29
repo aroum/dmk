@@ -1,6 +1,6 @@
-🌐 **Language / Язык:** [English](build.md) | [Русский](../ru/build.md)
+**Language / Язык:** [English](build.md) | [Русский](../ru/build.md)
 
-📖 **Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
 
 ---
 
@@ -118,7 +118,7 @@ To run the build, use the `build_all.sh` script (or `build_all.ps1` on Windows w
 - `--memory [SIZE]` — Flash memory size selection (e.g., `256KB`, `512KB`, `2MB`, `4MB`, `16MB`). Used for boards with external flash memory.
 - `--define [DEFS]` / `-d [DEFS]` — Compiler definitions, e.g., `-d LEFT, 6_COL_LAYOUT, KEEPER_KEYMAP`.
 - `--uf2` — Force generate UF2 file (note: `.bin` and `.uf2` are generated automatically whenever supported by the target platform).
-- `--dfu` — Force DFU mode when flashing Milandr (K1986BE92FI) via USB.
+- `--dfu` — Force DFU mode when flashing Milandr K1986BE92FI via USB.
 - `--lang [LANG]` — Set script language (`ru` or `en`).
 
 ### Combined Flags
@@ -148,12 +148,12 @@ For development boards with UF2 bootloaders (RP2040, RP2350, nRF52840, Baikal BE
 - **nRF52840**: [`nrfutil`](https://pypi.org/project/nrfutil/) / `adafruit-nrfutil` — Flashing via Adafruit DFU bootloader.
   - macOS: `brew install --cask nrfutil`
   - Linux / Windows: `pip install nrfutil` / `pip install adafruit-nrfutil`
-- **Milandr (K1986BE92FI)**:
+- **Milandr K1986BE92FI**:
   - **UF2 Mode (default)**: Automated `.uf2` copy to mounted drive `K1986VE92FI` using [K1986BE92FI-uf2-bootloader](https://github.com/aroum/K1986BE92FI-uf2-bootloader).
   - **DFU Mode (`--dfu`)**: [`dfu-util`](http://dfu-util.sourceforge.net/) — Flashing with legacy [K1986BE92FI-dfu-bootloader](https://github.com/aroum/K1986BE92FI-dfu-bootloader).
     - macOS: `brew install dfu-util`
     - Linux: `sudo apt install dfu-util`
-- **Baikal (BE-U1000)**: Automated `.uf2` copy to mounted drive `BAIKAL_LI` using [baikal-uf2-bootloader](https://github.com/aroum/baikal-uf2-bootloader).
+- **Baikal BE-U1000**: Automated `.uf2` copy to mounted drive `BAIKAL_LI` using [baikal-uf2-bootloader](https://github.com/aroum/baikal-uf2-bootloader).
 
 ### 3. External Debugger Flashing (`-f`, `--flash`)
 
@@ -225,7 +225,7 @@ Utility Links:
 ./build_all.sh -b pncateho --uf2 --mcu rp2040 -cf --memory 512KB
 ```
 
-### Baikal (BE-U1000)
+### Baikal BE-U1000
 
 **Clean build with USB 2.0 High Speed (480 Mbps, 8 kHz polling rate) and flash via USB (UF2):**
 

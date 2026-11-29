@@ -15,11 +15,12 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 ### Hardware & Platform Support
 
 - **Cross-MCU Architecture**: Single unified core codebase supporting multiple microcontrollers:
-  - **Milandr** (K1986BE92FI)
+  - **Milandr K1986BE92FI**
   - **Raspberry Pi RP2040 / RP2350**
   - **Nordic Semiconductor nRF52840**
-  - **Baikal** (BE-U1000)
+  - **Baikal BE-U1000**
   - **STM32L072**
+  - **STM32F072**
 - **External Modules & Extensions**: Flexible peripheral and driver architecture via CMake `-DDMK_MODULES` and lifecycle hooks (`hooks.h`) without modifying core code.
 - **Split Keyboard Support**: Hardware and software (bit-bang/UART) split communication between halves.
 - **6KRO (6-Key Roll Over)**: Reliable USB HID reporting allowing up to 6 concurrent keypresses plus modifiers.
@@ -40,6 +41,8 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 | **Layer & Language Sync** | `M(index)` + `TG(layer)`          | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
 | **Mouse Keys**            | `MS_UP`, `MS_BTN1`..              | Full mouse cursor movement, button clicks, and scrolling from keys or modules                        |
 | **DirectInput Gamepad**   | `GP_A`, `GP_UP`, `GP_BTN`         | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules                         |
+| **USB MIDI**              | `MIDI_C4`, `MIDI_CH(ch)`          | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching                             |
+| **Rotary Encoders**       | `ENCODER_MAP`                     | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions                   |
 | **Vial & VIA Support**    | `#define VIAL` / `#define VIA_V3` | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12)                 |
 
 ---
@@ -84,35 +87,3 @@ Full BLE support is explicitly out of scope:
 - **Focus on Unique MCUs**: DMK targets platforms lacking keyboard firmwares (Milandr, Baikal). For nRF52 BLE, solutions like ZMK or RMK already exist.
 
 If wireless capability is needed, it can be offloaded to an external Bluetooth module over UART without complicating the core.
-
----
-
-## Build System
-
-Build target firmware cleanly using the provided `./build_all.sh` helper script.
-
-### Usage
-
-```bash
-./build_all.sh [OPTIONS]
-```
-
-### Build Commands Examples
-
-- **Clean build Corne (RP2040)**:
-
-  ```bash
-  ./build_all.sh -b corne --mcu rp2040 -c
-  ```
-
-- **Clean build Kabarga (nRF52840)**:
-
-  ```bash
-  ./build_all.sh -b kabarga --mcu nrf52840 -c
-  ```
-
-- **Clean build Pncateho (nRF52840)**:
-
-  ```bash
-  ./build_all.sh -b pncateho --mcu nrf52840 -c
-  ```
