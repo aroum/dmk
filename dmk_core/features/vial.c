@@ -162,6 +162,36 @@ static uint8_t from_via_mods(uint8_t via_mod) {
     return (via_mod & 0x10) ? (uint8_t)(mask << 4) : mask;
 }
 
+// VIA 0x00A8..0x00BE <-> consumer-page usage. One table serves both
+// directions, replacing two mirrored 23-case switches.
+static const uint16_t via_consumer_usage[] = {
+    0xE2,  // 0x00A8 KC_AUDIO_MUTE
+    0xE9,  // 0x00A9 KC_AUDIO_VOL_UP
+    0xEA,  // 0x00AA KC_AUDIO_VOL_DOWN
+    0xB5,  // 0x00AB KC_MEDIA_NEXT_TRACK
+    0xB6,  // 0x00AC KC_MEDIA_PREV_TRACK
+    0xB7,  // 0x00AD KC_MEDIA_STOP
+    0xCD,  // 0x00AE KC_MEDIA_PLAY_PAUSE
+    0x183, // 0x00AF KC_MEDIA_SELECT
+    0xB8,  // 0x00B0 KC_MEDIA_EJECT
+    0x18A, // 0x00B1 KC_MAIL
+    0x192, // 0x00B2 KC_CALCULATOR
+    0x194, // 0x00B3 KC_MY_COMPUTER
+    0x221, // 0x00B4 KC_WWW_SEARCH
+    0x223, // 0x00B5 KC_WWW_HOME
+    0x224, // 0x00B6 KC_WWW_BACK
+    0x225, // 0x00B7 KC_WWW_FORWARD
+    0x226, // 0x00B8 KC_WWW_STOP
+    0x227, // 0x00B9 KC_WWW_REFRESH
+    0x22A, // 0x00BA KC_WWW_FAVORITES
+    0xB3,  // 0x00BB KC_MEDIA_FAST_FORWARD
+    0xB4,  // 0x00BC KC_MEDIA_REWIND
+    0x6F,  // 0x00BD KC_BRIGHTNESS_UP
+    0x70,  // 0x00BE KC_BRIGHTNESS_DOWN
+};
+#define VIA_CONSUMER_FIRST 0x00A8
+#define VIA_CONSUMER_COUNT (sizeof(via_consumer_usage) / sizeof(via_consumer_usage[0]))
+
 // Helper function to map DMK 32-bit keycodes to VIA 16-bit keycodes
 uint16_t to_via_keycode(uint32_t dmk_key) {
 #ifdef HHKB_GRAVE_ESCAPE
@@ -185,56 +215,11 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
         return 0x0001;
     if ((dmk_key & 0xFF000000) == DMK_CONSUMER) {
         uint16_t usage = (uint16_t)(dmk_key & 0xFFFF);
-        switch (usage) {
-        case 0xE2:
-            return 0x00A8; // KC_AUDIO_MUTE
-        case 0xE9:
-            return 0x00A9; // KC_AUDIO_VOL_UP
-        case 0xEA:
-            return 0x00AA; // KC_AUDIO_VOL_DOWN
-        case 0xB5:
-            return 0x00AB; // KC_MEDIA_NEXT_TRACK
-        case 0xB6:
-            return 0x00AC; // KC_MEDIA_PREV_TRACK
-        case 0xB7:
-            return 0x00AD; // KC_MEDIA_STOP
-        case 0xCD:
-            return 0x00AE; // KC_MEDIA_PLAY_PAUSE
-        case 0x183:
-            return 0x00AF; // KC_MEDIA_SELECT
-        case 0xB8:
-            return 0x00B0; // KC_MEDIA_EJECT
-        case 0x18A:
-            return 0x00B1; // KC_MAIL
-        case 0x192:
-            return 0x00B2; // KC_CALCULATOR
-        case 0x194:
-            return 0x00B3; // KC_MY_COMPUTER
-        case 0x221:
-            return 0x00B4; // KC_WWW_SEARCH
-        case 0x223:
-            return 0x00B5; // KC_WWW_HOME
-        case 0x224:
-            return 0x00B6; // KC_WWW_BACK
-        case 0x225:
-            return 0x00B7; // KC_WWW_FORWARD
-        case 0x226:
-            return 0x00B8; // KC_WWW_STOP
-        case 0x227:
-            return 0x00B9; // KC_WWW_REFRESH
-        case 0x22A:
-            return 0x00BA; // KC_WWW_FAVORITES
-        case 0xB3:
-            return 0x00BB; // KC_MEDIA_FAST_FORWARD
-        case 0xB4:
-            return 0x00BC; // KC_MEDIA_REWIND
-        case 0x6F:
-            return 0x00BD; // KC_BRIGHTNESS_UP
-        case 0x70:
-            return 0x00BE; // KC_BRIGHTNESS_DOWN
-        default:
-            return 0x0000;
+        for (uint16_t i = 0; i < VIA_CONSUMER_COUNT; i++) {
+            if (via_consumer_usage[i] == usage)
+                return (uint16_t)(VIA_CONSUMER_FIRST + i);
         }
+        return 0x0000;
     }
     if (dmk_key == K_PWR)
         return 0x00A5; // KC_SYSTEM_POWER
@@ -318,55 +303,11 @@ uint32_t from_via_keycode(uint16_t via_key) {
         return K_SLEP;
     case 0x00A7:
         return K_WAKE;
-    case 0x00A8:
-        return K_MUTE;
-    case 0x00A9:
-        return K_VOLU;
-    case 0x00AA:
-        return K_VOLD;
-    case 0x00AB:
-        return K_MNXT;
-    case 0x00AC:
-        return K_MPRV;
-    case 0x00AD:
-        return K_MSTP;
-    case 0x00AE:
-        return K_MPLY;
-    case 0x00AF:
-        return K_MSEL;
-    case 0x00B0:
-        return K_EJCT;
-    case 0x00B1:
-        return K_MAIL;
-    case 0x00B2:
-        return K_CALC;
-    case 0x00B3:
-        return K_MYCM;
-    case 0x00B4:
-        return K_WSCH;
-    case 0x00B5:
-        return K_WHOM;
-    case 0x00B6:
-        return K_WBAK;
-    case 0x00B7:
-        return K_WFWD;
-    case 0x00B8:
-        return K_WSTP;
-    case 0x00B9:
-        return K_WREF;
-    case 0x00BA:
-        return K_WFAV;
-    case 0x00BB:
-        return K_MFFD;
-    case 0x00BC:
-        return K_MRWD;
-    case 0x00BD:
-        return K_BRIU;
-    case 0x00BE:
-        return K_BRID;
     default:
         break;
     }
+    if (via_key >= VIA_CONSUMER_FIRST && via_key < VIA_CONSUMER_FIRST + VIA_CONSUMER_COUNT)
+        return DMK_CONSUMER | via_consumer_usage[via_key - VIA_CONSUMER_FIRST];
 
     if ((via_key >= 0x00CD && via_key <= 0x00D5) || (via_key >= 0x00D9 && via_key <= 0x00DF))
         return from_via_mouse_keycode((uint8_t)via_key);
