@@ -31,6 +31,192 @@
   },
   "menus": [
     {
+      "label": "RGB Global",
+      "content": [
+        {
+          "label": "Power & Mode",
+          "content": [
+            {
+              "label": "RGB Enable",
+              "type": "toggle",
+              "content": [
+                "id_rgb_enable",
+                0,
+                1
+              ]
+            },
+            {
+              "label": "Effect Mode",
+              "type": "dropdown",
+              "content": [
+                "id_rgb_mode",
+                0,
+                2
+              ],
+              "options": [
+                [
+                  "Solid",
+                  0
+                ],
+                [
+                  "Rainbow",
+                  1
+                ],
+                [
+                  "Breathing",
+                  2
+                ]
+              ]
+            },
+            {
+              "label": "Brightness",
+              "type": "range",
+              "content": [
+                "id_rgb_brightness",
+                0,
+                3
+              ],
+              "options": [
+                0,
+                255
+              ]
+            },
+            {
+              "label": "LED Color",
+              "type": "color",
+              "content": [
+                "id_rgb_color",
+                0,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Theme & Speed",
+          "content": [
+            {
+              "label": "Sync All LEDs",
+              "type": "toggle",
+              "content": [
+                "id_rgb_sync",
+                0,
+                5
+              ]
+            },
+            {
+              "label": "Color Preset",
+              "type": "dropdown",
+              "content": [
+                "id_rgb_preset",
+                0,
+                6
+              ],
+              "options": [
+                [
+                  "Custom",
+                  0
+                ],
+                [
+                  "Red",
+                  1
+                ],
+                [
+                  "Green",
+                  2
+                ],
+                [
+                  "Blue",
+                  3
+                ],
+                [
+                  "Purple",
+                  4
+                ]
+              ]
+            },
+            {
+              "label": "Animation Speed",
+              "type": "range",
+              "content": [
+                "id_rgb_speed",
+                0,
+                7
+              ],
+              "options": [
+                0,
+                255
+              ]
+            },
+            {
+              "label": "Preset Color",
+              "type": "color",
+              "content": [
+                "id_rgb_preset_color",
+                0,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Diagnostics",
+          "content": [
+            {
+              "label": "Auto Dim",
+              "type": "toggle",
+              "content": [
+                "id_rgb_autodim",
+                0,
+                9
+              ]
+            },
+            {
+              "label": "Channel Order",
+              "type": "dropdown",
+              "content": [
+                "id_rgb_order",
+                0,
+                10
+              ],
+              "options": [
+                [
+                  "GRB",
+                  0
+                ],
+                [
+                  "RGB",
+                  1
+                ]
+              ]
+            },
+            {
+              "label": "Max Current %",
+              "type": "range",
+              "content": [
+                "id_rgb_current",
+                0,
+                11
+              ],
+              "options": [
+                10,
+                100
+              ]
+            },
+            {
+              "label": "Fallback Color",
+              "type": "color",
+              "content": [
+                "id_rgb_fallback_color",
+                0,
+                12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "label": "LED 1–5",
       "content": [
         {
