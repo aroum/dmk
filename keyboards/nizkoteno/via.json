@@ -1,0 +1,484 @@
+{
+  "name": "Nizkoteno",
+  "vendorId": "0xCAFE",
+  "productId": "0x4011",
+  "matrix": {
+    "rows": 1,
+    "cols": 10
+  },
+  "layouts": {
+    "keymap": [
+      [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3"
+      ],
+      [
+        "0,4",
+        "0,5",
+        "0,6",
+        "0,7"
+      ],
+      [
+        {
+          "x": 3
+        },
+        "0,8",
+        "0,9"
+      ]
+    ]
+  },
+  "menus": [
+    {
+      "label": "LED 1–5",
+      "content": [
+        {
+          "label": "LED 1",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_1_red",
+                3,
+                1
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_1_green",
+                3,
+                2
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_1_blue",
+                3,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 2",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_2_red",
+                3,
+                4
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_2_green",
+                3,
+                5
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_2_blue",
+                3,
+                6
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 3",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_3_red",
+                3,
+                7
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_3_green",
+                3,
+                8
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_3_blue",
+                3,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 4",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_4_red",
+                3,
+                10
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_4_green",
+                3,
+                11
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_4_blue",
+                3,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 5",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_5_red",
+                3,
+                13
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_5_green",
+                3,
+                14
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_5_blue",
+                3,
+                15
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "LED 6–10",
+      "content": [
+        {
+          "label": "LED 6",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_6_red",
+                3,
+                16
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_6_green",
+                3,
+                17
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_6_blue",
+                3,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 7",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_7_red",
+                3,
+                19
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_7_green",
+                3,
+                20
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_7_blue",
+                3,
+                21
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 8",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_8_red",
+                3,
+                22
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_8_green",
+                3,
+                23
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_8_blue",
+                3,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 9",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_9_red",
+                3,
+                25
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_9_green",
+                3,
+                26
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_9_blue",
+                3,
+                27
+              ]
+            }
+          ]
+        },
+        {
+          "label": "LED 10",
+          "content": [
+            {
+              "label": "Red",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_10_red",
+                3,
+                28
+              ]
+            },
+            {
+              "label": "Green",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_10_green",
+                3,
+                29
+              ]
+            },
+            {
+              "label": "Blue",
+              "type": "range",
+              "options": [
+                0,
+                255
+              ],
+              "content": [
+                "id_led_10_blue",
+                3,
+                30
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
