@@ -6,16 +6,17 @@ The **Kabarga** is an ergonomic split/monoblock mechanical keyboard powered by D
 
 ## Hardware Revisions
 
-There are two hardware revisions of the Kabarga PCB with differing row pinouts and backlight capabilities:
+There are three hardware revisions of the Kabarga PCB with differing matrix layouts, key counts, and backlight capabilities:
 
-| Feature | Standard (Classic) | Kabarga CE (Community Edition) |
-| :--- | :--- | :--- |
-| **Row Pins (7 rows)** | `{PM_21, PM_20, PM_19, PM_1, PM_0, PM_2, PM_3}` | `{PM_0, PM_3, PM_2, PM_21, PM_20, PM_19, PM_18}` |
-| **Col Pins (6 cols)** | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` |
-| **Pin `PM_1` (Pro Micro D1 / TX)** | Used for Matrix Row 3 | Freed from matrix, used for **RGB Backlight** (`RGB_PIN`) |
-| **RGB Underglow/Backlight** | Not available (no dedicated pin) | **42 WS2812 LEDs** on `PM_1` |
-| **Build Flag Required** | None (default) | `-d CE` (`--define CE`) |
-| **Binary Suffix** | `dmk_kabarga_<mcu>` | `dmk_kabarga_<mcu>_ce` |
+| Feature | Standard (Classic) | Kabarga CE (Community Edition) | Kabarga Mini |
+| :--- | :--- | :--- | :--- |
+| **Layout** | 6 columns (42 keys) | 6 columns (42 keys) | **5 columns (36 keys)** |
+| **Row Pins (7 rows)** | `{PM_21, PM_20, PM_19, PM_1, PM_0, PM_2, PM_3}` | `{PM_0, PM_3, PM_2, PM_21, PM_20, PM_19, PM_18}` | `{PM_0, PM_2, PM_3, PM_21, PM_20, PM_18, PM_19}` |
+| **Col Pins** | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` | `{PM_9, PM_8, PM_7, PM_6, PM_5, PM_4}` |
+| **Pin `PM_1` (Pro Micro D1 / TX)** | Used for Matrix Row 3 | Freed from matrix, used for **RGB Backlight** (`RGB_PIN`) | Unused |
+| **RGB Underglow/Backlight** | Not available | **42 WS2812 LEDs** on `PM_1` | Not available |
+| **Build Flag Required** | None (default) | `-d CE` (`--define CE`) | `-d MINI` (`--define MINI`) |
+| **Binary Suffix** | `dmk_kabarga_<mcu>` | `dmk_kabarga_<mcu>_ce` | `dmk_kabarga_<mcu>_mini` |
 
 > [!WARNING]
 > If you flash a Kabarga CE board with firmware built **without** `-d CE`:
@@ -52,6 +53,18 @@ To compile for the classic PCB revision without RGB:
 
 The resulting binary will be placed at:
 - `build/dmk_kabarga_baikal.uf2`
+
+### 3. Kabarga Mini (5 columns, 36 keys, no RGB)
+Pass the `-d MINI` flag (or uncomment `#define MINI` in [`keyboards/kabarga/config.h`](config.h)):
+
+```bash
+./build_all.sh -c -b kabarga --mcu nrf52840 -d MINI
+```
+
+The resulting binary will be placed at:
+- `build/dmk_kabarga_nrf52840_mini.uf2`
+
+VIA/Vial automatically switches to the 5-column layout (`VIA_FIXED_LAYOUT_OPTIONS = 1U`).
 
 ---
 
