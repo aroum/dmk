@@ -374,7 +374,7 @@
     transform: translateX(20px);
     background: #2b2b2b;
   }
-  .unit { color: var(--accent-2); font-size: 12px; min-width: 24px; }
+  .unit { color: var(--accent-2); font-size: 12px; flex: 0 0 3ch; white-space: nowrap; }
 
   /* Keyboard Matrix Visualizer */
   .kbd-wrap {
@@ -582,6 +582,28 @@
     .tester-readout { grid-column: 1 / -1; grid-row: 2; }
     .tester-actions { flex-wrap: wrap; }
   }
+  #travelCurvePanel { margin-top: 12px; }
+  #travelCurveSwitch > .card { padding: 0; border: 0; }
+  #travelCurveGraph { margin-top: 12px; }
+  #travelCurvePanel canvas { display: block; width: 100%; max-width: 840px; margin: 0 auto 12px; }
+  #travelCurveStatus { display: block; margin-bottom: 12px; }
+  #travelCurveStatus[data-invalid="true"] { color: var(--warn); }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-legend {
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    height: 100%; min-width: 0; font-weight: 600; line-height: 1.05;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-legend > span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
+  #kbdTravel .keycap:has(.pct:not(:empty)) .key-legend { justify-content: flex-start; }
+  #kbdTravel .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel .keycap .pct {
+    position: absolute; bottom: 7px; right: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  #kbdTravel .keycap .pct:empty { display: none; }
 </style>
 </head>
 <body>
@@ -732,6 +754,16 @@
       <button id="btnSimCal">Simulate Calibration</button>
     </div>
     <div class="kbd-wrap"><div class="kbd" id="kbdCal"></div></div>
+    <div class="card" id="travelCurvePanel" hidden>
+      <h2>Travel curve</h2>
+      <div id="travelCurveSwitch"></div>
+      <div id="travelCurveGraph" hidden>
+        <canvas id="travelCurvePlot" width="840" height="370" role="img"
+          aria-label="Travel in millimetres versus normalized ADC signal in percent"></canvas>
+        <output id="travelCurveStatus" aria-live="polite"></output>
+        <div id="travelCurveControls"></div>
+      </div>
+    </div>
   </section>
 
   <section id="tab-console" class="tab-panel" hidden>
@@ -749,7 +781,7 @@
 </main>
 
 <!-- Snapshot of keyboards/hhkb/via.json for offline file:// demos. -->
-<script type="application/json" id="hhkbDemoDefinition">{"name":"HHKB Professional","vendorId":"0xCAFE","productId":"0x4014","customKeycodes":[{"name":"Reserved 0","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"Reserved 1","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"BT Select 1","title":"Select Bluetooth profile 1 (Hybrid)","shortName":"Select 1"},{"name":"BT Select 2","title":"Select Bluetooth profile 2 (Hybrid)","shortName":"Select 2"},{"name":"BT Select 3","title":"Select Bluetooth profile 3 (Hybrid)","shortName":"Select 3"},{"name":"BT Select 4","title":"Select Bluetooth profile 4 (Hybrid)","shortName":"Select 4"},{"name":"BT Pair 1","title":"Pair Bluetooth profile 1 (Hybrid)","shortName":"Pair 1"},{"name":"BT Pair 2","title":"Pair Bluetooth profile 2 (Hybrid)","shortName":"Pair 2"},{"name":"BT Pair 3","title":"Pair Bluetooth profile 3 (Hybrid)","shortName":"Pair 3"},{"name":"BT Pair 4","title":"Pair Bluetooth profile 4 (Hybrid)","shortName":"Pair 4"},{"name":"BT Battery","title":"Show battery level on the orange LED (Hybrid)","shortName":"Battery"},{"name":"BT Power","title":"Turn Hybrid off; hold PC5 to turn it on","shortName":"Power"},{"name":"BT Sleep","title":"Enter Hybrid sleep mode","shortName":"Sleep"},{"name":"BT Pair Last","title":"Pair the last Bluetooth profile","shortName":"Pair Last"},{"name":"BT Profile","title":"Flash the active Bluetooth profile number","shortName":"Profile"},{"name":"BT Next","title":"Select the next Bluetooth profile","shortName":"Next"},{"name":"BT / USB","title":"Switch between the last Bluetooth profile and USB","shortName":"BT / USB"}],"matrix":{"rows":5,"cols":15},"menus":[{"label":"HHKB Settings","content":[{"label":"Scan Rate","content":[{"label":"USB SOF phase lock (this session)","type":"toggle","content":["id_hhkb_sof_lock",0,61]},{"label":"Target scan rate","type":"dropdown","options":[["50 Hz",0],["125 Hz",1],["250 Hz",2],["500 Hz",3],["1000 Hz",4]],"content":["id_hhkb_scan_rate",0,13]},{"label":"At 1000 Hz ADC uses 1x;","type":"label","content":["4x resumes at 500 Hz or less."]},{"label":"ADC oversampling (4x)","type":"toggle","content":["id_hhkb_adc_oversampling",0,18]},{"label":"Battery ADC oversampling 4x","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_oversampling",0,54]}]},{"label":"Behavior","content":[{"label":"Tap-Hold","type":"label","content":["Dual-role key timing (Mod-Tap / Layer-Tap)."]},{"label":"Tapping term (10 ms units)","type":"range","options":[5,50],"content":["id_hhkb_tapping_term",0,14]},{"label":"Permissive hold","type":"toggle","content":["id_hhkb_permissive_hold",0,15]},{"label":"Tap preferred","type":"toggle","content":["id_hhkb_tap_preferred",0,16]},{"label":"Quick tap (10 ms units; 0 disables)","type":"range","options":[0,50],"content":["id_hhkb_quick_tap",0,17]},{"label":"Grave Escape","type":"label","content":["Assign KC_GESC in Keymap > Special > Any."]},{"label":"Ignore modifier in reports","type":"dropdown","options":[["None",0],["Alt",1],["Ctrl",2],["GUI",3]],"content":["id_hhkb_gesc_ignore",0,66]},{"label":"Always Escape with Alt","type":"toggle","content":["id_hhkb_gesc_alt",0,57]},{"label":"Always Escape with Ctrl","type":"toggle","content":["id_hhkb_gesc_ctrl",0,58]},{"label":"Always Escape with GUI","type":"toggle","content":["id_hhkb_gesc_gui",0,59]},{"label":"Always Escape with Shift","type":"toggle","content":["id_hhkb_gesc_shift",0,60]}]},{"label":"Calibration","content":[{"label":"Use travel curve","type":"toggle","content":["id_ec_curve_enabled",0,30]},{"label":"ADC at 1 mm (%)","type":"dropdown","options":[["2%",2],["3%",3],["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94]],"content":["id_ec_curve_31",0,31],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 2 mm (%)","type":"dropdown","options":[["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96]],"content":["id_ec_curve_32",0,32],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 3 mm (%)","type":"dropdown","options":[["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96],["97%",97],["98%",98]],"content":["id_ec_curve_33",0,33],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Maximum travel","type":"dropdown","options":[["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_ec_curve_depth",0,34],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Smoothing","type":"dropdown","options":[["0.0",0],["0.1",1],["0.2",2],["0.3",3],["0.4",4],["0.5",5],["0.6",6],["0.7",7],["0.8",8],["0.9",9],["1.0",10]],"content":["id_ec_curve_smooth",0,35],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Curve status","type":"label","content":["id_ec_curve_status",0,36],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"1. Prepare","type":"label","content":["Enable custom calibration and release all keys."]},{"label":"2. Measure","type":"label","content":["Press Start, then fully press the keys you want to calibrate."]},{"label":"3. Save","type":"label","content":["Press Finish. Disable custom calibration to use defaults."]},{"label":"Use custom calibration","type":"toggle","content":["id_hhkb_calibration",0,2]},{"label":"Live updates","type":"label","content":["Use HID Console for live progress."]},{"label":"Start calibration","type":"button","options":[1],"content":["id_hhkb_cal_start",0,7]},{"label":"Print status to HID Console","type":"button","options":[1],"content":["id_hhkb_cal_refresh",0,27]},{"label":"Finish and save","type":"button","options":[1],"content":["id_hhkb_cal_finish",0,8]},{"label":"Actuation point","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_actuation",0,1]},{"label":"Hysteresis","type":"label","content":["Classic mode: release travel below the actuation point."]},{"label":"With Rapid Trigger","type":"label","content":["Use RT release sensitivity instead of hysteresis."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release hysteresis","type":"dropdown","showIf":"{id_hhkb_rapid_trigger} == 0","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_classic_hysteresis",0,5]}]},{"label":"Rapid Trigger","content":[{"label":"Rapid Trigger","type":"label","content":["After the actuation point, release and re-press follow key movement without returning to the top."]},{"label":"Rapid Trigger","type":"toggle","content":["id_hhkb_rapid_trigger",0,3]},{"label":"Press sensitivity","type":"label","content":["Downward travel required to re-press after release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT press sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_press",0,4],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release sensitivity","type":"label","content":["Upward travel from the deepest point required to release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT release sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_rt_release",0,11],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Bottom dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10]],"content":["id_hhkb_bottom_dz",0,65],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"label","content":["Returning here releases the key and disarms Rapid Trigger."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6]],"content":["id_hhkb_reset",0,6],"showIf":"{id_hhkb_rapid_trigger} == 1"}],"showIf":"{id_firmware_version} == 2 || {id_firmware_version} == 4"},{"label":"LED","content":[{"label":"Blue LED (PA8)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_0",0,9]},{"label":"Orange LED (PA9)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_1",0,10]},{"label":"Show battery level on orange LED","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_led",0,46]},{"label":"Blink orange on low battery","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_low_battery_led",0,47]},{"label":"Blink blue while pairing","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_pairing_led",0,48]},{"label":"Blink blue for active profile","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_profile_led",0,49]}]},{"label":"Power","content":[{"label":"Power Saving Mode","type":"toggle","content":["id_hhkb_power_saving",0,29]},{"label":"Description","type":"label","content":["Powers down sensors, matrix scan, and LEDs when disconnected from USB host."]},{"label":"Sleep after inactivity (min, 0 disables)","type":"range","showIf":"{id_hhkb_hybrid} == 1","options":[0,60],"content":["id_hhkb_bt_sleep",0,40]},{"label":"Wake with matrix","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_matrix_wake",0,41]},{"label":"Power off after sleep (minutes)","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","type":"dropdown","options":[["Never",0],["1",1],["3",3],["5",5],["10",10],["20",20],["30",30],["40",40],["50",50],["60",60]],"content":["id_hhkb_bt_deep_minutes",0,55]},{"label":"Sleep matrix scan rate (Hz)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","options":[["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]],"content":["id_hhkb_bt_sleep_hz",0,56]},{"label":"Battery level (%)","type":"label","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_level",0,50]},{"label":"Show battery now","type":"button","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_show_battery",0,51]},{"label":"PC5 short press (0–0.5 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["No action",0],["Show connected profile",1],["Show battery level",2],["Sleep",3],["Next Bluetooth profile",4],["Last Bluetooth profile / USB",5]],"content":["id_hhkb_bt_button_short",0,52]},{"label":"PC5 long press (2 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["Power off (stock)",0],["Sleep",1],["Pair last Bluetooth profile",2]],"content":["id_hhkb_bt_button_long",0,53]}]},{"label":"Bluetooth","showIf":"{id_hhkb_hybrid} == 1","content":[{"label":"Hybrid support","type":"toggle","content":["id_hhkb_hybrid",0,44],"showIf":"{id_hhkb_hybrid} == 2"},{"label":"Select paired profile","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_slot",0,42]},{"label":"Start pairing (replaces selected profile)","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_pair",0,43]}]},{"label":"Debug","content":[{"label":"__dmk_meta","type":"dropdown","options":[["@board|sensing=analog",0],["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms",1],["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms",2],["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min",3]],"content":["id_dia_metadata",255,255],"showIf":"{id_hhkb_debug_enable} == 256"},{"label":"Firmware Version","type":"label","content":["id_hhkb_fw_version",0,28]},{"label":"EC Matrix Diagnostics","type":"toggle","content":["id_hhkb_debug_enable",0,19]},{"label":"USB Report Diagnostics","type":"toggle","content":["id_hhkb_debug_usb",0,62]},{"label":"VIA Telemetry Diagnostics","type":"toggle","content":["id_hhkb_debug_via",0,23]},{"label":"Polling Rate Diagnostics","type":"toggle","content":["id_hhkb_debug_rate",0,24]},{"label":"Calibration Diagnostics","type":"toggle","content":["id_hhkb_debug_cal",0,25]},{"label":"EEPROM Write Diagnostics","type":"toggle","content":["id_hhkb_debug_eeprom",0,67]},{"label":"Reset and recovery","type":"label","content":["Erase DMK settings or return to Bank 1."]},{"label":"Arm reset / stock recovery","type":"toggle","content":["id_dmk_reset_arm",0,37]},{"label":"Erase DMK EEPROM and restart","type":"button","options":[1],"content":["id_dmk_reset_execute",0,38],"showIf":"{id_dmk_reset_arm} == 1"},{"label":"Return to stock Bank 1","type":"button","options":[1],"content":["id_hhkb_recovery_execute",0,64],"showIf":"{id_dmk_reset_arm} == 1"}]}]}],"layouts":{"labels":[["Layout","ANSI","JIS"]],"keymap":[["1,0\nesc\n\n0,0","1,3\n!\n1\n0,0","1,1\n@\n2\n0,0","1,2\n#\n3\n0,0","1,4\n$\n4\n0,0","1,5\n%\n5\n0,0","1,6\n^\n6\n0,0","1,7\n&\n7\n0,0","1,11\n*\n8\n0,0","1,8\n(\n9\n0,0","1,9\n)\n0\n0,0","1,10\n_\n-\n0,0","1,12\n+\n=\n0,0","1,14\n|\n\\\n0,0","1,13\n~\n`\n0,0"],[{"w":1.5},"2,0\nTab\n\n0,0","2,3\nQ\n\n0,0","2,1\nW\n\n0,0","2,2\nE\n\n0,0","2,4\nR\n\n0,0","2,5\nT\n\n0,0","2,7\nY\n\n0,0","2,11\nU\n\n0,0","2,8\nI\n\n0,0","2,9\nO\n\n0,0","2,10\nP\n\n0,0","2,12\n{\n[\n0,0","2,14\n}\n]\n0,0",{"w":1.5},"2,13\nDelete\n\n0,0"],[{"w":1.75},"3,0\nCtrl\n\n0,0","3,3\nA\n\n0,0","3,1\nS\n\n0,0","3,2\nD\n\n0,0","0,5\nF\n\n0,0","2,6\nG\n\n0,0","3,7\nH\n\n0,0","3,11\nJ\n\n0,0","3,8\nK\n\n0,0","3,9\nL\n\n0,0","3,10\n:\n;\n0,0","3,12\n\"\n'\n0,0",{"w":2.25},"3,14\nReturn\n\n0,0"],[{"w":2.25},"0,0\nShift\n\n0,0","0,1\nZ\n\n0,0","0,2\nX\n\n0,0","3,4\nC\n\n0,0","3,5\nV\n\n0,0","3,6\nB\n\n0,0","0,7\nN\n\n0,0","0,11\nM\n\n0,0","0,8\n\u003c\n,\n0,0","0,9\n>\n.\n0,0","0,12\n?\n/\n0,0",{"w":1.75},"0,14\nShift\n\n0,0","3,13\nFn\n\n0,0"],[{"x":1.5,"w":1},"0,3\nOption\n\n0,0",{"w":1.5},"0,4\n⌘\n\n0,0",{"w":6},"0,6\nSpace\n\n0,0",{"w":1.5},"0,10\n⌘\n\n0,0",{"w":1},"0,13\nOption\n\n0,0"],[{"y":1},"4,0\nEsc\n\n0,1","4,3\n1\n\n0,1","4,2\n2\n\n0,1","4,4\n3\n\n0,1","4,5\n4\n\n0,1","4,6\n5\n\n0,1","4,7\n6\n\n0,1","4,11\n7\n\n0,1","4,8\n8\n\n0,1","4,9\n9\n\n0,1","4,10\n0\n\n0,1","4,12\n-\n\n0,1","4,14\n^\n\n0,1","4,13\n¥\n\n0,1","2,13\nBackspace\n\n0,1"],[{"w":1.5},"2,0\nTab\n\n0,1","2,3\nQ\n\n0,1","2,2\nW\n\n0,1","2,4\nE\n\n0,1","2,5\nR\n\n0,1","2,6\nT\n\n0,1","2,7\nY\n\n0,1","2,11\nU\n\n0,1","2,8\nI\n\n0,1","2,9\nO\n\n0,1","2,10\nP\n\n0,1","2,12\n@\n\n0,1","2,14\n[\n\n0,1",{"x":0.25,"w":1.25,"h":2,"x2":-0.25,"w2":1.5,"h2":1},"0,13\nEnter\n\n0,1"],[{"w":1.75},"0,0\nCtrl\n\n0,1","0,3\nA\n\n0,1","0,2\nS\n\n0,1","0,4\nD\n\n0,1","0,5\nF\n\n0,1","0,6\nG\n\n0,1","0,7\nH\n\n0,1","0,11\nJ\n\n0,1","0,8\nK\n\n0,1","0,9\nL\n\n0,1","0,10\n;\n\n0,1","0,12\n:\n\n0,1","0,14\n]\n\n0,1"],[{"w":2},"3,0\nShift\n\n0,1","3,3\nZ\n\n0,1","3,2\nX\n\n0,1","3,4\nC\n\n0,1","3,5\nV\n\n0,1","3,6\nB\n\n0,1","3,7\nN\n\n0,1","3,11\nM\n\n0,1","3,8\n,\n\n0,1","3,9\n.\n\n0,1","3,10\n/\n\n0,1","3,12\nRo\n\n0,1","3,14\n↑\n\n0,1","3,13\nShift\n\n0,1"],["4,1\nFn\n\n0,1",{"x":0.25},"1,1\n半/全\n\n0,1","1,3\nGUI\n\n0,1","0,1\nAlt\n\n0,1","3,1\nMuhenkan\n\n0,1",{"w":2.5},"1,6\nSpace\n\n0,1","1,11\nHenkan\n\n0,1","1,8\nKana\n\n0,1","1,9\nAlt\n\n0,1","1,10\nFn\n\n0,1",{"x":0.25},"1,12\n←\n\n0,1","1,14\n↓\n\n0,1","1,13\n→\n\n0,1"]]}}</script>
+<script type="application/json" id="hhkbDemoDefinition">{"name":"HHKB Professional","vendorId":"0xCAFE","productId":"0x4014","customKeycodes":[{"name":"Reserved 0","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"Reserved 1","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"BT Select 1","title":"Select Bluetooth profile 1 (Hybrid)","shortName":"Select 1"},{"name":"BT Select 2","title":"Select Bluetooth profile 2 (Hybrid)","shortName":"Select 2"},{"name":"BT Select 3","title":"Select Bluetooth profile 3 (Hybrid)","shortName":"Select 3"},{"name":"BT Select 4","title":"Select Bluetooth profile 4 (Hybrid)","shortName":"Select 4"},{"name":"BT Pair 1","title":"Pair Bluetooth profile 1 (Hybrid)","shortName":"Pair 1"},{"name":"BT Pair 2","title":"Pair Bluetooth profile 2 (Hybrid)","shortName":"Pair 2"},{"name":"BT Pair 3","title":"Pair Bluetooth profile 3 (Hybrid)","shortName":"Pair 3"},{"name":"BT Pair 4","title":"Pair Bluetooth profile 4 (Hybrid)","shortName":"Pair 4"},{"name":"BT Battery","title":"Show battery level on the orange LED (Hybrid)","shortName":"Battery"},{"name":"BT Power","title":"Turn Hybrid off; hold PC5 to turn it on","shortName":"Power"},{"name":"BT Sleep","title":"Enter Hybrid sleep mode","shortName":"Sleep"},{"name":"BT Pair Last","title":"Pair the last Bluetooth profile","shortName":"Pair Last"},{"name":"BT Profile","title":"Flash the active Bluetooth profile number","shortName":"Profile"},{"name":"BT Next","title":"Select the next Bluetooth profile","shortName":"Next"},{"name":"BT / USB","title":"Switch between the last Bluetooth profile and USB","shortName":"BT / USB"}],"matrix":{"rows":5,"cols":15},"menus":[{"label":"HHKB Settings","content":[{"label":"Scan Rate","content":[{"label":"USB SOF phase lock (this session)","type":"toggle","content":["id_hhkb_sof_lock",0,61]},{"label":"Target scan rate","type":"dropdown","options":[["50 Hz",0],["125 Hz",1],["250 Hz",2],["500 Hz",3],["1000 Hz",4]],"content":["id_hhkb_scan_rate",0,13]},{"label":"At 1000 Hz ADC uses 1x;","type":"label","content":["4x resumes at 500 Hz or less."]},{"label":"ADC oversampling (4x)","type":"toggle","content":["id_hhkb_adc_oversampling",0,18]},{"label":"Battery ADC oversampling 4x","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_oversampling",0,54]}]},{"label":"Behavior","content":[{"label":"Tap-Hold","type":"label","content":["Dual-role key timing (Mod-Tap / Layer-Tap)."]},{"label":"Tapping term (10 ms units)","type":"range","options":[5,50],"content":["id_hhkb_tapping_term",0,14]},{"label":"Permissive hold","type":"toggle","content":["id_hhkb_permissive_hold",0,15]},{"label":"Tap preferred","type":"toggle","content":["id_hhkb_tap_preferred",0,16]},{"label":"Quick tap (10 ms units; 0 disables)","type":"range","options":[0,50],"content":["id_hhkb_quick_tap",0,17]},{"label":"Grave Escape","type":"label","content":["Assign KC_GESC in Keymap > Special > Any."]},{"label":"Ignore modifier in reports","type":"dropdown","options":[["None",0],["Alt",1],["Ctrl",2],["GUI",3]],"content":["id_hhkb_gesc_ignore",0,66]},{"label":"Always Escape with Alt","type":"toggle","content":["id_hhkb_gesc_alt",0,57]},{"label":"Always Escape with Ctrl","type":"toggle","content":["id_hhkb_gesc_ctrl",0,58]},{"label":"Always Escape with GUI","type":"toggle","content":["id_hhkb_gesc_gui",0,59]},{"label":"Always Escape with Shift","type":"toggle","content":["id_hhkb_gesc_shift",0,60]}]},{"label":"Calibration","content":[{"label":"Use travel curve","type":"toggle","content":["id_ec_curve_enabled",0,30]},{"label":"ADC at 1 mm (%)","type":"dropdown","options":[["2%",2],["3%",3],["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94]],"content":["id_ec_curve_31",0,31],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 2 mm (%)","type":"dropdown","options":[["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96]],"content":["id_ec_curve_32",0,32],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 3 mm (%)","type":"dropdown","options":[["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96],["97%",97],["98%",98]],"content":["id_ec_curve_33",0,33],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Maximum travel","type":"dropdown","options":[["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_ec_curve_depth",0,34],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Smoothing","type":"dropdown","options":[["0.0",0],["0.1",1],["0.2",2],["0.3",3],["0.4",4],["0.5",5],["0.6",6],["0.7",7],["0.8",8],["0.9",9],["1.0",10]],"content":["id_ec_curve_smooth",0,35],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Curve status","type":"label","content":["id_ec_curve_status",0,36],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"1. Prepare","type":"label","content":["Enable custom calibration and release all keys."]},{"label":"2. Measure","type":"label","content":["Press Start, then fully press the keys you want to calibrate."]},{"label":"3. Save","type":"label","content":["Press Finish. Disable custom calibration to use defaults."]},{"label":"Use custom calibration","type":"toggle","content":["id_hhkb_calibration",0,2]},{"label":"Live updates","type":"label","content":["Use HID Console for live progress."]},{"label":"Start calibration","type":"button","options":[1],"content":["id_hhkb_cal_start",0,7]},{"label":"Print status to HID Console","type":"button","options":[1],"content":["id_hhkb_cal_refresh",0,27]},{"label":"Finish and save","type":"button","options":[1],"content":["id_hhkb_cal_finish",0,8]},{"label":"Actuation point","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_actuation",0,1]},{"label":"Hysteresis","type":"label","content":["Classic mode: release travel below the actuation point."]},{"label":"With Rapid Trigger","type":"label","content":["Use RT release sensitivity instead of hysteresis."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release hysteresis","type":"dropdown","showIf":"{id_hhkb_rapid_trigger} == 0","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_classic_hysteresis",0,5]}]},{"label":"Rapid Trigger","content":[{"label":"Rapid Trigger","type":"label","content":["After the actuation point, release and re-press follow key movement without returning to the top."]},{"label":"Rapid Trigger","type":"toggle","content":["id_hhkb_rapid_trigger",0,3]},{"label":"Press sensitivity","type":"label","content":["Downward travel required to re-press after release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT press sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_press",0,4],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release sensitivity","type":"label","content":["Upward travel from the deepest point required to release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT release sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_rt_release",0,11],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Bottom dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10]],"content":["id_hhkb_bottom_dz",0,65],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"label","content":["Returning here releases the key and disarms Rapid Trigger."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6]],"content":["id_hhkb_reset",0,6],"showIf":"{id_hhkb_rapid_trigger} == 1"}],"showIf":"{id_firmware_version} == 2 || {id_firmware_version} == 4"},{"label":"LED","content":[{"label":"Blue LED (PA8)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_0",0,9]},{"label":"Orange LED (PA9)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_1",0,10]},{"label":"Show battery level on orange LED","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_led",0,46]},{"label":"Blink orange on low battery","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_low_battery_led",0,47]},{"label":"Blink blue while pairing","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_pairing_led",0,48]},{"label":"Blink blue for active profile","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_profile_led",0,49]}]},{"label":"Power","content":[{"label":"Power Saving Mode","type":"toggle","content":["id_hhkb_power_saving",0,29]},{"label":"Description","type":"label","content":["Powers down sensors, matrix scan, and LEDs when disconnected from USB host."]},{"label":"Sleep after inactivity (min, 0 disables)","type":"range","showIf":"{id_hhkb_hybrid} == 1","options":[0,60],"content":["id_hhkb_bt_sleep",0,40]},{"label":"Wake with matrix","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_matrix_wake",0,41]},{"label":"Power off after sleep (minutes)","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","type":"dropdown","options":[["Never",0],["1",1],["3",3],["5",5],["10",10],["20",20],["30",30],["40",40],["50",50],["60",60]],"content":["id_hhkb_bt_deep_minutes",0,55]},{"label":"Sleep matrix scan rate (Hz)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","options":[["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]],"content":["id_hhkb_bt_sleep_hz",0,56]},{"label":"Battery level (%)","type":"label","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_level",0,50]},{"label":"Show battery now","type":"button","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_show_battery",0,51]},{"label":"PC5 short press (0–0.5 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["No action",0],["Show connected profile",1],["Show battery level",2],["Sleep",3],["Next Bluetooth profile",4],["Last Bluetooth profile / USB",5]],"content":["id_hhkb_bt_button_short",0,52]},{"label":"PC5 long press (2 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["Power off (stock)",0],["Sleep",1],["Pair last Bluetooth profile",2]],"content":["id_hhkb_bt_button_long",0,53]}]},{"label":"Bluetooth","showIf":"{id_hhkb_hybrid} == 1","content":[{"label":"Hybrid support","type":"toggle","content":["id_hhkb_hybrid",0,44],"showIf":"{id_hhkb_hybrid} == 2"},{"label":"Select paired profile","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_slot",0,42]},{"label":"Start pairing (replaces selected profile)","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_pair",0,43]}]},{"label":"Debug","content":[{"label":"__dmk_meta","type":"dropdown","options":[["@board|sensing=analog",0],["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms",1],["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms",2],["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min",3],["@ctrl|id=id_ec_curve_31|ui=slider_num",4],["@ctrl|id=id_ec_curve_32|ui=slider_num",5],["@ctrl|id=id_ec_curve_33|ui=slider_num",6],["@ctrl|id=id_ec_curve_depth|ui=slider_num",7],["@ctrl|id=id_ec_curve_smooth|ui=slider_num",8],["@ctrl|id=id_hhkb_actuation|ui=slider_num",9],["@ctrl|id=id_hhkb_classic_hysteresis|ui=slider_num",10],["@ctrl|id=id_hhkb_press|ui=slider_num",11],["@ctrl|id=id_hhkb_rt_release|ui=slider_num",12],["@ctrl|id=id_hhkb_bottom_dz|ui=slider_num",13],["@ctrl|id=id_hhkb_reset|ui=slider_num",14],["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz",15]],"content":["id_dia_metadata",255,255],"showIf":"{id_hhkb_debug_enable} == 256"},{"label":"Firmware Version","type":"label","content":["id_hhkb_fw_version",0,28]},{"label":"EC Matrix Diagnostics","type":"toggle","content":["id_hhkb_debug_enable",0,19]},{"label":"USB Report Diagnostics","type":"toggle","content":["id_hhkb_debug_usb",0,62]},{"label":"VIA Telemetry Diagnostics","type":"toggle","content":["id_hhkb_debug_via",0,23]},{"label":"Polling Rate Diagnostics","type":"toggle","content":["id_hhkb_debug_rate",0,24]},{"label":"Calibration Diagnostics","type":"toggle","content":["id_hhkb_debug_cal",0,25]},{"label":"EEPROM Write Diagnostics","type":"toggle","content":["id_hhkb_debug_eeprom",0,67]},{"label":"Reset and recovery","type":"label","content":["Erase DMK settings or return to Bank 1."]},{"label":"Arm reset / stock recovery","type":"toggle","content":["id_dmk_reset_arm",0,37]},{"label":"Erase DMK EEPROM and restart","type":"button","options":[1],"content":["id_dmk_reset_execute",0,38],"showIf":"{id_dmk_reset_arm} == 1"},{"label":"Return to stock Bank 1","type":"button","options":[1],"content":["id_hhkb_recovery_execute",0,64],"showIf":"{id_dmk_reset_arm} == 1"}]}]}],"layouts":{"labels":[["Layout","ANSI","JIS"]],"keymap":[["1,0\nesc\n\n0,0","1,3\n!\n1\n0,0","1,1\n@\n2\n0,0","1,2\n#\n3\n0,0","1,4\n$\n4\n0,0","1,5\n%\n5\n0,0","1,6\n^\n6\n0,0","1,7\n&\n7\n0,0","1,11\n*\n8\n0,0","1,8\n(\n9\n0,0","1,9\n)\n0\n0,0","1,10\n_\n-\n0,0","1,12\n+\n=\n0,0","1,14\n|\n\\\n0,0","1,13\n~\n`\n0,0"],[{"w":1.5},"2,0\nTab\n\n0,0","2,3\nQ\n\n0,0","2,1\nW\n\n0,0","2,2\nE\n\n0,0","2,4\nR\n\n0,0","2,5\nT\n\n0,0","2,7\nY\n\n0,0","2,11\nU\n\n0,0","2,8\nI\n\n0,0","2,9\nO\n\n0,0","2,10\nP\n\n0,0","2,12\n{\n[\n0,0","2,14\n}\n]\n0,0",{"w":1.5},"2,13\nDelete\n\n0,0"],[{"w":1.75},"3,0\nCtrl\n\n0,0","3,3\nA\n\n0,0","3,1\nS\n\n0,0","3,2\nD\n\n0,0","0,5\nF\n\n0,0","2,6\nG\n\n0,0","3,7\nH\n\n0,0","3,11\nJ\n\n0,0","3,8\nK\n\n0,0","3,9\nL\n\n0,0","3,10\n:\n;\n0,0","3,12\n\"\n'\n0,0",{"w":2.25},"3,14\nReturn\n\n0,0"],[{"w":2.25},"0,0\nShift\n\n0,0","0,1\nZ\n\n0,0","0,2\nX\n\n0,0","3,4\nC\n\n0,0","3,5\nV\n\n0,0","3,6\nB\n\n0,0","0,7\nN\n\n0,0","0,11\nM\n\n0,0","0,8\n\u003c\n,\n0,0","0,9\n>\n.\n0,0","0,12\n?\n/\n0,0",{"w":1.75},"0,14\nShift\n\n0,0","3,13\nFn\n\n0,0"],[{"x":1.5,"w":1},"0,3\nOption\n\n0,0",{"w":1.5},"0,4\n⌘\n\n0,0",{"w":6},"0,6\nSpace\n\n0,0",{"w":1.5},"0,10\n⌘\n\n0,0",{"w":1},"0,13\nOption\n\n0,0"],[{"y":1},"4,0\nEsc\n\n0,1","4,3\n1\n\n0,1","4,2\n2\n\n0,1","4,4\n3\n\n0,1","4,5\n4\n\n0,1","4,6\n5\n\n0,1","4,7\n6\n\n0,1","4,11\n7\n\n0,1","4,8\n8\n\n0,1","4,9\n9\n\n0,1","4,10\n0\n\n0,1","4,12\n-\n\n0,1","4,14\n^\n\n0,1","4,13\n¥\n\n0,1","2,13\nBackspace\n\n0,1"],[{"w":1.5},"2,0\nTab\n\n0,1","2,3\nQ\n\n0,1","2,2\nW\n\n0,1","2,4\nE\n\n0,1","2,5\nR\n\n0,1","2,6\nT\n\n0,1","2,7\nY\n\n0,1","2,11\nU\n\n0,1","2,8\nI\n\n0,1","2,9\nO\n\n0,1","2,10\nP\n\n0,1","2,12\n@\n\n0,1","2,14\n[\n\n0,1",{"x":0.25,"w":1.25,"h":2,"x2":-0.25,"w2":1.5,"h2":1},"0,13\nEnter\n\n0,1"],[{"w":1.75},"0,0\nCtrl\n\n0,1","0,3\nA\n\n0,1","0,2\nS\n\n0,1","0,4\nD\n\n0,1","0,5\nF\n\n0,1","0,6\nG\n\n0,1","0,7\nH\n\n0,1","0,11\nJ\n\n0,1","0,8\nK\n\n0,1","0,9\nL\n\n0,1","0,10\n;\n\n0,1","0,12\n:\n\n0,1","0,14\n]\n\n0,1"],[{"w":2},"3,0\nShift\n\n0,1","3,3\nZ\n\n0,1","3,2\nX\n\n0,1","3,4\nC\n\n0,1","3,5\nV\n\n0,1","3,6\nB\n\n0,1","3,7\nN\n\n0,1","3,11\nM\n\n0,1","3,8\n,\n\n0,1","3,9\n.\n\n0,1","3,10\n/\n\n0,1","3,12\nRo\n\n0,1","3,14\n↑\n\n0,1","3,13\nShift\n\n0,1"],["4,1\nFn\n\n0,1",{"x":0.25},"1,1\n半/全\n\n0,1","1,3\nGUI\n\n0,1","0,1\nAlt\n\n0,1","3,1\nMuhenkan\n\n0,1",{"w":2.5},"1,6\nSpace\n\n0,1","1,11\nHenkan\n\n0,1","1,8\nKana\n\n0,1","1,9\nAlt\n\n0,1","1,10\nFn\n\n0,1",{"x":0.25},"1,12\n←\n\n0,1","1,14\n↓\n\n0,1","1,13\n→\n\n0,1"]]}}</script>
 <script>
 // --- VIA v3 & DMK Console WebHID Protocol (no external dependencies) ---
 const VIA_UP = 0xFF60, VIA_U = 0x61;
@@ -834,6 +866,48 @@ const consoleDevices = new Set();
 const consoleReaders = new WeakSet();
 const consoleLines = [];
 let consoleRunning = false;
+let demoConsoleActive = false;
+let demoCalibrationActive = false;
+function isDemoProfile() {
+  return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
+}
+function recordConsoleLine(line) {
+  consoleLines.push(line);
+  logConsole(line);
+}
+function emitDemoLine(line) {
+  if (!isDemoProfile()) return;
+  if (consoleRunning && demoConsoleActive) recordConsoleLine(line);
+  handleConsoleLine(line);
+}
+function printDemoCalibration() {
+  const missing = [...$("kbdCal").querySelectorAll(".keycap")]
+    .map((cap) => cap.dataset.rc).filter((rc) => !state.calDone.has(rc))
+    .map((rc) => "R" + rc.replace(",", " C"));
+  emitDemoLine(`[CAL] ${demoCalibrationActive ? "missing" : "unchanged"}: ${missing.join(" ") || "none"}`);
+}
+function simulateButtonCommand(id) {
+  if (!isDemoProfile()) return;
+  if (id === "id_hhkb_cal_refresh") {
+    if (!consoleRunning || !demoConsoleActive) {
+      demoConsoleActive = true;
+      consoleRunning = true;
+      renderConsoleDevices();
+      $("consoleStatus").textContent = "Recording demo";
+    }
+    printDemoCalibration();
+  } else if (id === "id_hhkb_cal_start") {
+    demoCalibrationActive = true;
+    state.calDone.clear();
+    renderKeyboard("kbdCal");
+    printDemoCalibration();
+  } else if (id === "id_hhkb_cal_finish") {
+    printDemoCalibration();
+    demoCalibrationActive = false;
+  } else if (id === "id_hhkb_bt_show_battery") {
+    emitDemoLine("[BAT] level=76% (demo)");
+  }
+}
 function logConsole(line) {
   const pre = $("consoleOut");
   const atBottom = pre.scrollHeight - pre.clientHeight - pre.scrollTop < 12;
@@ -880,6 +954,11 @@ async function connectWebHID() {
   if (nextDevice === state.viaDev && nextDevice.opened) return;
   if (state.viaDev?.opened) await state.viaDev.close();
   state.viaDev = nextDevice;
+  if (demoConsoleActive) {
+    demoConsoleActive = false;
+    consoleRunning = false;
+    $("consoleStatus").textContent = "Stopped";
+  }
   if (!state.viaDev.opened) await state.viaDev.open();
   state.viaIds = findChannels(state.viaDev, VIA_UP, VIA_U);
   state.viaDev.addEventListener("inputreport", (e) => {
@@ -1063,7 +1142,7 @@ async function refreshAllControls(strict = false) {
 }
 
 function rangeMeta(control, id) {
-  const suffix = control.label.match(/\s*\[([\d.]+),\s*([^\]]+)\]$/);
+  const suffix = control.label.match(/\s*\[([\d.]+),\s*([^\]]*)\]$/);
   const inline = id.match(/__dia_([\d.]+)_([a-zA-Z]+)$/);
   const meta = state.ctrlMeta.get(id);
   const usable = (value, fallback) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback;
@@ -1073,6 +1152,23 @@ function rangeMeta(control, id) {
     : control.label;
   return { label,
     scale, step: usable(meta?.step, scale), unit: meta?.unit || inline?.[2] || suffix?.[2] || "" };
+}
+
+// DIA converts only explicitly tagged, evenly spaced numeric dropdowns.
+function numericDropdown(control) {
+  if (control.type !== "dropdown" || !Array.isArray(control.options) || control.options.length < 2) return null;
+  const options = control.options.map((option, index) => {
+    const [label, raw] = Array.isArray(option) ? option : [option, index];
+    const match = String(label).trim().match(/^([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*([^\d]*?)$/u);
+    if (!match || !Number.isInteger(raw) || raw < 0 || raw > 65535) return null;
+    return {value: Number(match[1].replace(",", ".")), raw, unit: match[2], decimals: match[1].split(/[.,]/)[1]?.length || 0};
+  });
+  if (options.some((option) => !option) || new Set(options.map(({raw}) => raw)).size !== options.length) return null;
+  const {value: min, unit} = options[0];
+  const step = Number((options[1].value - min).toPrecision(12));
+  if (!(step > 0) || options.some((option, index) =>
+      option.unit !== unit || Math.abs(option.value - (min + index * step)) > 1e-8 * step)) return null;
+  return {options, min, step, unit, decimals: Math.max(...options.map((option) => option.decimals))};
 }
 
 function isControlVisible(control) {
@@ -1097,6 +1193,120 @@ function controlPages() {
   }
   return pages;
 }
+const curveDefaults = [15, 50, 80, 40, 10];
+const curveParameters = [
+  ["id_ec_curve_31", "ADC at 1 mm [1, %]", 2, 94],
+  ["id_ec_curve_32", "ADC at 2 mm [1, %]", 4, 96],
+  ["id_ec_curve_33", "ADC at 3 mm [1, %]", 6, 98],
+  ["id_ec_curve_depth", "Maximum travel [0.1, mm]", 31, 45],
+  ["id_ec_curve_smooth", "Smoothing [0.1, ]", 0, 10],
+];
+
+// Same sample grid, monotone interpolation and slope guard as ec_curve_visualizer.py.
+function buildTravelLut([p1, p2, p3, depth, smoothing]) {
+  const values = [p1, p2, p3, depth, smoothing];
+  if (curveParameters.some(([, , min, max], i) => !Number.isInteger(values[i]) || values[i] < min || values[i] > max)) {
+    throw Error("A calibration point, maximum travel or smoothing is out of range.");
+  }
+  const x = [0, p1 * 10, p2 * 10, p3 * 10, 1000];
+  const y = [0, 250, 500, 750, depth * 25];
+  const h = x.slice(1).map((right, i) => right - x[i]);
+  if (Math.min(...h) < 20) throw Error("ADC points must increase by at least 2 percentage points.");
+  const d = h.map((length, i) => (y[i + 1] - y[i]) / length);
+  const edge = (h0, h1, d0, d1) => Math.max(0, ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1));
+  const slope = [edge(h[0], h[1], d[0], d[1])];
+  for (let i = 1; i < 4; i++) {
+    const left = 2 * h[i] + h[i - 1], right = h[i] + 2 * h[i - 1];
+    slope.push((left + right) / (left / d[i - 1] + right / d[i]));
+  }
+  slope.push(edge(h[3], h[2], d[3], d[2]));
+  const lut = [];
+  let segment = 0;
+  for (let signal = 0; signal <= 1000; signal += 8) {
+    if (segment < 3 && signal >= x[segment + 1]) segment++;
+    const u = (signal - x[segment]) / h[segment];
+    const a = y[segment], b = y[segment + 1], delta = b - a;
+    const linear = a + u * delta;
+    const cubic = a + u * u * (3 - 2 * u) * delta + h[segment] * u * (1 - u) *
+      ((1 - u) * slope[segment] - u * slope[segment + 1]);
+    lut.push(Math.max(lut.at(-1) ?? 0, Math.floor(linear + smoothing / 10 * (cubic - linear) + 0.5)));
+  }
+  if (lut.some((value, i) => i >= 8 && value - lut[i - 1] > 32)) {
+    throw Error("Curve too steep above the reset zone (maximum 4×).");
+  }
+  return lut;
+}
+function renderTravelCurve() {
+  if ($("travelCurvePanel").hidden) return;
+  const graph = $("travelCurveGraph");
+  graph.hidden = !state.values.get("id_ec_curve_enabled");
+  if (graph.hidden) return;
+  const actual = Boolean(state.viaDev?.opened);
+  const values = curveParameters.map(([id], i) => state.values.get(id) ?? (actual ? undefined : curveDefaults[i]));
+  const status = $("travelCurveStatus"), canvas = $("travelCurvePlot"), ctx = canvas.getContext("2d");
+  const colors = getComputedStyle(canvas);
+  const color = (key) => colors.getPropertyValue("--" + key).trim();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const left = 75, top = 22, width = 735, height = 280;
+  const x = (mm) => left + width * mm / 4.6;
+  const y = (pct) => top + height * (1 - pct / 100);
+  const path = (points, stroke, weight = 1) => {
+    ctx.beginPath();
+    points.forEach(([mm, pct], i) => i ? ctx.lineTo(x(mm), y(pct)) : ctx.moveTo(x(mm), y(pct)));
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = weight;
+    ctx.stroke();
+  };
+  ctx.font = "14px system-ui";
+  ctx.fillStyle = color("muted");
+  ctx.textAlign = "center";
+  for (let mm = 0; mm <= 4.5; mm += 0.5) {
+    path([[mm, 0], [mm, 100]], color("border"));
+    ctx.fillText(String(mm), x(mm), y(0) + 21);
+  }
+  ctx.textAlign = "right";
+  for (let pct = 0; pct <= 100; pct += 20) {
+    path([[0, pct], [4.6, pct]], color("border"));
+    ctx.fillText(String(pct), left - 9, y(pct) + 4);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText("Travel (mm)", left + width / 2, 353);
+  ctx.save();
+  ctx.translate(19, top + height / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Normalized ADC signal (%)", 0, 0);
+  ctx.restore();
+
+  status.dataset.invalid = "false";
+  if (values.some((value) => value === undefined)) {
+    status.textContent = "Waiting for curve values from the keyboard.";
+    return;
+  }
+  const [p1, p2, p3, depth] = values;
+  let points;
+  try {
+    const lut = buildTravelLut(values);
+    points = lut.map((travel, i) => [travel / 250, i * 0.8]);
+    status.textContent = "Valid firmware lookup table";
+  } catch (error) {
+    points = [[0, 0], [4, 100]];
+    status.dataset.invalid = "true";
+    status.textContent = `${error.message} Standard response shown.`;
+  }
+  path(points, color("accent"), 3);
+  ctx.fillStyle = color("warn");
+  for (const [mm, pct] of [[0, 0], [1, p1], [2, p2], [3, p3], [depth / 10, 100]]) {
+    ctx.beginPath();
+    ctx.arc(x(mm), y(pct), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = "left";
+  ctx.fillStyle = color("accent");
+  ctx.fillText(status.dataset.invalid === "true" ? "Standard response" : "Firmware lookup table", x(2.65), y(13));
+  ctx.fillStyle = color("warn");
+  ctx.fillText("Calibration points", x(2.65), y(5));
+}
+
 function renderSettings() {
   for (const id of ["settingsGrid", "lightingGrid"]) $(id).replaceChildren();
   const addSection = (grid, title, items) => {
@@ -1106,7 +1316,7 @@ function renderSettings() {
     card.className = "card";
     const heading = document.createElement("h2");
     heading.textContent = title;
-    card.append(heading);
+    if (title) card.append(heading);
     let count = 0;
     for (const c of visible) {
       const item = binding(c);
@@ -1115,7 +1325,10 @@ function renderSettings() {
       count++;
       const row = document.createElement("div");
       row.className = "ctrl-row";
-      const {label, scale, unit, step} = rangeMeta(c, id);
+      const range = rangeMeta(c, id);
+      const numeric = meta?.ui === "slider_num" ? numericDropdown(c) : null;
+      const {label, scale, step} = range;
+      const unit = numeric?.unit || range.unit;
       const caption = document.createElement("div");
       caption.className = "ctrl-label";
       caption.textContent = label;
@@ -1129,9 +1342,11 @@ function renderSettings() {
         const device = state.viaDev;
         try {
           await writeControl(item, value);
+          if (c.type === "button") simulateButtonCommand(id);
           if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
         }
         catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
+        if (id.startsWith("id_ec_curve_")) renderTravelCurve();
         if (menus().some((menu) => JSON.stringify(menu).includes("{" + id + "}"))) {
           renderSettings();
           renderTabAvailability();
@@ -1154,7 +1369,7 @@ function renderSettings() {
         track.innerHTML = `<span class="via-toggle-thumb"></span>`;
         lbl.append(inp, track);
         box.appendChild(lbl);
-      } else if (c.type === "dropdown" && Array.isArray(c.options)) {
+      } else if (c.type === "dropdown" && !numeric && Array.isArray(c.options)) {
         const sel = document.createElement("select");
         c.options.forEach((opt, idx) => {
           const [lbl, val] = Array.isArray(opt) ? opt : [String(opt), idx];
@@ -1166,43 +1381,48 @@ function renderSettings() {
         sel.setAttribute("aria-label", label);
         sel.onchange = () => sendVal(Number(sel.value));
         box.appendChild(sel);
-      } else if (c.type === "range") {
-        const [minR, maxR] = c.options || [0, 255];
-        const display = (raw) => String(Number((raw * scale).toPrecision(12)));
+      } else if (c.type === "range" || numeric) {
+        const [minR, maxR] = numeric ? [0, numeric.options.length - 1] : c.options || [0, 255];
+        const rawStep = numeric ? 1 : Math.max(1, Math.round(step / scale));
+        const displayStep = numeric?.step ?? Number((rawStep * scale).toPrecision(12));
+        const decimals = Math.min(12, Math.max(numeric?.decimals ?? 0,
+          (String(displayStep).split(".")[1] || "").length));
+        const display = (position) => (numeric ? numeric.options[position].value : position * scale).toFixed(decimals);
+        const position = numeric ? Math.max(0, numeric.options.findIndex(({raw}) => raw === rawVal)) : rawVal;
+        const send = (index) => sendVal(numeric ? numeric.options[index].raw : index);
         const number = document.createElement("input");
-        number.type = "number";
+        number.type = "text";
+        number.inputMode = "decimal";
+        number.spellcheck = false;
         number.min = display(minR);
         number.max = display(maxR);
-        number.step = step;
-        number.value = display(rawVal);
+        number.step = String(displayStep);
+        number.value = display(position);
         number.setAttribute("aria-label", label + (unit ? ` (${unit})` : ""));
         const slider = document.createElement("input");
         slider.type = "range";
         slider.min = minR;
         slider.max = maxR;
-        slider.step = Math.max(1, Math.round(step / scale));
-        slider.value = rawVal;
-        number.step = display(Number(slider.step));
+        slider.step = rawStep;
+        slider.value = position;
         slider.setAttribute("aria-label", label);
         slider.oninput = () => { number.value = display(Number(slider.value)); };
-        slider.onchange = () => sendVal(Number(slider.value));
+        slider.onchange = () => send(Number(slider.value));
         number.onchange = () => {
-          const rawStep = Number(slider.step);
-          const entered = number.valueAsNumber;
-          const raw = Number.isFinite(entered) ? Math.min(maxR, Math.max(minR,
-            minR + Math.round((entered / scale - minR) / rawStep) * rawStep)) : Number(slider.value);
-          number.value = display(raw);
-          slider.value = raw;
-          sendVal(raw);
+          const text = number.value.trim();
+          const entered = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
+          const index = Number.isFinite(entered) ? Math.min(maxR, Math.max(minR,
+            minR + Math.round((entered - Number(number.min)) / displayStep) * rawStep)) : Number(slider.value);
+          number.value = display(index);
+          slider.value = index;
+          send(index);
         };
         if (meta?.ui !== "number") box.append(slider);
         box.append(number);
-        if (unit) {
-          const suffix = document.createElement("span");
-          suffix.className = "unit";
-          suffix.textContent = unit;
-          box.append(suffix);
-        }
+        const suffix = document.createElement("span");
+        suffix.className = "unit";
+        suffix.textContent = unit;
+        box.append(suffix);
       } else if (c.type === "label") {
         box.textContent = (c.content || []).join(" ");
       } else if (c.type === "color") {
@@ -1241,6 +1461,24 @@ function renderSettings() {
     if (count > 0) grid.appendChild(card);
   };
 
+  const curveControls = $("travelCurveControls");
+  const curveSwitch = $("travelCurveSwitch");
+  curveControls.replaceChildren();
+  curveSwitch.replaceChildren();
+  const curveMenu = menus().flatMap((menu) => menu.content || []).flatMap((group) => group.content || []);
+  const curveEnable = curveMenu.find((control) => control.content?.[0] === "id_ec_curve_enabled");
+  const curveFields = curveParameters.map(([id, label, min, max]) => {
+    const control = curveMenu.find((item) => item.content?.[0] === id);
+    if (!control) return null;
+    return {...control, label,
+      type: "range", options: [min, max]};
+  });
+  $("travelCurvePanel").hidden = state.board.sensing !== "analog" || !curveEnable || curveFields.some((field) => !field);
+  if (!$("travelCurvePanel").hidden) {
+    addSection(curveSwitch, "", [curveEnable]);
+    addSection(curveControls, "Curve settings", curveFields);
+    renderTravelCurve();
+  }
   const pages = controlPages();
   for (const [kind, items] of Object.entries(pages)) {
     const grid = $(kind === "settings" ? "settingsGrid" : "lightingGrid");
@@ -1291,12 +1529,55 @@ function renderSettings() {
   }
 }
 
+const testerPunctuation = {
+  "-": 0x2D, "=": 0x2E, "[": 0x2F, "]": 0x30, "\\": 0x31,
+  ";": 0x33, "'": 0x34, "`": 0x35, ",": 0x36, ".": 0x37, "/": 0x38,
+};
+function testerLegendKeycode(lines, modifierIndex = 0, hhkbVariant = "") {
+  const legend = lines[1]?.trim() || "";
+  if (hhkbVariant === "JIS") {
+    const jis = {"^": 0x2E, "¥": 0x89, "@": 0x2F, "[": 0x30,
+      ":": 0x34, "]": 0x32, "半/全": 0x35};
+    if (Object.hasOwn(jis, legend)) return jis[legend];
+  }
+  if (hhkbVariant === "ANSI" && legend === "Delete") return 0x2A;
+  const modifiers = {"CTRL": 0xE0, "SHIFT": 0xE1, "ALT": 0xE2, "OPTION": 0xE2,
+    "GUI": 0xE3, "⌘": 0xE3};
+  const modifier = modifiers[legend.toUpperCase()];
+  if (modifier != null) return modifier + (modifierIndex ? 4 : 0);
+  const aliases = {"↑": 0x52, "↓": 0x51, "←": 0x50, "→": 0x4F, RETURN: 0x28,
+    MUHENKAN: 0x8B, HENKAN: 0x8A, KANA: 0x88, "¥": 0x89};
+  if (Object.hasOwn(aliases, legend.toUpperCase())) return aliases[legend.toUpperCase()];
+  // KLE may put the shifted legend before the base legend.
+  const base = lines[2]?.trim() || legend;
+  const key = testerPunctuation[base] ?? parseKeycode(base);
+  return key >= 0x0200 && key <= 0x02FF ? key & 0xFF : key;
+}
+
+const shiftedKeyLegends = ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"];
+const punctuationKeyLegends = {
+  45: ["_", "-"], 46: ["+", "="], 47: ["{", "["], 48: ["}", "]"],
+  49: ["|", "\\"], 50: ["~", "#"], 51: [":", ";"], 52: ['"', "'"],
+  53: ["~", "`"], 54: ["<", ","], 55: [">", "."], 56: ["?", "/"],
+};
+function keycapLegends(lines, code, displayLayout, showMatrix) {
+  if (showMatrix) return [lines[0], ""];
+  if (code == null) return [lines[1] || lines[0], lines[2]?.trim() || ""];
+  if (!DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code]) {
+    if (code >= 30 && code <= 39) return [shiftedKeyLegends[code - 30], String((code - 29) % 10)];
+    if (punctuationKeyLegends[code]) return punctuationKeyLegends[code];
+  }
+  return [fmtKeycode(code), ""];
+}
+
 function renderKeyboard(containerId, definition = state.def) {
   const el = $(containerId);
   el.innerHTML = "";
   const rows = definition?.layouts?.keymap || [];
   const U = 50, G = 4;
   let y = 0, maxX = 0, maxY = 0;
+  const modifierCounts = new Map();
+  const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
   for (const row of rows) {
     if (!Array.isArray(row)) continue;
     const belongs = (item) => {
@@ -1335,17 +1616,20 @@ function renderKeyboard(containerId, definition = state.def) {
       cap.style.top = `calc(var(--case-gap) + ${y * U}px)`;
       cap.style.width = `${w * U - G}px`;
       cap.style.height = `${h * U - G}px`;
-      let legend = lines[1] || rc;
+      let legend = lines[1] || rc, secondary = "";
       if (containerId === "kbdDesign") legend = $("designMatrix").checked ? rc : (lines[1] || "");
       if (containerId === "kbdTravel") {
         const code = state.keymap.get(`${state.activeLayer}:${rc}`);
-        if (code != null) legend = fmtKeycode(code);
-        if ($("testerMatrix").checked && !$("testerMatrix").disabled) legend = rc;
-        cap.dataset.keycode = String(code ?? parseKeycode(lines[1] || ""));
+        [legend, secondary] = keycapLegends(lines, code, state.displayLayout,
+          $("testerMatrix").checked && !$("testerMatrix").disabled);
+        const group = ({Option: "Alt", "⌘": "GUI"})[lines[1]] || lines[1];
+        const modifierIndex = modifierCounts.get(group) || 0;
+        modifierCounts.set(group, modifierIndex + 1);
+        cap.dataset.keycode = String(code ?? testerLegendKeycode(lines, modifierIndex, hhkbVariant));
       }
       if (containerId === "kbdKeymap") {
         const code = state.keymap.get(`${state.activeLayer}:${r},${c}`);
-        if (code != null) legend = fmtKeycode(code);
+        [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
         cap.style.cursor = "pointer";
         if (code === 0x0029 || code === 0x0028) cap.classList.add("accent-cap");
         else if (w > 1.25 || (code >= 0x00E0 && code <= 0x00E7) || (code >= 0x5200 && code <= 0x529F) || code === 0x002B || code === 0x0039) {
@@ -1362,8 +1646,13 @@ function renderKeyboard(containerId, definition = state.def) {
           renderKeyboard("kbdKeymap");
         };
       }
-      cap.innerHTML = '<div class="fill"></div><span></span><span class="pct"></span>';
-      cap.children[1].textContent = legend;
+      cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
+      cap.children[1].children[0].textContent = legend;
+      const secondaryLabel = cap.children[1].children[1];
+      secondaryLabel.textContent = secondary;
+      secondaryLabel.hidden = !secondary;
+      if (secondary) cap.classList.add("has-secondary");
+      else if ([...legend].length === 1) cap.children[1].classList.add("key-short");
       cap.onmouseenter = () => {
         if (cap.dataset.info) $("travelInspector").textContent = cap.dataset.info;
       };
@@ -1402,7 +1691,7 @@ function handleConsoleLine(line) {
     if (cap) { cap.classList.remove("cal-miss"); cap.classList.add("cal-ok"); }
     $("calStatus").textContent = `Calibrated keys: ${state.calDone.size}`;
   }
-  const calMiss = line.match(/\[CAL\]\s+missing:\s*(.+)$/);
+  const calMiss = line.match(/\[CAL\]\s+(?:missing|unchanged):\s*(.+)$/);
   if (calMiss) {
     for (const m of calMiss[1].matchAll(/R(\d+)\s+C(\d+)/g)) {
       const cap = $("kbdCal").querySelector(`.keycap[data-rc="${m[1]},${m[2]}"]`);
@@ -2590,6 +2879,7 @@ function switchTab(name) {
   document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
   updateTester();
   if (name === "travel") $("tab-travel").focus();
+  if (name === "cal" || name === "settings") renderSettings();
   if (name === "console") refreshConsoleDevices().catch((error) => { $("consoleStatus").textContent = error.message; });
 }
 
@@ -2603,6 +2893,13 @@ function renderConsoleDevices(preferred = state.conDev) {
   const select = $("consoleDevice");
   select.replaceChildren();
   const devices = [...consoleDevices];
+  const demo = isDemoProfile();
+  if (demo) {
+    const option = document.createElement("option");
+    option.value = "demo";
+    option.textContent = state.def.name;
+    select.append(option);
+  }
   for (const [index, device] of devices.entries()) {
     const option = document.createElement("option");
     option.value = String(index);
@@ -2610,10 +2907,11 @@ function renderConsoleDevices(preferred = state.conDev) {
     select.append(option);
   }
   const index = devices.indexOf(preferred);
-  if (index >= 0) select.value = String(index);
-  select.disabled = !devices.length || consoleRunning;
+  if (demo && (demoConsoleActive || index < 0)) select.value = "demo";
+  else if (index >= 0) select.value = String(index);
+  select.disabled = (!demo && !devices.length) || consoleRunning;
   $("consoleStart").textContent = consoleRunning ? "Stop" : "Start";
-  $("consoleStart").disabled = !devices.length;
+  $("consoleStart").disabled = !demo && !devices.length;
   $("consoleChoose").disabled = consoleRunning;
 }
 async function refreshConsoleDevices() {
@@ -2639,10 +2937,19 @@ $("consoleStart").onclick = async () => {
     return;
   }
   try {
+    if ($("consoleDevice").value === "demo" && isDemoProfile()) {
+      demoConsoleActive = true;
+      consoleRunning = true;
+      renderConsoleDevices();
+      $("consoleStatus").textContent = "Recording demo";
+      recordConsoleLine(`[DEMO] ${state.def.name} console started`);
+      return;
+    }
     const device = [...consoleDevices][Number($("consoleDevice").value)];
     if (!device) throw Error("Select a debug device.");
     if (!device.opened) await device.open();
     state.conDev = device;
+    demoConsoleActive = false;
     consoleRunning = true;
     if (!consoleReaders.has(device)) {
       consoleReaders.add(device);
@@ -2655,10 +2962,7 @@ $("consoleStart").onclick = async () => {
         const lines = pending.split(/\r?\n/);
         pending = lines.pop();
         for (const line of lines) {
-          if (consoleRunning) {
-            consoleLines.push(line);
-            logConsole(line);
-          }
+          if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
           if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
         }
       });
@@ -2744,8 +3048,11 @@ function calibrationCommand(name) {
 for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
   $(button).onclick = async () => {
     const command = calibrationCommand(action);
-    if (!command?.item || !state.viaDev?.opened) return;
-    try { await writeControl(command.item, command.value); }
+    if (!command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
+    try {
+      await writeControl(command.item, command.value);
+      simulateButtonCommand(command.item.id);
+    }
     catch (error) { $("calStatus").textContent = error.message; }
   };
 }
@@ -2908,8 +3215,8 @@ function updateTester() {
   $("travelInspector").hidden = !analog;
   $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
     !state.def || Boolean(definitionId(state.def));
-  $("btnCalStart").disabled = !analog || !state.viaDev?.opened || !calibrationCommand("start")?.item;
-  $("btnCalFinish").disabled = !analog || !state.viaDev?.opened || !calibrationCommand("finish")?.item;
+  $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
+  $("btnCalFinish").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("finish")?.item;
   $("btnSimCal").hidden = !analog || !$("demoEnabled").checked || Boolean(state.viaDev?.opened);
   $("btnToggleEcDiag").hidden = !analog;
   const stream = analog && testerStreamControl();
@@ -2963,11 +3270,14 @@ function handleTesterEvent(event) {
   if ($("tab-travel").hidden || ($("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened)) return;
   if (state.simTimer || (state.board.sensing === "analog" && state.conDev?.opened)) return;
   if (event.code !== "Tab" && !event.metaKey && !event.ctrlKey) event.preventDefault();
-  const code = hostKeycode(event.code) ?? parseKeycode(event.key || "");
+  const jis = /HHKB/i.test(state.def?.name || "") && state.def?.layouts?.labels?.[0]?.[state.layoutOpt + 1] === "JIS";
+  const caps = [...$("kbdTravel").querySelectorAll(".keycap")];
+  let code = hostKeycode(event.code) ?? testerLegendKeycode(["", event.key || ""]);
+  if (jis && event.code === "Backslash" && !caps.some((cap) => Number(cap.dataset.keycode) === code)) code = 0x32;
   const down = event.type === "keydown";
   $("testerHost").textContent = `${event.code} · ${down ? "Pressed" : "Released"}`;
   if (code == null) return;
-  for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+  for (const cap of caps) {
     if (Number(cap.dataset.keycode) === code) markTesterKey(cap, down);
   }
 }
@@ -2983,7 +3293,10 @@ function hostKeycode(code) {
     BracketRight: "RBRC", Backslash: "BSLS", Semicolon: "SCLN", Quote: "QUOT",
     Backquote: "GRV", Comma: "COMM", Period: "DOT", Slash: "SLSH", CapsLock: "CAPS",
     NumLock: "NLCK", ScrollLock: "SLCK", PrintScreen: "PSCR", PageUp: "PGUP", PageDown: "PGDN",
-    Insert: "INS", Delete: "DEL", ContextMenu: "APP"};
+    Insert: "INS", Delete: "DEL", ContextMenu: "APP", IntlBackslash: "NUBS",
+    IntlRo: "RO", IntlYen: "JYEN", Convert: "HENK", NonConvert: "MHEN", KanaMode: "KANA",
+    Lang1: "HAEN", Lang2: "HANJ", Lang3: "LANG3", Lang4: "LANG4", Lang5: "LANG5",
+    NumpadComma: "PCMM", NumpadEqual: "PEQL"};
   return parseKeycode(aliases[code] || code);
 }
 window.addEventListener("keydown", handleTesterEvent, true);
@@ -2996,6 +3309,8 @@ function loadDemo(analog) {
   clearInterval(state.simTimer);
   state.simTimer = null;
   state.demoMode = analog ? "analog" : "digital";
+  demoCalibrationActive = false;
+  state.calDone.clear();
   state.values.clear();
   state.keymap.clear();
   state.layoutOpt = 0;
@@ -3008,6 +3323,8 @@ function loadDemo(analog) {
     definition.name += " (Demo)";
     state.def = definition;
     state.values.set("id_firmware_version", 2);
+    state.values.set("id_ec_curve_enabled", 1);
+    curveParameters.forEach(([id], i) => state.values.set(id, curveDefaults[i]));
     state.values.set("id_hhkb_actuation", 20);
     state.values.set("id_hhkb_classic_hysteresis", 8);
     state.values.set("id_hhkb_press", 4);
@@ -3030,6 +3347,7 @@ function loadDemo(analog) {
   state.macros = Array(16).fill("");
   $("btnSimTravel").textContent = analog ? "Simulate Travel" : "Simulate Keys";
   parseMetaFromDef(state.def);
+  renderConsoleDevices();
   renderAll();
 }
 
@@ -3054,7 +3372,9 @@ $("btnSimTravel").onclick = () => {
       const current = caps[Math.floor(index / 2) % caps.length];
       const pressed = index % 2 === 0;
       for (const cap of caps) markTesterKey(cap, cap === current && pressed);
-      $("testerHost").textContent = `R${current.dataset.rc.replace(",", " C")} · ${pressed ? "Pressed" : "Released"}`;
+      const location = `R${current.dataset.rc.replace(",", " C")}`;
+      $("testerHost").textContent = `${location} · ${pressed ? "Pressed" : "Released"}`;
+      emitDemoLine(`[KEY] ${location} ${pressed ? "DN" : "UP"}`);
       index++;
     }, 150);
     return;
@@ -3091,19 +3411,22 @@ $("btnSimTravel").onclick = () => {
       }
       down.set(rc, key);
       const pressed = key.pressed;
-      handleConsoleLine(`[EC] R${r} C${c} : raw=${400 + pct * 10} base=400 peak=1400 travel=${pct}% ${pressed ? "DN" : "UP"}`);
+      emitDemoLine(`[EC] R${r} C${c} : raw=${400 + pct * 10} base=400 peak=1400 travel=${pct}% ${pressed ? "DN" : "UP"}`);
     });
   }, 60);
 };
 
 $("btnSimCal").onclick = () => {
+  demoCalibrationActive = true;
+  const definition = state.def;
   state.calDone.clear();
   renderKeyboard("kbdCal");
   const caps = [...$("kbdCal").querySelectorAll(".keycap")];
   caps.forEach((cap, idx) => {
     setTimeout(() => {
+      if (definition !== state.def || !demoCalibrationActive) return;
       const [r, c] = cap.dataset.rc.split(",");
-      handleConsoleLine(`[CAL] [KEY] 100% ${idx + 1}/${caps.length} R${r} C${c} peak=1420 base=410`);
+      emitDemoLine(`[CAL] [KEY] 100% ${idx + 1}/${caps.length} R${r} C${c} peak=1420 base=410`);
     }, idx * 25);
   });
 };
@@ -3118,6 +3441,7 @@ $("themeSelect").value = preference("theme") || "midnight";
 $("themeSelect").onchange = () => {
   document.documentElement.dataset.theme = $("themeSelect").value;
   preference("theme", $("themeSelect").value);
+  renderTravelCurve();
 };
 document.documentElement.dataset.theme = $("themeSelect").value;
 $("demoEnabled").checked = preference("demos") === "true";
@@ -3127,11 +3451,13 @@ $("demoEnabled").onchange = () => {
   preference("demos", String(enabled));
   $("demoActions").hidden = !enabled;
   if (!enabled) {
+    if (demoConsoleActive) { demoConsoleActive = false; consoleRunning = false; $("consoleStatus").textContent = "Stopped"; }
     clearInterval(state.simTimer);
     state.simTimer = null;
     $("btnSimTravel").textContent = "Simulate Travel";
     if (state.def && !definitionId(state.def) && !state.viaDev?.opened) useDefinition(null);
   }
+  renderConsoleDevices();
   renderAll();
 };
 renderConsoleDevices();

@@ -2925,7 +2925,19 @@
                 ],
                 ["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms", 1],
                 ["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms", 2],
-                ["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min", 3]
+                ["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min", 3],
+                ["@ctrl|id=id_ec_curve_31|ui=slider_num", 4],
+                ["@ctrl|id=id_ec_curve_32|ui=slider_num", 5],
+                ["@ctrl|id=id_ec_curve_33|ui=slider_num", 6],
+                ["@ctrl|id=id_ec_curve_depth|ui=slider_num", 7],
+                ["@ctrl|id=id_ec_curve_smooth|ui=slider_num", 8],
+                ["@ctrl|id=id_hhkb_actuation|ui=slider_num", 9],
+                ["@ctrl|id=id_hhkb_classic_hysteresis|ui=slider_num", 10],
+                ["@ctrl|id=id_hhkb_press|ui=slider_num", 11],
+                ["@ctrl|id=id_hhkb_rt_release|ui=slider_num", 12],
+                ["@ctrl|id=id_hhkb_bottom_dz|ui=slider_num", 13],
+                ["@ctrl|id=id_hhkb_reset|ui=slider_num", 14],
+                ["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz", 15]
               ],
               "content": [
                 "id_dia_metadata",
