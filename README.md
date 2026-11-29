@@ -33,6 +33,7 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 | **Nested Layers**         | `K_TRNS`, `0..15`                 | Up to 16 active stacked layers with transparent fallback resolution                                  |
 | **Momentary Switch**      | `MO(layer)`, `L_0..L_15`          | Activates a layer while held down                                                                    |
 | **Layer Toggle**          | `TG(layer)`                       | Toggles a layer state on or off                                                                      |
+| **Default Layer**         | `DF(layer)`                       | Sets the persistent base/default layer                                                               |
 | **One-Shot (Sticky)**     | `OS(K_LSFT)`, `OS(layer)`         | Activates a modifier or layer for the next single keypress                                           |
 | **Hold-Tap**              | `HT(hold, tap)`                   | Sends one keycode on quick tap and another (or layer/mod) on hold                                    |
 | **Modified Key**          | `MK(mod, key)`                    | Sends a keycode combined with a modifier mask (e.g., `Shift + D`)                                    |
