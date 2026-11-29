@@ -23,6 +23,7 @@ EXCLUDED_PARTS = {
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 COMPETITORS = [
+    ("[KMK](https://github.com/KMKfw/kmk_firmware) (kmk)", "Python", 7626),
     ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500),
     ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000),
     ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000),
