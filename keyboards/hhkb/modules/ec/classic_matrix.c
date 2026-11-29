@@ -71,6 +71,7 @@ scan_process_pending(scan_pending_t *pending, const rt_scan_cfg_t *scan, bool ca
         return false;
     rt_key_t *key = &s_rt_keys[pending->col][pending->row];
     matrix_row_t previous = matrix[pending->row];
+    matrix_row_t bit = (matrix_row_t)(1U << pending->col);
     if (__builtin_expect(pending->raw == UINT16_MAX, 0)) {
         pending->pressed = key->down;
     } else if (__builtin_expect(
@@ -85,12 +86,18 @@ scan_process_pending(scan_pending_t *pending, const rt_scan_cfg_t *scan, bool ca
         if (!scan->cfg.rt_enabled)
             s_scan_cache.key[pending->col][pending->row].last_raw = pending->raw;
     } else if (!scan->cfg.rt_enabled) {
-        pending->pressed = rt_update_raw_cached(key, &s_scan_cache.key[pending->col][pending->row], pending->raw);
+        rt_raw_cache_t *cache = &s_scan_cache.key[pending->col][pending->row];
+        if (__builtin_expect(pending->raw < cache->press_raw && !key->down && !key->latched && !(previous & bit), 1)) {
+            // Preserve the sample used to seed the RT anchor when RT is enabled.
+            cache->last_raw = pending->raw;
+            pending->pressed = false;
+            return false;
+        }
+        pending->pressed = rt_update_raw_cached(key, cache, pending->raw);
     } else {
         pending->pressed =
             rt_update_scan_cached(key, &s_scan_cache.key[pending->col][pending->row], scan, pending->raw, NULL);
     }
-    matrix_row_t bit = (matrix_row_t)(1U << pending->col);
     if (__builtin_expect(pending->pressed, 0)) {
         if (!(previous & bit)) {
             matrix[pending->row] = previous | bit;
