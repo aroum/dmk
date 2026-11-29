@@ -95,8 +95,19 @@
 #define configIDLE_SHOULD_YIELD 1
 
 /* Synchronization Related */
+#if defined(MCU_stm32l072)
+// No mutex is created in an stm32l072 build: every user is an opt-in
+// driver (i2c, spi, rgb, split) that this platform does not pull in, and
+// TinyUSB selects osal_none because CFG_TUSB_OS is never set. Dropping
+// both removes the priority-inheritance paths from the queue code. The
+// two must move together: FreeRTOS.h errors if recursive mutexes are
+// enabled while plain mutexes are not.
+#define configUSE_MUTEXES 0
+#define configUSE_RECURSIVE_MUTEXES 0
+#else
 #define configUSE_MUTEXES 1
 #define configUSE_RECURSIVE_MUTEXES 1
+#endif
 #define configUSE_APPLICATION_TASK_TAG 0
 #define configUSE_COUNTING_SEMAPHORES 0
 #define configQUEUE_REGISTRY_SIZE 8
