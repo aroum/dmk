@@ -44,7 +44,7 @@ static inline uint16_t sof_lock_target(uint16_t p, int32_t in_offset, uint16_t l
 }
 
 #ifndef SOF_LOCK_HOST_TEST
-uint16_t sof_lock_step(uint16_t fired, uint16_t nominal);
+uint16_t sof_lock_step(uint16_t fired, uint16_t nominal, uint16_t nominal_ms);
 void sof_lock_init(void);
 bool sof_lock_enabled(void);
 bool sof_lock_set_enabled(bool enabled);

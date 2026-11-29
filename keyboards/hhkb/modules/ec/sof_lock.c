@@ -85,13 +85,16 @@ static bool fresh(uint16_t now) {
     return s_enabled && s_sof_good >= 8 && (uint16_t)(now - s_sof_cnt) < 12000;
 }
 
-uint16_t sof_lock_step(uint16_t fired, uint16_t nominal) {
+// nominal_ms is precomputed in update_scan_period(): this runs in the TIM2
+// ISR on every scan tick and Cortex-M0+ has no divide instruction, so the
+// old (nominal + 2000) / 4000 compiled to a call into __udivsi3.
+uint16_t sof_lock_step(uint16_t fired, uint16_t nominal, uint16_t nominal_ms) {
     s_last_compare = fired;
     if (!s_enabled || !fresh(fired))
         return nominal;
     uint32_t pq = s_sof_p_q4;
     uint16_t p = (uint16_t)((pq + 8) >> 4);
-    uint16_t ms = (uint16_t)((nominal + 2000U) / 4000U);
+    uint16_t ms = nominal_ms;
     if (!ms)
         ms = 1;
     uint16_t base = (uint16_t)(((uint32_t)ms * pq + 8U) >> 4);
