@@ -67,7 +67,7 @@ The DMK row counts `dmk_core` and `platforms` with `python3 tools/count_sloc.py`
 | [ZMK](https://github.com/zmkfirmware/zmk) (app)        | C        | ~24.5K | 1.9× (189%)     | ✓          |
 | [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C        | ~33K   | 2.5× (254%)     | ✗          |
 | [RMK](https://github.com/HaoboGu/rmk)                  | Rust     | ~54K   | 4.2× (416%)     | ✗          |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C        | ~76K   | 5.9× (586%)     | ✗          |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C        | ~76K   | 5.9× (586%)     | ✓          |
 
 ---
 

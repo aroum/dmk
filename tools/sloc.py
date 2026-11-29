@@ -28,7 +28,7 @@ COMPETITORS = [
     ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500, "✓"),
     ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000, "✗"),
     ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000, "✗"),
-    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000, "✗"),
+    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000, "✓"),
 ]
 
 
