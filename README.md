@@ -61,7 +61,7 @@ The DMK row counts `dmk_core` and `platforms` with `python3 tools/count_sloc.py`
 
 | Project | Language | SLOC | Relative to DMK |
 | :------ | :------- | :--- | :-------------- |
-| **DMK** (~10.5K core + ~2.4K platforms) | C | ~13.0K | 1× (100%) |
+| **DMK** (10,535 core + 2,439 platforms) | C | 12,974 | 1× (100%) |
 | [ZMK](https://github.com/zmkfirmware/zmk) (app) | C | ~24.5K | 1.9× (189%) |
 | [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C | ~33K | 2.5× (254%) |
 | [RMK](https://github.com/HaoboGu/rmk) | Rust | ~54K | 4.2× (416%) |
