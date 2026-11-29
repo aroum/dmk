@@ -130,6 +130,13 @@ int main(void) {
     assert(from_via_keycode(0x00BE) == K_BRID);
     assert(to_via_keycode(K_BRID) == 0x00BE);
 
+    // Full consumer block roundtrip: 0x00A8..0x00BE share one table.
+    for (uint16_t v = 0x00A8; v <= 0x00BE; v++) {
+        uint32_t k = from_via_keycode(v);
+        assert((k & 0xFF000000u) == DMK_CONSUMER);
+        assert(to_via_keycode(k) == v);
+    }
+
     // 2. System keys roundtrip
     assert(from_via_keycode(0x00A5) == K_PWR);
     assert(to_via_keycode(K_PWR) == 0x00A5);
