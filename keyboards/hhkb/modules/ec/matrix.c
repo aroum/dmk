@@ -8,6 +8,9 @@
 #include "task_internal.h"
 #include "tusb.h"
 #include "usb.h"
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+#include "usb_descriptors.h"
+#endif
 #ifdef HHKB_HYBRID
 #include "hybrid.h"
 #endif
@@ -549,6 +552,12 @@ void matrix_task(void *pvParameters) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
 void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
                                uint32_t *q_full) {
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+    uint32_t sample = hhkb_scan_phase_sample;
+    if (sample != 0)
+        debug_console_printf("[SCAN_PHASE] R1 C0 process_ticks=%u adc_ticks=%u ticks_per_us=%u\r\n",
+                             (unsigned)(sample >> 16), (unsigned)(uint16_t)sample, HHKB_SCAN_TIMER_TICKS_PER_US);
+#endif
     if (scan_us)
         *scan_us = s_matrix_scan_us;
     if (scan_max_us)

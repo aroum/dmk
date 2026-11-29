@@ -24,6 +24,11 @@ void hhkb_note_rt_rebuild(uint32_t ms);
 void hhkb_get_rt_rebuild(uint32_t *ms, uint32_t *count);
 #endif
 
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+// Upper half: processing ticks. Lower half: ADC ticks. Zero until sampled.
+extern volatile uint32_t hhkb_scan_phase_sample;
+#endif
+
 #ifdef __cplusplus
 }
 #endif

@@ -236,6 +236,8 @@ The **HHKB Settings** → **Debug** submenu provides granular toggles for diagno
 
 In **Actions → Build Firmware → Run workflow**, select the `dev` branch and enable **hhkb_scan_diagnostics**. This builds only HHKB variants with `HHKB_SCAN_DIAGNOSTICS=1`; artifact names end in `scan-debug`. Classic artifacts contain ready HFB containers. Hybrid artifacts contain STM32 binaries for local patching with the included HTML tool. Ordinary builds keep detailed scan diagnostics disabled.
 
+For a local Hybrid JIS timing probe, build with `./build_all.sh -b hhkb --mcu stm32l072 -d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_SCAN_PHASE_PROFILE=1 -c`. With Polling Rate Diagnostics enabled, `[SCAN_PHASE]` reports the latest USB sample at R1 C0. Divide `process_ticks` and `adc_ticks` by `ticks_per_us` to get microseconds. The former includes elapsed time since discharge began, before the deliberate wait. Subtract the 2 µs discharge budget to estimate any overrun. The latter covers the ADC start write through the completed read. The probe adds timer reads and samples one position, so compare overall throughput using regular builds.
+
 After flashing, enable HID Console and **Debug → Polling Rate Diagnostics** in VIA. At 1000 Hz, watch `[SCAN]`:
 
 - `raw` / `max`: current and maximum duration of acquisition plus key processing.

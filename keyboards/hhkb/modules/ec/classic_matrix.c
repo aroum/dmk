@@ -12,6 +12,10 @@
 #include "stm32l0xx_ll_adc.h"
 #include "task.h"
 
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+volatile uint32_t hhkb_scan_phase_sample;
+#endif
+
 static inline void delay_us_nop(uint32_t us) {
     for (volatile uint32_t i = 0; i < us * 6; i++) {
         __NOP();
@@ -330,6 +334,12 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
             changed |= scan_process_pending(&pending, &prepared, cache_all_valid, current_matrix);
             if (__builtin_expect(debug_topre, 0))
                 scan_report_pending(&pending, false, false, true, &capture_failed);
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+            // Measure one populated position on ANSI and JIS, after one valid scan slot.
+            bool profile = !adc_autoff && col == 0 && row == 1;
+            uint16_t process_ticks = profile ? (uint16_t)(TIM2->CNT - discharge_start) : 0;
+            uint16_t adc_start = 0;
+#endif
             scan_wait_since(discharge_start, adc_autoff ? 4 : 2);
 
             uint32_t saved_primask = __get_PRIMASK();
@@ -344,6 +354,10 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
             scan_wait_since(row_start, row_settle_us);
             if (started) {
                 ADC1->ISR = ADC_ISR_EOC; // Discard completion from a previous timeout.
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+                if (profile)
+                    adc_start = (uint16_t)TIM2->CNT;
+#endif
                 ADC1->CR |= ADC_CR_ADSTART;
             }
             // Preserve the existing analog IRQ policy. Battery AUTOFF already
@@ -351,8 +365,15 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
             if (adc_autoff)
                 __set_PRIMASK(saved_primask);
             uint16_t val = started ? adc_finish_sample() : UINT16_MAX;
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+            uint16_t adc_ticks = profile ? (uint16_t)(TIM2->CNT - adc_start) : 0;
+#endif
             GPIOB->BSRR = row_pins[row];
             __set_PRIMASK(saved_primask);
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+            if (profile && val != UINT16_MAX)
+                hhkb_scan_phase_sample = ((uint32_t)process_ticks << 16) | adc_ticks;
+#endif
             settle_start = (uint16_t)TIM2->CNT;
 
             if (is_calibrating)
