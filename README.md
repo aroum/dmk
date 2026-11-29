@@ -57,13 +57,13 @@ Thanks to this approach, support for new microcontrollers can be added very quic
 
 Below is a comparison of the codebase size of DMK and other firmwares. Measured in source lines of code (SLOC) — only `.c`, `.h`, `.cpp`, `.rs` files are included; documentation, configs, third-party libraries, and auto-generated files are excluded.
 
-| Project                                                | Language | SLOC   | Relative to DMK |
-| :----------------------------------------------------- | :------- | :----- | :-------------- |
-| **DMK** (~7.7K core + ~1.7K platforms)                 | C        | ~9.3K  | 1×              |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)        | C        | ~24.5K | 2.6×            |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C        | ~33K   | 3.5×            |
-| [RMK](https://github.com/HaoboGu/rmk)                  | Rust     | ~54K   | 5.8×            |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C        | ~76K   | 8.2×            |
+| Project | Language | SLOC | Relative to DMK |
+| :------ | :------- | :--- | :-------------- |
+| **DMK** (~10.6K core + ~2.5K platforms) | C | ~13.1K | 1× (100%) |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app) | C | ~24.5K | 1.9× (187%) |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C | ~33K | 2.5× (252%) |
+| [RMK](https://github.com/HaoboGu/rmk) | Rust | ~54K | 4.1× (413%) |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk) | C | ~76K | 5.8× (581%) |
 
 ---
 

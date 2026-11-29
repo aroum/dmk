@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calculate Source Lines of Code (SLOC) for DMK core and platforms."""
+"""Calculate Source Lines of Code (SLOC) for DMK and print comparison tables."""
 
 from pathlib import Path
 import re
@@ -7,8 +7,12 @@ import sys
 
 EXTENSIONS = {".c", ".h", ".cpp", ".rs"}
 EXCLUDED_PARTS = {
+    "Drivers",
+    "Middlewares",
+    "dep",
     "sdk",
     "pico-sdk",
+    "freertos_port",
     "lib",
     "build",
     "third_party",
@@ -17,6 +21,13 @@ EXCLUDED_PARTS = {
 }
 
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+
+COMPETITORS = [
+    ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500),
+    ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000),
+    ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000),
+    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000),
+]
 
 
 def count_sloc(path: Path) -> int:
@@ -48,17 +59,38 @@ def scan_dir(root: Path) -> tuple[int, int]:
     return files, total
 
 
+def fmt_k(n: int) -> str:
+    return f"~{n / 1000:.1f}K" if n < 30000 else f"~{round(n / 1000)}K"
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     core_files, core_sloc = scan_dir(repo_root / "dmk_core")
     plat_files, plat_sloc = scan_dir(repo_root / "platforms")
-    total_files = core_files + plat_files
     total_sloc = core_sloc + plat_sloc
 
     print(f"dmk_core : {core_sloc:6d} SLOC ({core_files} files)")
     print(f"platforms: {plat_sloc:6d} SLOC ({plat_files} files)")
-    print("-" * 36)
-    print(f"Total    : {total_sloc:6d} SLOC ({total_files} files)")
+    print(f"Total    : {total_sloc:6d} SLOC ({core_files + plat_files} files)\n")
+
+    print("=== Markdown (EN) ===")
+    print("| Project | Language | SLOC | Relative to DMK |")
+    print("| :------ | :------- | :--- | :-------------- |")
+    print(f"| **DMK** ({fmt_k(core_sloc)} core + {fmt_k(plat_sloc)} platforms) | C | {fmt_k(total_sloc)} | 1× (100%) |")
+    for name, lang, sloc in COMPETITORS:
+        ratio = sloc / total_sloc
+        pct = round(ratio * 100)
+        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) |")
+
+    print("\n=== Markdown (RU) ===")
+    print("| Проект | Язык | SLOC | Относительно DMK |")
+    print("| :----- | :--- | :--- | :--------------- |")
+    print(f"| **DMK** ({fmt_k(core_sloc)} ядро + {fmt_k(plat_sloc)} платформы) | C | {fmt_k(total_sloc)} | 1× (100%) |")
+    for name, lang, sloc in COMPETITORS:
+        ratio = sloc / total_sloc
+        pct = round(ratio * 100)
+        print(f"| {name} | {lang} | {fmt_k(sloc)} | {ratio:.1f}× ({pct}%) |")
+
     return 0
 
 
