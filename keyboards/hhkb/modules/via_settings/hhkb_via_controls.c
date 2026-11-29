@@ -67,6 +67,17 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
             return false;
         return true;
     }
+    if (id == 65) {
+        // Bottom dead zone sits above the 1..29 block, so it has to be
+        // routed explicitly: the range check below rejects it before the
+        // default case can reach hhkb_rt_get/hhkb_rt_set. Clamping stays
+        // in ec_settings.c.
+        if (is_get)
+            response[3] = hhkb_rt_get(id);
+        else
+            hhkb_rt_set(id, val);
+        return true;
+    }
     if (id >= 57 && id <= 60) {
         if (request[0] == 0x08)
             response[3] = (hhkb_gesc_overrides() >> (id - 57)) & 1;
