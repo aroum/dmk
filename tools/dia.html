@@ -597,8 +597,9 @@
   }
   :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
-  #kbdTravel .keycap:has(.pct:not(:empty)) .key-legend { justify-content: flex-start; }
-  #kbdTravel .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel.is-analog .keycap .key-legend { transition: visibility 0s linear 120ms; }
+  #kbdTravel.is-analog .keycap.is-down .key-legend { visibility: hidden; transition-delay: 0s; }
+  #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
   #kbdTravel .keycap .pct {
     position: absolute; bottom: 7px; right: 10px;
     font-variant-numeric: tabular-nums;
@@ -3212,6 +3213,7 @@ function markTesterKey(cap, down) {
 function updateTester() {
   clearTimeout(testerTimer);
   const analog = state.board.sensing === "analog";
+  $("kbdTravel").classList.toggle("is-analog", analog);
   $("travelInspector").hidden = !analog;
   $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
     !state.def || Boolean(definitionId(state.def));
