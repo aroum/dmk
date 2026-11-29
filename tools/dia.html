@@ -2358,7 +2358,8 @@ const searchAliases = {
 };
 function parameterChoices(kind) {
   if (kind === "OSM") return Object.entries(MOD_CODES).map(([mod, mask]) => [`MOD_${mod}`, 0x52A0 + mask]);
-  return Array.from({length: Math.min(state.layerCount, 16)}, (_, layer) => [`Layer ${layer}`, LAYER_CODES[kind] + layer]);
+  return Array.from({length: Math.min(state.layerCount, 16)}, (_, layer) => [`Layer ${layer}`, LAYER_CODES[kind] + layer])
+    .filter(([, code]) => !dmkRejectsKeycode(code));
 }
 function openKeycodeDialog(kind) {
   if (!state.selectedKey) return alert("Select a key on the keyboard first.");
@@ -2404,10 +2405,44 @@ $("anyKeycodeForm").onsubmit = (event) => {
 };
 $("anyKeycodeInput").oninput = (event) => event.target.setCustomValidity("");
 
+function isDmkKeymap() {
+  return isDemoProfile() || Number(state.def?.vendorId) === 0xCAFE ||
+    state.viaDev?.vendorId === 0xCAFE || !diaMetadata(state.def?.menus).next().done;
+}
 function dmkRejectsKeycode(code) {
-  return state.viaDev?.opened && state.viaDev.vendorId === 0xCAFE &&
-    ((code >= 0x7000 && code <= 0x701F) || (code >= 0x7480 && code <= 0x7493) ||
-     code === 0x7C02 || (code >= 0x7C18 && code <= 0x7C1E));
+  if (!isDmkKeymap() || code == null) return false;
+
+  // Mirror from_via_keycode in dmk_core/features/vial.c. Layer actions that
+  // mask the index to four bits must not silently wrap to another layer.
+  const layerMax = Math.min(state.layerCount, 16);
+  if (code <= 0xFF) {
+    // In DMK these unconverted QMK usages collide with internal macro IDs.
+    return (code >= 0xC0 && code <= 0xCC) || (code >= 0xD6 && code <= 0xD8);
+  }
+  if (code <= 0x3FFF) {
+    const mods = (code >> 8) & 0x0F;
+    return !mods || (code & 0xFF) <= 1 || dmkRejectsKeycode(code & 0xFF);
+  }
+  if (code <= 0x4FFF) return ((code >> 8) & 15) >= layerMax ||
+    (code & 0xFF) <= 1 || dmkRejectsKeycode(code & 0xFF);
+  if (code >= 0x5200 && code <= 0x529F) return (code & 31) >= layerMax;
+  if (code >= 0x52A0 && code <= 0x52BF) return !(code & 15);
+  if (code >= 0x7700 && code <= 0x771F) return code - 0x7700 >= state.macroCount;
+  if (code === 0x7C00 || code === 0x5C00) return false;
+  if (code === 0x7C16) return !/HHKB/i.test(state.def?.name || state.viaDev?.productName || "");
+  if (code >= 0x7100 && code <= 0x71FF || code >= 0x7A00 && code <= 0x7AFF) return !keycodeFeature("midi");
+  if (code >= 0x7820 && code <= 0x782B) return !keycodeFeature("lighting");
+  if (code >= 0x7E00 && code <= 0x7F3F) {
+    const custom = state.def?.customKeycodes?.[code - 0x7E00];
+    return custom ? /^reserved\b/i.test(custom.name || "") : !keycodeFeature("midi");
+  }
+  return true;
+}
+function keycodeFeature(feature) {
+  if (state.board.caps.has(feature)) return true;
+  const modules = Array.isArray(state.def?.keycodes) ? state.def.keycodes : [];
+  if (feature === "midi") return modules.some((id) => /midi/i.test(id));
+  return controlPages().lighting.length > 0 || modules.some((id) => /rgb|backlight|lighting/i.test(id));
 }
 function submitKeycode(code) {
   if (dmkRejectsKeycode(code)) return alert("This keycode is unsupported by DMK.");
@@ -2438,11 +2473,13 @@ function searchScore(query, candidate) {
 function renderKeymapPalette() {
   const categories = paletteCategories();
   if (state.def) {
-    const modules = Array.isArray(state.def.keycodes) ? state.def.keycodes : [];
-    if (!state.board.caps.has("lighting") && !controlPages().lighting.length &&
-        !modules.some((id) => /rgb|backlight|lighting/i.test(id))) delete categories.LIGHTING;
-    if (!state.board.caps.has("midi") && !modules.some((id) => /midi/i.test(id))) delete categories.MIDI;
+    if (!keycodeFeature("lighting")) delete categories.LIGHTING;
+    if (!keycodeFeature("midi")) delete categories.MIDI;
     if (!categories.CUSTOM.length) delete categories.CUSTOM;
+  }
+  for (const category of Object.keys(categories)) {
+    categories[category] = categories[category].filter((code) => !dmkRejectsKeycode(code));
+    if (["CUSTOM", "MOUSE", "LIGHTING", "MIDI"].includes(category) && !categories[category].length) delete categories[category];
   }
   if (!state.macroCount) delete categories.MACRO;
   if (state.viaDev?.opened && state.comboCount === 0) delete categories.COMBOS;
@@ -2485,7 +2522,7 @@ function renderKeymapPalette() {
     const parsed = /^[a-z]+\s*\(|^0x[0-9a-f]+$/i.test(query) ? parseKeycode(query) : null;
     entries = searchable.map((entry) => ({entry, score: searchScore(query, entry)}))
       .filter(({score}) => score >= 0).sort((a, b) => b.score - a.score).map(({entry}) => entry);
-    if (parsed != null) entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
+    if (parsed != null && !dmkRejectsKeycode(parsed)) entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
   }
   const assign = (entry) => entry.kind ? openKeycodeDialog(entry.kind) : submitKeycode(entry.code);
   for (const entry of entries) {
@@ -2493,10 +2530,6 @@ function renderKeymapPalette() {
     button.className = "via-key-btn";
     button.textContent = entry.label;
     button.title = `${entry.category} · ${entry.aliases}`;
-    if (dmkRejectsKeycode(entry.code)) {
-      button.disabled = true;
-      button.title += " · Unsupported by DMK";
-    }
     button.onclick = () => assign(entry);
     pal.append(button);
   }
@@ -2559,7 +2592,7 @@ async function readComboSlot() {
     row.textContent = index === 4 ? "Output" : `Trigger ${index + 1}`;
     const select = document.createElement("select");
     addComboOption(select, 0, index === 4 ? "Disabled" : "Unused");
-    for (const key of codes) if (key > 1) addComboOption(select, key, fmtKeycode(key));
+    for (const key of codes) if (key > 1 && !dmkRejectsKeycode(key)) addComboOption(select, key, fmtKeycode(key));
     addComboOption(select, code, fmtKeycode(code));
     select.value = String(code);
     row.append(select);
@@ -2621,7 +2654,7 @@ function renderHoldTap(code) {
   for (let layer = 0; layer < Math.min(16, state.layerCount); layer++) add(hold, 0x4000 | (layer << 8), `Layer ${layer}`);
   for (const [mod, mask] of Object.entries(MOD_CODES)) add(hold, 0x2000 | (mask << 8), mod);
   for (const [value, label, aliases] of KEY_CATALOG) {
-    if (value > 1 && value <= 255) add(tap, value, `${label} · ${aliases.split(" ")[0]}`);
+    if (value > 1 && value <= 255 && !dmkRejectsKeycode(value)) add(tap, value, `${label} · ${aliases.split(" ")[0]}`);
   }
   const isHT = code >= 0x2000 && code <= 0x4FFF;
   hold.value = isHT ? String(code & 0xFF00) : code === undefined ? oldHold || "" : "";
@@ -2637,6 +2670,7 @@ $("htApply").onclick = async () => {
 
 async function assignSelectedKey(code) {
   if (!state.selectedKey || code == null) return;
+  if (dmkRejectsKeycode(code)) throw Error("This keycode is unsupported by DMK.");
   const { r, c } = state.selectedKey;
   const layer = state.activeLayer;
   if (state.viaDev?.opened) {
