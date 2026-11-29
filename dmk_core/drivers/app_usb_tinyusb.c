@@ -249,9 +249,8 @@ static void usb_device_task(void *param) {
         }
 #endif
         if (!keyboard_paranoid_mode()) {
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-            extern void pfu_channel_task(void);
-            pfu_channel_task();
+#ifdef DMK_USB_HID_EXTENSION_TASK
+            DMK_USB_HID_EXTENSION_TASK();
 #endif
 #ifdef VIAL
             extern void vial_flush_pending_report(void);

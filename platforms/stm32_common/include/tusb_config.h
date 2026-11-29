@@ -11,18 +11,21 @@ extern "C" {
 #define CFG_TUD_ENDPOINT0_SIZE 64
 #define CFG_TUD_ENDPPOINT_MAX 8
 
-#if defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL)
-#define CFG_TUD_HID (3 + CFG_TUD_HID_PFU)
-#elif defined(VIAL)
-#define CFG_TUD_HID (2 + CFG_TUD_HID_PFU)
-#else
-#define CFG_TUD_HID (1 + CFG_TUD_HID_PFU)
+// A keyboard module can register one trailing HID interface at build time.
+#ifdef DMK_USB_HID_EXTENSION_HEADER
+#include DMK_USB_HID_EXTENSION_HEADER
 #endif
-#if defined(MCU_stm32l072) && defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-/* HHKB Hybrid: one more HID interface, the stock vendor channel (keyboards/hhkb/modules/pfu_channel). */
-#define CFG_TUD_HID_PFU 1
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+#define DMK_USB_EXTRA_HID_COUNT 1
 #else
-#define CFG_TUD_HID_PFU 0
+#define DMK_USB_EXTRA_HID_COUNT 0
+#endif
+#if defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL)
+#define CFG_TUD_HID (3 + DMK_USB_EXTRA_HID_COUNT)
+#elif defined(VIAL)
+#define CFG_TUD_HID (2 + DMK_USB_EXTRA_HID_COUNT)
+#else
+#define CFG_TUD_HID (1 + DMK_USB_EXTRA_HID_COUNT)
 #endif
 #define CFG_TUD_CDC 0
 #define CFG_TUD_MSC 0

@@ -87,25 +87,18 @@ enum {
 #ifdef DEBUG_CONSOLE_ENABLE
     ITF_NUM_CONSOLE,
 #endif
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-    ITF_NUM_PFU,
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    ITF_NUM_EXTRA_HID,
 #endif
     ITF_TOTAL
 };
 
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-#include "pfu_channel.h"
-#define PFU_CONFIG_LEN TUD_HID_INOUT_DESC_LEN
-#define PFU_INTERFACES 1
-#ifndef EPNUM_PFU_OUT
-#define EPNUM_PFU_OUT 0x05
-#endif
-#ifndef EPNUM_PFU_IN
-#define EPNUM_PFU_IN 0x84
-#endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+#define EXTRA_HID_CONFIG_LEN DMK_USB_HID_EXTENSION_LEN
+#define EXTRA_HID_INTERFACES 1
 #else
-#define PFU_CONFIG_LEN 0
-#define PFU_INTERFACES 0
+#define EXTRA_HID_CONFIG_LEN 0
+#define EXTRA_HID_INTERFACES 0
 #endif
 
 // Device descriptor
@@ -161,8 +154,8 @@ tusb_desc_device_t const desc_device = {
 #define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN)
 #define BASE_INTERFACES 1
 #endif
-#define CONFIG_TOTAL_LEN (BASE_CONFIG_LEN + PFU_CONFIG_LEN)
-#define TOTAL_INTERFACES (BASE_INTERFACES + PFU_INTERFACES)
+#define CONFIG_TOTAL_LEN (BASE_CONFIG_LEN + EXTRA_HID_CONFIG_LEN)
+#define TOTAL_INTERFACES (BASE_INTERFACES + EXTRA_HID_INTERFACES)
 
 #ifndef USB_REMOTE_WAKEUP_ENABLED
 #define USB_REMOTE_WAKEUP_ENABLED 1
@@ -243,15 +236,11 @@ uint8_t const desc_configuration[] = {
                        1),
 #endif
 
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-    // The stock HHKB Hybrid's vendor channel (64-byte reports both ways), for firmware updates
-    TUD_HID_INOUT_DESCRIPTOR(ITF_NUM_PFU, 0, HID_ITF_PROTOCOL_NONE, sizeof(pfu_channel_report_desc),
-                             EPNUM_PFU_OUT, EPNUM_PFU_IN, 64, 1),
-#endif
-
 #ifdef MIDI_USB
-    // Interface 2 & 3 (or 1 & 2): MIDI descriptor
-    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI_AC, 0, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64)
+    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI_AC, 0, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64),
+#endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    DMK_USB_HID_EXTENSION_DESCRIPTOR(BASE_INTERFACES),
 #endif
 };
 
@@ -336,9 +325,9 @@ uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance) {
         return desc_console_report;
     }
 #endif
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-    if (instance == ITF_NUM_PFU) {
-        return pfu_channel_report_desc;
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        return DMK_USB_HID_EXTENSION_REPORT;
     }
 #endif
     (void)instance;
@@ -446,9 +435,9 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_
         debug_console_flush();
     }
 #endif
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-    if (instance == ITF_NUM_PFU) {
-        pfu_channel_task();
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        DMK_USB_HID_EXTENSION_TASK();
     }
 #endif
 }
@@ -611,9 +600,9 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_
         return;
     }
 #endif
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
-    if (instance == ITF_NUM_PFU) {
-        pfu_channel_request(ITF_NUM_PFU, buffer, bufsize);
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        DMK_USB_HID_EXTENSION_REQUEST(instance, buffer, bufsize);
         return;
     }
 #endif
