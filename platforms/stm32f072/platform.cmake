@@ -54,7 +54,7 @@ endif()
 
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
-    "${PLATFORM_DIR}/include"
+    "${DMK_ROOT}/platforms/stm32_common/include"
     "${DEP_DIR}/cmsis_core/Include"
     "${DEP_DIR}/cmsis_device_f0/Include"
     "${DEP_DIR}/stm32f0xx_hal_driver/Inc"
