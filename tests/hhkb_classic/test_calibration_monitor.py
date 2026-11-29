@@ -45,16 +45,16 @@ static void debug_console_printf(const char *fmt,...){
             code+=function(source,sig)+'\n'
         code+=r'''
 static uint8_t rate,s_scan_rate_applied,s_scan_phase,s_scan_divider;
-static uint16_t s_scan_period_ticks;
+static uint16_t s_scan_period_ticks,s_scan_period_ms;
 static bool s_scan_calibrating;
 static uint8_t hhkb_get_effective_scan_rate(void){return rate;}
 static bool hhkb_is_calibrating(void){return s_calibration_mode;}
 '''+function(matrix,'static void update_scan_period(')+r'''
 int main(void){
- rate=4;update_scan_period();assert(s_scan_period_ticks==4000 && s_scan_divider==1);
+ rate=4;update_scan_period();assert(s_scan_period_ticks==4000 && s_scan_divider==1 && s_scan_period_ms==1);
  in_matrix=true;hhkb_calibration_start();assert(!formatted && !depth);
  in_matrix=false;hhkb_cal_log_flush();assert(formatted==1 && strstr(output,"Capturing"));
- update_scan_period();assert(s_scan_period_ticks==4000 && s_scan_divider==2);
+ update_scan_period();assert(s_scan_period_ticks==4000 && s_scan_divider==2 && s_scan_period_ms==1);
  in_matrix=true;
  for(unsigned pass=0;pass<16;pass++){
   for(unsigned c=0;c<15;c++)for(unsigned r=0;r<ROWS;r++)hhkb_cal_accumulate_baseline(c,r,400);
