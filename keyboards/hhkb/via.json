@@ -2916,6 +2916,25 @@
           "label": "Debug",
           "content": [
             {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [
+                [
+                  "@board|sensing=analog",
+                  0
+                ],
+                ["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms", 1],
+                ["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms", 2],
+                ["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min", 3]
+              ],
+              "content": [
+                "id_dia_metadata",
+                255,
+                255
+              ],
+              "showIf": "{id_hhkb_debug_enable} == 256"
+            },
+            {
               "label": "Firmware Version",
               "type": "label",
               "content": [

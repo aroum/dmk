@@ -37,6 +37,22 @@
           "label": "Power & Mode",
           "content": [
             {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [
+                [
+                  "@board|sensing=digital",
+                  0
+                ]
+              ],
+              "content": [
+                "id_dia_metadata",
+                255,
+                255
+              ],
+              "showIf": "{id_rgb_enable} == 256"
+            },
+            {
               "label": "RGB Enable",
               "type": "toggle",
               "content": [
