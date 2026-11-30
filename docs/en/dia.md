@@ -6,6 +6,7 @@
 
 - **Standard protocols only:** Uses the existing VIA v3 Raw HID interface (`UsagePage 0xFF60`, `Usage 0x61`) and DMK Debug Console (`UsagePage 0xFF31`, `Usage 0x74`). No proprietary firmware protocol is required.
 - **Zero MCU overhead:** Adds **0 bytes** of Flash/RAM to firmware. Existing `via.json` definitions remain 100% compatible with `usevia.app`.
+- **Config Wizard integration:** [Config Wizard](../../tools/editor/wizard.html) supports the **VIA v3 / DIA** mode and automatically generates the `__dmk_meta` block (`Digital` or `Analog`) in exported `via.json` files.
 - **Capability-driven UI:** Automatically adapts tabs and controls based on hardware tags (`digital` / `analog`).
 - **Single-file portability:** Pure HTML/CSS/JS with no external libraries or build step; runs locally via `localhost` or statically on GitHub Pages.
 
