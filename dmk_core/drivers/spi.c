@@ -6,7 +6,8 @@
 #include "semphr.h"
 #include "task.h"
 
-#if (defined(configUSE_MUTEXES) && !configUSE_MUTEXES) || (defined(configUSE_RECURSIVE_MUTEXES) && !configUSE_RECURSIVE_MUTEXES)
+#if (defined(configUSE_MUTEXES) && !configUSE_MUTEXES) ||                                                              \
+    (defined(configUSE_RECURSIVE_MUTEXES) && !configUSE_RECURSIVE_MUTEXES)
 #error "SPI requires FreeRTOS recursive mutex support"
 #endif
 

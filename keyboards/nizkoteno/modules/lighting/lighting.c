@@ -30,8 +30,7 @@ static uint32_t picker_color(uint8_t hue, uint8_t saturation) {
     unsigned up = low + rise;
     unsigned down = 255 - rise;
     const uint8_t colors[6][3] = {
-        {255, up, low}, {down, 255, low}, {low, 255, up},
-        {low, down, 255}, {up, low, 255}, {255, low, down},
+        {255, up, low}, {down, 255, low}, {low, 255, up}, {low, down, 255}, {up, low, 255}, {255, low, down},
     };
     const uint8_t *rgb = colors[wheel / 256];
     return ((uint32_t)rgb[0] << 16) | ((uint32_t)rgb[1] << 8) | rgb[2];
@@ -44,8 +43,7 @@ static void render_pixel(unsigned index) {
         if (pixel->source == 1)
             color = picker_color(pixel->hue, pixel->saturation);
         else
-            color = ((uint32_t)pixel->red << 16) |
-                    ((uint32_t)pixel->green << 8) | pixel->blue;
+            color = ((uint32_t)pixel->red << 16) | ((uint32_t)pixel->green << 8) | pixel->blue;
     }
     rgb_set_pixel_raw(index, color);
 }

@@ -260,8 +260,7 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
     // otherwise lands in flash .rodata, which stalls exactly like flash
     // code does while the data EEPROM is being programmed. The linker's
     // .data output already collects .RamFunc* and copies it at startup.
-    static const uint16_t row_pins[MATRIX_ROWS] __attribute__((section(".RamFunc.scan_tables"))) =
-        HHKB_ROW_BITS;
+    static const uint16_t row_pins[MATRIX_ROWS] __attribute__((section(".RamFunc.scan_tables"))) = HHKB_ROW_BITS;
 
     // If a calibration peak-phase scan kept the OpAmp on across the skipped
     // period, turn it off for ~130 us here so R0 C0 sees the same turn-on

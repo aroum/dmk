@@ -72,7 +72,7 @@
 /* Ensure the SysTick is clocked at the same frequency as the core. */
 #define portNVIC_SYSTICK_CLK_BIT_CONFIG (portNVIC_SYSTICK_CLK_BIT)
 #else
-    /* Select the option to clock SysTick not at the same frequency as the core. */
+/* Select the option to clock SysTick not at the same frequency as the core. */
 #define portNVIC_SYSTICK_CLK_BIT_CONFIG (0)
 #endif
 

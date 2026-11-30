@@ -59,15 +59,15 @@ DMK сфокусирована на ограниченном наборе воз
 
 Строка DMK учитывает `dmk_core` и `platforms` по результату `python3 tools/count_sloc.py`. Сравнение использует прежние приблизительные оценки для других проектов.
 
-| Проект                                                 | Язык   | SLOC   | Относительно DMK | Модульность |
-| :----------------------------------------------------- | :----- | :----- | :--------------- | :---------- |
-| **DMK** (10 535 ядро + 2 439 платформы)                | C      | 12 974 | 1× (100%)        | ✓           |
-| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)     | Python | ~7.6K  | 0.6× (59%)       | ✓           |
+| Проект                                                     | Язык   | SLOC   | Относительно DMK | Модульность |
+| :--------------------------------------------------------- | :----- | :----- | :--------------- | :---------- |
+| **DMK** (10 535 ядро + 2 439 платформы)                    | C      | 12 974 | 1× (100%)        | ✓           |
+| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python | ~7.6K  | 0.6× (59%)       | ✓           |
 | [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (81%)       | ✗           |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)        | C      | ~24.5K | 1.9× (189%)      | ✓           |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C      | ~33K   | 2.5× (254%)      | ✗           |
-| [RMK](https://github.com/HaoboGu/rmk)                  | Rust   | ~54K   | 4.2× (416%)      | ✗           |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C      | ~76K   | 5.9× (586%)      | ✓           |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (189%)      | ✓           |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.5× (254%)      | ✗           |
+| [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (416%)      | ✗           |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (586%)      | ✓           |
 
 ---
 

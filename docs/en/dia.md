@@ -14,36 +14,43 @@
 ## Current Capabilities (`tools/dia.html`)
 
 ### 1. Connection & Modes
+
 - **WebHID (`VID 0xCAFE`):** Connects to VIA (`0xFF60`) and optionally attaches the HID Debug Console (`0xFF31`).
 - **Load `via.json`:** Loads any VIA v3 definition file locally.
 - **Offline Demo Presets:** Built-in `Analog` and `Digital` presets allow testing tag-based UI filtering, keymap rendering, and animations without hardware attached.
 
 ### 2. Keymap
+
 - Reads/writes keycodes via VIA (`0x11` layer count, `0x04` get keycode, `0x05` set keycode).
 - Supports switching active layers and `layouts.labels` options (e.g., **ANSI / JIS** on HHKB).
 - Quick keycode palette (`TRNS`, `MO`, `DF`, `TO`, `customKeycodes`) and manual keycode/hex input (`KC_A`, `DF(2)`, `0x5242`).
 
 ### 3. Settings & Lighting
+
 - Renders custom `menus` from `via.json` and built-in VIA menus (`qmk_backlight`, `qmk_rgblight`, `qmk_rgb_matrix`).
 - Evaluates `showIf` expressions dynamically.
 - Applies `__dmk_meta` scaling and units (e.g., displaying raw `5..50` as `50..500 ms` numeric inputs).
 - Persists changes to EEPROM/Flash via `VIA_CUSTOM_SAVE` (`0x09`).
 
 ### 4. Macros
+
 - Reads and writes the VIA macro buffer (`0x0C`–`0x0F`).
 
-### 5. Live Travel *(visible when `caps` includes `travel`)*
+### 5. Live Travel _(visible when `caps` includes `travel`)_
+
 - Renders the physical key layout from `layouts.keymap`.
 - Parses `[EC] R<r> C<c> : raw=<n> base=<n> peak=<n> travel=<pct>%` lines from `0xFF31`.
 - Animates per-key actuation depth (`0–100%`) in real time and displays `raw / base / peak` on hover.
 - Includes an offline **Simulate Travel** button for UI testing.
 
-### 6. Calibration *(visible when `caps` includes `cal`)*
+### 6. Calibration _(visible when `caps` includes `cal`)_
+
 - Controls calibration start/finish (`id 11`) over VIA.
 - Parses `[CAL]` progress and `[CAL] missing:` reports from `0xFF31`, highlighting calibrated keys in green and missing keys in amber.
 - Includes an offline **Simulate Calibration** button.
 
 ### 7. Console (`0xFF31`)
+
 - Live HID debug console log viewer.
 
 ---
@@ -53,11 +60,13 @@
 `usevia.app` validates `via.json` using a strict JSON Schema (`additionalProperties: false`), which rejects custom keys at the root or inside menu controls.
 
 To embed DIA metadata inside `via.json` without breaking VIA validation or showing extra UI in `usevia.app`:
+
 - Place a single `dropdown` control named `"__dmk_meta"` inside an existing submenu.
 - Set `"showIf": "{<existing_control_id>} == 99"` (or another impossible value) so `usevia.app` hides it completely.
 - Firmware build scripts (such as `tools/hhkb/generate_vial.py`) can strip `"__dmk_meta"` controls before compressing `vial.json` into firmware.
 
 If `"__dmk_meta"` is omitted, DIA defaults to:
+
 ```text
 @board|sensing=digital
 ```
@@ -73,8 +82,14 @@ Each entry in `options` is a pipe-delimited string (`<kind>|key=value|...`):
   "options": [
     ["@board|sensing=analog", 0],
     ["@ctrl|id=id_hhkb_tapping_term|unit=ms|scale=10|step=10|ui=number", 1],
-    ["@ctrl|id=id_hhkb_actuation|unit=mm|scale=0.1|step=0.1|ui=slider_num|req=analog", 2],
-    ["@ctrl|id=id_hhkb_rt_press|unit=mm|scale=0.05|step=0.05|ui=slider_num|req=analog", 3],
+    [
+      "@ctrl|id=id_hhkb_actuation|unit=mm|scale=0.1|step=0.1|ui=slider_num|req=analog",
+      2
+    ],
+    [
+      "@ctrl|id=id_hhkb_rt_press|unit=mm|scale=0.05|step=0.05|ui=slider_num|req=analog",
+      3
+    ],
     ["@tab|id=cal|req=analog", 4]
   ],
   "content": ["id_hhkb_tapping_term", 0, 14],
@@ -83,23 +98,26 @@ Each entry in `options` is a pipe-delimited string (`<kind>|key=value|...`):
 ```
 
 #### 1. `@board` — Board Capabilities
-| Key | Values | Description |
-| :--- | :--- | :--- |
-| `sensing` | `digital`, `analog` | Switch sensing type (`digital` hides analog tabs/controls). |
-| `caps` | Optional comma-separated extension tags, such as `midi` | Calibration and travel are available by default for analog boards. Scan diagnostics require no tag. Rapid Trigger and Bluetooth controls come from the definition. |
+
+| Key       | Values                                                  | Description                                                                                                                                                        |
+| :-------- | :------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sensing` | `digital`, `analog`                                     | Switch sensing type (`digital` hides analog tabs/controls).                                                                                                        |
+| `caps`    | Optional comma-separated extension tags, such as `midi` | Calibration and travel are available by default for analog boards. Scan diagnostics require no tag. Rapid Trigger and Bluetooth controls come from the definition. |
 
 #### 2. `@ctrl` — Control Presentation & Gating
-| Key | Values | Description |
-| :--- | :--- | :--- |
-| `id` | String (`id_...`) | Target control ID from `menus`. |
-| `unit` | e.g. `ms`, `mm`, `Hz` | Display unit label. |
-| `scale` | Number (e.g. `10`, `0.1`, `0.05`) | Multiplier from raw VIA integer to human-readable unit. |
-| `step` | Number | Input step in scaled units. |
-| `ui` | `number`, `slider_num` | Overrides default VIA slider with a numeric input or combined slider + numeric input. |
-| `req` | Comma-separated tags | Control is shown only if the board satisfies all listed tags. |
+
+| Key     | Values                            | Description                                                                           |
+| :------ | :-------------------------------- | :------------------------------------------------------------------------------------ |
+| `id`    | String (`id_...`)                 | Target control ID from `menus`.                                                       |
+| `unit`  | e.g. `ms`, `mm`, `Hz`             | Display unit label.                                                                   |
+| `scale` | Number (e.g. `10`, `0.1`, `0.05`) | Multiplier from raw VIA integer to human-readable unit.                               |
+| `step`  | Number                            | Input step in scaled units.                                                           |
+| `ui`    | `number`, `slider_num`            | Overrides default VIA slider with a numeric input or combined slider + numeric input. |
+| `req`   | Comma-separated tags              | Control is shown only if the board satisfies all listed tags.                         |
 
 #### 3. `@tab` — Tab Gating
-| Key | Values | Description |
-| :--- | :--- | :--- |
-| `id` | Tab identifier (`travel`, `cal`, etc.) | Target DIA tab. |
-| `req` | Comma-separated tags | Tab is shown only if the board satisfies all listed tags. |
+
+| Key   | Values                                 | Description                                               |
+| :---- | :------------------------------------- | :-------------------------------------------------------- |
+| `id`  | Tab identifier (`travel`, `cal`, etc.) | Target DIA tab.                                           |
+| `req` | Comma-separated tags                   | Tab is shown only if the board satisfies all listed tags. |
