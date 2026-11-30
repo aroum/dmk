@@ -52,6 +52,7 @@ static struct {uint32_t APB1ENR;} rcc={1};
 #define configASSERT(x) assert(x)
 static struct {uint16_t CNT;uint32_t CR1;} timer={.CR1=1};
 #define TIM2 (&timer)
+volatile uint32_t hhkb_scan_phase_sample;
 static rt_key_t s_rt_keys[MATRIX_COLS][MATRIX_ROWS];
 static rt_key_t reference[MATRIX_COLS][MATRIX_ROWS];
 static hhkb_scan_cache_t s_scan_cache;
@@ -109,7 +110,7 @@ static bool adc_prepare_sample(void){
 static uint16_t adc_finish_sample(void){
  assert(adc.CR & ADC_CR_ADSTART);assert(adc.ISR==ADC_ISR_EOC);assert(primask==!(adc.CFGR1 & ADC_CFGR1_AUTOFF));
  if(next_index){unsigned col=columns[next_index-1],row=rows[next_index-1];assert(s_rt_keys[col][row].down==reference[col][row].down);}
- adc.CR &= ~ADC_CR_ADSTART;++finishes;return raw[next_index];
+ adc.CR &= ~ADC_CR_ADSTART;++finishes;timer.CNT+=3;return raw[next_index];
 }
 static void hhkb_cal_accumulate_baseline(unsigned col,unsigned row,unsigned val){
  assert(!primask && !converting && GPIOC->BRR==(1u<<7));assert(finishes==KEYS-(fault<KEYS));while(reported_index==fault)++reported_index;assert(col==columns[reported_index] && row==rows[reported_index]);
@@ -171,6 +172,9 @@ int main(void){
   starts=finishes=reports=captures=peaks=0;reported_index=debug_index=0;
   unsigned before_restart=restarts,before_decrement=decrements;
   assert(hhkb_matrix_scan_raw(matrix)==changed);
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+  if(pass==0)assert(hhkb_scan_phase_sample==3); // Populated probe slot on both layouts.
+#endif
   assert(starts==KEYS && finishes==KEYS-(fault<KEYS));
   assert(reports==(debug?KEYS-(fault<KEYS):0));
   assert(captures==(capture?KEYS-(fault<KEYS):0));assert(peaks==(calibrating && !capture?KEYS-(fault<KEYS):0));
@@ -189,10 +193,11 @@ int main(void){
 '''
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'pipeline.c';src.write_text(harness)
-            for jis in (False,True):
+            for jis, profile in ((False,False),(True,False),(False,True),(True,True)):
                 out=Path(tmp)/('jis' if jis else 'ansi')
                 args=['clang','-std=c11','-Wall','-Wextra','-Werror','-O2']
                 if jis:args+=['-DHHKB_JIS']
+                if profile:args+=['-DHHKB_SCAN_PHASE_PROFILE=1']
                 args+=['-I',str(ROOT/'keyboards/hhkb/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
                        str(ROOT/'keyboards/hhkb/modules/ec/rapid_trigger.c'),str(src),'-o',str(out)]
                 subprocess.run(args,check=True)

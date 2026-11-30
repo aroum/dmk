@@ -342,7 +342,7 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
                 scan_report_pending(&pending, false, false, true, &capture_failed);
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
             // Measure one populated position on ANSI and JIS, after one valid scan slot.
-            bool profile = !adc_autoff && col == 0 && row == 1;
+            bool profile = !adc_autoff && col == 0 && row == 2;
             uint16_t process_ticks = profile ? (uint16_t)(TIM2->CNT - discharge_start) : 0;
             uint16_t adc_start = 0;
 #endif

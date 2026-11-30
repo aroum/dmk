@@ -816,12 +816,21 @@ void debug_console_printf(const char *fmt, ...) {
 // USB task; the matrix task stack cannot carry the printf chain.
 __attribute__((weak)) void hhkb_cal_log_flush(void) {}
 
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+extern void hhkb_scan_phase_log_flush(void);
+#endif
+
 void debug_console_flush(void) {
 #ifdef DEBUG_CONSOLE_ENABLE
     if (!tud_mounted() || tud_suspended())
         return;
     if (!tud_hid_n_ready(ITF_NUM_CONSOLE))
         return;
+
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+    if (s_console_head == s_console_tail)
+        hhkb_scan_phase_log_flush();
+#endif
 
 #ifdef HHKB_COMPACT_STORAGE
     extern void hhkb_debug_flush_sample(void);

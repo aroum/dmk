@@ -550,13 +550,24 @@ void matrix_task(void *pvParameters) {
 }
 
 #ifdef HHKB_SCAN_DIAGNOSTICS
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+// Snapshot with SCAN; publish only after the small USB console queue drains.
+static uint32_t s_pending_phase_sample;
+
+void hhkb_scan_phase_log_flush(void) {
+    uint32_t sample = s_pending_phase_sample;
+    if (sample != 0) {
+        debug_console_printf("[SCAN_PHASE] R2 C0 process_ticks=%u adc_ticks=%u ticks_per_us=%u\r\n",
+                             (unsigned)(sample >> 16), (unsigned)(uint16_t)sample, HHKB_SCAN_TIMER_TICKS_PER_US);
+        s_pending_phase_sample = 0;
+    }
+}
+#endif
+
 void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
                                uint32_t *q_full) {
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
-    uint32_t sample = hhkb_scan_phase_sample;
-    if (sample != 0)
-        debug_console_printf("[SCAN_PHASE] R1 C0 process_ticks=%u adc_ticks=%u ticks_per_us=%u\r\n",
-                             (unsigned)(sample >> 16), (unsigned)(uint16_t)sample, HHKB_SCAN_TIMER_TICKS_PER_US);
+    s_pending_phase_sample = hhkb_scan_phase_sample;
 #endif
     if (scan_us)
         *scan_us = s_matrix_scan_us;
