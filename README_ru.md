@@ -8,7 +8,7 @@
 
 Легковесная, современная и высокомодульная прошивка для клавиатур, разработанная для кроссплатформенной совместимости с микроконтроллерами.
 
-**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md) • [Конфигуратор](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [DIA](docs/ru/dia.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md) • [Конфигуратор](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
 
 ## Возможности
 
@@ -61,13 +61,13 @@ DMK сфокусирована на ограниченном наборе воз
 
 | Проект                                                     | Язык   | SLOC   | Относительно DMK | Модульность |
 | :--------------------------------------------------------- | :----- | :----- | :--------------- | :---------- |
-| **DMK** (10 535 ядро + 2 439 платформы)                    | C      | 12 974 | 1× (100%)        |            |
-| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python | ~7.6K  | 0.6× (59%)       |            |
+| **DMK** (10 535 ядро + 2 439 платформы)                    | C      | 12 974 | 1× (100%)        |             |
+| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python | ~7.6K  | 0.6× (59%)       |             |
 | [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (81%)       | ✗           |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (189%)      |            |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (189%)      |             |
 | [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.5× (254%)      | ✗           |
 | [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (416%)      | ✗           |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (586%)      |            |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (586%)      |             |
 
 ---
 
