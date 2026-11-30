@@ -1667,26 +1667,15 @@ function renderKeyboard(containerId, definition = state.def) {
 }
 
 // --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
-const legacyTravelTimers = new WeakMap();
 function handleConsoleLine(line) {
   // [ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82%
-  const analog = line.match(/\[(ANALOG|EC)\]\s+R(\d+)\s+C(\d+)\s*:\s*raw=(\d+)\s+base=(\d+)\s+peak=(\d+)\s+travel=(\d+)%(?:\s+(DN|UP))?/);
+  const analog = line.match(/\[ANALOG\]\s+R(\d+)\s+C(\d+)\s*:\s*raw=(\d+)\s+base=(\d+)\s+peak=(\d+)\s+travel=(\d+)%(?:\s+(DN|UP))?/);
   if (analog) {
-    const [, tag, r, c, raw, base, peak, pct, action] = analog;
+    const [, r, c, raw, base, peak, pct, action] = analog;
     if (state.board.sensing !== "analog") return;
     const cap = $(`kbdTravel`).querySelector(`.keycap[data-rc="${r},${c}"]`);
     if (cap) {
-      clearTimeout(legacyTravelTimers.get(cap));
-      legacyTravelTimers.delete(cap);
       cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
-      // Older firmware can stop sending samples before reporting zero travel.
-      if (tag === "EC" && action === "UP" && Number(pct) > 0) {
-        legacyTravelTimers.set(cap, setTimeout(() => {
-          cap.querySelector(".fill").style.height = "0%";
-          cap.querySelector(".pct").textContent = "";
-          legacyTravelTimers.delete(cap);
-        }, 350));
-      }
       if (action) markTesterKey(cap, action === "DN");
       cap.querySelector(".pct").textContent = Number(pct) > 0 ? `${pct}%` : "";
       cap.dataset.info = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} travel=${pct}%${action ? action === "DN" ? " · Pressed" : " · Released" : ""}`;
@@ -1695,7 +1684,7 @@ function handleConsoleLine(line) {
     return;
   }
   // [CAL] [KEY] 100% 1/60 R0 C3 peak=...
-  const calKey = line.match(/\[CAL\].*?R(\d+)\s+C(\d+)\s+peak=/);
+  const calKey = line.match(/\[CAL\].*?R(\d+)\s+C(\d+)\s+peak\s*[:=]/);
   if (calKey) {
     const rc = `${calKey[1]},${calKey[2]}`;
     state.calDone.add(rc);

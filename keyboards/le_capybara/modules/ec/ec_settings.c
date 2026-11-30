@@ -64,8 +64,12 @@ static volatile uint8_t s_dbg_row = 0;
 static volatile uint16_t s_dbg_raw = 0;
 static volatile uint16_t s_dbg_norm = 0;
 static volatile bool s_dbg_down = false;
+static bool s_dbg_pending;
 static uint16_t s_stream_raw;
 static bool s_stream_active;
+#define STREAM_MASK_WORDS ((MATRIX_COLS * MATRIX_ROWS + 31) / 32)
+static uint32_t s_stream_travel_mask[STREAM_MASK_WORDS];
+static uint32_t s_stream_rest_pending[STREAM_MASK_WORDS];
 static uint8_t s_stream_col;
 static uint8_t s_stream_row;
 
@@ -345,6 +349,37 @@ static void cal_log_push(uint8_t kind, uint8_t row, uint8_t col, uint8_t count, 
 }
 
 void hhkb_cal_log_flush(void) {
+    if (hhkb_get_debug_enabled()) {
+        for (unsigned word = 0; word < STREAM_MASK_WORDS; ++word) {
+            taskENTER_CRITICAL();
+            uint32_t pending = s_stream_rest_pending[word];
+            if (pending != 0) {
+                s_stream_rest_pending[word] = pending & (pending - 1);
+                taskEXIT_CRITICAL();
+                unsigned index = word * 32 + (unsigned)__builtin_ctz(pending);
+                unsigned col = index / MATRIX_ROWS, row = index % MATRIX_ROWS;
+                unsigned base = s_cal_baseline[col][row];
+                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n",
+                                     row, col, base, (unsigned)s_cal_peak[col][row]);
+                return;
+            }
+            taskEXIT_CRITICAL();
+        }
+    }
+    if (hhkb_get_debug_enabled()) {
+        taskENTER_CRITICAL();
+        bool pending = s_dbg_pending;
+        uint8_t col = s_dbg_col, row = s_dbg_row;
+        uint16_t raw = s_dbg_raw, norm = s_dbg_norm;
+        bool down = s_dbg_down;
+        s_dbg_pending = false;
+        taskEXIT_CRITICAL();
+        if (pending) {
+            debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
+                                 s_cal_baseline[col][row], s_cal_peak[col][row], norm / 10, down ? "DN" : "UP");
+            return;
+        }
+    }
     while (s_cal_log_tail != s_cal_log_head) {
         __asm volatile("" ::: "memory");
         const cal_log_evt_t *evt = &s_cal_log[s_cal_log_tail % 4];
@@ -640,7 +675,11 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
     bool selected = s_stream_active && col == s_stream_col && row == s_stream_row;
     int32_t delta = (int32_t)raw - s_stream_raw;
     bool resting = !is_pressed && norm < 50;
-    if (resting && (selected || transitioned)) {
+    unsigned index = col * MATRIX_ROWS + row;
+    uint32_t bit = 1U << (index % 32);
+    uint32_t *travel_mask = &s_stream_travel_mask[index / 32];
+    if (resting && ((*travel_mask & bit) || transitioned)) {
+        *travel_mask &= ~bit;
         if (selected)
             s_stream_active = false;
         norm = 0;
@@ -648,15 +687,25 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
         return;
     }
 
+    if (!resting)
+        *travel_mask |= bit;
     if (selected)
         s_stream_raw = raw;
-    s_dbg_col = col;
-    s_dbg_row = row;
-    s_dbg_raw = raw;
-    s_dbg_norm = norm;
-    s_dbg_down = is_pressed;
-    debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
-                         s_cal_baseline[col][row], s_cal_peak[col][row], norm / 10, is_pressed ? "DN" : "UP");
+
+    taskENTER_CRITICAL();
+    if (resting)
+        s_stream_rest_pending[index / 32] |= bit;
+    else
+        s_stream_rest_pending[index / 32] &= ~bit;
+    if (!resting || (s_dbg_col == col && s_dbg_row == row)) {
+        s_dbg_col = col;
+        s_dbg_row = row;
+        s_dbg_raw = raw;
+        s_dbg_norm = norm;
+        s_dbg_down = is_pressed;
+        s_dbg_pending = !resting;
+    }
+    taskEXIT_CRITICAL();
 }
 
 void hhkb_get_debug_key_str(char *buf, size_t max_len) {

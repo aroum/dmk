@@ -110,6 +110,7 @@ static volatile bool s_dbg_pending;
 static volatile bool s_dbg_down = false;
 static uint16_t s_last_reported_raw[MATRIX_COLS][MATRIX_ROWS];
 static uint32_t s_last_reported_down_mask[MATRIX_MASK_WORDS];
+static uint32_t s_debug_rest_pending[MATRIX_MASK_WORDS];
 
 static inline bool is_reported_down(uint8_t col, uint8_t row) {
     uint8_t idx = col * MATRIX_ROWS + row;
@@ -840,7 +841,6 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
         uint16_t last_raw = s_last_reported_raw[col][row];
         if (!was_pressed && (last_raw == 0 || last_raw == base))
             return;
-        norm = 0;
     } else if (is_pressed == was_pressed) {
         int diff = (int)raw - s_last_reported_raw[col][row];
         if (diff >= -40 && diff <= 40)
@@ -850,7 +850,17 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
         set_reported_down(col, row, is_pressed);
 
     s_last_reported_raw[col][row] = resting ? base : raw;
+    unsigned index = col * MATRIX_ROWS + row;
+    uint32_t bit = 1U << (index % 32);
     taskENTER_CRITICAL();
+    if (resting) {
+        s_debug_rest_pending[index / 32] |= bit;
+        if (s_dbg_col == col && s_dbg_row == row)
+            s_dbg_pending = false;
+        taskEXIT_CRITICAL();
+        return;
+    }
+    s_debug_rest_pending[index / 32] &= ~bit;
     s_dbg_col = col;
     s_dbg_row = row;
     s_dbg_raw = raw;
@@ -862,6 +872,24 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
 
 // USB consumes the latest travel update when the console endpoint is available.
 void hhkb_debug_flush_sample(void) {
+    if (hhkb_get_debug_enabled()) {
+        // Rest reports survive replacement of the ordinary travel sample.
+        for (unsigned word = 0; word < MATRIX_MASK_WORDS; ++word) {
+            taskENTER_CRITICAL();
+            uint32_t pending = s_debug_rest_pending[word];
+            if (pending != 0) {
+                s_debug_rest_pending[word] = pending & (pending - 1);
+                taskEXIT_CRITICAL();
+                unsigned index = word * 32 + (unsigned)__builtin_ctz(pending);
+                unsigned col = index / MATRIX_ROWS, row = index % MATRIX_ROWS;
+                unsigned base = s_cal_baseline[col][row];
+                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n",
+                                     row, col, base, (unsigned)s_cal_peak[col][row]);
+                return;
+            }
+            taskEXIT_CRITICAL();
+        }
+    }
     hhkb_cal_log_flush();
     if (!s_dbg_pending)
         return;

@@ -36,16 +36,16 @@
 
 - Reads and writes the VIA macro buffer (`0x0C`–`0x0F`).
 
-### 5. Live Travel _(visible when `caps` includes `travel`)_
+### 5. Live Travel
 
 - Renders the physical key layout from `layouts.keymap`.
 - Parses `[ANALOG] R<r> C<c> : raw=<n> base=<n> peak=<n> travel=<pct>%` lines from `0xFF31`.
 - Animates per-key actuation depth (`0–100%`) in real time and displays `raw / base / peak` on hover.
 - Includes an offline **Simulate Travel** button for UI testing.
 
-### 6. Calibration _(visible when `caps` includes `cal`)_
+### 6. Calibration
 
-- Controls calibration start/finish (`id 11`) over VIA.
+- Uses the start and finish controls declared in the VIA definition.
 - Parses `[CAL]` progress and `[CAL] missing:` reports from `0xFF31`, highlighting calibrated keys in green and missing keys in amber.
 - Includes an offline **Simulate Calibration** button.
 
@@ -54,6 +54,13 @@
 - Live HID debug console log viewer.
 
 ---
+
+## Firmware support for the analog tester
+
+- Expose VIA Raw HID (`0xFF60:0x61`) and the HID console (`0xFF31:0x74`). Set `@board|sensing=analog` in `__dmk_meta`. Use the same matrix coordinates in `layouts.keymap` and console reports.
+- Expose a VIA stream toggle with binding name `id_hhkb_debug_enable` or `id_hhkb_debug_ec`. When enabled, emit newline-terminated `[ANALOG] R<row> C<col> : raw=<adc> base=<baseline> peak=<peak> travel=<percent>% <DN|UP>` lines. `DN` and `UP` report logical actuation state. An `UP` sample can still have nonzero travel.
+- Send one `travel=0% UP` as each tracked key returns to rest. Keep pending rest reports per key until the console can send them. Cancel a key's pending rest report when a newer active sample supersedes it. A rest report may use the calibrated baseline as its `raw` value.
+- Expose VIA buttons with bindings `id_hhkb_cal_start` and `id_hhkb_cal_finish`. DIA uses the channel, ID and button value from the definition. The firmware collects baseline and peak data, applies and saves calibration on Finish, and sends progress through the HID console. Include `[CAL]`, `R<row> C<col>` and `peak=<value>` (or `peak: <value>`) on each key's progress line. Optional `[CAL] missing:` or `[CAL] unchanged:` lines can list coordinates.
 
 ## `__dmk_meta` Specification
 
