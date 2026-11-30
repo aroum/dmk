@@ -1,6 +1,6 @@
 **Язык / Language:** [Русский](midi.md) | [English](../en/midi.md)
 
-**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
 
 ---
 
