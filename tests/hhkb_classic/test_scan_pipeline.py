@@ -12,7 +12,8 @@ class ScanPipelineTest(unittest.TestCase):
         pending_type = source[source.index('typedef struct {'):source.index('// Normalize once')]
         processing = function(source, 'void scan_prepare_pending(') + '\n' + function(source, 'bool scan_process_pending(')
         reporting = function(source, 'void scan_report_pending(')
-        scanner = function(source, 'bool hhkb_matrix_scan_raw(')
+        scanner = function(source, 'bool hhkb_matrix_scan_raw(').replace(
+            ' __attribute__((section(".RamFunc.scan_tables")))', '')
         harness = r'''
 #include <assert.h>
 #include <stdbool.h>

@@ -255,16 +255,13 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
     bool changed = false;
     bool adc_autoff = (ADC1->CFGR1 & ADC_CFGR1_AUTOFF) != 0;
     uint16_t row_settle_us = adc_autoff ? 25 : 2;
-    // Read on every cell by a .RamFunc scanner, so these must live in SRAM
+    // Read on every cell by a .RamFunc scanner, so row pins must live in SRAM
     // too: a section attribute covers code only, and `static const`
     // otherwise lands in flash .rodata, which stalls exactly like flash
     // code does while the data EEPROM is being programmed. The linker's
     // .data output already collects .RamFunc* and copies it at startup.
     static const uint16_t row_pins[MATRIX_ROWS] __attribute__((section(".RamFunc.scan_tables"))) =
         HHKB_ROW_BITS;
-    static const uint32_t col_mux_bsrr[MATRIX_COLS] __attribute__((section(".RamFunc.scan_tables"))) = {0x70000000, 0x60001000, 0x50002000, 0x40003000, 0x30004000,
-                                                       0x20005000, 0x10006000, 0x7000,     0x70000000, 0x60001000,
-                                                       0x50002000, 0x40003000, 0x30004000, 0x20005000, 0x10006000};
 
     // If a calibration peak-phase scan kept the OpAmp on across the skipped
     // period, turn it off for ~130 us here so R0 C0 sees the same turn-on
@@ -321,7 +318,9 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
             GPIOB->BSRR = (1U << 15);
         }
 
-        GPIOB->BSRR = col_mux_bsrr[col];
+        // B12–B14 carry the low three column bits on both multiplexers.
+        uint32_t mux_address = col & 7U;
+        GPIOB->BSRR = (mux_address << 12) | ((mux_address ^ 7U) << 28);
         uint16_t settle_start = (uint16_t)TIM2->CNT;
 
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
