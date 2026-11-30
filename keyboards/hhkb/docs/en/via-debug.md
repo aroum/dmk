@@ -164,7 +164,7 @@ Outside an explicit calibration session, baseline and peak remain fixed: runtime
 ### 6. Debug
 
 - **Firmware Version:** Displays the compiled DMK firmware version. Release 2026.11.22 reports `2026.11.22` here; HFB versions such as A4.50 are separate.
-- **EC Matrix Diagnostics:** Streams real-time `[EC]` capacitance readings to the HID Console.
+- **Analog Matrix Diagnostics:** Streams real-time `[ANALOG]` capacitance readings to the HID Console.
 - **VIA Telemetry Diagnostics:** Diagnostic logging of incoming/outgoing VIA v3 packets.
 - **Polling Rate Diagnostics:** Telemetry for matrix scan and USB report frequency.
 - **Calibration Diagnostics:** Live tracking of sensor baseline values and capacitance drift.
@@ -207,10 +207,10 @@ The **HHKB Settings** → **Debug** submenu provides granular toggles for diagno
 
 ### 2. Logging Channels and Output Formats
 
-- **EC Matrix Diagnostics:** Real-time stream of capacitive sensor samples `[EC]`.
+- **Analog Matrix Diagnostics:** Real-time stream of capacitive sensor samples `[ANALOG]`.
   - **Message Format:**
     ```text
-    [EC] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
+    [ANALOG] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
     ```
   - **Field Explanations:**
     - `R<row> C<col>` — Matrix coordinates of the switch row and column.
@@ -245,7 +245,7 @@ After flashing, enable HID Console and **Debug → Polling Rate Diagnostics** in
 - `miss`: timer deadlines missed since the previous diagnostic report; it should remain zero in steady operation.
 - `q_full`: failed matrix-event queue submissions.
 
-Compare ANSI/JIS at the same settings: RT off/on, curve off/on, simultaneous key presses, and EC Matrix Diagnostics off/on. First calibrate, finish calibration, then leave settings unchanged for a few seconds before recording results. Threshold-cache rebuilding after calibration/settings/curve changes is one-time work and can produce a transient timing spike. USB polling remains up to 1000 Hz; battery scanning retains its stock-style interval.
+Compare ANSI/JIS at the same settings: RT off/on, curve off/on, simultaneous key presses, and Analog Matrix Diagnostics off/on. First calibrate, finish calibration, then leave settings unchanged for a few seconds before recording results. Threshold-cache rebuilding after calibration/settings/curve changes is one-time work and can produce a transient timing spike. USB polling remains up to 1000 Hz; battery scanning retains its stock-style interval.
 
 The scanner caches exact raw ADC press/release thresholds in classic mode, computes normalized travel once in RT mode, and reuses it for debug output. Previous-key processing overlaps C57 discharge with interrupts enabled. Discharge/stabilization minimum delays are unchanged, and the final key is processed in the same pass. This pipeline still needs waveform and timing verification on physical JIS hardware; compilation alone does not establish 1000 Hz headroom.
 
@@ -386,7 +386,7 @@ PB9, PB8, and PB7 provide the 0%, 5%, and 15% battery thresholds. DMK samples th
 1. Navigate to the **Configure** tab.
 2. Open **HHKB Settings** → **Debug** submenu.
 3. Toggle the desired logging flags:
-   - **EC Matrix Diagnostics** — prints state transition events (press/release) with matrix coordinates `(col, row)`, raw ADC count (`raw`), normalized value (`norm` from 0 to 1000 permille), and current key status.
+   - **Analog Matrix Diagnostics** — prints state transition events (press/release) with matrix coordinates `(col, row)`, raw ADC count (`raw`), normalized value (`norm` from 0 to 1000 permille), and current key status.
    - **Calibration Diagnostics** — real-time progress bar and calibration stream: baseline capture, peak registration per key (`[CAL] Key C3 R2 peak updated: 2650 -> 2890`), completion percentage `[====>    ] X% (N/60)` for ANSI or `(N/69)` for JIS, and save readiness notifications.
 
      > [!NOTE]
@@ -454,4 +454,4 @@ Legacy DMK1/DMK2 keymaps and old standalone calibration/settings records are not
 
 Normal Bank 1 firmware updates should preserve the new storage because it avoids the known update metadata and stock keymap regions. This layout is a development implementation based on the available EEPROM map and Classic backup; it still needs a complete Hybrid/JIS EEPROM backup and hardware verification. Keep a [same-board EEPROM backup](backup-restore.md) before wiping old DMK settings, and verify Settings EEPROM after updating.
 
-EC Matrix Diagnostics samples telemetry at most once every 20 ms (50 Hz). Every matrix scan still processes every populated key. Rapid Trigger uses a cached raw reset threshold and combines normalization with state updates outside the reset zone. Inside that zone the inactive anchor is stored as zero until actuation arms the key again. Debug samples retain the exact normalized travel.
+Analog Matrix Diagnostics samples telemetry at most once every 20 ms (50 Hz). Every matrix scan still processes every populated key. Rapid Trigger uses a cached raw reset threshold and combines normalization with state updates outside the reset zone. Inside that zone the inactive anchor is stored as zero until actuation arms the key again. Debug samples retain the exact normalized travel.

@@ -39,7 +39,7 @@
 ### 5. Live Travel _(visible when `caps` includes `travel`)_
 
 - Renders the physical key layout from `layouts.keymap`.
-- Parses `[EC] R<r> C<c> : raw=<n> base=<n> peak=<n> travel=<pct>%` lines from `0xFF31`.
+- Parses `[ANALOG] R<r> C<c> : raw=<n> base=<n> peak=<n> travel=<pct>%` lines from `0xFF31`.
 - Animates per-key actuation depth (`0–100%`) in real time and displays `raw / base / peak` on hover.
 - Includes an offline **Simulate Travel** button for UI testing.
 

@@ -107,7 +107,7 @@ uint8_t hhkb_get_actuation_point_pct(void);
 // Debug Console & Monitoring API
 enum {
     DEBUG_FLAG_USB = 1U << 4,
-    DEBUG_FLAG_EC = 1U << 0,     // 0x01: EC matrix debug [EC]
+    DEBUG_FLAG_EC = 1U << 0,     // 0x01: Analog matrix debug [ANALOG]
     DEBUG_FLAG_TOPRE = 1U << 0,  // Backward-compatible alias
     DEBUG_FLAG_VIA = 1U << 1,    // 0x02: VIA telemetry diag [VIA_DIAG]
     DEBUG_FLAG_RATE = 1U << 2,   // 0x04: Polling/scan rate monitor [RATE]

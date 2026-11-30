@@ -835,19 +835,21 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
     if (!hhkb_get_debug_flag(DEBUG_FLAG_TOPRE))
         return;
 
-    if (is_pressed == was_pressed) {
-        if (!is_pressed && norm < 50) {
-            if (s_last_reported_raw[col][row] != base)
-                s_last_reported_raw[col][row] = base;
+    bool resting = !is_pressed && norm < 50;
+    if (resting) {
+        uint16_t last_raw = s_last_reported_raw[col][row];
+        if (!was_pressed && (last_raw == 0 || last_raw == base))
             return;
-        }
+        norm = 0;
+    } else if (is_pressed == was_pressed) {
         int diff = (int)raw - s_last_reported_raw[col][row];
         if (diff >= -40 && diff <= 40)
             return;
-    } else {
-        set_reported_down(col, row, is_pressed);
     }
-    s_last_reported_raw[col][row] = raw;
+    if (is_pressed != was_pressed)
+        set_reported_down(col, row, is_pressed);
+
+    s_last_reported_raw[col][row] = resting ? base : raw;
     taskENTER_CRITICAL();
     s_dbg_col = col;
     s_dbg_row = row;
@@ -870,7 +872,7 @@ void hhkb_debug_flush_sample(void) {
     s_dbg_pending = false;
     taskEXIT_CRITICAL();
     if (hhkb_get_debug_enabled())
-        debug_console_printf("[EC] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
+        debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
                              s_cal_baseline[col][row], s_cal_peak[col][row], norm / 10, down ? "DN" : "UP");
 }
 

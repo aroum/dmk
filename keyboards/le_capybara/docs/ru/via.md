@@ -158,10 +158,10 @@ uv run tools/ec_curve_visualizer.py
 ### 6. Диагностика и отладка (Debug)
 
 - **Firmware Version:** чтение точной версии зашитой прошивки (`DMK_FW_VERSION`).
-- **EC Matrix Stream:** потоковый вывод событий нажатия/отпускания и перемещения штока `[EC]` в HID Console.
+- **Analog Matrix Stream:** потоковый вывод событий нажатия/отпускания и перемещения штока `[ANALOG]` в HID Console.
   - **Формат вывода:**
     ```text
-    [EC] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
+    [ANALOG] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
     ```
   - **Пояснение полей:**
     - `R<row> C<col>` — строка и столбец переключателя в матрице.

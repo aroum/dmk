@@ -158,10 +158,10 @@ uv run tools/ec_curve_visualizer.py
 ### 6. Debug & Diagnostics
 
 - **Firmware Version:** Displays the compiled DMK firmware build version (`DMK_FW_VERSION`).
-- **EC Matrix Stream:** Real-time stream of keystroke events and travel samples `[EC]` to the HID Console.
+- **Analog Matrix Stream:** Real-time stream of keystroke events and travel samples `[ANALOG]` to the HID Console.
   - **Message Format:**
     ```text
-    [EC] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
+    [ANALOG] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
     ```
   - **Field Explanations:**
     - `R<row> C<col>` — Matrix coordinates for row and column.

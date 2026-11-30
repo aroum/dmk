@@ -639,10 +639,12 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
 
     bool selected = s_stream_active && col == s_stream_col && row == s_stream_row;
     int32_t delta = (int32_t)raw - s_stream_raw;
-    if (!transitioned && (!selected || norm < 50 || (delta > -40 && delta < 40))) {
-        if (selected && norm < 50 && !is_pressed) {
+    bool resting = !is_pressed && norm < 50;
+    if (resting && (selected || transitioned)) {
+        if (selected)
             s_stream_active = false;
-        }
+        norm = 0;
+    } else if (!transitioned && (!selected || norm < 50 || (delta > -40 && delta < 40))) {
         return;
     }
 
@@ -653,7 +655,7 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
     s_dbg_raw = raw;
     s_dbg_norm = norm;
     s_dbg_down = is_pressed;
-    debug_console_printf("[EC] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
+    debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=%u%% %s\r\n", row, col, raw,
                          s_cal_baseline[col][row], s_cal_peak[col][row], norm / 10, is_pressed ? "DN" : "UP");
 }
 
