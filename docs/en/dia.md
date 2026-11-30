@@ -39,8 +39,8 @@
 ### 5. Live Travel
 
 - Renders the physical key layout from `layouts.keymap`.
-- Parses `[ANALOG] R<r> C<c> : raw=<n> base=<n> peak=<n> travel=<pct>%` lines from `0xFF31`.
-- Animates per-key actuation depth (`0–100%`) in real time and displays `raw / base / peak` on hover.
+- Polls travel and actuation state over VIA Raw HID while the tester tab is visible. Hover over a key to see its current travel.
+- The HID console stream is a manual fallback and also shows `raw / base / peak`.
 - Includes an offline **Simulate Travel** button for UI testing.
 
 ### 6. Calibration
@@ -57,10 +57,18 @@
 
 ## Firmware support for the analog tester
 
-- Expose VIA Raw HID (`0xFF60:0x61`) and the HID console (`0xFF31:0x74`). Set `@board|sensing=analog` in `__dmk_meta`. Use the same matrix coordinates in `layouts.keymap` and console reports.
-- Expose a VIA stream toggle with binding name `id_kbd_debug_analog`. When enabled, emit newline-terminated `[ANALOG] R<row> C<col> : raw=<adc> base=<baseline> peak=<peak> travel=<percent>% <DN|UP>` lines. `DN` and `UP` report logical actuation state. An `UP` sample can still have nonzero travel.
+- Expose VIA Raw HID (`0xFF60:0x61`). Expose the HID console (`0xFF31:0x74`) for fallback telemetry and calibration progress. Set `@board|sensing=analog` in `__dmk_meta`. Use the same matrix coordinates in `layouts.keymap` and console reports.
+- For the console fallback, expose a VIA stream toggle with binding name `id_kbd_debug_analog`. When enabled, emit newline-terminated `[ANALOG] R<row> C<col> : raw=<adc> base=<baseline> peak=<peak> travel=<percent>% <DN|UP>` lines. `DN` and `UP` report logical actuation state. An `UP` sample can still have nonzero travel.
 - Send one `travel=0% UP` as each tracked key returns to rest. Keep pending rest reports per key until the console can send them. Cancel a key's pending rest report when a newer active sample supersedes it. A rest report may use the calibrated baseline as its `raw` value.
 - Expose VIA buttons with bindings `id_hhkb_cal_start` and `id_hhkb_cal_finish`. DIA uses the channel, ID and button value from the definition. The firmware collects baseline and peak data, applies and saves calibration on Finish, and sends progress through the HID console. Include `[CAL]`, `R<row> C<col>` and `peak=<value>` (or `peak: <value>`) on each key's progress line. Optional `[CAL] missing:` or `[CAL] unchanged:` lines can list coordinates.
+
+### VIA analog snapshot protocol
+
+Use VIA Custom Get (`0x08`) on DMK channel `0xAC`. All offsets below are zero-based in a 32-byte report.
+
+- `08 AC 01` requests a single capture on the next scan. Reply bytes 3–5 contain protocol version `1`, row count and column count. The first three bytes echo the request.
+- `08 AC 02 <offset>` reads a page. Reply bytes 0–3 echo the request, byte 4 contains version `1`, byte 5 is `1` when ready, and bytes 6–31 contain up to 26 values in row-major order. Bit 7 means logically down and bits 0–6 give travel from 0 to 100%. Use zero for unused positions. Treat the snapshot as immutable until the next capture request.
+- Acquire only on a capture request. Reading pages does not schedule another capture. DIA stops requesting captures when the tester tab or browser tab is hidden.
 
 ## `__dmk_meta` Specification
 

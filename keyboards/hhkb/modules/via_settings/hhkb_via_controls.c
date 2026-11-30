@@ -1,3 +1,4 @@
+#include "analog_snapshot.h"
 #include "classic_matrix.h"
 #include "sof_lock.h"
 #ifdef HHKB_COMPACT_STORAGE
@@ -38,6 +39,8 @@ static uint8_t debug_flag_for_id(uint8_t id) {
 
 /* Channel 0: calibration, actuation and LEDs. Values 1..6 retain their IDs. */
 bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
+    if (analog_snapshot_via(request, response))
+        return true;
     if (request[1] != 0)
         return false;
     uint8_t op = request[0];

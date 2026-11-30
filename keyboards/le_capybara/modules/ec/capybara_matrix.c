@@ -1,3 +1,4 @@
+#include "analog_snapshot.h"
 #include "capybara_matrix.h"
 #include "FreeRTOS.h"
 #include "ec_curve.h"
@@ -204,6 +205,8 @@ bool capybara_matrix_scan_raw(matrix_row_t current_matrix[]) {
     if (scan_cfg.release_pm > max_travel)
         scan_cfg.release_pm = max_travel;
     bool debug_ec = hhkb_get_debug_flag(DEBUG_FLAG_EC);
+    bool snapshot = analog_snapshot_begin();
+    bool measure_travel = debug_ec || snapshot;
 
     // 1. Scan the EC matrix (rows 0..3, cols 0..9).
     for (uint8_t col = 0; col < EC_COLS; col++) {
@@ -245,9 +248,12 @@ bool capybara_matrix_scan_raw(matrix_row_t current_matrix[]) {
 
             bool was_pressed = (current_matrix[row] & (1U << col)) != 0;
             bool transitioned = is_pressed != was_pressed;
-            if (debug_ec) {
+            if (measure_travel) {
                 uint16_t travel = rt_normalize_curve(key, sample, curve);
-                hhkb_debug_feed_sample(col, row, sample, travel, is_pressed, transitioned);
+                if (snapshot)
+                    analog_snapshot_data[row * MATRIX_COLS + col] = analog_snapshot_value(travel, is_pressed);
+                if (debug_ec)
+                    hhkb_debug_feed_sample(col, row, sample, travel, is_pressed, transitioned);
             }
             if (transitioned) {
                 if (is_pressed) {
@@ -276,5 +282,9 @@ bool capybara_matrix_scan_raw(matrix_row_t current_matrix[]) {
         changed = true;
     }
 
+    if (snapshot) {
+        analog_snapshot_data[4 * MATRIX_COLS] = knob_pressed ? analog_snapshot_value(1000, true) : 0;
+        analog_snapshot_publish();
+    }
     return changed;
 }

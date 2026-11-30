@@ -12,7 +12,7 @@ class ScanPipelineTest(unittest.TestCase):
         pending_type = source[source.index('typedef struct {'):source.index('// Normalize once')]
         processing = function(source, 'void scan_prepare_pending(') + '\n' + function(source, 'bool scan_process_pending(')
         reporting = function(source, 'void scan_report_pending(')
-        scanner = function(source, 'bool hhkb_matrix_scan_raw(').replace(
+        scanner = function(source, 'void publish_scan_snapshot(') + '\n' + function(source, 'bool hhkb_matrix_scan_raw(').replace(
             ' __attribute__((section(".RamFunc.scan_tables")))', '')
         harness = r'''
 #include <assert.h>
@@ -21,6 +21,7 @@ class ScanPipelineTest(unittest.TestCase):
 #include <string.h>
 #include <stdio.h>
 #include "rapid_trigger.h"
+#include "analog_snapshot.h"
 #define MATRIX_COLS 15
 #ifdef HHKB_JIS
 #define MATRIX_ROWS 5
@@ -37,6 +38,8 @@ class ScanPipelineTest(unittest.TestCase):
 #define ADC_CFGR1_AUTOFF 1
 #define DEBUG_FLAG_TOPRE 1
 #define __builtin_expect(x,y) (x)
+volatile uint8_t analog_snapshot_state;
+uint8_t analog_snapshot_data[MATRIX_ROWS * MATRIX_COLS];
 typedef uint16_t matrix_row_t;
 static struct {uint32_t BSRR,BRR;} b,c,d;
 #define GPIOB (&b)
@@ -186,8 +189,17 @@ int main(void){
   // A second full acquisition at the same tick keeps key processing live
   // while the 20-ms telemetry gate suppresses all per-key debug callbacks.
   starts=finishes=reports=captures=peaks=0;reported_index=debug_index=0;
+  analog_snapshot_state = ANALOG_SNAPSHOT_REQUESTED;
   assert(!hhkb_matrix_scan_raw(matrix));
   assert(starts==KEYS && reports==0);
+  assert(analog_snapshot_state == ANALOG_SNAPSHOT_READY);
+  for(unsigned i=0;i<KEYS;++i){
+   unsigned col=columns[i],row=rows[i];
+   uint8_t value=analog_snapshot_data[row*MATRIX_COLS+col];
+   assert(((value & 0x80)!=0) == ((matrix[row] & (1u<<col))!=0));
+   assert((value & 0x7f)<=100);
+  }
+  assert(!analog_snapshot_begin()); // A read-only snapshot never schedules another scan.
  }
  printf("%u-key pipeline passed order, same-frame flush, RT, calibration, debug and timeout checks\n",KEYS);
 }

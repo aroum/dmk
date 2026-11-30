@@ -1,3 +1,4 @@
+#include "analog_snapshot.h"
 #include "capybara_matrix.h"
 #include "ec_curve.h"
 #include "ec_settings.h"
@@ -8,6 +9,8 @@
 
 /* Channel 0: calibration, actuation and Rapid Trigger settings in VIA */
 bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
+    if (analog_snapshot_via(request, response))
+        return true;
     if (request[1] != 0)
         return false;
     uint8_t id = request[2];

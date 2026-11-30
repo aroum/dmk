@@ -71,6 +71,10 @@ int main(void) {
 #define EC_CURVE_STATUS  37
 #define DMK_FW_VERSION   "26.11.25-test"
 
+bool analog_snapshot_via(const uint8_t *request, uint8_t *response) {
+    (void)request; (void)response; return false;
+}
+
 uint8_t ec_curve_settings[8];
 const char *ec_curve_status = "Curve OK";
 static uint8_t s_dbg_flags, s_gesc_ovr, s_gesc_ign, s_power_saving, s_oversampling;

@@ -738,7 +738,7 @@
       <button id="testerReset">Reset</button>
       <label class="toolbar">Keyboard matrix<span class="via-toggle"><input id="testerMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       </div><div class="tester-readout"><span id="testerHost"></span>
-      <span id="travelInspector">Hover or press any key to inspect raw / base / peak / travel.</span></div>
+      <span id="travelInspector">Hover or press any key to inspect its travel.</span></div>
       <div class="toolbar tester-actions">
       <button id="btnSimTravel">Simulate Travel</button>
       <button id="btnToggleEcDiag" disabled>Enable Analog Stream</button>
@@ -927,8 +927,8 @@ function findChannels(dev, up, usage) {
 
 let viaWait = null;
 let viaQueue = Promise.resolve();
-function viaCommand(bytes, timeout = 1500) {
-  const result = viaQueue.then(() => exchangeVia(bytes, timeout));
+function viaCommand(bytes, timeout = 1500, active) {
+  const result = viaQueue.then(() => !active || active() ? exchangeVia(bytes, timeout) : null);
   viaQueue = result.catch(() => {});
   return result;
 }
@@ -1672,7 +1672,7 @@ function handleConsoleLine(line) {
   const analog = line.match(/\[ANALOG\]\s+R(\d+)\s+C(\d+)\s*:\s*raw=(\d+)\s+base=(\d+)\s+peak=(\d+)\s+travel=(\d+)%(?:\s+(DN|UP))?/);
   if (analog) {
     const [, r, c, raw, base, peak, pct, action] = analog;
-    if (state.board.sensing !== "analog") return;
+    if (state.board.sensing !== "analog" || rawTravelActive() || $("tab-travel").hidden) return;
     const cap = $(`kbdTravel`).querySelector(`.keycap[data-rc="${r},${c}"]`);
     if (cap) {
       cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
@@ -3239,6 +3239,14 @@ $("fileVia").onchange = async (event) => {
 
 const testerSeen = new Set();
 let testerTimer;
+let snapshotPolling = false;
+let snapshotDevice;
+let snapshotSupported;
+function rawTravelActive() {
+  return !$("tab-travel").hidden && !document.hidden && state.board.sensing === "analog" &&
+    state.viaDev?.opened && !(snapshotDevice === state.viaDev && snapshotSupported === false);
+}
+document.addEventListener("visibilitychange", updateTester);
 function markTesterKey(cap, down) {
   cap.classList.toggle("is-down", down);
   if (down) testerSeen.add(cap.dataset.rc);
@@ -3254,17 +3262,74 @@ function updateTester() {
   $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
   $("btnCalFinish").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("finish")?.item;
   $("btnSimCal").hidden = !analog || !$("demoEnabled").checked || Boolean(state.viaDev?.opened);
-  $("btnToggleEcDiag").hidden = !analog;
+  $("btnToggleEcDiag").hidden = !analog || (snapshotDevice === state.viaDev && snapshotSupported === true);
   const stream = analog && testerStreamControl();
   $("btnToggleEcDiag").disabled = !state.conDev?.opened || !stream || state.conDev.vendorId !== state.viaDev?.vendorId ||
     state.conDev.productId !== state.viaDev?.productId;
   $("btnToggleEcDiag").textContent = stream && state.values.get(stream.id) ? "Disable Analog Stream" : "Enable Analog Stream";
   const demo = !$("btnSimTravel").hidden;
   $("testerMatrix").disabled = !state.def?.matrix || (!state.viaDev?.opened && !demo);
-  if (!$("tab-travel").hidden && $("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened) {
+  if (rawTravelActive()) {
+    if (!snapshotPolling) testerTimer = setTimeout(pollAnalogSnapshot, 60);
+  } else if (!$("tab-travel").hidden && !document.hidden && $("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened) {
     testerTimer = setTimeout(pollTesterMatrix, 60);
   }
 }
+async function pollAnalogSnapshot() {
+  const device = state.viaDev;
+  const definition = state.def;
+  const active = () => device === state.viaDev && definition === state.def && rawTravelActive();
+  if (!active() || snapshotPolling) return;
+  snapshotPolling = true;
+  try {
+    const begin = await viaCommand([8, 0xAC, 1], 450, active);
+    if (!begin || !active()) return;
+    snapshotDevice = device;
+    snapshotSupported = begin[0] === 8 && begin[1] === 0xAC && begin[2] === 1 && begin[3] === 1;
+    if (!snapshotSupported) return;
+    const [rows, cols] = begin.subarray(4, 6);
+    if (!rows || !cols || rows * cols > 255) throw Error("Invalid analog matrix size.");
+    const values = new Uint8Array(rows * cols);
+    for (let offset = 0; offset < values.length; offset += 26) {
+      let ready = false;
+      for (let attempt = 0; attempt < 4 && active(); ++attempt) {
+        const page = await viaCommand([8, 0xAC, 2, offset], 450, active);
+        if (!page || !active()) return;
+        if (page[0] !== 8 || page[1] !== 0xAC || page[2] !== 2 || page[3] !== offset || page[4] !== 1)
+          throw Error("Invalid analog snapshot reply.");
+        if (page[5] === 1) {
+          values.set(page.subarray(6, 6 + Math.min(26, values.length - offset)), offset);
+          ready = true;
+          break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 12));
+      }
+      if (!ready) return;
+    }
+    if (!active()) return;
+    $("testerHost").textContent = "Analog snapshot";
+    for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+      const [row, col] = cap.dataset.rc.split(",").map(Number);
+      const value = row < rows && col < cols ? values[row * cols + col] : 0;
+      const percent = value & 0x7F;
+      const down = Boolean(value & 0x80);
+      markTesterKey(cap, down);
+      cap.querySelector(".fill").style.height = `${percent}%`;
+      cap.querySelector(".pct").textContent = percent ? `${percent}%` : "";
+      cap.dataset.info = `R${row} C${col} · travel=${percent}% · ${down ? "Pressed" : "Released"}`;
+    }
+  } catch (error) {
+    if (active()) {
+      snapshotDevice = device;
+      snapshotSupported = false;
+      $("testerHost").textContent = error.message;
+    }
+  } finally {
+    snapshotPolling = false;
+    updateTester();
+  }
+}
+
 async function pollTesterMatrix() {
   const device = state.viaDev;
   const definition = state.def;
@@ -3303,7 +3368,7 @@ $("testerReset").onclick = () => {
   renderKeyboard("kbdTravel");
 };
 function handleTesterEvent(event) {
-  if ($("tab-travel").hidden || ($("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened)) return;
+  if ($("tab-travel").hidden || rawTravelActive() || ($("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened)) return;
   if (state.simTimer || (state.board.sensing === "analog" && state.conDev?.opened)) return;
   if (event.code !== "Tab" && !event.metaKey && !event.ctrlKey) event.preventDefault();
   const jis = /HHKB/i.test(state.def?.name || "") && state.def?.layouts?.labels?.[0]?.[state.layoutOpt + 1] === "JIS";

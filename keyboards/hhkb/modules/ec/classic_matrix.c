@@ -1,3 +1,4 @@
+#include "analog_snapshot.h"
 #include "classic_matrix.h"
 #include "ec_curve.h"
 #include "ec_settings.h"
@@ -241,6 +242,19 @@ __attribute__((noinline)) static void scan_adc_idle(void) {
 #endif
 }
 
+// Only a requested diagnostic snapshot uses this Flash-resident conversion pass.
+__attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t *prepared) {
+    for (uint8_t col = 0; col < MATRIX_COLS; ++col) {
+        for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+            uint16_t raw = s_cal_samples[col][row];
+            const rt_key_t *key = &s_rt_keys[col][row];
+            uint16_t travel = raw == UINT16_MAX ? 0 : rt_scan_normalize(key, raw, prepared);
+            analog_snapshot_data[row * MATRIX_COLS + col] = analog_snapshot_value(travel, key->down);
+        }
+    }
+    analog_snapshot_publish();
+}
+
 __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]) {
 #ifdef HHKB_HYBRID
     // Stock scan wrapper reasserts sensor power and keeps PD2 LOW.
@@ -281,6 +295,8 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
     bool capture = hhkb_cal_is_capturing_baseline();
     bool capture_failed = false;
     bool is_calibrating = hhkb_is_calibrating();
+    bool snapshot = analog_snapshot_begin();
+    bool buffer_samples = is_calibrating || snapshot;
     rt_cfg_t scan_cfg = hhkb_get_scan_cfg();
     const uint16_t *curve = ec_curve_lut;
     static uint32_t curve_revision;
@@ -380,7 +396,7 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
 #endif
             settle_start = (uint16_t)TIM2->CNT;
 
-            if (is_calibrating)
+            if (buffer_samples)
                 s_cal_samples[col][row] = val;
             // travel and pressed are assigned when this sample is processed.
             // Avoid aggregate zeroing here: GCC can emit a memset per key.
@@ -405,6 +421,8 @@ __attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(m
         GPIOC->BRR = (1U << 7);
     }
     scan_adc_idle();
+    if (snapshot)
+        publish_scan_snapshot(&prepared);
     // Calibration bookkeeping must not change the interval between key samples.
     if (is_calibrating) {
         for (uint8_t col = 0; col < MATRIX_COLS; ++col) {
