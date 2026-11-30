@@ -2944,7 +2944,7 @@
                 255,
                 255
               ],
-              "showIf": "{id_hhkb_debug_enable} == 256"
+              "showIf": "{id_kbd_debug_analog} == 256"
             },
             {
               "label": "Firmware Version",
@@ -2959,7 +2959,7 @@
               "label": "Analog Matrix Diagnostics",
               "type": "toggle",
               "content": [
-                "id_hhkb_debug_enable",
+                "id_kbd_debug_analog",
                 0,
                 19
               ]

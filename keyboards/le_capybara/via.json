@@ -1752,7 +1752,7 @@
               "label": "Analog Matrix Stream",
               "type": "toggle",
               "content": [
-                "id_hhkb_debug_enable",
+                "id_kbd_debug_analog",
                 0,
                 19
               ]

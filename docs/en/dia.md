@@ -58,7 +58,7 @@
 ## Firmware support for the analog tester
 
 - Expose VIA Raw HID (`0xFF60:0x61`) and the HID console (`0xFF31:0x74`). Set `@board|sensing=analog` in `__dmk_meta`. Use the same matrix coordinates in `layouts.keymap` and console reports.
-- Expose a VIA stream toggle with binding name `id_hhkb_debug_enable` or `id_hhkb_debug_ec`. When enabled, emit newline-terminated `[ANALOG] R<row> C<col> : raw=<adc> base=<baseline> peak=<peak> travel=<percent>% <DN|UP>` lines. `DN` and `UP` report logical actuation state. An `UP` sample can still have nonzero travel.
+- Expose a VIA stream toggle with binding name `id_kbd_debug_analog`. When enabled, emit newline-terminated `[ANALOG] R<row> C<col> : raw=<adc> base=<baseline> peak=<peak> travel=<percent>% <DN|UP>` lines. `DN` and `UP` report logical actuation state. An `UP` sample can still have nonzero travel.
 - Send one `travel=0% UP` as each tracked key returns to rest. Keep pending rest reports per key until the console can send them. Cancel a key's pending rest report when a newer active sample supersedes it. A rest report may use the calibrated baseline as its `raw` value.
 - Expose VIA buttons with bindings `id_hhkb_cal_start` and `id_hhkb_cal_finish`. DIA uses the channel, ID and button value from the definition. The firmware collects baseline and peak data, applies and saves calibration on Finish, and sends progress through the HID console. Include `[CAL]`, `R<row> C<col>` and `peak=<value>` (or `peak: <value>`) on each key's progress line. Optional `[CAL] missing:` or `[CAL] unchanged:` lines can list coordinates.
 
