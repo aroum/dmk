@@ -34,4 +34,4 @@
 
 ---
 
-**[DMK Config Wizard (Веб-конфигуратор)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)**
+**[DMK Config Wizard (Веб-конфигуратор)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/tools/editor/wizard.html)**

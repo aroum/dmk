@@ -34,4 +34,4 @@ Welcome to the **DMK** documentation.
 
 ---
 
-**[DMK Config Wizard (Web Editor)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)**
+**[DMK Config Wizard (Web Editor)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/tools/editor/wizard.html)**

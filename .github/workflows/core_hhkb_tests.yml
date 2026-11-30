@@ -12,7 +12,7 @@ on:
       - 'keyboards/**'
       - 'tests/**'
       - 'tools/**'
-      - 'editor/**'
+      - 'tools/tools/editor/**'
       - 'lib/freertos/**'
       - '.github/workflows/core_hhkb_tests.yml'
   pull_request:
@@ -25,7 +25,7 @@ on:
       - 'keyboards/**'
       - 'tests/**'
       - 'tools/**'
-      - 'editor/**'
+      - 'tools/tools/editor/**'
       - 'lib/freertos/**'
       - '.github/workflows/core_hhkb_tests.yml'
 

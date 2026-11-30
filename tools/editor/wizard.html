@@ -406,7 +406,14 @@
                             <label data-i18n="vialProtocolLabel">Протокол конфигуратора:</label>
                             <select id="vialProtocolMode" onchange="setProtocolMode(this.value)">
                                 <option value="vial" selected data-i18n="vialProtoVial">Vial (v9)</option>
-                                <option value="via_v3" data-i18n="vialProtoViaV3">VIA v3 (v12)</option>
+                                <option value="via_v3" data-i18n="vialProtoViaV3">VIA v3 / DIA</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>DIA Sensing:</label>
+                            <select id="diaSensingMode" onchange="configState.diaSensing = this.value">
+                                <option value="digital" selected>Digital</option>
+                                <option value="analog">Analog</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -484,7 +491,7 @@
                     <span style="font-weight: 700; font-size: 0.85rem;" data-i18n="protocolLabel">Режим конфигуратора:</span>
                     <div style="display: inline-flex; background: var(--panel-header); padding: 3px; border-radius: 6px; border: 1px solid var(--border); gap: 4px;">
                         <button type="button" class="btn btn-sm active" id="btnProtoVial" onclick="setProtocolMode('vial')" style="padding: 5px 14px; font-weight: 600; font-size: 0.8rem;">Vial</button>
-                        <button type="button" class="btn btn-sm" id="btnProtoVia" onclick="setProtocolMode('via_v3')" style="padding: 5px 14px; font-weight: 600; font-size: 0.8rem;">VIA v3</button>
+                        <button type="button" class="btn btn-sm" id="btnProtoVia" onclick="setProtocolMode('via_v3')" style="padding: 5px 14px; font-weight: 600; font-size: 0.8rem;">VIA v3 / DIA</button>
                     </div>
                 </div>
             </div>

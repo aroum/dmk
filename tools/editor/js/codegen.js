@@ -95,6 +95,30 @@ function generateVialJson() {
                     "cols": totalCols
                 },
                 ...(enableEnc && encCount > 0 ? { "features": { "encoder": true } } : {}),
+                ...((configState.vialProtocol === 'via_v3' || configState.protocolMode === 'via_v3') ? {
+                    "menus": [
+                        ...(enableRgb ? ["qmk_rgblight"] : []),
+                        {
+                            "label": "DMK",
+                            "content": [
+                                {
+                                    "label": "Board",
+                                    "content": [
+                                        {
+                                            "label": "__dmk_meta",
+                                            "type": "dropdown",
+                                            "options": [
+                                                [`@board|sensing=${document.getElementById('diaSensingMode')?.value || configState.diaSensing || 'digital'}|caps=${(document.getElementById('diaSensingMode')?.value || configState.diaSensing) === 'analog' ? 'cal,rt,travel' : ''}`, 0]
+                                            ],
+                                            "content": ["id_dmk_meta", 0, 0],
+                                            "showIf": "{id_dmk_meta} == 99"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                } : {}),
                 "layouts": {
                     "keymap": matrixMap
                 }
