@@ -6,6 +6,10 @@
 #include "semphr.h"
 #include "task.h"
 
+#if defined(configUSE_MUTEXES) && !configUSE_MUTEXES
+#error "I2C requires FreeRTOS mutex support"
+#endif
+
 // The platform implementations below run only while the public wrapper owns the bus.
 #define hal_i2c_init i2c_backend_init
 #define hal_i2c_write i2c_backend_write

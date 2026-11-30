@@ -6,6 +6,10 @@
 #include "semphr.h"
 #include "task.h"
 
+#if (defined(configUSE_MUTEXES) && !configUSE_MUTEXES) || (defined(configUSE_RECURSIVE_MUTEXES) && !configUSE_RECURSIVE_MUTEXES)
+#error "SPI requires FreeRTOS recursive mutex support"
+#endif
+
 #define hal_spi_init spi_backend_init
 #define hal_spi_write spi_backend_write
 #define hal_spi_read spi_backend_read

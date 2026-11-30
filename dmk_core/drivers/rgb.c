@@ -17,6 +17,10 @@
 
 #if defined(RGB_NUM)
 
+#if defined(configUSE_MUTEXES) && !configUSE_MUTEXES
+#error "RGB requires FreeRTOS mutex support"
+#endif
+
 // External declarations for the platform-specific WS2812 driver wrapper
 extern void ws2812_init(uint32_t pin, uint32_t length);
 extern void ws2812_set_color(uint32_t index, uint32_t color);

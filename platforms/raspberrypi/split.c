@@ -32,6 +32,10 @@
 
 #if (SPLIT_CONNECTION_TYPE != SOFT) // PIO Hardware Half-Duplex Mode (HW_HALF_DUPLEX / HW_FULL_DUPLEX)
 
+#if defined(configUSE_MUTEXES) && !configUSE_MUTEXES
+#error "PIO split requires FreeRTOS mutex support"
+#endif
+
 static PIO split_pio = pio0;
 static uint split_sm = 0;
 static uint tx_program_offset;

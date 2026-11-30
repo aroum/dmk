@@ -18,6 +18,10 @@
 
 #if defined(NUM_ROWS_SPLIT) && defined(NUM_COLS_SPLIT)
 
+#if defined(configUSE_MUTEXES) && !configUSE_MUTEXES
+#error "Split requires FreeRTOS mutex support"
+#endif
+
 #ifndef SPLIT_TX_PIN
 #ifdef SERIAL_PIN
 #define SPLIT_TX_PIN SERIAL_PIN

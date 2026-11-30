@@ -396,6 +396,10 @@ function(build_keyboard KEYBOARD_NAME)
         target_compile_definitions(${TARGET_NAME} PRIVATE "ADC_ENABLED")
     endif()
 
+    if(MCU STREQUAL "stm32l072" AND (SPLIT_ENABLED OR RGB_ENABLED OR I2C_ENABLED OR SPI_ENABLED))
+        target_compile_definitions(${TARGET_NAME} PRIVATE DMK_FREERTOS_MUTEXES)
+    endif()
+
     # Conditional platform-specific sources for non-RP2040 MCUs
     set(PLATFORM_EXTRA_SRC "")
     if(SPLIT_ENABLED AND EXISTS "${PLATFORM_DIR}/split.c" AND NOT (MCU STREQUAL "rp2040" OR MCU STREQUAL "rp2350"))
