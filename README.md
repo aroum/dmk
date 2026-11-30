@@ -15,11 +15,11 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 ### Hardware & Platform Support
 
 - **Cross-MCU Architecture**: Single unified core codebase supporting multiple microcontrollers:
-  - **Milandr K1986BE92FI**
-  - **Raspberry Pi RP2040 / RP2350**
-  - **Nordic Semiconductor nRF52840**
-  - **Baikal BE-U1000**
-  - **STM32F072** (Le Capybara) and **STM32L072** (HHKB Professional)
+ - **Milandr K1986BE92FI**
+ - **Raspberry Pi RP2040 / RP2350**
+ - **Nordic Semiconductor nRF52840**
+ - **Baikal BE-U1000**
+ - **STM32F072** (Le Capybara) and **STM32L072** (HHKB Professional)
 - **External Modules & Extensions**: Flexible peripheral and driver architecture via CMake `-DDMK_MODULES` and lifecycle hooks (`hooks.h`) without modifying core code.
 - **Split Keyboard Support**: Hardware and software (bit-bang/UART) split communication between halves.
 - **6KRO (6-Key Roll Over)**: Reliable USB HID reporting allowing up to 6 concurrent keypresses plus modifiers.
@@ -27,23 +27,23 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 
 ### Advanced Layout & Keymap Features
 
-| Feature                   | Code / Macro                      | Description                                                                                          |
+| Feature | Code / Macro | Description |
 | :------------------------ | :-------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Nested Layers**         | `K_TRNS`, `0..15`                 | Up to 16 active stacked layers with transparent fallback resolution                                  |
-| **Momentary Switch**      | `MO(layer)`, `L_0..L_15`          | Activates a layer while held down                                                                    |
-| **Layer Toggle**          | `TG(layer)`                       | Toggles a layer state on or off                                                                      |
-| **Default Layer**         | `DF(layer)`                       | Sets the persistent base/default layer                                                               |
-| **One-Shot (Sticky)**     | `OS(K_LSFT)`, `OS(layer)`         | Activates a modifier or layer for the next single keypress                                           |
-| **Hold-Tap**              | `HT(hold, tap)`                   | Sends one keycode on quick tap and another (or layer/mod) on hold                                    |
-| **Modified Key**          | `MK(mod, key)`                    | Sends a keycode combined with a modifier mask (e.g., `Shift + D`)                                    |
-| **Physical Chords**       | `my_chords[]`                     | Triggers custom macros/actions when multiple keys are pressed together                               |
-| **Multi-Step Macros**     | `M(index)`                        | Executes sequences of key-down, key-up, and precise millisecond delays                               |
-| **Layer & Language Sync** | `M(index)` + `TG(layer)`          | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
-| **Mouse Keys**            | `MS_UP`, `MS_BTN1`..              | Full mouse cursor movement, button clicks, and scrolling from keys or modules                        |
-| **DirectInput Gamepad**   | `GP_A`, `GP_UP`, `GP_BTN`         | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules                         |
-| **USB MIDI**              | `MIDI_C4`, `MIDI_CH(ch)`          | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching                             |
-| **Rotary Encoders**       | `ENCODER_MAP`                     | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions                   |
-| **Vial & VIA Support**    | `#define VIAL` / `#define VIA_V3` | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12)                 |
+| **Nested Layers** | `K_TRNS`, `0..15` | Up to 16 active stacked layers with transparent fallback resolution |
+| **Momentary Switch** | `MO(layer)`, `L_0..L_15` | Activates a layer while held down |
+| **Layer Toggle** | `TG(layer)` | Toggles a layer state on or off |
+| **Default Layer** | `DF(layer)` | Sets the persistent base/default layer |
+| **One-Shot (Sticky)** | `OS(K_LSFT)`, `OS(layer)` | Activates a modifier or layer for the next single keypress |
+| **Hold-Tap** | `HT(hold, tap)` | Sends one keycode on quick tap and another (or layer/mod) on hold |
+| **Modified Key** | `MK(mod, key)` | Sends a keycode combined with a modifier mask (e.g., `Shift + D`) |
+| **Physical Chords** | `my_chords[]` | Triggers custom macros/actions when multiple keys are pressed together |
+| **Multi-Step Macros** | `M(index)` | Executes sequences of key-down, key-up, and precise millisecond delays |
+| **Layer & Language Sync** | `M(index)` + `TG(layer)` | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
+| **Mouse Keys** | `MS_UP`, `MS_BTN1`.. | Full mouse cursor movement, button clicks, and scrolling from keys or modules |
+| **DirectInput Gamepad** | `GP_A`, `GP_UP`, `GP_BTN` | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules |
+| **USB MIDI** | `MIDI_C4`, `MIDI_CH(ch)` | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching |
+| **Rotary Encoders** | `ENCODER_MAP` | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions |
+| **Vial & VIA Support** | `#define VIAL` / `#define VIA_V3` | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12) |
 
 ---
 
@@ -59,15 +59,15 @@ Below is a comparison of the codebase size of DMK and other firmwares. Measured 
 
 The DMK row counts `dmk_core` and `platforms` with `python3 tools/count_sloc.py`. Ratios use the existing approximate counts for the other projects.
 
-| Project                                                | Language | SLOC   | Relative to DMK | Modularity |
+| Project | Language | SLOC | Relative to DMK | Modularity |
 | :----------------------------------------------------- | :------- | :----- | :-------------- | :--------- |
-| **DMK** (10,535 core + 2,439 platforms)                | C        | 12,974 | 1× (100%)       | ✓          |
-| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)     | Python   | ~7.6K  | 0.6× (59%)      | ✓          |
-| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust     | ~10.8K | 0.8× (81%)      | ✗          |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)        | C        | ~24.5K | 1.9× (189%)     | ✓          |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C        | ~33K   | 2.5× (254%)     | ✗          |
-| [RMK](https://github.com/HaoboGu/rmk)                  | Rust     | ~54K   | 4.2× (416%)     | ✗          |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C        | ~76K   | 5.9× (586%)     | ✓          |
+| **DMK** (10,535 core + 2,439 platforms) | C | 12,974 | 1× (100%) | |
+| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk) | Python | ~7.6K | 0.6× (59%) | |
+| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust | ~10.8K | 0.8× (81%) | |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app) | C | ~24.5K | 1.9× (189%) | |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C | ~33K | 2.5× (254%) | |
+| [RMK](https://github.com/HaoboGu/rmk) | Rust | ~54K | 4.2× (416%) | |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk) | C | ~76K | 5.9× (586%) | |
 
 ---
 
