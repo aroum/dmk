@@ -8,7 +8,7 @@
 
 Легковесная, современная и высокомодульная прошивка для клавиатур, разработанная для кроссплатформенной совместимости с микроконтроллерами.
 
-**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [DIA](docs/ru/dia.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md) • [Конфигуратор](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/tools/editor/wizard.html)
+**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [DIA](docs/ru/dia.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md) • [Конфигуратор](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/editor/wizard.html)
 
 ## Возможности
 

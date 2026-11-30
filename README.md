@@ -8,7 +8,7 @@
 
 A lightweight, modern, and highly modular keyboard firmware designed for cross-platform MCU compatibility.
 
-**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [DIA](docs/en/dia.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md) • [Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/tools/editor/wizard.html)
+**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [DIA](docs/en/dia.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md) • [Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/editor/wizard.html)
 
 ## Features
 
