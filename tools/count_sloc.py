@@ -24,7 +24,16 @@ EXCLUDED_DIRS = {
     ".cache",
 }
 
-SOURCE_EXTS = (".c", ".h", ".cpp")
+SOURCE_EXTS = (".c", ".h", ".cpp", ".rs")
+
+COMPETITORS = [
+    ("[KMK](https://github.com/KMKfw/kmk_firmware) (kmk)", "Python", 7626, "✓"),
+    ("[JMK](https://github.com/JanLunge/jmk) (crates + firmware)", "Rust", 10840, "✗"),
+    ("[ZMK](https://github.com/zmkfirmware/zmk) (app)", "C", 24500, "✓"),
+    ("[TMK](https://github.com/tmk/tmk_keyboard) (tmk\\_core)", "C", 33000, "✗"),
+    ("[RMK](https://github.com/HaoboGu/rmk)", "Rust", 54000, "✗"),
+    ("[QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)", "C", 76000, "✓"),
+]
 
 
 def count_file_lines(file_path: str):
@@ -95,6 +104,28 @@ def fmt_k(val: int) -> str:
     return f"~{val / 1000:.1f}K"
 
 
+def print_comparison(core_sloc: int, platform_sloc: int, *, russian: bool = False):
+    total_sloc = core_sloc + platform_sloc
+    if russian:
+        print("=== Markdown (RU) ===")
+        print("| Проект | Язык | SLOC | Относительно DMK | Модульность |")
+        components = f"{core_sloc:,} ядро + {platform_sloc:,} платформы"
+        total = f"{total_sloc:,}".replace(",", "\u202f")
+        components = components.replace(",", "\u202f")
+    else:
+        print("=== Markdown (EN) ===")
+        print("| Project | Language | SLOC | Relative to DMK | Modularity |")
+        components = f"{core_sloc:,} core + {platform_sloc:,} platforms"
+        total = f"{total_sloc:,}"
+
+    print("| :--- | :--- | :--- | :--- | :--- |")
+    print(f"| **DMK** ({components}) | C | {total} | 1× (100%) | ✓ |")
+    for name, language, sloc, modularity in COMPETITORS:
+        ratio = sloc / total_sloc
+        size = fmt_k(sloc) if sloc < 30000 else f"~{round(sloc / 1000)}K"
+        print(f"| {name} | {language} | {size} | {ratio:.1f}× ({ratio:.0%}) | {modularity} |")
+
+
 def main():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     core_dir = os.path.join(repo_root, "dmk_core")
@@ -130,11 +161,10 @@ def main():
     )
     print("=" * 68)
 
-    print("\nFormatted for README.md:")
-    print(f"**DMK** ({fmt_k(core_stats['code'])} core + {fmt_k(plat_stats['code'])} platforms) -> {fmt_k(total_code)}")
-    print(
-        f"| **DMK** ({fmt_k(core_stats['code'])} core + {fmt_k(plat_stats['code'])} platforms) | C | {fmt_k(total_code)} | 1× |"
-    )
+    print()
+    print_comparison(core_stats["code"], plat_stats["code"])
+    print()
+    print_comparison(core_stats["code"], plat_stats["code"], russian=True)
 
 
 if __name__ == "__main__":
