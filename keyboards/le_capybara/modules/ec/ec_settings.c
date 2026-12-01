@@ -2,6 +2,7 @@
 #include "FreeRTOS.h"
 #include "capybara_matrix.h"
 #include "settings_storage_guard.h"
+#include "stm32_flash.h"
 #include "stm32f0xx.h"
 #include "task.h"
 #include "usb_descriptors.h"

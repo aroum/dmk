@@ -41,6 +41,9 @@ add_compile_definitions(
 set(LINKER_SCRIPT "${PLATFORM_DIR}/stm32f072xb.ld")
 set(FLASH_BASE_ADDR "0x08000000")
 
+get_filename_component(STM32_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../modules/stm32_common" ABSOLUTE)
+set(DMK_PLATFORM_DRIVER_DIR "${STM32_COMMON_DIR}/drivers")
+
 set(DEP_DIR "${PLATFORM_DIR}/dep")
 
 # TinyUSB directory resolution
@@ -54,19 +57,19 @@ endif()
 
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
-    "${DMK_ROOT}/platforms/stm32_common/include"
+    "${STM32_COMMON_DIR}/include"
     "${DEP_DIR}/cmsis_core/Include"
     "${DEP_DIR}/cmsis_device_f0/Include"
     "${DEP_DIR}/stm32f0xx_hal_driver/Inc"
     "${DMK_ROOT}/lib/freertos/include"
-    "${DMK_ROOT}/platforms/stm32_common/freertos_port"
+    "${STM32_COMMON_DIR}/freertos_port"
     "${TINYUSB_DIR}/src"
     "${TINYUSB_DIR}/hw"
 )
 
 set(PLATFORM_SRC
     ${FREERTOS_COMMON_SRC}
-    "${DMK_ROOT}/platforms/stm32_common/freertos_port/port.c"
+    "${STM32_COMMON_DIR}/freertos_port/port.c"
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/syscalls.c"
     "${DEP_DIR}/cmsis_device_f0/Source/Templates/gcc/startup_stm32f072xb.s"

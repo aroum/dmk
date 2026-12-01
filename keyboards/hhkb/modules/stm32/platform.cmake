@@ -1,3 +1,27 @@
+# HHKB model selection uses the same DEFINE list as other build features.
+if(KEYBOARD STREQUAL "hhkb")
+    string(REPLACE "," ";" HHKB_MODELS "${DEFINE}")
+    if("HHKB_TYPE_S" IN_LIST HHKB_MODELS OR HHKB_TYPE_S)
+        message(FATAL_ERROR "HHKB_TYPE_S was renamed to HHKB_CLASSIC_TYPE_S")
+    endif()
+    if("HHKB_STUDIO" IN_LIST HHKB_MODELS)
+        message(FATAL_ERROR "HHKB Studio selector is reserved pending board and layout verification")
+    endif()
+    if("HHKB_CLASSIC" IN_LIST HHKB_MODELS AND
+       ("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS OR "HHKB_HYBRID" IN_LIST HHKB_MODELS))
+        message(FATAL_ERROR "Choose only one HHKB model selector")
+    endif()
+    if("HHKB_HYBRID" IN_LIST HHKB_MODELS)
+        if("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS)
+            message(FATAL_ERROR "Classic Type-S are not valid for Hybrid")
+        endif()
+        set(HHKB_BUILD_HYBRID ON)
+    endif()
+endif()
+
+list(REMOVE_ITEM FREERTOS_COMMON_SRC "${DMK_ROOT}/lib/freertos/heap_4.c")
+set(DMK_PLATFORM_UNSUFFIXED_TARGET ON)
+
 # Platform configuration for STM32L072 (ARM Cortex-M0+)
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_VERSION 1)
@@ -45,6 +69,9 @@ add_compile_definitions(
 set(LINKER_SCRIPT "${PLATFORM_DIR}/stm32l072_bank2.ld")
 set(FLASH_BASE_ADDR "0x08010000")
 
+get_filename_component(STM32_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../modules/stm32_common" ABSOLUTE)
+set(DMK_PLATFORM_DRIVER_DIR "${STM32_COMMON_DIR}/drivers")
+
 set(DEP_DIR "${PLATFORM_DIR}/dep")
 
 # TinyUSB directory resolution
@@ -58,19 +85,19 @@ endif()
 
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
-    "${DMK_ROOT}/platforms/stm32_common/include"
+    "${STM32_COMMON_DIR}/include"
     "${DEP_DIR}/cmsis_core/Include"
     "${DEP_DIR}/cmsis_device_l0/Include"
     "${DEP_DIR}/stm32l0xx_hal_driver/Inc"
     "${DMK_ROOT}/lib/freertos/include"
-    "${DMK_ROOT}/platforms/stm32_common/freertos_port"
+    "${STM32_COMMON_DIR}/freertos_port"
     "${TINYUSB_DIR}/src"
     "${TINYUSB_DIR}/hw"
 )
 
 set(PLATFORM_SRC
     ${FREERTOS_COMMON_SRC}
-    "${DMK_ROOT}/platforms/stm32_common/freertos_port/port.c"
+    "${STM32_COMMON_DIR}/freertos_port/port.c"
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/syscalls.c"
     "${DEP_DIR}/cmsis_device_l0/Source/Templates/gcc/startup_stm32l072xx.s"
@@ -147,4 +174,12 @@ function(platform_post_build TARGET_NAME)
         DEPENDS ${TARGET_NAME}
         COMMENT "Flashing ${TARGET_NAME}.bin to HHKB via USB HID..."
     )
+endfunction()
+
+
+function(platform_configure_target target)
+    if(SPLIT_ENABLED OR RGB_ENABLED OR I2C_ENABLED OR SPI_ENABLED)
+        target_compile_definitions(${target} PRIVATE DMK_FREERTOS_MUTEXES)
+    endif()
+    target_compile_definitions(${target} PRIVATE TASK_PRIO_MATRIX=2)
 endfunction()

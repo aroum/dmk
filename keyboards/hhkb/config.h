@@ -45,6 +45,7 @@
 #include "pin_defs.h"
 
 #define DEFAULT_MCU stm32l072
+#define DMK_PLATFORM_DIR "modules/stm32"
 #define TAPPING_TERM_DEFAULT 220
 #define PERMISSIVE_HOLD 1
 #define HOLD_TAP_TAP_PREFERRED 0

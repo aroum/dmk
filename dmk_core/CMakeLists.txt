@@ -54,7 +54,7 @@ function(build_keyboard KEYBOARD_NAME)
     
     dmk_literal_glob_path(KBD_GLOB_DIR "${ACTUAL_KEYBOARD_DIR}")
     set(SUFFIX "")
-    if(DEFINE AND NOT (KBD_BASE STREQUAL "hhkb" AND MCU STREQUAL "stm32l072"))
+    if(DEFINE AND NOT DMK_PLATFORM_UNSUFFIXED_TARGET)
         string(TOLOWER "${DEFINE}" DEFINE_LOWER)
         if(DEFINE_LOWER MATCHES "left")
             set(SUFFIX "_left")
@@ -210,12 +210,13 @@ function(build_keyboard KEYBOARD_NAME)
         endif()
     endif()
 
-    # Auto-discover keyboard-specific modules (e.g. keyboards/<kbd>/modules/*)
+    # Platform packages are loaded before project() and provide their own source list.
+    # Auto-discover ordinary keyboard modules here.
     set(ALL_ACTIVE_MODULES "")
     if(EXISTS "${ACTUAL_KEYBOARD_DIR}/modules")
         file(GLOB KBD_MODULE_DIRS LIST_DIRECTORIES true "${KBD_GLOB_DIR}/modules/*")
         foreach(MOD_DIR ${KBD_MODULE_DIRS})
-            if(IS_DIRECTORY "${MOD_DIR}")
+            if(IS_DIRECTORY "${MOD_DIR}" AND NOT EXISTS "${MOD_DIR}/platform.cmake")
                 list(APPEND ALL_ACTIVE_MODULES "${MOD_DIR}")
             endif()
         endforeach()
@@ -394,10 +395,6 @@ function(build_keyboard KEYBOARD_NAME)
     if(ADC_ENABLED)
         list(APPEND DMK_CORE_SRC "${DMK_ROOT}/dmk_core/drivers/adc.c")
         target_compile_definitions(${TARGET_NAME} PRIVATE "ADC_ENABLED")
-    endif()
-
-    if(MCU STREQUAL "stm32l072" AND (SPLIT_ENABLED OR RGB_ENABLED OR I2C_ENABLED OR SPI_ENABLED))
-        target_compile_definitions(${TARGET_NAME} PRIVATE DMK_FREERTOS_MUTEXES)
     endif()
 
     # Conditional platform-specific sources for non-RP2040 MCUs

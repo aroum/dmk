@@ -13,10 +13,7 @@
 #define TASK_PRIO_RGB 1
 #define TASK_PRIO_KEYBOARD 2
 #define TASK_PRIO_USBD 2
-#if defined(MCU_stm32l072)
-// A late HHKB scan must be able to yield to USB and key processing.
-#define TASK_PRIO_MATRIX 2
-#else
+#ifndef TASK_PRIO_MATRIX
 #define TASK_PRIO_MATRIX 3
 #endif
 

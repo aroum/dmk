@@ -156,7 +156,7 @@ Model ID (6), version (4), trailing 0xFF (6)
 
 ## 3. Flash and RAM usage
 
-The [HHKB linker layout](../../../../platforms/stm32l072/stm32l072_bank2.ld) provides **65,536 bytes of Bank 2 Flash** at `0x08010000–0x0801FFFF` and **20,480 bytes of SRAM**. These measurements use code commit `8bedc953`, built on 2026-11-28 with **Arm GNU Toolchain 15.3.Rel2 / GCC 15.3.1**, and the default configuration including compressed EEPROM storage, PFU channel (Hybrid), `SW1` Paranoid Mode, `DF`/`TO`, and `SW5+SW6` recovery. All sizes are bytes.
+The [HHKB linker layout](../../modules/stm32/stm32l072_bank2.ld) provides **65,536 bytes of Bank 2 Flash** at `0x08010000–0x0801FFFF` and **20,480 bytes of SRAM**. These measurements use code commit `8bedc953`, built on 2026-11-28 with **Arm GNU Toolchain 15.3.Rel2 / GCC 15.3.1**, and the default configuration including compressed EEPROM storage, PFU channel (Hybrid), `SW1` Paranoid Mode, `DF`/`TO`, and `SW5+SW6` recovery. All sizes are bytes.
 
 ### HHKB Classic
 
