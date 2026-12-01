@@ -129,11 +129,21 @@ If keys are wired directly to GPIOs, define `DIRECT_PINS` instead:
 
 ### Debounce
 
-Set debounce delay (in milliseconds) using the `DEBOUNCE` macro (default: `10`):
+Set debounce delay (in milliseconds) using the `DEBOUNCE` macro (default: `5`):
 
 ```c
 #define DEBOUNCE 10
 ```
+
+### Interrupt-driven matrix scanning
+
+Add `#define MATRIX_SCAN_INTERRUPT` to the keyboard's `config.h` to enable this mode on RP2040, RP2350, or nRF52840 with a ROW2COL, COL2ROW, or direct-pin matrix. A GPIO interrupt wakes the matrix task on the first press. The task scans periodically while a key is held or a transition is being debounced, then returns to interrupt wait. Rotary encoders continue to be polled.
+
+- `MATRIX_SCAN_INTERVAL_MS` sets the interval between active scans. It defaults to 1 ms and also sets the regular scan interval in polling mode.
+- `MATRIX_DEBOUNCE_PRESS_MS` and `MATRIX_DEBOUNCE_RELEASE_MS` set how long each new state must be stable in interrupt mode. Both default to `DEBOUNCE`. Set either to 0 for an immediate transition.
+- `MATRIX_IO_DELAY_US` sets the settling time after driving a line and before reading inputs. It defaults to 1 µs.
+- `MATRIX_BETWEEN_OUTPUTS_US` sets the settling time between drive lines in ROW2COL and COL2ROW. It defaults to 0 µs.
+- `MATRIX_IDLE_POLL_INTERVAL_MS` sets the idle interval in polling mode and defaults to 10 ms. `MATRIX_IDLE_TIMEOUT_MS` sets when it starts and defaults to two hours.
 
 ---
 

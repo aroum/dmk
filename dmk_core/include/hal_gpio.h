@@ -3,6 +3,7 @@
 
 #include "pin_defs.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /**
@@ -260,6 +261,15 @@ void hal_gpio_pull_down(pin_t gpio);
  * @param gpio Hardware pin identifier
  */
 void hal_gpio_pull_up(pin_t gpio);
+
+#if defined(MCU_rp2040) || defined(MCU_rp2350) || defined(MCU_nrf52840)
+#define HAL_GPIO_LEVEL_IRQ_SUPPORTED 1
+
+// Configure a persistent pin group for one-shot level interrupts. The HAL
+// disarms the group before invoking the callback in interrupt context.
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, void (*callback)(void));
+void hal_gpio_level_irq_enable(bool enabled);
+#endif
 
 /**
  * @brief Busy-wait delay in microseconds.

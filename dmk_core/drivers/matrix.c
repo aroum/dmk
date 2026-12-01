@@ -70,12 +70,20 @@ static inline void matrix_settle_delay(void) {
 #endif
 }
 
-// Debounce timing configuration (default: 5ms integrator filter)
+// Shared default for polling lockout and interrupt-mode debouncing.
 #ifndef DEBOUNCE
 #define DEBOUNCE 5
 #endif
 
-#define POLL_INTERVAL_MS 1
+#ifndef MATRIX_SCAN_INTERVAL_MS
+#define MATRIX_SCAN_INTERVAL_MS 1
+#endif
+
+#if MATRIX_SCAN_INTERVAL_MS < 1
+#error "MATRIX_SCAN_INTERVAL_MS must be positive"
+#endif
+
+#define POLL_INTERVAL_MS MATRIX_SCAN_INTERVAL_MS
 #define DEBOUNCE_TICKS (DEBOUNCE / POLL_INTERVAL_MS)
 
 #if (DEBOUNCE_TICKS < 1)
@@ -134,6 +142,41 @@ static const pin_t direct_pins[] = DIRECT_PINS;
 #define CUR_NUM_KEYS (sizeof(direct_pins) / sizeof(direct_pins[0]))
 #else
 #error "Pin configuration is missing! Define COL_PINS and ROW_PINS, or DIRECT_PINS in config.h"
+#endif
+
+#if defined(MATRIX_SCAN_INTERRUPT)
+#ifndef HAL_GPIO_LEVEL_IRQ_SUPPORTED
+#error "MATRIX_SCAN_INTERRUPT requires GPIO level interrupt support"
+#endif
+
+#ifndef MATRIX_DEBOUNCE_PRESS_MS
+#define MATRIX_DEBOUNCE_PRESS_MS DEBOUNCE
+#endif
+#ifndef MATRIX_DEBOUNCE_RELEASE_MS
+#define MATRIX_DEBOUNCE_RELEASE_MS DEBOUNCE
+#endif
+
+#define DEBOUNCE_SAMPLES(ms) (1 + ((ms) + POLL_INTERVAL_MS - 1) / POLL_INTERVAL_MS)
+_Static_assert(MATRIX_DEBOUNCE_PRESS_MS >= 0 && DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_PRESS_MS) <= UINT8_MAX,
+               "Invalid matrix press debounce time");
+_Static_assert(MATRIX_DEBOUNCE_RELEASE_MS >= 0 && DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_RELEASE_MS) <= UINT8_MAX,
+               "Invalid matrix release debounce time");
+
+#if (MATRIX_TYPE == DIRECT)
+#define MATRIX_IRQ_PINS direct_pins
+#define MATRIX_IRQ_NUM_PINS CUR_NUM_KEYS
+#define MATRIX_IRQ_ACTIVE_HIGH (!DIRECT_PULL_UP)
+#elif (MATRIX_TYPE == ROW2COL) || (MATRIX_TYPE == COL2ROW)
+#define MATRIX_IRQ_PINS MATRIX_SENSE_PINS
+#define MATRIX_IRQ_NUM_PINS MATRIX_NUM_SENSE
+#define MATRIX_IRQ_ACTIVE_HIGH (!MATRIX_PULL_UP)
+#else
+#error "MATRIX_SCAN_INTERRUPT requires ROW2COL, COL2ROW or DIRECT"
+#endif
+#endif
+
+#ifndef MATRIX_BETWEEN_OUTPUTS_US
+#define MATRIX_BETWEEN_OUTPUTS_US 0
 #endif
 
 // FreeRTOS queue handle used to send debounced switch events to the keyboard processing task
@@ -253,35 +296,46 @@ static TickType_t s_last_matrix_activity = 0;
 static uint32_t s_active_pressed_count = 0;
 
 /**
- * @brief Unified eager debounce filter for both matrix switches and direct pins.
- * Immediately dispatches switch state transitions on contact (0ms latency),
- * then locks out physical chatter for DEBOUNCE_TICKS.
+ * @brief Filter switch transitions and dispatch debounced events.
  */
 static inline void debounce_filter(uint8_t *counter, size_t key_idx, uint8_t col, uint8_t row, bool raw_state,
                                    uint8_t *active_debounce_cnt) {
+#if defined(MATRIX_SCAN_INTERRUPT)
+    (void)active_debounce_cnt;
+    // Count only consecutive samples in the new state. The first sample starts
+    // the debounce window and a zero-length window publishes it immediately.
+    if (raw_state == get_debounced_bit(key_idx)) {
+        *counter = 0;
+        return;
+    }
+    uint8_t required = raw_state ? DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_PRESS_MS)
+                                 : DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_RELEASE_MS);
+    if (++(*counter) < required)
+        return;
+    *counter = 0;
+#else
     if (*counter > 0) {
         (*counter)--;
-        if (*counter == 0 && active_debounce_cnt && *active_debounce_cnt > 0) {
+        if (*counter == 0 && active_debounce_cnt && *active_debounce_cnt > 0)
             (*active_debounce_cnt)--;
-        }
-    } else {
-        bool debounced = get_debounced_bit(key_idx);
-        if (raw_state != debounced) {
-            set_debounced_bit(key_idx, raw_state);
-            *counter = DEBOUNCE_TICKS;
-            if (active_debounce_cnt) {
-                (*active_debounce_cnt)++;
-            }
-            if (raw_state) {
-                s_active_pressed_count++;
-            } else if (s_active_pressed_count > 0) {
-                s_active_pressed_count--;
-            }
-            s_last_matrix_activity = xTaskGetTickCount();
-            matrix_event_t event = {.split = 0, .col = col, .row = row, .pressed = raw_state ? 1 : 0};
-            matrix_send_event(&event);
-        }
+        return;
     }
+    if (raw_state == get_debounced_bit(key_idx))
+        return;
+    *counter = DEBOUNCE_TICKS;
+    if (active_debounce_cnt)
+        (*active_debounce_cnt)++;
+#endif
+
+    set_debounced_bit(key_idx, raw_state);
+    if (raw_state) {
+        s_active_pressed_count++;
+    } else if (s_active_pressed_count > 0) {
+        s_active_pressed_count--;
+    }
+    s_last_matrix_activity = xTaskGetTickCount();
+    matrix_event_t event = {.split = 0, .col = col, .row = row, .pressed = raw_state ? 1 : 0};
+    matrix_send_event(&event);
 }
 
 #if (MATRIX_TYPE != DIRECT)
@@ -309,6 +363,10 @@ static inline void matrix_update_direct_key(uint8_t key_idx, bool raw_state) {
 void matrix_scan(void) {
 #if (MATRIX_TYPE == ROW2COL) || (MATRIX_TYPE == COL2ROW)
     for (uint32_t d = 0; d < MATRIX_NUM_DRV; ++d) {
+#if MATRIX_BETWEEN_OUTPUTS_US > 0
+        if (d != 0)
+            hal_sleep_us(MATRIX_BETWEEN_OUTPUTS_US);
+#endif
         hal_gpio_put(MATRIX_DRV_PINS[d], MATRIX_DRV_ACT);
         matrix_settle_delay();
         hal_gpio_snapshot_t snapshot = hal_gpio_snapshot();
@@ -374,6 +432,72 @@ void matrix_scan(void) {
 #endif
 }
 
+static bool matrix_scan_paused(void) {
+#ifndef SPLIT_ENABLED
+    extern volatile bool usb_mounted;
+    return keyboard_power_saving_enabled() && (!usb_mounted || tud_suspended());
+#else
+    return false;
+#endif
+}
+
+#if defined(MATRIX_SCAN_INTERRUPT)
+static TaskHandle_t matrix_irq_task;
+
+static void matrix_wake_from_irq(void) {
+    BaseType_t task_woken = pdFALSE;
+    vTaskNotifyGiveFromISR(matrix_irq_task, &task_woken);
+    portYIELD_FROM_ISR(task_woken);
+}
+
+static bool matrix_needs_scan(void) {
+    if (s_active_pressed_count != 0)
+        return true;
+#if (MATRIX_TYPE == DIRECT)
+    return direct_recheck_pending;
+#else
+    for (size_t i = 0; i < MATRIX_NUM_DRV; ++i) {
+        if (matrix_recheck_pending[i])
+            return true;
+    }
+    return false;
+#endif
+}
+
+static void matrix_wait_for_key(void) {
+#if (MATRIX_TYPE != DIRECT)
+    for (size_t i = 0; i < MATRIX_NUM_DRV; ++i)
+        hal_gpio_put(MATRIX_DRV_PINS[i], MATRIX_DRV_ACT);
+#endif
+
+    // Arm the whole pin group before the one-shot IRQ can disarm it.
+    taskENTER_CRITICAL();
+    hal_gpio_level_irq_enable(true);
+    taskEXIT_CRITICAL();
+
+#if defined(ENCODER_PINS_A) && defined(ENCODER_PINS_B)
+    while (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(POLL_INTERVAL_MS)) == 0) {
+        if (matrix_scan_paused())
+            break;
+        encoder_scan();
+    }
+#else
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+#endif
+    taskENTER_CRITICAL();
+    hal_gpio_level_irq_enable(false);
+    taskEXIT_CRITICAL();
+
+#if (MATRIX_TYPE != DIRECT)
+    for (size_t i = 0; i < MATRIX_NUM_DRV; ++i)
+        hal_gpio_put(MATRIX_DRV_PINS[i], MATRIX_DRV_IDL);
+#if MATRIX_BETWEEN_OUTPUTS_US > 0
+    hal_sleep_us(MATRIX_BETWEEN_OUTPUTS_US);
+#endif
+#endif
+}
+#endif
+
 /**
  * @brief FreeRTOS task handling periodic matrix scanning and rotary encoders.
  */
@@ -385,24 +509,37 @@ void matrix_task(void *pvParameters) {
 #endif
     s_last_matrix_activity = xTaskGetTickCount();
 
+#if defined(MATRIX_SCAN_INTERRUPT)
+    matrix_irq_task = xTaskGetCurrentTaskHandle();
+#if (configUSE_CORE_AFFINITY == 1) && (configNUMBER_OF_CORES > 1)
+    // GPIO IRQ routing on multicore targets is local to the registering core.
+    vTaskCoreAffinitySet(matrix_irq_task, 1U);
+#endif
+    hal_gpio_level_irq_init(MATRIX_IRQ_PINS, MATRIX_IRQ_NUM_PINS, MATRIX_IRQ_ACTIVE_HIGH, matrix_wake_from_irq);
+#endif
+
     while (1) {
-#ifndef SPLIT_ENABLED
-        extern volatile bool usb_mounted;
-        if (keyboard_power_saving_enabled() && (!usb_mounted || tud_suspended())) {
+        if (matrix_scan_paused()) {
             vTaskDelay(pdMS_TO_TICKS(20));
             continue;
         }
-#endif
         matrix_scan();
 #if defined(ENCODER_PINS_A) && defined(ENCODER_PINS_B)
         encoder_scan();
 #endif
+#if defined(MATRIX_SCAN_INTERRUPT)
+        if (matrix_needs_scan())
+            vTaskDelay(pdMS_TO_TICKS(POLL_INTERVAL_MS));
+        else
+            matrix_wait_for_key();
+#else
         TickType_t now = xTaskGetTickCount();
         uint32_t delay_ms = POLL_INTERVAL_MS;
         if (s_active_pressed_count == 0 && (now - s_last_matrix_activity) >= pdMS_TO_TICKS(MATRIX_IDLE_TIMEOUT_MS)) {
             delay_ms = MATRIX_IDLE_POLL_INTERVAL_MS;
         }
         vTaskDelay(pdMS_TO_TICKS(delay_ms));
+#endif
     }
 }
 

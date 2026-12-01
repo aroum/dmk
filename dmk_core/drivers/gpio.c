@@ -436,3 +436,78 @@ __attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(voi
 }
 
 #endif
+
+#if defined(HAL_GPIO_LEVEL_IRQ_SUPPORTED)
+#include "config.h"
+
+#if defined(MATRIX_SCAN_INTERRUPT)
+static const pin_t *level_irq_pins;
+static size_t level_irq_count;
+static void (*level_irq_callback)(void);
+
+#if defined(MCU_rp2040) || defined(MCU_rp2350)
+#include "hardware/irq.h"
+
+static uint32_t level_irq_event;
+
+void hal_gpio_level_irq_enable(bool enabled) {
+    for (size_t i = 0; i < level_irq_count; ++i)
+        gpio_set_irq_enabled(level_irq_pins[i], level_irq_event, enabled);
+}
+
+static void gpio_level_irq_handler(void) {
+    for (size_t i = 0; i < level_irq_count; ++i) {
+        if (gpio_get_irq_event_mask(level_irq_pins[i]) & level_irq_event) {
+            hal_gpio_level_irq_enable(false);
+            level_irq_callback();
+            return;
+        }
+    }
+}
+
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, void (*callback)(void)) {
+    level_irq_pins = pins;
+    level_irq_count = count;
+    level_irq_callback = callback;
+    level_irq_event = active_high ? GPIO_IRQ_LEVEL_HIGH : GPIO_IRQ_LEVEL_LOW;
+    uint64_t mask = 0;
+    for (size_t i = 0; i < count; ++i)
+        mask |= UINT64_C(1) << pins[i];
+    gpio_add_raw_irq_handler_masked64(mask, gpio_level_irq_handler);
+    irq_set_priority(IO_IRQ_BANK0, PICO_DEFAULT_IRQ_PRIORITY);
+    irq_set_enabled(IO_IRQ_BANK0, true);
+}
+
+#elif defined(MCU_nrf52840)
+static nrf_gpio_pin_sense_t level_irq_sense;
+
+void hal_gpio_level_irq_enable(bool enabled) {
+    NRF_GPIOTE->INTENCLR = GPIOTE_INTENCLR_PORT_Msk;
+    NRF_GPIOTE->EVENTS_PORT = 0;
+    (void)NRF_GPIOTE->EVENTS_PORT;
+    for (size_t i = 0; i < level_irq_count; ++i)
+        nrf_gpio_cfg_sense_set(level_irq_pins[i], enabled ? level_irq_sense : NRF_GPIO_PIN_NOSENSE);
+    if (enabled)
+        NRF_GPIOTE->INTENSET = GPIOTE_INTENSET_PORT_Msk;
+}
+
+void GPIOTE_IRQHandler(void) {
+    if ((NRF_GPIOTE->INTENSET & GPIOTE_INTENSET_PORT_Msk) && NRF_GPIOTE->EVENTS_PORT) {
+        hal_gpio_level_irq_enable(false);
+        level_irq_callback();
+    }
+}
+
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, void (*callback)(void)) {
+    level_irq_pins = pins;
+    level_irq_count = count;
+    level_irq_callback = callback;
+    level_irq_sense = active_high ? NRF_GPIO_PIN_SENSE_HIGH : NRF_GPIO_PIN_SENSE_LOW;
+    hal_gpio_level_irq_enable(false);
+    NVIC_SetPriority(GPIOTE_IRQn, 6);
+    NVIC_ClearPendingIRQ(GPIOTE_IRQn);
+    NVIC_EnableIRQ(GPIOTE_IRQn);
+}
+#endif
+#endif
+#endif
