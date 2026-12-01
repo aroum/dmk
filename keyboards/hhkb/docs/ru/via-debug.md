@@ -231,7 +231,7 @@ uv run tools/ec_curve_visualizer.py
 
 ### Подробные тайминги сканирования (ANSI и JIS)
 
-В **Actions → Build Firmware → Run workflow** выберите ветку `dev` и включите **hhkb_scan_diagnostics**. Соберутся только варианты HHKB с `HHKB_SCAN_DIAGNOSTICS=1`; имена артефактов заканчиваются на `scan-debug`. У Classic внутри готовые контейнеры HFB. У Hybrid — бинарники STM32 для локального патчинга приложенным HTML-инструментом. В обычных сборках подробная диагностика сканирования выключена.
+В **Actions → Build Firmware → Run workflow** выберите ветку `dev` и включите **hhkb_scan_diagnostics**. Соберутся только варианты HHKB с `HHKB_SCAN_DIAGNOSTICS=1`; имена артефактов заканчиваются на `scan-debug`. У Classic внутри готовые контейнеры HFB. У Hybrid — бинарники STM32 для локального патчинга приложенным HTML-инструментом.
 
 После прошивки включите HID Console и **Debug → Polling Rate Diagnostics** в VIA. На частоте 1000 Гц смотрите строки `[SCAN]`:
 

@@ -6,12 +6,38 @@
 
 ## Build Definitions
 
-- `HHKB_CLASSIC` builds firmware for wired HHKB Classic (ANSI).
-- `HHKB_CLASSIC_TYPE_S` builds firmware for wired Classic Type-S (ANSI or JIS when paired with `HHKB_JIS`).
-- `HHKB_HYBRID` builds firmware for wireless Hybrid and Hybrid Type-S (enables SPI communications with Nordic nRF, battery management, profiles, and STOP mode).
-- `HHKB_JIS` enables support for the 69-key Japanese JIS matrix (sparse matrix, 15 columns, Kana/Henkan/Muhenkan keys, and arrow cluster).
-- `HHKB_SCAN_DIAGNOSTICS` adds measurement counters accessible over SWD.
-- `HHKB_SOF_LOCK` (default 1) locks the scan to the USB frame so reports reach the host's next poll sooner; `HHKB_SOF_MARGIN_US` (default 150) is the lead margin. With `HHKB_SCAN_DIAGNOSTICS`, the HID console prints `[LAT]` (report age, lock state, phase error).
+Pass comma-separated definitions with `./build_all.sh -b hhkb -d ...` or `cmake -DDEFINE=...`. For example, use `-d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_PHASE_PROFILE=1` for a Hybrid JIS timing build. See the [build commands](build.md) for complete examples.
+
+### Model and layout
+
+- `HHKB_CLASSIC` selects the wired Classic. When no model selector is supplied, the build uses Classic.
+- `HHKB_CLASSIC_TYPE_S` selects the wired Classic Type-S and its update container.
+- `HHKB_HYBRID` selects Hybrid or Hybrid Type-S and enables the stock Nordic SPI transport, Bluetooth profiles, and battery power management.
+- `HHKB_JIS` selects the 69-key Japanese layout and matrix. Omit it for 60-key ANSI. Combine it with the appropriate model selector.
+- `HHKB_TYPE_S` is an obsolete name. Use `HHKB_CLASSIC_TYPE_S`. `HHKB_STUDIO` is reserved and rejected by the build.
+
+### Scan timing and diagnostics
+
+- `HHKB_SOF_LOCK=1` (default) synchronizes scanning to USB frames. Use `=0` to build without SOF synchronization.
+- `HHKB_SOF_MARGIN_US=150` (default) sets the USB frame timing margin in microseconds.
+- `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change.
+- `HHKB_SCAN_DIAGNOSTICS` compiles scan timing counters and is defined by default in `config.h`. It is checked by presence, so `=0` also includes the counters. Diagnostic output is controlled separately in VIA. To omit these counters, remove the default definition from `config.h` and omit the build flag.
+- `HHKB_SCAN_PHASE_PROFILE=1` enables per-phase timing at R2 C0. Combine it with scan diagnostics and turn on Polling Rate Diagnostics in VIA to emit `[SCAN_PHASE]`. It defaults to off.
+- `HHKB_SCAN_1KHZ` was removed. VIA selects the USB scan rate on timer-based builds.
+
+### Recovery and USB
+
+- `HHKB_SW6_REBOOT_TO_BANK1=1` (default) uses SW6 at boot to invalidate the DMK image and enter the stock updater. Keep SW6 off for normal use. Set `=0` for stock-style power-saving control. See [Backup & restore](backup-restore.md).
+- `HHKB_PFU_CHANNEL=1` (Hybrid default) exposes the stock vendor HID interface for firmware updates. Set `=0` to omit that interface. If assigning endpoints in a custom USB build, `EPNUM_PFU_OUT` and `EPNUM_PFU_IN` default to `0x05` and `0x84`.
+- `VIAL` and `VIA_V3` are enabled in the keyboard configuration and provide runtime remapping and HHKB settings. `VIA_FULL_SETTINGS_RESET` enables the full settings reset, and `HHKB_COMPACT_STORAGE` selects compressed EEPROM storage.
+- `DEBUG_CONSOLE_ENABLE` enables USB HID Console. `HHKB_USB_REPORT_DIAGNOSTICS` is set by the EC module and enables report counters. `HHKB_GRAVE_ESCAPE` is set by the Grave Escape module and adds its key handling. These are presence checks.
+- `NO_GAMEPAD` and `NO_MIDI` are defined by the keyboard configuration and omit their respective features.
+
+### Internal and test builds
+
+- `DMK_FREERTOS_MUTEXES` opts into FreeRTOS mutex support for modules that need it. Builds with enabled split, RGB, I²C, or SPI drivers set it automatically.
+- `HHKB_EEPROM_WRITE` substitutes the EEPROM writer in storage tests. `SLOT_ADDRESS` overrides the legacy slot base used by the migration reader and legacy-storage tests. `SOF_LOCK_HOST_TEST` is used by host-side SOF tests.
+- `HHKB_EEPROM_BASE` overrides the compact storage base address (default `0x08080000`). `HHKB_EEPROM_LOG` overrides its logger. `HHKB_STORAGE_LOCK` and `HHKB_STORAGE_UNLOCK` override the storage critical section as a pair.
 
 ## Matrix Scanning
 

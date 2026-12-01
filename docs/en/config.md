@@ -52,7 +52,7 @@ DMK includes core-level power saving management for USB suspend states (when the
 
 ## Multi-Platform Support
 
-Configurations can dynamically target different microcontrollers using preprocessor checks (`#if defined(MCU_...)`). Supported MCUs include `MCU_milandr`, `MCU_rp2040`, `MCU_rp2350`, `MCU_nrf52840`, `MCU_baikal`, and `MCU_stm32l072`.
+Configurations can dynamically target different microcontrollers using preprocessor checks (`#if defined(MCU_...)`). Supported MCUs include `MCU_milandr`, `MCU_rp2040`, `MCU_rp2350`, `MCU_nrf52840`, and `MCU_baikal`.
 
 ```c
 #if defined(MCU_milandr)

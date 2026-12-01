@@ -482,7 +482,7 @@ In a remote configuration repository, check out both repositories and build dire
 
 A separately maintained platform repository can also be checked out/submoduled and selected with `--platform-dir`; DMK does not implicitly download SDKs or execute remote manifests by URL.
 
-The tested example in `tests/platform_repo_example/` uses the new identifier `external_demo` and a reused STM32 SDK only as a build fixture. Do not flash it to a real keyboard. CI clones it as an independent config repository and builds an ARM ELF, `.bin` and `.hex`, including a replacement HAL and an ordinary module. Run that integration test locally with:
+The tested example in `tests/platform_repo_example/` uses the new identifier `external_demo` as a build fixture. Do not flash it to a real keyboard. CI clones it as an independent config repository and builds an ARM ELF, `.bin` and `.hex`, including a replacement HAL and an ordinary module. Run that integration test locally with:
 
 ```bash
 DMK_TEST_EXTERNAL_ARM=1 uv run python3 -m unittest tests.test_external_platform

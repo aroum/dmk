@@ -19,7 +19,6 @@
   - **Raspberry Pi RP2040 / RP2350**
   - **Nordic Semiconductor nRF52840**
   - **Байкал BE-U1000**
-  - **STM32F072** (Le Capybara) и **STM32L072** (HHKB Professional)
 - **Модульная система расширений**: Подключение внешних драйверов и модулей через флаг CMake `-DDMK_MODULES` и хуки жизненного цикла (`hooks.h`) без модификации ядра.
 - **Поддержка сплит-клавиатур**: Проводная связь между половинками (UART или Bit-Bang).
 - **6KRO (6-Key Roll Over)**: Передача до 6 одновременно нажатых клавиш + модификаторы по USB HID.
@@ -57,17 +56,17 @@ DMK сфокусирована на ограниченном наборе воз
 
 Ниже приведено сравнение размера кодовой базы DMK с другими прошивками. Измерение выполнено в строках исходного кода (SLOC) — учитываются только файлы `.c`, `.h`, `.cpp`, `.rs`. Документация, конфигурации, сторонние библиотеки и автоматически сгенерированные файлы исключены.
 
-Строка DMK учитывает `dmk_core` и `platforms` по результату `python3 tools/count_sloc.py`. Сравнение использует прежние приблизительные оценки для других проектов.
+Строка DMK учитывает `dmk_core` и встроенные `platforms` по результату `python3 tools/count_sloc.py`. Модули клавиатур не входят в подсчёт. Сравнение использует прежние приблизительные оценки для других проектов.
 
 | Проект                                                     | Язык   | SLOC   | Относительно DMK | Модульность |
 | :--------------------------------------------------------- | :----- | :----- | :--------------- | :---------- |
-| **DMK** (10 535 ядро + 2 439 платформы)                    | C      | 12 974 | 1× (100%)        |             |
+| **DMK** (10 990 ядро + 1 833 платформы)                    | C      | 12 823 | 1× (100%)        |             |
 | [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python | ~7.6K  | 0.6× (59%)       |             |
-| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (81%)       | ✗           |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (189%)      |             |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.5× (254%)      | ✗           |
-| [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (416%)      | ✗           |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (586%)      |             |
+| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (85%)       | ✗           |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (191%)      |             |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.6× (257%)      | ✗           |
+| [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (421%)      | ✗           |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (593%)      |             |
 
 ---
 
