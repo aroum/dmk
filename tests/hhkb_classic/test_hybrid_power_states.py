@@ -9,7 +9,7 @@ from .test_hybrid_button import ROOT, function
 
 class HybridPowerStatesTest(unittest.TestCase):
     def test_sleep_blanks_leds_on_usb_as_well_as_battery(self):
-        source = (ROOT / 'keyboards/hhkb/modules/indicators_system/indicators_system.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/indicators_system/indicators_system.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -53,7 +53,7 @@ int main(void){
             subprocess.run([str(binary)], check=True)
 
     def test_sleep_idle_reconnect_usb_off_and_cancelled_wake(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <stdbool.h>

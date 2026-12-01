@@ -9,7 +9,7 @@ from .test_hybrid_button import ROOT, function
 
 class GraveEscapeTest(unittest.TestCase):
     def test_modifiers_overrides_and_release_order(self):
-        module=(ROOT/'keyboards/hhkb/modules/grave_escape/grave_escape.c').read_text()
+        module=(ROOT/'keyboards/hhkb_pro/modules/grave_escape/grave_escape.c').read_text()
         usb=(ROOT/'dmk_core/drivers/usb.c').read_text()
         code=r'''
 #include <assert.h>
@@ -137,7 +137,7 @@ int main(void){
                     command += ['-DMATRIX_REPORT_BATCH']
                 for directory in ('tests/mocks', 'dmk_core/include', 'dmk_core/drivers',
                                   'dmk_core/features', 'dmk_core/config',
-                                  'keyboards/hhkb/modules/ec'):
+                                  'keyboards/hhkb_pro/modules/ec'):
                     command += ['-I', str(ROOT / directory)]
                 command += [str(ROOT / path) for path in (
                     'tests/hhkb_classic/test_gesc_reports.c', 'dmk_core/drivers/usb.c',
@@ -146,7 +146,7 @@ int main(void){
                 subprocess.run([str(exe)], check=True)
 
     def test_via_menu_and_eeprom_nibble(self):
-        definition=json.loads((ROOT/'keyboards/hhkb/via.json').read_text())
+        definition=json.loads((ROOT/'keyboards/hhkb_pro/via.json').read_text())
         tab=next(x for x in definition['menus'][0]['content'] if x['label']=='Behavior')
         controls=[x for x in tab['content'] if x['type']=='toggle' and x['content'][2]>=57]
         self.assertEqual([x['content'][2] for x in controls],list(range(57,61)))
@@ -156,8 +156,8 @@ int main(void){
         self.assertTrue(any(x['type']=='label' and 'KC_GESC' in x['content'][0] for x in tab['content']))
 
     def test_via_override_commands(self):
-        source=(ROOT/'keyboards/hhkb/modules/via_settings/hhkb_via_controls.c').read_text()
-        settings=(ROOT/'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/via_settings/hhkb_via_controls.c').read_text()
+        settings=(ROOT/'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>

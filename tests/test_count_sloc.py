@@ -86,7 +86,7 @@ int main(void) {
 
     def test_cli_reports_only_core_and_platforms_in_both_tables(self):
         root = Path(self.temp_dir.name)
-        for relative in ("dmk_core", "platforms", "keyboards/hhkb", "keyboards/le_capybara", "lib/freertos", "tools"):
+        for relative in ("dmk_core", "platforms", "keyboards/hhkb_pro", "keyboards/le_capybara", "lib/freertos", "tools"):
             directory = root / relative
             directory.mkdir(parents=True)
             (directory / "example.c").write_text("int fixture;\n", encoding="utf-8")

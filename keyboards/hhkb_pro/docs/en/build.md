@@ -16,21 +16,21 @@ HHKB CI builds use **Arm GNU Toolchain 15.3.Rel2 (GCC 15.3.1)**, downloaded from
 
 ```bash
 # Classic (ANSI 60-key):
-./build_all.sh -b hhkb -d HHKB_CLASSIC
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC
 
 # Classic Type-S (ANSI 60-key):
-./build_all.sh -b hhkb -d HHKB_CLASSIC_TYPE_S
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S
 
 # Classic Type-S JIS (69-key):
-./build_all.sh -b hhkb -d HHKB_CLASSIC_TYPE_S,HHKB_JIS
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS
 ```
 
 PowerShell (Windows):
 
 ```powershell
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC_TYPE_S
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC_TYPE_S,HHKB_JIS
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC_TYPE_S
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC_TYPE_S,HHKB_JIS
 ```
 
 ### 2. HHKB Hybrid and Hybrid Type-S (Bluetooth + USB)
@@ -39,19 +39,19 @@ For Hybrid keyboards, DMK builds a raw STM32 binary image with SPI communication
 
 ```bash
 # Hybrid / Hybrid Type-S (ANSI 60-key):
-./build_all.sh -b hhkb -d HHKB_HYBRID -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
 
 # Hybrid / Hybrid Type-S JIS (69-key):
-./build_all.sh -b hhkb -d HHKB_HYBRID,HHKB_JIS -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_JIS -c
 ```
 
-After building, patch the raw STM32 image into the official vendor firmware container using `tools/hhkb/patch_hybrid_hfb.py` (see [Patching Official Hybrid Firmware](#hybrid-only-local-build-and-factory-image-patch)).
+After building, patch the raw STM32 image into the official vendor firmware container using `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (see [Patching Official Hybrid Firmware](#hybrid-only-local-build-and-factory-image-patch)).
 
 `DEFAULT_MCU` in the keyboard configuration selects STM32L072, so the build command does not require an MCU argument. The output directory contains an `.hfb` PFU container (for Classic models) and a raw Bank 2 `.bin`; compiling does not flash the keyboard.
 
 ### Hybrid build output and next step
 
-The commands above compile only the open STM32 image: `build/hhkb-script/dmk_hhkb_stm32l072.bin`. Use `HHKB_HYBRID` for ANSI/Type-S, or `HHKB_HYBRID,HHKB_JIS` for JIS/Type-S JIS. Hybrid Type-S needs no separate flag. Build variants sequentially because they share an output directory.
+The commands above compile only the open STM32 image: `build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin`. Use `HHKB_HYBRID` for ANSI/Type-S, or `HHKB_HYBRID,HHKB_JIS` for JIS/Type-S JIS. Hybrid Type-S needs no separate flag. Build variants sequentially because they share an output directory.
 
 Compiling yourself is optional: [GitHub Actions](#github-actions) publishes `dmk-hhkb-hybrid-ansi-stm32` and `dmk-hhkb-hybrid-jis-stm32` with matching `.bin` files, the HTML patcher and `via.json`. Patched Hybrid HFB images are not distributed because they contain proprietary Nordic code.
 
@@ -59,11 +59,11 @@ After obtaining the BIN, download the matching original PFU firmware yourself an
 
 ## VIA and Vial layout generation
 
-`keyboards/hhkb/via.json` is the source of truth for both ANSI and JIS physical
+`keyboards/hhkb_pro/via.json` is the source of truth for both ANSI and JIS physical
 geometry, including key widths, spacing and the stepped JIS Enter key. Edit that
 file when adjusting the layout; matrix coordinates must stay aligned with `config.h`.
 
-The HHKB build runs `tools/hhkb/generate_vial.py` to derive a compact `vial.json`
+The HHKB build runs `keyboards/hhkb_pro/tools/generate_vial.py` to derive a compact `vial.json`
 in the build directory, then compresses it into `vial_generated.h`. The compact
 definition preserves the complete layout and omits VIA menus and custom keycodes,
 as before. Changes to the source JSON automatically regenerate both build outputs.
@@ -73,7 +73,7 @@ and is not the generator for HHKB's curated physical layout.
 To refresh the checked-in compact definition without building or flashing firmware:
 
 ```bash
-python3 tools/hhkb/generate_vial.py keyboards/hhkb/via.json keyboards/hhkb/vial.json
+python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_pro/via.json keyboards/hhkb_pro/vial.json
 ```
 
 ## Model Identifiers and HFB Container Formats
@@ -197,8 +197,8 @@ Flash usage is the raw `.bin` length, including the Flash initialization image f
 Inspect the sections after any build:
 
 ```bash
-arm-none-eabi-size -A -d build/hhkb-script/dmk_hhkb_stm32l072
-arm-none-eabi-objdump -h build/hhkb-script/dmk_hhkb_stm32l072
+arm-none-eabi-size -A -d build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
+arm-none-eabi-objdump -h build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
 ```
 
 ### EEPROM
@@ -210,9 +210,9 @@ arm-none-eabi-objdump -h build/hhkb-script/dmk_hhkb_stm32l072
 Ready-to-flash containers and binaries are available in [GitHub Releases](https://github.com/aroum/dmk/releases) and CI build artifacts:
 
 - **Classic models:** ready-made `.hfb` containers (`AHHX01`, `AHHS01`, `AHKS01`) that can be flashed directly.
-- **Hybrid models:** open-source STM32 binaries (`dmk_hhkb_stm32l072.bin` for ANSI and JIS) alongside the [HTML patcher](../../../../tools/hhkb/hhkb.html) and `via.json`.
+- **Hybrid models:** open-source STM32 binaries (`dmk_hhkb_pro_stm32l072.bin` for ANSI and JIS) alongside the [HTML patcher](../../tools/hhkb.html) and `via.json`.
 
-Hybrid CI publishes STM32 binaries for ANSI and JIS. Download the matching binary and the standalone [HTML patcher](../../../../tools/hhkb/hhkb.html). Open the page locally, choose your official HFB and DMK binary, then click Patch and download. The result retains the factory radio firmware. The former empty-radio HFB step is commented out.
+Hybrid CI publishes STM32 binaries for ANSI and JIS. Download the matching binary and the standalone [HTML patcher](../../tools/hhkb.html). Open the page locally, choose your official HFB and DMK binary, then click Patch and download. The result retains the factory radio firmware. The former empty-radio HFB step is commented out.
 
 The [Build Firmware workflow](../../../../.github/workflows/build_test.yml) runs on pushes and pull requests targeting `main`/`master`. You can also start it through **Actions → Build Firmware → Run workflow**. After a successful run, download the appropriate archive under **Artifacts**:
 
@@ -254,7 +254,7 @@ As a result, a standalone "clean" HFB cannot be accepted by the stock bootloader
 
 ### The Proven Working Solution: Local Vendor Image Patching
 
-To satisfy the Bank 1 update validator without redistributing vendor binaries, DMK provides the local patching utilities (the standalone [HTML patcher](../../../../tools/hhkb/hhkb.html) or `tools/hhkb/patch_hybrid_hfb.py`):
+To satisfy the Bank 1 update validator without redistributing vendor binaries, DMK provides the local patching utilities (the standalone [HTML patcher](../../tools/hhkb.html) or `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`):
 
 1. The user downloads the official update file directly from [PFU's official download center](https://happyhackingkb.com/download/) (`HHKB800_FW_A048.hfb` for ANSI or `HHKB820_FW_JP_A249.hfb` for JIS).
 2. The patcher replaces **only the first 64 KB STM32 payload** with the freshly compiled or downloaded DMK binary, preserves the authentic factory nRF payload untouched, and recalculates the outer container CRCs.
@@ -264,7 +264,7 @@ To satisfy the Bank 1 update validator without redistributing vendor binaries, D
 
 ### Hybrid: local HTML patching and browser flashing
 
-Download [hhkb.html](../../../../tools/hhkb/hhkb.html) and open it in Chrome or Edge. Patching works offline. The Flash keyboard tab uses WebHID with an explicit device permission prompt. Some browsers require serving the page on localhost. Select the PFU interface again after the recovery reboot. Keep SW6 OFF. Transfer errors appear in the log and stop the update.
+Download [hhkb.html](../../tools/hhkb.html) and open it in Chrome or Edge. Patching works offline. The Flash keyboard tab uses WebHID with an explicit device permission prompt. Some browsers require serving the page on localhost. Select the PFU interface again after the recovery reboot. Keep SW6 OFF. Transfer errors appear in the log and stop the update.
 
 For **Hybrid and Hybrid Type-S**, this single HTML file lets you prepare the update without installing Python:
 
@@ -291,22 +291,22 @@ In theory, distributing clean DMK images without proprietary blobs could be achi
 
 ## Patch Hybrid Firmware (Python CLI)
 
-Obtain the exact official `HHKB800_FW_A048.hfb` separately from the [HHKB download center](https://happyhackingkb.com/download/) or your saved copy. The patcher expects SHA-256 `635b995eb5a15aa50c2cedc60da7d8998fcca8285a09d41d984c07fffcaf9d43`. Keep original and generated containers in the Git-ignored `keyboards/hhkb/local/` directory.
+Obtain the exact official `HHKB800_FW_A048.hfb` separately from the [HHKB download center](https://happyhackingkb.com/download/) or your saved copy. The patcher expects SHA-256 `635b995eb5a15aa50c2cedc60da7d8998fcca8285a09d41d984c07fffcaf9d43`. Keep original and generated containers in the Git-ignored `keyboards/hhkb_pro/local/` directory.
 
 For **Hybrid JIS**, add `HHKB_JIS` to the build definitions and pass `--layout jis` to the patcher with the original `HHKB820_FW_JP_A249.hfb`. The patcher keeps model `AHJX01` and emits `A2.50`. ANSI output uses `AHUX01 / A0.50`.
 
 From the repository root:
 
 ```bash
-mkdir -p keyboards/hhkb/local
-# Place the unmodified HHKB800_FW_A048.hfb in keyboards/hhkb/local/ first.
-./build_all.sh -b hhkb -d HHKB_HYBRID -c
-python3 tools/hhkb/patch_hybrid_hfb.py \
-  build/hhkb-script/dmk_hhkb_stm32l072.bin \
-  keyboards/hhkb/local/HHKB800_FW_A048.hfb \
-  keyboards/hhkb/local/dmk_hybrid.hfb
+mkdir -p keyboards/hhkb_pro/local
+# Place the unmodified HHKB800_FW_A048.hfb in keyboards/hhkb_pro/local/ first.
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
+python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py \
+  build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin \
+  keyboards/hhkb_pro/local/HHKB800_FW_A048.hfb \
+  keyboards/hhkb_pro/local/dmk_hybrid.hfb
 ```
 
-[patch_hybrid_hfb.py](../../../../tools/hhkb/patch_hybrid_hfb.py) verifies the stock hash and Bank 2 vector table, replaces only the 64 KiB STM32 application, pads it with `FF`, and recalculates both CRCs. It preserves the factory nRF image and model; the output HFB version is A0.50 (ANSI) or A2.50 (JIS). The output name must be new because the script refuses to overwrite files. **Firmware images generated with this patching method have been tested and verified to work on physical HHKB Hybrid hardware.**
+[patch_hybrid_hfb.py](../../tools/patch_hybrid_hfb.py) verifies the stock hash and Bank 2 vector table, replaces only the 64 KiB STM32 application, pads it with `FF`, and recalculates both CRCs. It preserves the factory nRF image and model; the output HFB version is A0.50 (ANSI) or A2.50 (JIS). The output name must be new because the script refuses to overwrite files. **Firmware images generated with this patching method have been tested and verified to work on physical HHKB Hybrid hardware.**
 
 Rapid Trigger and 16 MHz ADC are included in every HHKB build. VIA controls Rapid Trigger and ADC oversampling at runtime.

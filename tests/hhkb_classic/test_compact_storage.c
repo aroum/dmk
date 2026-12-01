@@ -26,7 +26,7 @@ static bool inject_write(volatile uint32_t *p,uint32_t v) {
 #define HHKB_EEPROM_WRITE inject_write
 #define HHKB_EEPROM_BASE ((uintptr_t)memory)
 #define SLOT_ADDRESS ((uintptr_t)&memory[0x600/4])
-#include "../../keyboards/hhkb/modules/via_settings/hhkb_keymap_storage.c"
+#include "../../keyboards/hhkb_pro/modules/via_settings/hhkb_keymap_storage.c"
 static hhkb_eeprom_cal_t cal;
 static unsigned reader_calls;
 static uint8_t counted_read(size_t i,void *ctx) { ++reader_calls; return ((uint8_t *)ctx)[i]; }

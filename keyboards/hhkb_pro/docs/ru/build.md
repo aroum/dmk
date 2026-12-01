@@ -16,21 +16,21 @@ HHKB в CI собирается **Arm GNU Toolchain 15.3.Rel2 (GCC 15.3.1)** и�
 
 ```bash
 # Classic (ANSI 60 кл.):
-./build_all.sh -b hhkb -d HHKB_CLASSIC
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC
 
 # Classic Type-S (ANSI 60 кл.):
-./build_all.sh -b hhkb -d HHKB_CLASSIC_TYPE_S
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S
 
 # Classic Type-S JIS (69 кл.):
-./build_all.sh -b hhkb -d HHKB_CLASSIC_TYPE_S,HHKB_JIS
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS
 ```
 
 PowerShell (Windows):
 
 ```powershell
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC_TYPE_S
-.\build_all.ps1 -Keyboard hhkb -Define HHKB_CLASSIC_TYPE_S,HHKB_JIS
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC_TYPE_S
+.\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_CLASSIC_TYPE_S,HHKB_JIS
 ```
 
 ### 2. HHKB Hybrid и Hybrid Type-S (Bluetooth + USB)
@@ -39,19 +39,19 @@ PowerShell (Windows):
 
 ```bash
 # Hybrid / Hybrid Type-S (ANSI 60 кл.):
-./build_all.sh -b hhkb -d HHKB_HYBRID -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
 
 # Hybrid / Hybrid Type-S JIS (69 кл.):
-./build_all.sh -b hhkb -d HHKB_HYBRID,HHKB_JIS -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_JIS -c
 ```
 
-После сборки бинарник упаковывается в финальный контейнер поверх оригинальной прошивки PFU скриптом `tools/hhkb/patch_hybrid_hfb.py` (подробнее ниже в разделе [Патчинг заводского образа Hybrid](#только-hybrid-локальная-сборка-и-патчинг-заводского-образа)).
+После сборки бинарник упаковывается в финальный контейнер поверх оригинальной прошивки PFU скриптом `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (подробнее ниже в разделе [Патчинг заводского образа Hybrid](#только-hybrid-локальная-сборка-и-патчинг-заводского-образа)).
 
 STM32L072 выбирается через `DEFAULT_MCU` в конфигурации клавиатуры, поэтому в команде сборки не нужен аргумент MCU. В каталоге результата создаются контейнер `.hfb` для PFU и сырой `.bin` для Bank 2; сборка не прошивает клавиатуру.
 
 ### Результат сборки Hybrid и следующий шаг
 
-Команды выше компилируют только открытый образ STM32: `build/hhkb-script/dmk_hhkb_stm32l072.bin`. Для ANSI/Type-S используйте `HHKB_HYBRID`, для JIS/Type-S JIS — `HHKB_HYBRID,HHKB_JIS`. Отдельного флага Type-S для Hybrid нет. Собирайте варианты по очереди: выходной каталог общий.
+Команды выше компилируют только открытый образ STM32: `build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin`. Для ANSI/Type-S используйте `HHKB_HYBRID`, для JIS/Type-S JIS — `HHKB_HYBRID,HHKB_JIS`. Отдельного флага Type-S для Hybrid нет. Собирайте варианты по очереди: выходной каталог общий.
 
 Можно не компилировать самостоятельно: [GitHub Actions](#github-actions) публикует `dmk-hhkb-hybrid-ansi-stm32` и `dmk-hhkb-hybrid-jis-stm32` с соответствующими `.bin`, HTML-патчером и `via.json`. Готовые пропатченные Hybrid HFB не распространяются, поскольку включают закрытый код Nordic.
 
@@ -59,11 +59,11 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 
 ## Генерация раскладок VIA и Vial
 
-`keyboards/hhkb/via.json` — единый источник физической геометрии ANSI и JIS:
+`keyboards/hhkb_pro/via.json` — единый источник физической геометрии ANSI и JIS:
 ширины клавиш, отступов и формы JIS Enter. Изменяйте геометрию в этом файле,
 сохраняя соответствие координат матрицы с `config.h`.
 
-При сборке HHKB скрипт `tools/hhkb/generate_vial.py` создаёт компактный `vial.json`
+При сборке HHKB скрипт `keyboards/hhkb_pro/tools/generate_vial.py` создаёт компактный `vial.json`
 в каталоге сборки, после чего он сжимается в `vial_generated.h`. Геометрия
 сохраняется полностью; меню VIA и пользовательские коды клавиш исключаются,
 как и раньше. Изменение исходного JSON автоматически обновляет оба результата.
@@ -73,7 +73,7 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 Чтобы обновить компактный файл в репозитории без сборки и прошивки клавиатуры:
 
 ```bash
-python3 tools/hhkb/generate_vial.py keyboards/hhkb/via.json keyboards/hhkb/vial.json
+python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_pro/via.json keyboards/hhkb_pro/vial.json
 ```
 
 ## Идентификаторы моделей и форматы контейнеров HFB
@@ -195,8 +195,8 @@ HHKB использует статически созданную очередь
 Занятая Flash — длина сырого `.bin`, включая образ инициализации `.data` и функций в RAM. Размер дополненного HFB-контейнера не показывает объём занятой Flash. Выделенная RAM считается как `.data + .bss + ._user_heap_stack`: `.data` включает функции в RAM, `.bss` — статические стеки задач, а `._user_heap_stack` резервирует основной стек/стек прерываний с выравниванием. Динамическая куча FreeRTOS в этих стандартных сборках HHKB не включена; дополнительные модули с динамическим выделением памяти могут вернуть её в сборку. Невыделенная RAM не является измерением свободной кучи или запаса стеков во время работы.
 
 ```bash
-arm-none-eabi-size -A -d build/hhkb-script/dmk_hhkb_stm32l072
-arm-none-eabi-objdump -h build/hhkb-script/dmk_hhkb_stm32l072
+arm-none-eabi-size -A -d build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
+arm-none-eabi-objdump -h build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
 ```
 
 ### EEPROM
@@ -208,9 +208,9 @@ arm-none-eabi-objdump -h build/hhkb-script/dmk_hhkb_stm32l072
 Готовые сборки и бинарники публикуются на странице [GitHub Releases](https://github.com/aroum/dmk/releases), а также в артефактах CI:
 
 - **Для моделей Classic:** готовые к прошивке контейнеры `.hfb` (`AHHX01`, `AHHS01`, `AHKS01`).
-- **Для моделей Hybrid:** открытые бинарники STM32 (`dmk_hhkb_stm32l072.bin` для ANSI и JIS), файл [HTML-патчера](../../../../tools/hhkb/hhkb.html) и `via.json`.
+- **Для моделей Hybrid:** открытые бинарники STM32 (`dmk_hhkb_pro_stm32l072.bin` для ANSI и JIS), файл [HTML-патчера](../../tools/hhkb.html) и `via.json`.
 
-CI для Hybrid публикует STM32-бинарники ANSI и JIS. Скачайте подходящий бинарник и [HTML-патчер](../../../../tools/hhkb/hhkb.html). Откройте страницу локально, выберите официальный HFB и бинарник DMK, затем нажмите Patch and download. Заводская прошивка радио сохраняется. Шаг сборки HFB с пустым радио закомментирован.
+CI для Hybrid публикует STM32-бинарники ANSI и JIS. Скачайте подходящий бинарник и [HTML-патчер](../../tools/hhkb.html). Откройте страницу локально, выберите официальный HFB и бинарник DMK, затем нажмите Patch and download. Заводская прошивка радио сохраняется. Шаг сборки HFB с пустым радио закомментирован.
 
 [Workflow Build Firmware](../../../../.github/workflows/build_test.yml) запускается для `push` и `pull_request` в `main`/`master`; его можно запустить вручную через **Actions → Build Firmware → Run workflow**. После успешного запуска скачайте в разделе **Artifacts** нужный архив:
 
@@ -252,17 +252,17 @@ CI для Hybrid публикует STM32-бинарники ANSI и JIS. Ска
 
 ### Единственное проверенное и рабочее решение — локальный патчинг
 
-Чтобы обойти аппаратную блокировку Bank 1 и одновременно не распространять закрытый код nRF, используются утилиты локального патчинга (автономная страница [hhkb.html](../../../../tools/hhkb/hhkb.html) или скрипт `tools/hhkb/patch_hybrid_hfb.py`):
+Чтобы обойти аппаратную блокировку Bank 1 и одновременно не распространять закрытый код nRF, используются утилиты локального патчинга (автономная страница [hhkb.html](../../tools/hhkb.html) или скрипт `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`):
 
 1. Пользователь самостоятельно скачивает оригинальный файл обновления со [страницы загрузок PFU](https://happyhackingkb.com/download/) (`HHKB800_FW_A048.hfb` для ANSI или `HHKB820_FW_JP_A249.hfb` для JIS).
-2. Патчер берёт открытый бинарник DMK (`dmk_hhkb_stm32l072.bin`), заменяет в оригинальном файле **только первые 64 КБ секции STM32**, оставляет нетронутой валидную заводскую секцию nRF и пересчитывает внешние контрольные суммы контейнера.
+2. Патчер берёт открытый бинарник DMK (`dmk_hhkb_pro_stm32l072.bin`), заменяет в оригинальном файле **только первые 64 КБ секции STM32**, оставляет нетронутой валидную заводскую секцию nRF и пересчитывает внешние контрольные суммы контейнера.
 3. Полученный локальный файл содержит валидный для загрузчика nRF образ, поэтому Bank 1 успешно завершает прошивку обоих контроллеров и активирует DMK.
 
 <a id="hybrid-local-patching"></a>
 
 ### Hybrid: локальный HTML-патчинг и прошивка в браузере
 
-Скачайте [hhkb.html](../../../../tools/hhkb/hhkb.html) и откройте в Chrome или Edge. Патчинг работает офлайн. Вкладка Flash keyboard использует WebHID и запрашивает доступ к устройству. Некоторым браузерам нужен запуск страницы через localhost. После перезапуска в recovery выберите PFU-интерфейс повторно. SW6 должен быть OFF. Ошибка передачи останавливает обновление и появляется в логе.
+Скачайте [hhkb.html](../../tools/hhkb.html) и откройте в Chrome или Edge. Патчинг работает офлайн. Вкладка Flash keyboard использует WebHID и запрашивает доступ к устройству. Некоторым браузерам нужен запуск страницы через localhost. После перезапуска в recovery выберите PFU-интерфейс повторно. SW6 должен быть OFF. Ошибка передачи останавливает обновление и появляется в логе.
 
 Для **Hybrid и Hybrid Type-S** этот HTML-файл позволяет подготовить обновление без установки Python:
 
@@ -292,22 +292,22 @@ CI для Hybrid публикует STM32-бинарники ANSI и JIS. Ска
 
 ## Патчинг прошивки Hybrid (Python CLI)
 
-Нужен **именно** заводской файл `HHKB800_FW_A048.hfb`. Получите его отдельно в [официальном центре загрузки HHKB](https://happyhackingkb.com/download/) или используйте сохранённую копию. Ожидаемый SHA-256: `635b995eb5a15aa50c2cedc60da7d8998fcca8285a09d41d984c07fffcaf9d43`. Оригинал и полученные контейнеры храните в каталоге `keyboards/hhkb/local/`, исключённом из Git.
+Нужен **именно** заводской файл `HHKB800_FW_A048.hfb`. Получите его отдельно в [официальном центре загрузки HHKB](https://happyhackingkb.com/download/) или используйте сохранённую копию. Ожидаемый SHA-256: `635b995eb5a15aa50c2cedc60da7d8998fcca8285a09d41d984c07fffcaf9d43`. Оригинал и полученные контейнеры храните в каталоге `keyboards/hhkb_pro/local/`, исключённом из Git.
 
 Из корня репозитория:
 
 ```bash
-mkdir -p keyboards/hhkb/local
-# Сначала положите исходный HHKB800_FW_A048.hfb в keyboards/hhkb/local/.
-./build_all.sh -b hhkb -d HHKB_HYBRID -c
-python3 tools/hhkb/patch_hybrid_hfb.py \
-  build/hhkb-script/dmk_hhkb_stm32l072.bin \
-  keyboards/hhkb/local/HHKB800_FW_A048.hfb \
-  keyboards/hhkb/local/dmk_hybrid.hfb
+mkdir -p keyboards/hhkb_pro/local
+# Сначала положите исходный HHKB800_FW_A048.hfb в keyboards/hhkb_pro/local/.
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
+python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py \
+  build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin \
+  keyboards/hhkb_pro/local/HHKB800_FW_A048.hfb \
+  keyboards/hhkb_pro/local/dmk_hybrid.hfb
 ```
 
 Для **Hybrid JIS** добавьте `HHKB_JIS` к флагам сборки и передайте патчеру `--layout jis` вместе с оригинальным `HHKB820_FW_JP_A249.hfb`. Патчер сохраняет модель `AHJX01` и устанавливает версию `A2.50`. Для ANSI используется `AHUX01 / A0.50`.
 
-[patch_hybrid_hfb.py](../../../../tools/hhkb/patch_hybrid_hfb.py) проверяет хеш оригинала, размер и таблицу векторов Bank 2, заменяет только 64 КиБ приложения STM32, дополняет их `FF` и пересчитывает две CRC. Заводской образ nRF сохраняется; версия HFB устанавливается в A0.50 (ANSI) или A2.50 (JIS). Скрипт не перезаписывает существующий выходной файл: для новой сборки укажите новое имя. **Работоспособность полученного таким образом образа проверена и подтверждена на реальном оборудовании HHKB Hybrid.**
+[patch_hybrid_hfb.py](../../tools/patch_hybrid_hfb.py) проверяет хеш оригинала, размер и таблицу векторов Bank 2, заменяет только 64 КиБ приложения STM32, дополняет их `FF` и пересчитывает две CRC. Заводской образ nRF сохраняется; версия HFB устанавливается в A0.50 (ANSI) или A2.50 (JIS). Скрипт не перезаписывает существующий выходной файл: для новой сборки укажите новое имя. **Работоспособность полученного таким образом образа проверена и подтверждена на реальном оборудовании HHKB Hybrid.**
 
 Rapid Trigger и АЦП 16 МГц доступны во всех сборках HHKB. Rapid Trigger и оверсемплинг настраиваются в VIA во время работы.

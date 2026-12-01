@@ -98,7 +98,7 @@ Firmware development is possible, but installation is different. Pro2 has no bui
 
 ### HHKB Studio
 
-Studio uses a different controller and architecture, with mechanical switches, a pointing stick and gesture pads. It needs a separate port rather than the Classic/Hybrid firmware. More information about the controller pinout, peripheral protocols and update format is needed. See the [Studio hardware and support notes](docs/en/models.md#hhkb-studio).
+See the [HHKB Studio hardware research](../hhkb_studio/README.md).
 
 ### Realforce R3 and newer
 
@@ -112,9 +112,17 @@ Realforce R3 and newer models use a similar firmware-update container format, so
 - `modules/indicators_system/` — LEDs and the two-system layer selector.
 - `via.json` — shared VIA definition with ANSI and JIS layouts and custom controls.
 - `vial.json` — shared Vial definition with ANSI and JIS layouts.
+- `tools/` — the Pro firmware packer, flasher and development utilities.
 - `docs/` — board documentation and research notes.
 
 ## Acknowledgements
 
 - [SuperEnduro](https://www.reddit.com/user/SuperEnduro/) — for testing and helping reverse-engineer the Hybrid.
 - [guyguilty](https://www.reddit.com/user/guyguilty/) — for testing the Classic.
+
+## Legacy Incompatible Keyboards
+
+The following legacy keyboards are **not supported**:
+
+- **HHKB Professional 2 / Pro 2 Type-S:** Legacy models powered by Fujitsu MB90F395 / Cypress controllers with USB mini-B connectors.
+- **HHKB Lite / Lite 2:** Membrane-based entry-level keyboards with PS/2 or USB interfaces.

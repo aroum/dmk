@@ -21,7 +21,7 @@
 - **Classic (ANSI):** готовый контейнер `AHHX01` (A4.50)
 - **Classic Type-S (ANSI):** готовый контейнер `AHHS01` (A8.50)
 - **Classic Type-S (JIS):** готовый контейнер `AHKS01` (A9.50)
-- **Hybrid (ANSI / JIS):** локально пропатченный контейнер `AHUX01` (A0.50) или `AHJX01` (A2.50), полученный через [HTML-патчер](../../../../tools/hhkb/hhkb.html) или `patch_hybrid_hfb.py` из бинарника STM32 и оригинального файла PFU.
+- **Hybrid (ANSI / JIS):** локально пропатченный контейнер `AHUX01` (A0.50) или `AHJX01` (A2.50), полученный через [HTML-патчер](../../tools/hhkb.html) или `patch_hybrid_hfb.py` из бинарника STM32 и оригинального файла PFU.
 
 ### Обязательно: скачайте `via.json`
 
@@ -67,11 +67,11 @@ DMK занимает Flash Bank 2 (`0x08010000–0x0801FFFF`). Заводско�
 
 ## Установка прошивальщиком DMK
 
-Использовать штатный Keymap Tool не обязательно. Скрипт `tools/hhkb/hhkb_flasher.py` общается с интерфейсом обновления PFU Raw HID (VID `0x04FE`, UsagePage `0xFF00`, Usage `0x01`), предоставляемым Bank 1, и работает на любых платформах (Linux, macOS, Windows). Заводская прошивка уже предоставляет этот интерфейс; запущенный образ DMK нужно сначала переключить на загрузку Bank 1 через SW6, как описано выше.
+Использовать штатный Keymap Tool не обязательно. Скрипт `keyboards/hhkb_pro/tools/hhkb_flasher.py` общается с интерфейсом обновления PFU Raw HID (VID `0x04FE`, UsagePage `0xFF00`, Usage `0x01`), предоставляемым Bank 1, и работает на любых платформах (Linux, macOS, Windows). Заводская прошивка уже предоставляет этот интерфейс; запущенный образ DMK нужно сначала переключить на загрузку Bank 1 через SW6, как описано выше.
 
 ```bash
-uv run --with hidapi python3 tools/hhkb/hhkb_flasher.py --info
-uv run --with hidapi python3 tools/hhkb/hhkb_flasher.py build/hhkb-script/<firmware>.hfb
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py --info
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py build/hhkb-pro-script/<firmware>.hfb
 ```
 
 Команда `--info` показывает PFU-устройство, тип и текущую версию.
@@ -112,7 +112,7 @@ uv run --with hidapi python3 tools/hhkb/hhkb_flasher.py build/hhkb-script/<firmw
 
 Подготовленные контейнеры `.hfb` (как для Classic, так и для Hybrid) можно прошить прямо из браузера без установки Python или сторонних утилит.
 
-1. Откройте страницу [hhkb.html](../../../../tools/hhkb/hhkb.html) в Chrome или Edge (требуется поддержка WebHID).
+1. Откройте страницу [hhkb.html](../../tools/hhkb.html) в Chrome или Edge (требуется поддержка WebHID).
 2. Подключите клавиатуру по USB. Если уже установлена DMK, сначала [вернитесь в Bank 1 через переключатель SW6](backup-restore.md#sw6-recovery). Перед прошивкой обязательно верните SW6 в OFF.
 3. Откройте вкладку **Flash keyboard** и выберите файл `.hfb` (готовый из релизов для Classic или локально пропатченный для Hybrid).
 4. Нажмите **Connect and flash** и подтвердите доступ к USB-интерфейсу PFU клавиатуры во всплывающем окне браузера.

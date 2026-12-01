@@ -7,8 +7,8 @@ from .test_hybrid_button import ROOT, function
 
 class CalibrationMonitorTest(unittest.TestCase):
     def test_deferred_monitor_and_calibration_schedule(self):
-        source=(ROOT/'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
-        matrix=(ROOT/'keyboards/hhkb/modules/ec/matrix.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
+        matrix=(ROOT/'keyboards/hhkb_pro/modules/ec/matrix.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>

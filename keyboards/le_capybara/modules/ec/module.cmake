@@ -1,4 +1,4 @@
-set(HHKB_EC_DIR "${DMK_ROOT}/keyboards/hhkb/modules/ec")
+set(HHKB_EC_DIR "${DMK_ROOT}/keyboards/hhkb_pro/modules/ec")
 target_include_directories(${TARGET_NAME} PRIVATE "${HHKB_EC_DIR}")
 
 target_sources(${TARGET_NAME} PRIVATE

@@ -247,6 +247,11 @@ if (Test-Path $Keyboard -PathType Container) {
     exit 1
 }
 
+if (-not (Test-Path (Join-Path $KeyboardDir "config.h") -PathType Leaf)) {
+    [Console]::Error.WriteLine("Keyboard configuration not found: " + (Join-Path $KeyboardDir "config.h"))
+    exit 1
+}
+
 # Определение целевого MCU (из config.h по умолчанию, либо переопределение через параметр -Mcu)
 if (-not $PSBoundParameters.ContainsKey('Mcu') -or [string]::IsNullOrWhiteSpace($Mcu)) {
     if (Test-Path (Join-Path $KeyboardDir "config.h")) {
@@ -264,7 +269,7 @@ if ([string]::IsNullOrWhiteSpace($Mcu)) {
 
 # Настройка целевого имени
 $Suffix = ""
-if ($Define -and $Keyboard -ne "hhkb") {
+if ($Define -and $KbdBase -ne "hhkb_pro") {
     $defLower = $Define.ToLower()
     if ($defLower.Contains("left")) {
         $Suffix = "_left"
@@ -277,7 +282,7 @@ if ($Define -and $Keyboard -ne "hhkb") {
 }
 $TargetName = "dmk_${KbdBase}_${Mcu}${Suffix}"
 $BuildDir = Join-Path $ScriptDir "build"
-if ($KbdBase -eq "hhkb" -and $Mcu -eq "stm32l072") { $BuildDir = Join-Path $BuildDir "hhkb-script" }
+if ($KbdBase -eq "hhkb_pro" -and $Mcu -eq "stm32l072") { $BuildDir = Join-Path $BuildDir "hhkb-pro-script" }
 $HrdProbe = Join-Path $ScriptDir "platforms\milandr\dep\probe\jlink4swd.cfg"
 
 if ($Clean) {
@@ -294,7 +299,7 @@ if (-not (Test-Path $BuildDir)) { New-Item -ItemType Directory -Path $BuildDir -
     if ($Mcu -eq "rp2350") { $CmakeArgs += "-DPICO_PLATFORM=rp2350" }
     if ($Memory) { $CmakeArgs += "-DMEMORY=$Memory" }
     if ($Define) { $CmakeArgs += "-DDEFINE=$Define" }
-    if ($KbdBase -eq "hhkb" -and -not $Define) { $CmakeArgs += "-DDEFINE=" }
+    if ($KbdBase -eq "hhkb_pro" -and -not $Define) { $CmakeArgs += "-DDEFINE=" }
     if ($Modules) { $CmakeArgs += "-DDMK_MODULES=$Modules" }
     if ($Mcu -eq "milandr") {
         if ($Dfu) {

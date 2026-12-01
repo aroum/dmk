@@ -8,11 +8,11 @@ for flash code. Absolute times came out 10-30 % lower than hardware measurements
 HHKB_SCAN_DIAGNOSTICS; differences between two builds held up well.
 
 Adapted from blandjelly/dmk (MIT), issue #8.
-Requires: uv run --with unicorn --with pyelftools tools/hhkb/scan_emu.py ...
+Requires: uv run --with unicorn --with pyelftools keyboards/hhkb_pro/tools/scan_emu.py ...
 and arm-none-eabi-nm on PATH.
 
 Examples:
-  scan_emu.py time build/hhkb-script/dmk_hhkb_stm32l072
+  scan_emu.py time build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
   scan_emu.py gaps  ELF --offset -3     # release-to-strobe intervals, reading 3 counts below base
   scan_emu.py profile ELF --rt on       # instructions per function for one scan
   scan_emu.py cal ELF                   # baseline capture, full press and release of every key

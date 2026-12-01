@@ -1,5 +1,5 @@
 # HHKB model selection uses the same DEFINE list as other build features.
-if(KEYBOARD STREQUAL "hhkb")
+if(KEYBOARD STREQUAL "hhkb_pro")
     string(REPLACE "," ";" HHKB_MODELS "${DEFINE}")
     if("HHKB_TYPE_S" IN_LIST HHKB_MODELS OR HHKB_TYPE_S)
         message(FATAL_ERROR "HHKB_TYPE_S was renamed to HHKB_CLASSIC_TYPE_S")
@@ -163,14 +163,14 @@ function(platform_post_build TARGET_NAME)
 
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-        COMMAND python3 ${DMK_ROOT}/tools/hhkb/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb ${HFB_MODEL_ARG}
+        COMMAND python3 ${PLATFORM_DIR}/../../tools/make_hfb.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb ${HFB_MODEL_ARG}
         COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${TARGET_NAME}>
         COMMENT "Generating binary and HHKB ${MODEL_COMMENT} .hfb update package for ${TARGET_NAME}"
     )
 
     # Custom target to flash directly via USB HID: cmake --build <dir> --target flash
     add_custom_target(flash
-        COMMAND uv run --with hidapi python3 ${DMK_ROOT}/tools/hhkb/hhkb_flasher.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
+        COMMAND uv run --with hidapi python3 ${PLATFORM_DIR}/../../tools/hhkb_flasher.py ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
         DEPENDS ${TARGET_NAME}
         COMMENT "Flashing ${TARGET_NAME}.bin to HHKB via USB HID..."
     )

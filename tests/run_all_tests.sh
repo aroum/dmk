@@ -171,7 +171,7 @@ clang -Wall -Wextra -DVIAL -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
 rm -f "${SCRIPT_DIR}/tests/test_combos"
 
 clang -Wall -Wextra -Wno-unused-variable -DVIAL -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
-    -I "${SCRIPT_DIR}/keyboards/hhkb" -I "${SCRIPT_DIR}/keyboards/hhkb/modules/stm32" \
+    -I "${SCRIPT_DIR}/keyboards/hhkb_pro" -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/stm32" \
     -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
     -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/core" \
@@ -180,10 +180,10 @@ clang -Wall -Wextra -Wno-unused-variable -DVIAL -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm3
 "${SCRIPT_DIR}/tests/test_vial_keycodes"
 rm -f "${SCRIPT_DIR}/tests/test_vial_keycodes"
 
-if [[ -f "${SCRIPT_DIR}/keyboards/hhkb/modules/ec/rapid_trigger.c" ]]; then
+if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/rapid_trigger.c" ]]; then
     # HHKB Classic host-only algorithm and EEPROM guard tests
     HHKB_TEST_DIR="${SCRIPT_DIR}/tests/hhkb_classic"
-    HHKB_MODULES_DIR="${SCRIPT_DIR}/keyboards/hhkb/modules"
+    HHKB_MODULES_DIR="${SCRIPT_DIR}/keyboards/hhkb_pro/modules"
     clang -std=c11 -Wall -Wextra -Werror -O2 -I "${HHKB_MODULES_DIR}/ec" -I "${SCRIPT_DIR}/dmk_core/include" \
         "${HHKB_MODULES_DIR}/ec/rapid_trigger.c" "${HHKB_TEST_DIR}/test_rapid_trigger.c" \
         -o "${HHKB_TEST_DIR}/test_rapid_trigger"
@@ -221,10 +221,10 @@ else
     echo "HHKB Classic sources absent; skipping HHKB firmware tests."
 fi
 
-if [[ -f "${SCRIPT_DIR}/keyboards/hhkb/modules/ec/cal_request.h" ]]; then
+if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/cal_request.h" ]]; then
     # le_capybara cross-task calibration request slot
     CAPYBARA_TEST_DIR="${SCRIPT_DIR}/tests/le_capybara"
-    clang -std=c11 -Wall -Wextra -Werror -I "${SCRIPT_DIR}/keyboards/hhkb/modules/ec" \
+    clang -std=c11 -Wall -Wextra -Werror -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" \
         "${CAPYBARA_TEST_DIR}/test_cal_request.c" -o "${CAPYBARA_TEST_DIR}/test_cal_request"
     "${CAPYBARA_TEST_DIR}/test_cal_request"
     rm -f "${CAPYBARA_TEST_DIR}/test_cal_request"
@@ -236,7 +236,7 @@ uv run python3 -m unittest discover -s "${SCRIPT_DIR}/tests" -p "test_*.py"
 
 # 3. JavaScript Editor / Web Wizard Tests
 echo -e "\n${BOLD}[3/3] Running Web Wizard & Editor Tests (Node.js)...${NC}"
-node --test "${SCRIPT_DIR}/tests/test_editor.js"
+node --test "${SCRIPT_DIR}/tests/test_editor.js" "${SCRIPT_DIR}/tests/test_dia.js"
 
 # 4. Optional: Multi-Platform Build Matrix
 if [[ "$RUN_MATRIX" == true ]]; then

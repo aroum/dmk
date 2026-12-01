@@ -45,7 +45,7 @@ DMK includes core-level power saving management for USB suspend states (when the
 3. **Behavior Without a Connected USB Host (No-Host Power Saving)**:
    - When a USB host is not mounted (`!usb_mounted`) and power saving is enabled (`keyboard_power_saving_enabled()`), DMK reduces energy consumption:
      - Standard matrix scanning (`matrix_task`) slows down to 20 ms intervals instead of continuous full-speed polling.
-     - In the HHKB capacitive EC matrix (`keyboards/hhkb/modules/ec/matrix.c`), power to the analog sensor board and OpAmp (PC14/PC7) is disabled.
+     - In the HHKB capacitive EC matrix (`keyboards/hhkb_pro/modules/ec/matrix.c`), power to the analog sensor board and OpAmp (PC14/PC7) is disabled.
      - Layer LEDs and indicators are turned off (blanked).
      - The background USB task (`usb_device_task`) extends its wait timeout for TinyUSB events from 2 ms to 1000 ms.
      - For ARM architectures and Baikal RISC-V, the CPU halts in wait-for-interrupt (`wfi`) in `vApplicationIdleHook`.

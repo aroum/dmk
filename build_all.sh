@@ -114,16 +114,16 @@ fi
 show_memory_usage() {
     local elf="$1" mcu="$2" memory_override="$3"
 
-    command -v arm-none-eabi-size &>/dev/null || return
-    [[ -f "$elf" ]] || return
+    command -v arm-none-eabi-size &>/dev/null || return 0
+    [[ -f "$elf" ]] || return 0
 
     local size_line
-    size_line=$(arm-none-eabi-size "$elf" 2>/dev/null | tail -1)
+    size_line=$(arm-none-eabi-size "$elf" 2>/dev/null | tail -1) || return 0
     local text data bss
     text=$(echo "$size_line" | awk '{print $1}')
     data=$(echo "$size_line" | awk '{print $2}')
     bss=$(echo  "$size_line" | awk '{print $3}')
-    [[ -z "$text" || "$text" == "text" ]] && return
+    [[ -z "$text" || "$text" == "text" ]] && return 0
 
     local flash_used=$(( text + data ))
     local ram_used=$(( data + bss ))
@@ -352,6 +352,11 @@ else
     exit 1
 fi
 
+if [[ ! -f "$KEYBOARD_DIR/config.h" ]]; then
+    echo "Keyboard configuration not found: $KEYBOARD_DIR/config.h" >&2
+    exit 1
+fi
+
 # Определение целевого MCU (из config.h по умолчанию, либо переопределение через --mcu)
 if [[ "$MCU_EXPLICIT" == false && -f "${KEYBOARD_DIR}/config.h" ]]; then
     DETECTED_MCU=$(sed -nE "s/^[[:space:]]*#[[:space:]]*define[[:space:]]+(DEFAULT_MCU|MCU_DEFAULT|MCU)[[:space:]]+[\"']?([a-zA-Z0-9_]+)[\"']?.*/\2/p" "${KEYBOARD_DIR}/config.h" | head -n 1 | tr '[:upper:]' '[:lower:]' || true)
@@ -366,7 +371,7 @@ fi
 
 # Настройка целевого имени
 SUFFIX=""
-if [[ -n "$DEFINE" && "$KEYBOARD" != "hhkb" ]]; then
+if [[ -n "$DEFINE" && "$KBD_BASE" != "hhkb_pro" ]]; then
     DEFINE_LOWER=$(echo "$DEFINE" | tr '[:upper:]' '[:lower:]')
     if [[ "$DEFINE_LOWER" == *left* ]]; then
         SUFFIX="_left"
@@ -379,8 +384,8 @@ if [[ -n "$DEFINE" && "$KEYBOARD" != "hhkb" ]]; then
 fi
 TARGET_NAME="dmk_${KBD_BASE}_${MCU}${SUFFIX}"
 BUILD_DIR="${SCRIPT_DIR}/build"
-if [[ "$KBD_BASE" == "hhkb" && "$MCU" == "stm32l072" ]]; then
-    BUILD_DIR="${SCRIPT_DIR}/build/hhkb-script"
+if [[ "$KBD_BASE" == "hhkb_pro" && "$MCU" == "stm32l072" ]]; then
+    BUILD_DIR="${SCRIPT_DIR}/build/hhkb-pro-script"
 fi
 [[ -n "$BUILD_OUTPUT_DIR" ]] && BUILD_DIR="$BUILD_OUTPUT_DIR"
 HRD_PROBE="${SCRIPT_DIR}/platforms/milandr/dep/probe/jlink4swd.cfg"
@@ -406,7 +411,7 @@ if [[ "$MCU" == "rp2350" ]]; then
 fi
 [[ -n "$MEMORY" ]] && CMAKE_ARGS+=(-DMEMORY="${MEMORY}")
 [[ -n "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE="${DEFINE}")
-[[ "$KBD_BASE" == "hhkb" && -z "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE=)
+[[ "$KBD_BASE" == "hhkb_pro" && -z "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE=)
 [[ -n "$MODULES" ]] && CMAKE_ARGS+=(-DDMK_MODULES="${MODULES}")
 if [[ "$MCU" == "milandr" ]]; then
     if [[ "$DFU_MODE" == true ]]; then

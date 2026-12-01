@@ -10,7 +10,7 @@ class PhaseConsoleTest(unittest.TestCase):
     def test_scan_and_snapshot_survive_queue_drain(self):
         usb = (ROOT / 'dmk_core/drivers/usb_descriptors.c').read_text()
         usb = usb[usb.index('#ifndef CONSOLE_BUF_SIZE'):]
-        matrix = (ROOT / 'keyboards/hhkb/modules/ec/matrix.c').read_text()
+        matrix = (ROOT / 'keyboards/hhkb_pro/modules/ec/matrix.c').read_text()
         harness = r'''
 #include <stdint.h>
 #include <stdbool.h>

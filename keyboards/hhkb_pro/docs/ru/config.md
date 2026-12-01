@@ -6,7 +6,7 @@
 
 ## Определения сборки
 
-Передавайте определения через запятую в `./build_all.sh -b hhkb -d ...` или `cmake -DDEFINE=...`. Например, `-d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_PHASE_PROFILE=1` включает замер фаз сканирования на Hybrid JIS. Полные примеры есть в [инструкции по сборке](build.md).
+Передавайте определения через запятую в `./build_all.sh -b hhkb_pro -d ...` или `cmake -DDEFINE=...`. Например, `-d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_PHASE_PROFILE=1` включает замер фаз сканирования на Hybrid JIS. Полные примеры есть в [инструкции по сборке](build.md).
 
 ### Модель и раскладка
 
@@ -159,8 +159,8 @@ SPI-протокол и исходная реализация STOP сохран�
 Отключите USB-кабель HHKB, подключите клавиатуру по Bluetooth и запустите из корня репозитория:
 
 ```bash
-uv run --with hidapi python3 tools/hhkb/measure_bt_hid.py --list
-uv run --with hidapi python3 tools/hhkb/measure_bt_hid.py --device 0 --seconds 20
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/measure_bt_hid.py --list
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/measure_bt_hid.py --device 0 --seconds 20
 ```
 
 Замените 0 на индекс HHKB из списка. Если у терминала нет доступа к отчётам, разрешите мониторинг ввода в настройках macOS и перезапустите терминал. Во время замера нажимайте и отпускайте несколько клавиш. Скрипт сохраняет только метки времени, выводит min, медиану, p95 и max интервалов. Результат зависит от темпа нажатий и буферизации macOS. Интервал соединения BLE и частоту сканирования матрицы он не измеряет.

@@ -9,8 +9,8 @@ from .test_hybrid_button import ROOT, function
 
 class HybridSleepSettingsTest(unittest.TestCase):
     def test_eeprom_round_trip_and_legacy_default(self):
-        source = (ROOT / 'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
-        header = (ROOT / 'keyboards/hhkb/modules/ec/ec_settings.h').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
+        header = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.h').read_text()
         record = header[header.index('typedef struct'):header.index('_Static_assert')]
         constants = header[header.index('#ifdef HHKB_JIS'):header.index('typedef struct')]
         constants = re.sub(r'#define\s+USER_EEPROM_ADDR\s+\S+', '#define USER_EEPROM_ADDR ((uintptr_t)storage)', constants)
@@ -151,14 +151,14 @@ int main(void){
                 binary = Path(tmp) / f'settings-{rows}'
                 subprocess.run(['cc', '-std=c11', '-DHHKB_HYBRID=1', f'-DMATRIX_ROWS={rows}',
                                 *(['-DHHKB_JIS=1'] if rows == 5 else []),
-                                '-I', str(ROOT / 'keyboards/hhkb/modules/ec'),
+                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/ec'),
                                 '-I', str(ROOT / 'dmk_core/include'),
-                                '-I', str(ROOT / 'keyboards/hhkb/modules/via_settings'), str(c), '-o', str(binary)], check=True)
+                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/via_settings'), str(c), '-o', str(binary)], check=True)
                 subprocess.run([str(binary)], check=True)
 
     def test_sleep_routing_probe_period_and_via_visibility(self):
         import json
-        source = (ROOT / 'keyboards/hhkb/modules/ec/matrix.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/matrix.c').read_text()
         first = function(source, 'if (!critical && !hhkb_bt_matrix_wake())')
         asleep = function(source, 'if (!critical && !wake && !hhkb_bt_matrix_wake())')
         period = next(line.strip() for line in source.splitlines() if 'TickType_t probe_period =' in line)
@@ -198,7 +198,7 @@ int main(void){
             subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror',
                             str(c), '-o', str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
-        definition = json.loads((ROOT / 'keyboards/hhkb/via.json').read_text())
+        definition = json.loads((ROOT / 'keyboards/hhkb_pro/via.json').read_text())
         def walk(node):
             if isinstance(node, dict):
                 yield node

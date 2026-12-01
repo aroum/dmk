@@ -6,7 +6,7 @@
 
 ## Build Definitions
 
-Pass comma-separated definitions with `./build_all.sh -b hhkb -d ...` or `cmake -DDEFINE=...`. For example, use `-d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_PHASE_PROFILE=1` for a Hybrid JIS timing build. See the [build commands](build.md) for complete examples.
+Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cmake -DDEFINE=...`. For example, use `-d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_PHASE_PROFILE=1` for a Hybrid JIS timing build. See the [build commands](build.md) for complete examples.
 
 ### Model and layout
 
@@ -159,8 +159,8 @@ Matrix scan frequency is configured independently of Nordic report delivery. The
 Unplug the HHKB USB cable, connect it over Bluetooth, and run from the repository root:
 
 ```bash
-uv run --with hidapi python3 tools/hhkb/measure_bt_hid.py --list
-uv run --with hidapi python3 tools/hhkb/measure_bt_hid.py --device 0 --seconds 20
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/measure_bt_hid.py --list
+uv run --with hidapi python3 keyboards/hhkb_pro/tools/measure_bt_hid.py --device 0 --seconds 20
 ```
 
 Replace 0 with the HHKB index. Press and release several keys during capture. If macOS blocks the input reports, grant the terminal Input Monitoring permission and restart it. The script keeps timestamps only. Typing cadence and host buffering affect the reported intervals, so use an HCI trace for the BLE connection interval.
