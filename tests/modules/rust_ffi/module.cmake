@@ -11,7 +11,7 @@ add_custom_command(
     OUTPUT "${rust_ffi_archive}"
     COMMAND "${DMK_RUSTC}"
         --edition=2024 --target=thumbv6m-none-eabi --crate-type=staticlib
-        -C panic=abort -C opt-level=s
+        -C panic=abort -C opt-level=s -C codegen-units=1
         -o "${rust_ffi_archive}" "${rust_ffi_source}"
     DEPENDS "${rust_ffi_source}"
     VERBATIM
@@ -20,3 +20,6 @@ add_custom_target(${TARGET_NAME}_rust_ffi DEPENDS "${rust_ffi_archive}")
 add_dependencies(${TARGET_NAME} ${TARGET_NAME}_rust_ffi)
 target_sources(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/rust_ffi.c")
 target_link_libraries(${TARGET_NAME} PRIVATE "${rust_ffi_archive}")
+
+# Pull in the Rust object even though DMK already provides weak hooks.
+target_link_options(${TARGET_NAME} PRIVATE "LINKER:-u,dmk_rust_ffi_probe_anchor")

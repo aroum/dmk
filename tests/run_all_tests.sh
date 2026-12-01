@@ -113,23 +113,48 @@ for rx_pin in 1 2; do
     "${SCRIPT_DIR}/tests/test_split_pio"
 done
 rm -f "${SCRIPT_DIR}/tests/test_split_pio"
-for matrix_mode in direct row col; do
+for matrix_mode in direct direct-high row col; do
     if [[ "$matrix_mode" == direct ]]; then
         matrix_flags=(-DMATRIX_TYPE_DIRECT_PIN '-DDIRECT_PINS={0,1,2}')
+    elif [[ "$matrix_mode" == direct-high ]]; then
+        matrix_flags=(-DMATRIX_TYPE_DIRECT_PIN -DDIRECT_PINS_ACTIVE_HIGH '-DDIRECT_PINS={0,1,2}')
     elif [[ "$matrix_mode" == row ]]; then
         matrix_flags=(-DMATRIX_TYPE_ROW2COL -DMATRIX_ACTIVE_LOW '-DROW_PINS={3}' '-DCOL_PINS={0,1,2}')
     else
         matrix_flags=(-DTEST_COL2ROW -DMATRIX_TYPE_COL2ROW -DMATRIX_ACTIVE_LOW '-DROW_PINS={0,1}' '-DCOL_PINS={3}')
     fi
-    clang -Wall -Wextra -Wno-unused-function "${matrix_flags[@]}" \
-        -DNUM_ROWS_SPLIT=2 -DNUM_COLS_SPLIT=3 -I "${SCRIPT_DIR}/tests/split_mocks" \
-        -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
-        -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
-        -I "${SCRIPT_DIR}/dmk_core/drivers" "${SCRIPT_DIR}/tests/test_split_direct_matrix.c" \
-        "${SCRIPT_DIR}/dmk_core/drivers/matrix.c" -o "${SCRIPT_DIR}/tests/test_split_matrix"
-    "${SCRIPT_DIR}/tests/test_split_matrix"
+    for scan_mode in poll irq; do
+        irq_flags=()
+        if [[ "$scan_mode" == irq ]]; then
+            irq_flags=(-DMATRIX_SCAN_IRQ -DMATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS=2 -DMATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS=3)
+        fi
+        clang -Wall -Wextra -Wno-unused-function "${matrix_flags[@]}" "${irq_flags[@]}" \
+            -DNUM_ROWS_SPLIT=2 -DNUM_COLS_SPLIT=3 -I "${SCRIPT_DIR}/tests/split_mocks" \
+            -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
+            -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
+            -I "${SCRIPT_DIR}/dmk_core/drivers" "${SCRIPT_DIR}/tests/test_split_direct_matrix.c" \
+            "${SCRIPT_DIR}/dmk_core/drivers/matrix.c" -o "${SCRIPT_DIR}/tests/test_split_matrix"
+        "${SCRIPT_DIR}/tests/test_split_matrix"
+    done
 done
 rm -f "${SCRIPT_DIR}/tests/test_split_matrix"
+peripheral_tests="$(mktemp -d)"
+trap 'rm -rf "$peripheral_tests"' EXIT
+peripheral_includes=(-I "${SCRIPT_DIR}/tests/split_mocks" -I "${SCRIPT_DIR}/tests/mocks"
+    -I "${SCRIPT_DIR}/dmk_core/include" -I "${SCRIPT_DIR}/dmk_core/drivers"
+    -I "${SCRIPT_DIR}/dmk_core/features")
+clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
+    "${SCRIPT_DIR}/tests/test_output_reports.c" "${SCRIPT_DIR}/dmk_core/features/gamepad.c" \
+    "${SCRIPT_DIR}/dmk_core/features/midi.c" -o "$peripheral_tests/output_reports"
+"$peripheral_tests/output_reports"
+clang -Wall -Wextra -Werror -Wno-sign-compare "${peripheral_includes[@]}" \
+    '-DENCODER_PINS_A={0}' '-DENCODER_PINS_B={1}' -DconfigTICK_RATE_HZ=1000 \
+    "${SCRIPT_DIR}/tests/test_encoder.c" "${SCRIPT_DIR}/dmk_core/drivers/encoder.c" -o "$peripheral_tests/encoder"
+"$peripheral_tests/encoder"
+clang -Wall -Wextra -Werror -I "${SCRIPT_DIR}/tests/bus_mocks" "${peripheral_includes[@]}" \
+    -I "${SCRIPT_DIR}/platforms/raspberrypi" -DMCU_rp2040 "${SCRIPT_DIR}/tests/test_bus_hal.c" \
+    "${SCRIPT_DIR}/dmk_core/drivers/i2c.c" "${SCRIPT_DIR}/dmk_core/drivers/spi.c" -o "$peripheral_tests/bus_hal"
+"$peripheral_tests/bus_hal"
 clang -Wall -Wextra -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/features" \
     "${SCRIPT_DIR}/tests/test_features.c" "${SCRIPT_DIR}/dmk_core/features/oneshot.c" \

@@ -1,4 +1,5 @@
-import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -82,6 +83,20 @@ int main(void) {
         res = analyze_directory(str(base))
         self.assertEqual(res["files"], 1)
         self.assertEqual(res["code"], 1)
+
+    def test_cli_reports_only_core_and_platforms_in_both_tables(self):
+        root = Path(self.temp_dir.name)
+        for relative in ("dmk_core", "platforms", "keyboards/hhkb", "keyboards/le_capybara", "lib/freertos", "tools"):
+            directory = root / relative
+            directory.mkdir(parents=True)
+            (directory / "example.c").write_text("int fixture;\n", encoding="utf-8")
+        script = root / "tools/count_sloc.py"
+        shutil.copy(ROOT_DIR / "tools/count_sloc.py", script)
+        report = subprocess.check_output([sys.executable, str(script)], text=True)
+        self.assertIn("| **DMK** (1 core + 1 platforms) | C | 2 |", report)
+        self.assertIn("| **DMK** (1 ядро + 1 платформы) | C | 2 |", report)
+        for project in ("KMK", "JMK", "ZMK", "TMK", "RMK", "QMK / Vial-QMK"):
+            self.assertEqual(report.count(f"[{project}]"), 2)
 
     def test_fmt_k(self):
         self.assertEqual(fmt_k(1000), "~1.0K")

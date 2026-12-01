@@ -83,6 +83,30 @@ jobs:
           chmod +x build_all.sh
           ./build_all.sh -b ${{ matrix.keyboard }} --mcu ${{ matrix.mcu }} ${{ matrix.args }}
 
+      - name: Build firmware with IRQ matrix scanning
+        if: contains(fromJSON('["rp2040", "rp2350", "nrf52840", "baikal"]'), matrix.mcu)
+        run: |
+          ./build_all.sh -b "${{ matrix.keyboard }}" --mcu "${{ matrix.mcu }}" \
+            -d MATRIX_SCAN_IRQ --build-dir "$RUNNER_TEMP/dmk-irq"
+
+      - name: Test Rust FFI and build the RP2040 example
+        if: matrix.keyboard == 'nizkoteno' && matrix.mcu == 'rp2040'
+        run: |
+          rustup target add thumbv6m-none-eabi
+          rustc_path="$(rustup which rustc)"
+          "$rustc_path" --edition=2024 --crate-type=staticlib -C panic=abort -C opt-level=s \
+            -o "$RUNNER_TEMP/libdmk_rust_ffi.a" tests/modules/rust_ffi/lib.rs
+          cc -Wall -Wextra -Werror tests/test_rust_ffi.c "$RUNNER_TEMP/libdmk_rust_ffi.a" \
+            -o "$RUNNER_TEMP/test-rust-ffi"
+          "$RUNNER_TEMP/test-rust-ffi"
+          cmake -B "$RUNNER_TEMP/dmk-rust-ffi" -DKEYBOARD=nizkoteno -DMCU=rp2040 \
+            -DDMK_MODULES=tests/modules/rust_ffi "-DDMK_RUSTC=$rustc_path"
+          cmake --build "$RUNNER_TEMP/dmk-rust-ffi"
+          arm-none-eabi-nm "$RUNNER_TEMP/dmk-rust-ffi/dmk_nizkoteno_rp2040.elf" |
+            awk '$2 == "T" && $3 == "hook_process_key" { key = 1 }
+                 $2 == "T" && $3 == "keyboard_platform_init" { init = 1 }
+                 END { exit !(key && init) }'
+
       - name: Package Kabarga VIA definition
         if: matrix.keyboard == 'kabarga'
         run: |

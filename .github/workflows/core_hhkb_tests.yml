@@ -6,26 +6,26 @@ on:
     branches: [main, master, dev]
     paths:
       - 'dmk_core/**'
+      - 'platforms/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'build_all.sh'
       - 'keyboards/**'
       - 'tests/**'
       - 'tools/**'
-      - 'tools/tools/editor/**'
       - 'lib/freertos/**'
       - '.github/workflows/core_hhkb_tests.yml'
   pull_request:
     branches: [main, master, dev]
     paths:
       - 'dmk_core/**'
+      - 'platforms/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'build_all.sh'
       - 'keyboards/**'
       - 'tests/**'
       - 'tools/**'
-      - 'tools/tools/editor/**'
       - 'lib/freertos/**'
       - '.github/workflows/core_hhkb_tests.yml'
 

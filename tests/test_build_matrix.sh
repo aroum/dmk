@@ -30,10 +30,10 @@ for item in "${TARGETS[@]}"; do
 
     if "${SCRIPT_DIR}/build_all.sh" -c -b "$KBD" --mcu "$MCU" > /dev/null 2>&1; then
         echo -e "  ${GREEN}✔ ${KBD} (${MCU}) build PASSED${NC}"
-        ((PASSED++))
+        ((++PASSED))
     else
         echo -e "  ${RED}✖ ${KBD} (${MCU}) build FAILED${NC}"
-        ((FAILED++))
+        ((++FAILED))
         FAILED_TARGETS+=("$item")
     fi
 done
