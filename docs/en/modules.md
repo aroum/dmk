@@ -324,6 +324,27 @@ Custom external modules do not need to reside inside the DMK core source tree. Y
 
 For complete repository layout instructions and a ready-to-use **GitHub Actions CI/CD** workflow matrix template, see the [Build Guide (build.md)](build.md#automated-build-in-custom-repository-github-actions).
 
+## FFI modules from Rust, Zig, and Go
+
+A foreign function interface (FFI) lets DMK call functions written in another language. The module exports functions with the C ABI, and a small C adapter connects them to DMK hooks. Build the module for the same MCU and ABI as the firmware, then link its static library in `module.cmake`. The library becomes part of the firmware image.
+
+### Rust example for RP2040
+
+The [Rust FFI example](../../tests/modules/rust_ffi) uses `#![no_std]` and exposes an `extern "C"` function with fixed-width integer arguments and return value. The C adapter calls it from `hook_process_key` and consumes both F24 press and release events. Other keycodes pass through. CMake builds the Rust archive when this module is enabled and links it into the firmware.
+
+Run these commands from the DMK checkout with the ARM toolchain and a rustup-managed Rust toolchain supporting edition 2024.
+
+```sh
+rustup target add thumbv6m-none-eabi
+cmake -S . -B build-rust-ffi -DKEYBOARD=nizkoteno -DMCU=rp2040 \
+  -DDMK_MODULES=tests/modules/rust_ffi -DDMK_RUSTC="$(rustup which rustc)"
+cmake --build build-rust-ffi
+```
+
+Zig can use the same adapter pattern with exported C ABI functions and a static library built for the target MCU. Go on bare metal needs a separate integration experiment with TinyGo to establish how its runtime starts and coexists with FreeRTOS. The example covers Rust on RP2040.
+
+---
+
 ## External MCU platform packages
 
 A new MCU can live outside DMK, including in a separate keyboard-configuration repository. A **platform package** is loaded before CMake `project()` so it can select the compiler, SDK, startup and FreeRTOS port. An ordinary `module.cmake` runs after the firmware target exists and is still the right place for optional keyboard features.
