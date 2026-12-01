@@ -440,7 +440,7 @@ __attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(voi
 #if defined(HAL_GPIO_LEVEL_IRQ_SUPPORTED)
 #include "config.h"
 
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
 #include "FreeRTOS.h"
 
 static const pin_t *level_irq_pins;

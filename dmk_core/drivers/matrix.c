@@ -75,16 +75,30 @@ static inline void matrix_settle_delay(void) {
 #define DEBOUNCE 5
 #endif
 
+// Legacy public setting remains a fallback for existing keyboard configs.
 #ifndef MATRIX_SCAN_INTERVAL_MS
 #define MATRIX_SCAN_INTERVAL_MS 1
 #endif
 
-#if MATRIX_SCAN_INTERVAL_MS < 1
-#error "MATRIX_SCAN_INTERVAL_MS must be positive"
+#if defined(MATRIX_SCAN_IRQ)
+#ifndef MATRIX_SCAN_IRQ_INTERVAL_MS
+#define MATRIX_SCAN_IRQ_INTERVAL_MS MATRIX_SCAN_INTERVAL_MS
+#endif
+#if MATRIX_SCAN_IRQ_INTERVAL_MS < 1
+#error "MATRIX_SCAN_IRQ_INTERVAL_MS must be positive"
+#endif
+#define SCAN_INTERVAL_MS MATRIX_SCAN_IRQ_INTERVAL_MS
+#else
+#ifndef MATRIX_POLL_INTERVAL_MS
+#define MATRIX_POLL_INTERVAL_MS MATRIX_SCAN_INTERVAL_MS
+#endif
+#if MATRIX_POLL_INTERVAL_MS < 1
+#error "MATRIX_POLL_INTERVAL_MS must be positive"
+#endif
+#define SCAN_INTERVAL_MS MATRIX_POLL_INTERVAL_MS
 #endif
 
-#define POLL_INTERVAL_MS MATRIX_SCAN_INTERVAL_MS
-#define DEBOUNCE_TICKS (DEBOUNCE / POLL_INTERVAL_MS)
+#define DEBOUNCE_TICKS (DEBOUNCE / SCAN_INTERVAL_MS)
 
 #if (DEBOUNCE_TICKS < 1)
 #undef DEBOUNCE_TICKS
@@ -144,22 +158,32 @@ static const pin_t direct_pins[] = DIRECT_PINS;
 #error "Pin configuration is missing! Define COL_PINS and ROW_PINS, or DIRECT_PINS in config.h"
 #endif
 
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
 #ifndef HAL_GPIO_LEVEL_IRQ_SUPPORTED
-#error "MATRIX_SCAN_INTERRUPT requires GPIO level interrupt support"
+#error "MATRIX_SCAN_IRQ requires GPIO level interrupt support"
 #endif
 
-#ifndef MATRIX_DEBOUNCE_PRESS_MS
-#define MATRIX_DEBOUNCE_PRESS_MS DEBOUNCE
+#ifndef MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS
+#ifdef MATRIX_DEBOUNCE_PRESS_MS
+#define MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS MATRIX_DEBOUNCE_PRESS_MS
+#else
+#define MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS DEBOUNCE
 #endif
-#ifndef MATRIX_DEBOUNCE_RELEASE_MS
-#define MATRIX_DEBOUNCE_RELEASE_MS DEBOUNCE
+#endif
+#ifndef MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS
+#ifdef MATRIX_DEBOUNCE_RELEASE_MS
+#define MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS MATRIX_DEBOUNCE_RELEASE_MS
+#else
+#define MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS DEBOUNCE
+#endif
 #endif
 
-#define DEBOUNCE_SAMPLES(ms) (1 + ((ms) + POLL_INTERVAL_MS - 1) / POLL_INTERVAL_MS)
-_Static_assert(MATRIX_DEBOUNCE_PRESS_MS >= 0 && DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_PRESS_MS) <= UINT8_MAX,
+#define DEBOUNCE_SAMPLES(ms) (1 + ((ms) + SCAN_INTERVAL_MS - 1) / SCAN_INTERVAL_MS)
+_Static_assert(MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS >= 0 &&
+                   DEBOUNCE_SAMPLES(MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS) <= UINT8_MAX,
                "Invalid matrix press debounce time");
-_Static_assert(MATRIX_DEBOUNCE_RELEASE_MS >= 0 && DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_RELEASE_MS) <= UINT8_MAX,
+_Static_assert(MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS >= 0 &&
+                   DEBOUNCE_SAMPLES(MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS) <= UINT8_MAX,
                "Invalid matrix release debounce time");
 
 #if (MATRIX_TYPE == DIRECT)
@@ -171,7 +195,7 @@ _Static_assert(MATRIX_DEBOUNCE_RELEASE_MS >= 0 && DEBOUNCE_SAMPLES(MATRIX_DEBOUN
 #define MATRIX_IRQ_NUM_PINS MATRIX_NUM_SENSE
 #define MATRIX_IRQ_ACTIVE_HIGH (!MATRIX_PULL_UP)
 #else
-#error "MATRIX_SCAN_INTERRUPT requires ROW2COL, COL2ROW or DIRECT"
+#error "MATRIX_SCAN_IRQ requires ROW2COL, COL2ROW or DIRECT"
 #endif
 #endif
 
@@ -300,7 +324,7 @@ static uint32_t s_active_pressed_count = 0;
  */
 static inline void debounce_filter(uint8_t *counter, size_t key_idx, uint8_t col, uint8_t row, bool raw_state,
                                    uint8_t *active_debounce_cnt) {
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
     (void)active_debounce_cnt;
     // Count only consecutive samples in the new state. The first sample starts
     // the debounce window and a zero-length window publishes it immediately.
@@ -308,8 +332,8 @@ static inline void debounce_filter(uint8_t *counter, size_t key_idx, uint8_t col
         *counter = 0;
         return;
     }
-    uint8_t required = raw_state ? DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_PRESS_MS)
-                                 : DEBOUNCE_SAMPLES(MATRIX_DEBOUNCE_RELEASE_MS);
+    uint8_t required = raw_state ? DEBOUNCE_SAMPLES(MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS)
+                                 : DEBOUNCE_SAMPLES(MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS);
     if (++(*counter) < required)
         return;
     *counter = 0;
@@ -441,7 +465,7 @@ static bool matrix_scan_paused(void) {
 #endif
 }
 
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
 static TaskHandle_t matrix_irq_task;
 
 static bool matrix_wake_from_irq(void) {
@@ -476,7 +500,7 @@ static void matrix_wait_for_key(void) {
     taskEXIT_CRITICAL();
 
 #if defined(ENCODER_PINS_A) && defined(ENCODER_PINS_B)
-    while (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(POLL_INTERVAL_MS)) == 0) {
+    while (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(SCAN_INTERVAL_MS)) == 0) {
         if (matrix_scan_paused())
             break;
         encoder_scan();
@@ -509,7 +533,7 @@ void matrix_task(void *pvParameters) {
 #endif
     s_last_matrix_activity = xTaskGetTickCount();
 
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
     matrix_irq_task = xTaskGetCurrentTaskHandle();
 #if (configUSE_CORE_AFFINITY == 1) && (configNUMBER_OF_CORES > 1)
     // GPIO IRQ routing on multicore targets is local to the registering core.
@@ -527,14 +551,14 @@ void matrix_task(void *pvParameters) {
 #if defined(ENCODER_PINS_A) && defined(ENCODER_PINS_B)
         encoder_scan();
 #endif
-#if defined(MATRIX_SCAN_INTERRUPT)
+#if defined(MATRIX_SCAN_IRQ)
         if (matrix_needs_scan())
-            vTaskDelay(pdMS_TO_TICKS(POLL_INTERVAL_MS));
+            vTaskDelay(pdMS_TO_TICKS(SCAN_INTERVAL_MS));
         else
             matrix_wait_for_key();
 #else
         TickType_t now = xTaskGetTickCount();
-        uint32_t delay_ms = POLL_INTERVAL_MS;
+        uint32_t delay_ms = SCAN_INTERVAL_MS;
         if (s_active_pressed_count == 0 && (now - s_last_matrix_activity) >= pdMS_TO_TICKS(MATRIX_IDLE_TIMEOUT_MS)) {
             delay_ms = MATRIX_IDLE_POLL_INTERVAL_MS;
         }
