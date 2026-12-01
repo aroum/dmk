@@ -441,9 +441,23 @@ __attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(voi
 #include "config.h"
 
 #if defined(MATRIX_SCAN_INTERRUPT)
+#include "FreeRTOS.h"
+
 static const pin_t *level_irq_pins;
 static size_t level_irq_count;
-static void (*level_irq_callback)(void);
+static bool (*level_irq_callback)(void);
+
+static void gpio_level_irq_fire(void) {
+    hal_gpio_level_irq_enable(false);
+    bool task_woken = level_irq_callback();
+#if defined(MCU_baikal)
+    // A CLIC C handler has no full FreeRTOS context frame. The pending
+    // reschedule from the notification is handled by the timer ISR.
+    (void)task_woken;
+#else
+    portYIELD_FROM_ISR(task_woken);
+#endif
+}
 
 #if defined(MCU_rp2040) || defined(MCU_rp2350)
 #include "hardware/irq.h"
@@ -458,21 +472,17 @@ void hal_gpio_level_irq_enable(bool enabled) {
 static void gpio_level_irq_handler(void) {
     for (size_t i = 0; i < level_irq_count; ++i) {
         if (gpio_get_irq_event_mask(level_irq_pins[i]) & level_irq_event) {
-            hal_gpio_level_irq_enable(false);
-            level_irq_callback();
+            gpio_level_irq_fire();
             return;
         }
     }
 }
 
-void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, void (*callback)(void)) {
-    level_irq_pins = pins;
-    level_irq_count = count;
-    level_irq_callback = callback;
+static void gpio_level_irq_configure(bool active_high) {
     level_irq_event = active_high ? GPIO_IRQ_LEVEL_HIGH : GPIO_IRQ_LEVEL_LOW;
     uint64_t mask = 0;
-    for (size_t i = 0; i < count; ++i)
-        mask |= UINT64_C(1) << pins[i];
+    for (size_t i = 0; i < level_irq_count; ++i)
+        mask |= UINT64_C(1) << level_irq_pins[i];
     gpio_add_raw_irq_handler_masked64(mask, gpio_level_irq_handler);
     irq_set_priority(IO_IRQ_BANK0, PICO_DEFAULT_IRQ_PRIORITY);
     irq_set_enabled(IO_IRQ_BANK0, true);
@@ -492,22 +502,79 @@ void hal_gpio_level_irq_enable(bool enabled) {
 }
 
 void GPIOTE_IRQHandler(void) {
-    if ((NRF_GPIOTE->INTENSET & GPIOTE_INTENSET_PORT_Msk) && NRF_GPIOTE->EVENTS_PORT) {
-        hal_gpio_level_irq_enable(false);
-        level_irq_callback();
-    }
+    if ((NRF_GPIOTE->INTENSET & GPIOTE_INTENSET_PORT_Msk) && NRF_GPIOTE->EVENTS_PORT)
+        gpio_level_irq_fire();
 }
 
-void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, void (*callback)(void)) {
-    level_irq_pins = pins;
-    level_irq_count = count;
-    level_irq_callback = callback;
+static void gpio_level_irq_configure(bool active_high) {
     level_irq_sense = active_high ? NRF_GPIO_PIN_SENSE_HIGH : NRF_GPIO_PIN_SENSE_LOW;
     hal_gpio_level_irq_enable(false);
     NVIC_SetPriority(GPIOTE_IRQn, 6);
     NVIC_ClearPendingIRQ(GPIOTE_IRQn);
     NVIC_EnableIRQ(GPIOTE_IRQn);
 }
+
+#elif defined(MCU_baikal)
+static struct {
+    GPIO_TypeDef *gpio;
+    int32_t irq;
+    uint16_t mask;
+} level_irq_ports[] = {
+    {GPIO0, CLIC_GPIO0_IRQn, 0},
+    {GPIO1, CLIC_GPIO1_IRQn, 0},
+    {GPIO2, CLIC_GPIO2_IRQn, 0},
+};
+
+#define LEVEL_IRQ_PORT_COUNT (sizeof(level_irq_ports) / sizeof(level_irq_ports[0]))
+
+void hal_gpio_level_irq_enable(bool enabled) {
+    for (size_t i = 0; i < LEVEL_IRQ_PORT_COUNT; ++i) {
+        uint16_t mask = level_irq_ports[i].mask;
+        if (mask != 0)
+            GPIO_SetPinITMsk(level_irq_ports[i].gpio, mask, enabled ? GPIO_IT_UNMASKED : GPIO_IT_MASKED);
+    }
+}
+
+void __attribute__((interrupt("machine"))) GPIO0_IRQHandler(void) {
+    for (size_t i = 0; i < LEVEL_IRQ_PORT_COUNT; ++i) {
+        if (level_irq_ports[i].gpio->INTSTAT & level_irq_ports[i].mask) {
+            gpio_level_irq_fire();
+            return;
+        }
+    }
+}
+
+void GPIO1_IRQHandler(void) __attribute__((alias("GPIO0_IRQHandler"), interrupt("machine")));
+void GPIO2_IRQHandler(void) __attribute__((alias("GPIO0_IRQHandler"), interrupt("machine")));
+
+static void gpio_level_irq_configure(bool active_high) {
+    for (size_t i = 0; i < level_irq_count; ++i) {
+        pin_t pin = level_irq_pins[i];
+        level_irq_ports[pin / 16].mask |= get_gpio_pin_mask(pin);
+    }
+
+    hal_gpio_level_irq_enable(false);
+    for (size_t i = 0; i < LEVEL_IRQ_PORT_COUNT; ++i) {
+        GPIO_TypeDef *gpio = level_irq_ports[i].gpio;
+        uint16_t mask = level_irq_ports[i].mask;
+        if (mask == 0)
+            continue;
+        GPIO_SetPinBothEdgeIT(gpio, mask, GPIO_IT_BOTHEDGE_DISABLE);
+        GPIO_SetPinITType(gpio, mask, GPIO_IT_TYPE_LEVEL);
+        GPIO_SetPinITPolarity(gpio, mask, active_high ? GPIO_IT_POL_HIGH : GPIO_IT_POL_LOW);
+        GPIO_SetPinIT(gpio, mask, GPIO_IT_ENABLE);
+        CLIC_ConfigIRQ(level_irq_ports[i].irq, CLIC_INTATTR_MODE_MACHINE, 1U, 1U, CLIC_INTATTR_SHV_VECTORED,
+                       CLIC_INTATTR_TRIG_TYPE_LEVEL, CLIC_INTATTR_TRIG_POL_P);
+        CLIC_EnableIRQ(level_irq_ports[i].irq);
+    }
+}
 #endif
+
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, bool (*callback)(void)) {
+    level_irq_pins = pins;
+    level_irq_count = count;
+    level_irq_callback = callback;
+    gpio_level_irq_configure(active_high);
+}
 #endif
 #endif

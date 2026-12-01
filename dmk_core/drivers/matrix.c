@@ -444,10 +444,10 @@ static bool matrix_scan_paused(void) {
 #if defined(MATRIX_SCAN_INTERRUPT)
 static TaskHandle_t matrix_irq_task;
 
-static void matrix_wake_from_irq(void) {
+static bool matrix_wake_from_irq(void) {
     BaseType_t task_woken = pdFALSE;
     vTaskNotifyGiveFromISR(matrix_irq_task, &task_woken);
-    portYIELD_FROM_ISR(task_woken);
+    return task_woken != pdFALSE;
 }
 
 static bool matrix_needs_scan(void) {
