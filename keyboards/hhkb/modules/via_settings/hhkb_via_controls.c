@@ -1,3 +1,4 @@
+#include "socd.h"
 #include "analog_snapshot.h"
 #include "classic_matrix.h"
 #include "sof_lock.h"
@@ -43,6 +44,8 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return true;
     if (request[1] != 0)
         return false;
+    if (request[2] >= SOCD_VIA_FIRST && request[0] != 0x09)
+        return socd_via(request[0], request[2], request[3], &response[3]);
     uint8_t op = request[0];
     if (op == 0x09) {
         hhkb_settings_mark_dirty();

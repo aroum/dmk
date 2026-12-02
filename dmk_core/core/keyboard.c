@@ -30,6 +30,10 @@
 #include "task_internal.h"
 #include "usb.h"
 
+#ifdef DMK_SOCD
+#include "socd.h"
+#endif
+
 #ifdef VIAL
 #include "vial.h"
 #endif
@@ -274,6 +278,10 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
 
 send_hid:
     // 12. Standard HID Keycode
+#ifdef DMK_SOCD
+    if (socd_process_key(key, pressed))
+        return;
+#endif
 #ifdef MATRIX_REPORT_BATCH
     if (batched && key < 0xe0) {
         usb_process_batched_key((uint16_t)key, pressed);
@@ -340,6 +348,9 @@ void keyboard_check(void) {
     // 1. Process active timeouts and determine earliest wakeup deadline
     TickType_t next_deadline = portMAX_DELAY;
     TickType_t r;
+#ifdef DMK_SOCD
+    next_deadline = socd_check_timeouts(now);
+#endif
     if (hold_tap_has_active() && (r = hold_tap_check_timeouts(now)) < next_deadline)
         next_deadline = r;
     if ((r = oneshot_check_timeouts(now)) < next_deadline)

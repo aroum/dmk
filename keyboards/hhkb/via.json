@@ -2913,6 +2913,44 @@
           ]
         },
         {
+          "label": "SOCD",
+          "content": [
+            {
+              "label": "SOCD",
+              "type": "toggle",
+              "content": ["id_socd_enabled", 0, 68]
+            },
+            {
+              "label": "SOCD mode",
+              "type": "dropdown",
+              "showIf": "{id_socd_enabled} == 1",
+              "options": [["Last Input Priority", 0], ["Absolute Priority", 1], ["Neutral", 2]],
+              "content": ["id_socd_mode", 0, 69]
+            },
+            {
+              "label": "Vertical priority (W / S)",
+              "type": "dropdown",
+              "showIf": "{id_socd_enabled} == 1 && {id_socd_mode} == 1",
+              "options": [["W over S", 0], ["S over W", 1]],
+              "content": ["id_socd_vertical", 0, 70]
+            },
+            {
+              "label": "Horizontal priority (A / D)",
+              "type": "dropdown",
+              "showIf": "{id_socd_enabled} == 1 && {id_socd_mode} == 1",
+              "options": [["A over D", 0], ["D over A", 1]],
+              "content": ["id_socd_horizontal", 0, 71]
+            },
+            {
+              "label": "Switch delay (ms)",
+              "type": "range",
+              "showIf": "{id_socd_enabled} == 1",
+              "options": [0, 31],
+              "content": ["id_socd_delay", 0, 72]
+            }
+          ]
+        },
+        {
           "label": "Debug",
           "content": [
             {
@@ -2937,7 +2975,8 @@
                 ["@ctrl|id=id_hhkb_rt_release|ui=slider_num", 12],
                 ["@ctrl|id=id_hhkb_bottom_dz|ui=slider_num", 13],
                 ["@ctrl|id=id_hhkb_reset|ui=slider_num", 14],
-                ["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz", 15]
+                ["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz", 15],
+                ["@ctrl|id=id_socd_delay|unit=ms", 16]
               ],
               "content": [
                 "id_dia_metadata",

@@ -11,6 +11,7 @@
 #include "dmk_fmt.h"
 #include "layers.h"
 #include "settings_storage_guard.h"
+#include "socd.h"
 #include "stm32l0xx.h"
 #include "task.h"
 #include "usb_descriptors.h"
@@ -274,7 +275,10 @@ void hhkb_calibration_save_to_eeprom(void) {
     // Spare high nibble; zero in older records means the default 1 Hz.
     cal.led_mode[0] |= s_bt_sleep_hz << 4;
 #endif
-    cal.classic_release_pm = s_classic_release_pm;
+    // Both thresholds use 11 bits. Keep the compact EEPROM record size and CRC.
+    uint16_t socd = socd_config;
+    cal.classic_release_pm = s_classic_release_pm | ((socd & 31U) << 11);
+    cal.rt.release_pm |= (socd >> 5) << 11;
     cal.scan_rate = (s_scan_rate & 0x07) | ((s_gesc_ignore & 3) << 3) | (s_power_saving ? 0x80 : 0);
     cal.tapping_term_10ms = s_tapping_term_10ms;
     cal.quick_tap_10ms = s_quick_tap_10ms;
@@ -349,6 +353,7 @@ void hhkb_calibration_load(void) {
     s_debug_flags = 0;
     s_gesc_overrides = 0;
     s_gesc_ignore = 0;
+    socd_config = 0;
 
     if (cal->magic == USER_EEPROM_MAGIC && cal->version == USER_EEPROM_VERSION &&
         cal->crc16 ==
@@ -400,8 +405,9 @@ void hhkb_calibration_load(void) {
             s_rt_cfg.act_pm = cal->rt.act_pm;
         if (cal->rt.press_pm >= 25 && cal->rt.press_pm <= 1125)
             s_rt_cfg.press_pm = cal->rt.press_pm;
-        if (cal->rt.release_pm >= 25 && cal->rt.release_pm <= 1125)
-            s_rt_cfg.release_pm = cal->rt.release_pm;
+        uint16_t rt_release_pm = cal->rt.release_pm & 0x7ff;
+        if (rt_release_pm >= 25 && rt_release_pm <= 1125)
+            s_rt_cfg.release_pm = rt_release_pm;
         if (cal->rt.reset_pm <= 150)
             s_rt_cfg.reset_pm = cal->rt.reset_pm;
         if (s_rt_cfg.act_pm <= s_rt_cfg.reset_pm)
@@ -410,8 +416,10 @@ void hhkb_calibration_load(void) {
         if ((cal->debug_flags & 0x40) && cal->rt.bottom_dz <= 10)
             s_rt_cfg.bottom_dz = cal->rt.bottom_dz;
         s_actuation_offset_pct = (uint8_t)(s_rt_cfg.act_pm / 10);
-        if (cal->classic_release_pm >= 25 && cal->classic_release_pm <= 1125)
-            s_classic_release_pm = cal->classic_release_pm;
+        uint16_t classic_release_pm = cal->classic_release_pm & 0x7ff;
+        if (classic_release_pm >= 25 && classic_release_pm <= 1125)
+            s_classic_release_pm = classic_release_pm;
+        socd_config = (cal->classic_release_pm >> 11) | ((cal->rt.release_pm >> 11) << 5);
 
         for (uint8_t col = 0; col < MATRIX_COLS; col++) {
             for (uint8_t row = 0; row < MATRIX_ROWS; row++) {

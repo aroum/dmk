@@ -161,6 +161,20 @@ Outside an explicit calibration session, baseline and peak remain fixed: runtime
   - When disconnected from USB host, turns off all LEDs and completely cuts power to the Topre capacitive sensor board (`PC14` and `PC7` pulled LOW) while suspending matrix scanning.
   - When a USB host connects, sensor power is restored and normal scanning resumes automatically.
 
+### WASD SOCD
+
+Open **HHKB Settings → SOCD** in VIA or DIA. SOCD is off by default, and all four keys behave as usual. When enabled, the firmware resolves **A/D** and **W/S** independently using keycodes from the active keymap.
+
+| Mode | When both directions on one axis are held |
+| --- | --- |
+| **Last Input Priority** | The most recently pressed direction is active. |
+| **Absolute Priority** | The selected direction for that axis is active. |
+| **Neutral** | Both directions are released. |
+
+When only one key in a pair remains held, it becomes active again. **Switch delay** ranges from **0 to 31 ms** in 1 ms steps. At 0 ms, the switch is immediate. A positive setting releases the old direction immediately and waits before activating the new one. The first isolated press is immediate. Releasing a pending direction cancels its press.
+
+> **Warning.** Some games and tournaments prohibit hardware-assisted directional input. Using SOCD can lead to removal from a match or an account ban. The effect of the delay on the risk of penalties is unknown. [Valve's input automation policy for official CS2 servers](https://store.steampowered.com/news/app/730/view/6500469346429600836)
+
 ### 6. Debug
 
 - **Firmware Version:** Displays the compiled DMK firmware version. Release 2026.11.22 reports `2026.11.22` here; HFB versions such as A4.50 are separate.

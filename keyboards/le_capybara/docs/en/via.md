@@ -155,6 +155,20 @@ uv run tools/ec_curve_visualizer.py
   - When disconnected from USB host, turns off all RGB/LED indicators, disables matrix multiplexers (EN0 `PA8` and EN1 `PC14` driven HIGH), and suspends matrix scanning.
   - When a USB host is detected, matrix scanning and lighting resume automatically.
 
+### WASD SOCD
+
+Open **Le Capybara Settings → SOCD** in VIA or DIA. SOCD is off by default, and all four keys behave as usual. When enabled, the firmware resolves **A/D** and **W/S** independently using keycodes from the active keymap.
+
+| Mode | When both directions on one axis are held |
+| --- | --- |
+| **Last Input Priority** | The most recently pressed direction is active. |
+| **Absolute Priority** | The selected direction for that axis is active. |
+| **Neutral** | Both directions are released. |
+
+When only one key in a pair remains held, it becomes active again. **Switch delay** ranges from **0 to 31 ms** in 1 ms steps. At 0 ms, the switch is immediate. A positive setting releases the old direction immediately and waits before activating the new one. The first isolated press is immediate. Releasing a pending direction cancels its press.
+
+> **Warning.** Some games and tournaments prohibit hardware-assisted directional input. Using SOCD can lead to removal from a match or an account ban. The effect of the delay on the risk of penalties is unknown. [Valve's input automation policy for official CS2 servers](https://store.steampowered.com/news/app/730/view/6500469346429600836)
+
 ### 6. Debug & Diagnostics
 
 - **Firmware Version:** Displays the compiled DMK firmware build version (`DMK_FW_VERSION`).

@@ -2,6 +2,7 @@
 #include "FreeRTOS.h"
 #include "capybara_matrix.h"
 #include "settings_storage_guard.h"
+#include "socd.h"
 #include "stm32f0xx.h"
 #include "task.h"
 #include "usb_descriptors.h"
@@ -145,6 +146,9 @@ void hhkb_calibration_save_to_eeprom(void) {
                 ((s_led_mode[0] & 3) << 6);
     cal.led_mode[0] = s_led_mode[0];
     cal.led_mode[1] = s_led_mode[1];
+    uint16_t socd = socd_config;
+    cal.v1_padding[0] = socd & 0xff;
+    cal.v1_padding[1] = socd >> 8;
 
     memcpy(cal.baseline, s_cal_baseline, sizeof(cal.baseline));
     memcpy(cal.peak, s_cal_peak, sizeof(cal.peak));
@@ -197,6 +201,7 @@ void hhkb_calibration_load(void) {
     s_rt_cfg.rt_enabled = false;
     s_debug_flags = 0;
 
+    socd_config = 0;
     if (cal->magic == USER_EEPROM_MAGIC) {
         bool current = cal->version == USER_EEPROM_VERSION;
         size_t size = current ? sizeof(*cal) : offsetof(hhkb_eeprom_cal_t, curve);
@@ -204,6 +209,7 @@ void hhkb_calibration_load(void) {
             compute_crc16((const uint8_t *)&cal->baseline, size - offsetof(hhkb_eeprom_cal_t, baseline));
         if ((current || cal->version == 1) && cal->crc16 == expected_crc) {
             if (current) {
+                socd_config = cal->v1_padding[0] | ((cal->v1_padding[1] & 3U) << 8);
                 for (unsigned i = 0; i < EC_CURVE_FIELDS; ++i)
                     ec_curve_set(EC_CURVE_ENABLE + i, cal->curve[i]);
             }

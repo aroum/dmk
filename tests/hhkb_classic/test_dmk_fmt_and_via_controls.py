@@ -53,6 +53,7 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     def test_via_controls_dispatch_round_trip(self):
+        socd = ROOT / 'keyboards/hhkb/modules/socd'
         via_src = (ROOT / 'keyboards/hhkb/modules/via_settings/hhkb_via_controls.c').read_text()
         body = via_src[via_src.index('static void copy_str28('):]
         code = r'''
@@ -60,6 +61,10 @@ int main(void) {
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+#include "socd.h"
+
+TickType_t g_mock_ticks;
+void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
 
 #define DEBUG_FLAG_TOPRE 1
 #define DEBUG_FLAG_VIA   2
@@ -144,6 +149,15 @@ int main(void) {
     uint8_t resp[32] = {0};
     // Save command (0x09)
     assert(call(0x09, 0, 0, resp) && s_dirty == 1);
+    // SOCD controls use channel 0 and the existing settings save command.
+    const uint8_t socd_values[] = {1, 2, 1, 1, 31};
+    for (unsigned i = 0; i < sizeof(socd_values); ++i) {
+        assert(call(0x08, 68 + i, 0, resp) && resp[3] == 0);
+        assert(call(0x07, 68 + i, socd_values[i], resp));
+        assert(call(0x08, 68 + i, 0, resp) && resp[3] == socd_values[i]);
+    }
+    assert(!call(0x07, 72, 32, resp) && !call(0x08, 73, 0, resp));
+    assert(call(0x09, 0, 0, resp) && s_dirty == 2);
     // Debug flags 19, 23, 24, 25, 62
     const uint8_t dbg_ids[] = {19, 23, 24, 25, 62};
     for (unsigned i = 0; i < 5; i++) {
@@ -164,6 +178,7 @@ int main(void) {
 
     // Hybrid controls
     assert(call(0x08, 44, 0, resp) && resp[3] == 1);
+    assert(call(0x07, 42, 1, resp) && s_slot_req == 1);
     assert(call(0x08, 50, 0, resp) && resp[3] == 75 && !call(0x07, 50, 1, resp));
     assert(call(0x07, 56, 5, resp) && call(0x08, 56, 0, resp) && resp[3] == 5);
     assert(!call(0x07, 56, 11, resp));
@@ -190,7 +205,10 @@ int main(void) {
             src.write_text(code)
             subprocess.run(['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
                             '-DHHKB_HYBRID=1', '-DHHKB_COMPACT_STORAGE=1',
-                            '-fsanitize=address,undefined', str(src), '-o', str(exe)], check=True)
+                            '-fsanitize=address,undefined',
+                            '-I', str(socd), '-I', str(ROOT / 'tests/mocks'),
+                            '-I', str(ROOT / 'dmk_core/include'),
+                            str(src), str(socd / 'socd.c'), '-o', str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
     def test_uncalibrated_rt_clamp_and_via_showif(self):

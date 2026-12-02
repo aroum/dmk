@@ -23,3 +23,8 @@ for mode in immediate batch; do
         "$root/tests/test_core.c" -o "$out/core-$mode"
     "$out/core-$mode"
 done
+
+socd="$root/keyboards/hhkb/modules/socd"
+"${CC:-clang}" "${flags[@]}" -I "$root/tests/mocks" -I "$root/dmk_core/include" -I "$socd" \
+    "$root/tests/test_socd.c" "$socd/socd.c" -o "$out/socd"
+"$out/socd"

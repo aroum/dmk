@@ -211,7 +211,7 @@ uv run python3 -m unittest discover -s "${SCRIPT_DIR}/tests" -p "test_*.py"
 
 # 3. JavaScript Editor / Web Wizard Tests
 echo -e "\n${BOLD}[3/3] Running Web Wizard & Editor Tests (Node.js)...${NC}"
-node --test "${SCRIPT_DIR}/tests/test_editor.js"
+node --test "${SCRIPT_DIR}/tests/test_editor.js" "${SCRIPT_DIR}/tests/test_dia_socd.js"
 
 # 4. Optional: Multi-Platform Build Matrix
 if [[ "$RUN_MATRIX" == true ]]; then
