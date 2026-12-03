@@ -44,8 +44,6 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return true;
     if (request[1] != 0)
         return false;
-    if (request[2] >= SOCD_VIA_FIRST && request[0] != 0x09)
-        return socd_via(request[0], request[2], request[3], &response[3]);
     uint8_t op = request[0];
     if (op == 0x09) {
         hhkb_settings_mark_dirty();
@@ -57,38 +55,29 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
     uint8_t id = request[2];
     uint8_t val = request[3];
 
+    if (id >= SOCD_VIA_FIRST)
+        return socd_via(op, id, val, &response[3]);
+
     if (id == 66) {
-        if (request[0] == 0x08)
+        if (is_get)
             response[3] = hhkb_gesc_ignore();
-        else if (request[0] == 0x07 && request[3] <= 3)
-            hhkb_gesc_set_ignore(request[3]);
+        else if (val <= 3)
+            hhkb_gesc_set_ignore(val);
         else
             return false;
         return true;
     }
     if (id == 61) {
-        if (request[0] == 0x08)
-            response[3] = sof_lock_enabled();
-        else if (request[0] != 0x07 || request[3] > 1 || !sof_lock_set_enabled(request[3] != 0))
-            return false;
-        return true;
-    }
-    if (id == 65) {
-        // Bottom dead zone sits above the 1..29 block, so it has to be
-        // routed explicitly: the range check below rejects it before the
-        // default case can reach hhkb_rt_get/hhkb_rt_set. Clamping stays
-        // in ec_settings.c.
-        if (is_get)
-            response[3] = hhkb_rt_get(id);
-        else
-            hhkb_rt_set(id, val);
+        if (!is_get)
+            return val <= 1 && sof_lock_set_enabled(val != 0);
+        response[3] = sof_lock_enabled();
         return true;
     }
     if (id >= 57 && id <= 60) {
-        if (request[0] == 0x08)
+        if (is_get)
             response[3] = (hhkb_gesc_overrides() >> (id - 57)) & 1;
-        else if (request[0] == 0x07 && request[3] <= 1)
-            hhkb_gesc_set_override(id - 57, request[3] != 0);
+        else if (val <= 1)
+            hhkb_gesc_set_override(id - 57, val != 0);
         else
             return false;
         return true;
@@ -202,7 +191,8 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         hhkb_settings_mark_dirty();
         return true;
     }
-    if (id < 1 || id > 29)
+    // Bottom dead zone shares the RT handlers despite its higher ID.
+    if (id != 65 && (id < 1 || id > 29))
         return false;
 
     switch (id) {

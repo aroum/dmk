@@ -1,7 +1,7 @@
 #ifndef PFU_USB_EXTENSION_H
 #define PFU_USB_EXTENSION_H
 
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
+#if defined(HHKB_PFU_CHANNEL) && HHKB_PFU_CHANNEL
 #include "pfu_channel.h"
 
 #ifndef EPNUM_PFU_OUT

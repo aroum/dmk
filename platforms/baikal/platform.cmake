@@ -3,7 +3,7 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_VERSION 1)
 set(CMAKE_SYSTEM_PROCESSOR riscv)
 
-find_program(RISCV_GCC_SYSTEM NAMES riscv32-none-elf-gcc riscv64-unknown-elf-gcc riscv64-elf-gcc riscv-none-elf-gcc)
+find_program(RISCV_GCC_SYSTEM NAMES riscv32-none-elf-gcc riscv32-unknown-elf-gcc riscv64-unknown-elf-gcc riscv64-elf-gcc riscv-none-elf-gcc)
 
 if(RISCV_GCC_SYSTEM)
     get_filename_component(TOOLCHAIN_BIN_DIR "${RISCV_GCC_SYSTEM}" DIRECTORY)

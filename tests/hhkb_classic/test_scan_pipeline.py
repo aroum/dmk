@@ -12,8 +12,12 @@ class ScanPipelineTest(unittest.TestCase):
         pending_type = source[source.index('typedef struct {'):source.index('// Normalize once')]
         processing = function(source, 'void scan_prepare_pending(') + '\n' + function(source, 'bool scan_process_pending(')
         reporting = function(source, 'void scan_report_pending(')
-        scanner = function(source, 'void publish_scan_snapshot(') + '\n' + function(source, 'bool hhkb_matrix_scan_raw(').replace(
-            ' __attribute__((section(".RamFunc.scan_tables")))', '')
+        scanner = '\n'.join((
+            function(source, 'void publish_scan_snapshot('),
+            '#if HHKB_SCAN_MODE_SPLIT\nstatic ' + function(source, 'bool scan_finish_pending(') + '\n#endif',
+            'static inline ' + function(source, 'bool scan_acquire_matrix('),
+            function(source, 'bool hhkb_matrix_scan_raw('),
+        )).replace(' __attribute__((section(".RamFunc.scan_tables")))', '')
         harness = r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -56,7 +60,8 @@ static struct {uint32_t APB1ENR;} rcc={1};
 #define configASSERT(x) assert(x)
 static struct {uint16_t CNT;uint32_t CR1;} timer={.CR1=1};
 #define TIM2 (&timer)
-volatile uint32_t hhkb_scan_phase_sample;
+volatile uint32_t hhkb_scan_phase_sample, hhkb_slot_times;
+volatile uint16_t hhkb_slot_pulse;
 static rt_key_t s_rt_keys[MATRIX_COLS][MATRIX_ROWS];
 static rt_key_t reference[MATRIX_COLS][MATRIX_ROWS];
 static hhkb_scan_cache_t s_scan_cache;
@@ -81,7 +86,7 @@ static int keyboard_get_flat_key_index(unsigned row,unsigned col){
  return col*MATRIX_ROWS+row;
 }
 static bool hhkb_hybrid_on_battery(void){return false;}
-static void scan_adc_prepare(void){}
+static void scan_adc_prepare(bool adc_autoff){assert(adc_autoff == !!(adc.CFGR1 & ADC_CFGR1_AUTOFF));}
 static void scan_adc_idle(void){assert(!primask && !converting);}
 static void hhkb_record_matrix_scan(void){}
 static bool hhkb_cal_is_capturing_baseline(void){return capture;}
@@ -175,7 +180,7 @@ int main(void){
   }
   starts=finishes=reports=captures=peaks=0;reported_index=debug_index=0;
   unsigned before_restart=restarts,before_decrement=decrements;
-  assert(hhkb_matrix_scan_raw(matrix)==changed);
+  assert(hhkb_matrix_scan_raw(matrix, pass % 2)==changed);
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
   if(pass==0)assert(hhkb_scan_phase_sample==3); // Populated probe slot on both layouts.
 #endif
@@ -190,7 +195,7 @@ int main(void){
   // while the 20-ms telemetry gate suppresses all per-key debug callbacks.
   starts=finishes=reports=captures=peaks=0;reported_index=debug_index=0;
   analog_snapshot_state = ANALOG_SNAPSHOT_REQUESTED;
-  assert(!hhkb_matrix_scan_raw(matrix));
+  assert(!hhkb_matrix_scan_raw(matrix, pass % 2));
   assert(starts==KEYS && reports==0);
   assert(analog_snapshot_state == ANALOG_SNAPSHOT_READY);
   for(unsigned i=0;i<KEYS;++i){
@@ -206,9 +211,19 @@ int main(void){
 '''
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'pipeline.c';src.write_text(harness)
-            for jis, profile in ((False,False),(True,False),(False,True),(True,True)):
+            for jis, profile, slot, split in (
+                (False, False, 0, False), (True, False, 0, False),
+                (False, True, 0, False), (True, True, 0, False),
+                (False, False, 1, False), (True, False, 2, False),
+                (False, False, 0, True), (True, False, 0, True),
+                (True, True, 2, True),
+            ):
                 out=Path(tmp)/('jis' if jis else 'ansi')
                 args=['clang','-std=c11','-Wall','-Wextra','-Werror','-O2']
+                if slot:
+                    args += ['-DHHKB_SCAN_EARLY_DISCHARGE=1', '-DHHKB_SCAN_USB_FAST=1',
+                             '-DHHKB_SCAN_ROW_ORDER=1', f'-DHHKB_SCAN_SLOT_PROFILE={slot}']
+                if split:args+=['-DHHKB_SCAN_MODE_SPLIT=1']
                 if jis:args+=['-DHHKB_JIS']
                 if profile:args+=['-DHHKB_SCAN_PHASE_PROFILE=1']
                 args+=['-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),'-I',str(ROOT/'dmk_core/include'),

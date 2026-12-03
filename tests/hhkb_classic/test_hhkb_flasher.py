@@ -255,6 +255,33 @@ class FlasherValidationTest(unittest.TestCase):
                 device.return_value.__exit__.assert_called_once()
                 verify.assert_called_once_with()
 
+    def test_via_transition_requires_flag(self):
+        via = {'product_string': 'HHKB Professional', 'path': b'via'}
+        with patch.object(sys, 'argv', ['flasher', 'image.hfb']), \
+             patch.object(flasher, 'find_hhkb_device', return_value=None), \
+             patch.object(flasher, 'find_dmk_via_device', return_value=via), \
+             patch.object(flasher, 'enter_via_recovery') as transition:
+            with self.assertRaisesRegex(SystemExit, '--via-bank1'):
+                flasher.main()
+            transition.assert_not_called()
+
+    def test_via_recovery_sequence(self):
+        writes = []
+        def reply(size, timeout_ms):
+            packet = bytearray(writes[-1][1:])
+            if packet[:3] == bytes((8, 0, 37)):
+                packet[3] = 1
+            return packet
+        handle = types.SimpleNamespace(open_path=lambda _: None, close=lambda: None,
+                                       set_nonblocking=lambda _: None, read=reply,
+                                       write=lambda data: (writes.append(data), len(data))[1])
+        with patch.object(flasher.hid, 'device', return_value=handle, create=True), \
+             patch.object(flasher, 'find_hhkb_device', return_value={'path': b'bank1'}) as find:
+            self.assertEqual(flasher.enter_via_recovery({'path': b'via'}), {'path': b'bank1'})
+            find.assert_called_once_with(include_dmk=False)
+        self.assertEqual([tuple(p[1:5]) for p in writes],
+                         [(8,0,64,0), (7,0,37,1), (8,0,37,0), (7,0,64,1)])
+
     def test_verify_dmk_after_flash_checks_vid_pid_and_via(self):
         written = []
         closed = []

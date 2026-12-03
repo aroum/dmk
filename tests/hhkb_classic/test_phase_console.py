@@ -21,6 +21,7 @@ class PhaseConsoleTest(unittest.TestCase):
 #define CONSOLE_BUF_SIZE 128
 #define DEBUG_CONSOLE_ENABLE 1
 #define HHKB_SCAN_PHASE_PROFILE 1
+#define HHKB_SCAN_SLOT_PROFILE 2
 #define HHKB_SCAN_DIAGNOSTICS 1
 #define HHKB_SCAN_TIMER_TICKS_PER_US 32
 #define ITF_NUM_CONSOLE 0
@@ -29,7 +30,8 @@ class PhaseConsoleTest(unittest.TestCase):
 #define taskEXIT_CRITICAL() ((void)0)
 static char s_console_buf[CONSOLE_BUF_SIZE];
 static uint16_t s_console_head, s_console_tail;
-static uint32_t s_pending_phase_sample;
+static uint32_t s_pending_phase_sample, slot_times, hhkb_slot_times;
+static uint16_t slot_pulse, hhkb_slot_pulse;
 static uint32_t hhkb_scan_phase_sample;
 static uint32_t s_matrix_scan_us, s_matrix_scan_max_us, s_matrix_work_max_us;
 static uint32_t s_matrix_scan_deadline_misses, s_matrix_queue_full;
@@ -51,11 +53,13 @@ static void tud_hid_n_report(int n,int id,const void *data,unsigned size){
                           'int dmk_vsnprintf(', 'void debug_console_printf('):
             harness += function(usb, signature) + '\n'
         harness += function(matrix, 'void hhkb_scan_phase_log_flush(') + '\n'
+        harness += function(matrix, 'void hhkb_slot_log_flush(') + '\n'
         harness += function(matrix, 'void hhkb_get_scan_diagnostics(') + '\n'
         harness += function(usb, 'void debug_console_flush(') + '\n'
         harness += r'''
 int main(void){
  const char *scan="[SCAN] actual=927 Hz | raw=952 us (max 979) work_max=989 us | miss=7754 q_full=0 (usb=481)\r\n";
+ hhkb_slot_times=(54u<<16)|7u; hhkb_slot_pulse=19;
  hhkb_scan_phase_sample=(80u<<16)|96u;
  hhkb_get_scan_diagnostics(0,0,0,0,0);
  assert(s_console_head==s_console_tail); // getter must not crowd out SCAN
@@ -65,6 +69,7 @@ int main(void){
  assert(strstr(received,scan)==received);
  assert(strstr(received,"[SCAN_PHASE] R2 C0 process_ticks=80 adc_ticks=96 ticks_per_us=32\r\n"));
  assert(!strstr(received,"999"));
+ assert(strstr(received,"[SLOT] mode=2 slot=54 gap=7 pulse=19 ticks/us=32\r\n"));
  assert(s_pending_phase_sample==0);
  unsigned old=received_len;
  for(unsigned i=0;i<10;++i)debug_console_flush();

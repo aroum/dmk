@@ -1,6 +1,7 @@
 #include "ec_settings.h"
 #include "FreeRTOS.h"
 #include "capybara_matrix.h"
+#include "dmk_fmt.h"
 #include "settings_storage_guard.h"
 #include "socd.h"
 #include "stm32_flash.h"
@@ -8,7 +9,6 @@
 #include "task.h"
 #include "usb_descriptors.h"
 #include "vial.h"
-#include <stdio.h>
 #include <string.h>
 #define CAL_REQ_ENTER() taskENTER_CRITICAL()
 #define CAL_REQ_EXIT() taskEXIT_CRITICAL()
@@ -716,22 +716,22 @@ void hhkb_debug_feed_sample(uint8_t col, uint8_t row, uint16_t raw, uint16_t nor
 }
 
 void hhkb_get_debug_key_str(char *buf, size_t max_len) {
-    snprintf(buf, max_len, "R%d C%d", s_dbg_row, s_dbg_col);
+    dmk_snprintf(buf, max_len, "R%d C%d", s_dbg_row, s_dbg_col);
 }
 void hhkb_get_debug_raw_str(char *buf, size_t max_len) {
-    snprintf(buf, max_len, "ADC:%u", s_dbg_raw);
+    dmk_snprintf(buf, max_len, "ADC:%u", s_dbg_raw);
 }
 void hhkb_get_debug_travel_str(char *buf, size_t max_len) {
-    snprintf(buf, max_len, "%u pm %s", s_dbg_norm, s_dbg_down ? "DOWN" : "UP");
+    dmk_snprintf(buf, max_len, "%u pm %s", s_dbg_norm, s_dbg_down ? "DOWN" : "UP");
 }
 void hhkb_get_cal_status_str(char *buf, size_t max_len) {
     unsigned count = __builtin_popcount(s_calibrated_mask[0]) + __builtin_popcount(s_calibrated_mask[1]);
     if (s_cal_request == CAL_REQ_START || s_capture_baseline)
-        snprintf(buf, max_len, "Capturing baseline");
+        dmk_snprintf(buf, max_len, "Capturing baseline");
     else if (s_calibration_mode)
-        snprintf(buf, max_len, "Measured: %u keys", count);
+        dmk_snprintf(buf, max_len, "Measured: %u keys", count);
     else
-        snprintf(buf, max_len, "Idle");
+        dmk_snprintf(buf, max_len, "Idle");
 }
 
 rt_cfg_t hhkb_get_scan_cfg(void) {

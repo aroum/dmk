@@ -252,7 +252,8 @@ static int16_t calculate_speed(uint32_t elapsed_ms) {
 
     // Apply speed modifiers
     if (s_mouse.accel_mode == ACCEL_MODE_SLOW) {
-        speed = (speed > 2) ? (speed / 3) : 1;
+        // This branch divides only positive speeds and can use the unsigned divider.
+        speed = (speed > 2) ? ((uint16_t)speed / 3U) : 1;
     } else if (s_mouse.accel_mode == ACCEL_MODE_FAST) {
         speed *= 2;
     }

@@ -139,7 +139,7 @@ class ScanEmulator:
 
     def scan(self):
         start = self.cycles
-        self.call("hhkb_matrix_scan_raw", self.matrix)
+        self.call("hhkb_matrix_scan_raw", self.matrix, 0)  # USB, ADC AUTOFF disabled
         return (self.cycles - start) / 32
 
 

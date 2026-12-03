@@ -21,6 +21,8 @@ Protocol Notes (from tmk research & reverse engineering):
 - Cmd 0xE3: Firmup End (device verification/reboot; response status unverified)
 """
 
+from pathlib import Path
+
 import argparse
 import os
 import re
@@ -135,16 +137,28 @@ def validate_container(data: bytes, expected_model=None, *, check_crc=True, chec
             raise ValueError(f"Firmware model {model!r} does not match keyboard {expected_model}")
     return model
 
+def is_dmk_pfu_interface(device):
+    if device.get("usage_page"):
+        return device["usage_page"] == PFU_USAGE_PAGE and device.get("usage") == PFU_USAGE
+    path = os.fsdecode(device["path"])
+    if sys.platform.startswith("linux") and re.fullmatch(r"\d+-[\d.]+:\d+\.\d+", path):
+        interface = Path("/sys/bus/usb/devices") / path
+        for descriptor in interface.glob("*/report_descriptor"):
+            try:
+                if descriptor.read_bytes().startswith(bytes.fromhex("06 00 ff 09 01 a1 01")):
+                    return True
+            except OSError:
+                continue
+    return False
+
+
 def find_hhkb_device(product_id=None, include_dmk=True):
     """Locate matching HHKB device with UsagePage 0xFF00 / Usage 0x01.
 
-    PFU's firmware and Bank 1 use VID 0x04FE. A running DMK Hybrid image built with HHKB_PFU_CHANNEL
+    PFU's firmware and Bank 1 use VID 0x04FE. A running DMK image built with HHKB_PFU_CHANNEL
     exposes the same vendor interface under its own VID/PID; it answers 0x02 and hands over to Bank 1
     on 0xE0, so it can be updated without SW6."""
     devices = hid.enumerate(PFU_VID)
-    if include_dmk and product_id is None:
-        devices += [d for d in hid.enumerate(DMK_VID, DMK_PID)
-                    if d.get("usage_page") == PFU_USAGE_PAGE and d.get("usage") == PFU_USAGE]
     matches = []
     for d in devices:
         if product_id is not None and d["product_id"] != product_id:
@@ -153,8 +167,6 @@ def find_hhkb_device(product_id=None, include_dmk=True):
         if up == PFU_USAGE_PAGE or up == 0:
             matches.append(d)
 
-    if not matches:
-        return None
 
     for d in matches:
         if d.get("usage_page") == PFU_USAGE_PAGE and d.get("usage") == PFU_USAGE:
@@ -164,6 +176,8 @@ def find_hhkb_device(product_id=None, include_dmk=True):
     for d in matches:
         if d.get("usage_page") == 0 and d.get("interface_number") == 2:
             return d
+    if include_dmk and product_id is None:
+        return next((d for d in hid.enumerate(DMK_VID, DMK_PID) if is_dmk_pfu_interface(d)), None)
     return None
 
 def find_dmk_via_device():
@@ -413,11 +427,118 @@ def print_progress(current, total):
     sys.stdout.write(f"\rFlashing: [{bar}] {percent:5.1f}% ({current}/{total} bytes)")
     sys.stdout.flush()
 
+def via_product_name(device):
+    name = device.get("product_string")
+    if name:
+        return name
+    # Linux libusb can omit strings and encode the topology in its HID path.
+    path = os.fsdecode(device["path"])
+    match = re.fullmatch(r"(\d+-[\d.]+):\d+\.\d+", path)
+    if sys.platform.startswith("linux") and match:
+        try:
+            return (Path("/sys/bus/usb/devices") / match[1] / "product").read_text().strip()
+        except OSError:
+            pass
+    return ""
+
+
+def enter_via_recovery(via, timeout_sec=15):
+    handle = hid.device()
+    handle.open_path(via["path"])
+    def exchange(command, control, value=0):
+        request = bytes((command, 0, control, value)).ljust(VIA_REPORT_SIZE, b"\0")
+        if handle.write(b"\0" + request) != VIA_REPORT_SIZE + 1:
+            raise IOError("Incomplete VIA recovery write")
+        reply = bytes(handle.read(VIA_REPORT_SIZE, timeout_ms=2000))
+        if len(reply) != VIA_REPORT_SIZE or reply[:3] != request[:3]:
+            raise IOError("VIA recovery unavailable or rejected (check firmware support and SW6 OFF)")
+        return reply[3]
+    try:
+        handle.set_nonblocking(False)
+        exchange(0x08, 64)  # Probe support before arming reset controls.
+        try:
+            exchange(0x07, 37, 1)
+            if exchange(0x08, 37) != 1:
+                raise IOError("VIA recovery did not arm")
+            exchange(0x07, 64, 1)  # Return to Bank 1 preserving EEPROM.
+        except OSError:
+            try:
+                exchange(0x07, 37, 0)
+            except OSError:
+                pass
+            raise
+    finally:
+        handle.close()
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        device = find_hhkb_device(include_dmk=False)
+        if device is not None:
+            return device
+        time.sleep(0.1)
+    raise TimeoutError("VIA recovery acknowledged, but the Bank 1 HID interface did not appear")
+
+
+def prepare_image(args, expected_model, *, via_preflight=False):
+    fw_path = args.firmware
+    if not os.path.isfile(fw_path):
+        print(f"Error: File not found: {fw_path}", file=sys.stderr)
+        sys.exit(1)
+
+    with open(fw_path, "rb") as f:
+        data = f.read()
+
+    if via_preflight and expected_model is None:
+        if len(data) in (CLASSIC_HFB_SIZE, HYBRID_HFB_SIZE):
+            expected_model = data[-16:-10].decode('ascii', errors='replace')
+        else:
+            expected_model = args.model
+        if expected_model not in MODEL_PATTERNS:
+            raise ValueError('A recognized HFB model or --model for raw firmware is required before VIA recovery')
+    if len(data) in (CLASSIC_HFB_SIZE, HYBRID_HFB_SIZE):
+        hfb_container = data
+        raw_payload = data[4:STM32_END]
+    elif 8 <= len(data) <= 65536:
+        if expected_model in HYBRID_MODELS:
+            raise ValueError("Hybrid requires a complete model-matched HFB; use the Hybrid packer first")
+        print("Wrapping raw binary into .hfb container...")
+        model = args.model or expected_model
+        if model is None:
+            raise ValueError("Unknown keyboard model: specify --model for a raw binary")
+        version = parse_version_bytes(CLASSIC_VERSIONS[model])
+        hfb_container = wrap_binary_to_hfb(data, model=model, version_bytes=version)
+        raw_payload = hfb_container[4:4+65536]
+    else:
+        raise ValueError(f"Invalid file size: {len(data)} bytes")
+
+    model = validate_container(hfb_container, expected_model, check_crc=not args.skip_crc,
+                               check_model=not args.skip_model_check)
+    print(f"Container model: {model}; CRC check: {'skipped' if args.skip_crc else 'passed'}; "
+          f"model check: {'skipped' if args.skip_model_check else 'passed'}")
+
+    # Sanity check vector table from payload offset 4
+    initial_sp = int.from_bytes(raw_payload[0:4], "little")
+    reset_vector = int.from_bytes(raw_payload[4:8], "little")
+    print(f"Payload Initial SP: 0x{initial_sp:08X}, Reset Vector: 0x{reset_vector:08X}")
+
+    # Check Bank 2 address range (0x08010000 - 0x08020000)
+    if not (0x08010000 <= (reset_vector & ~1) < 0x08020000 and reset_vector & 1) and not args.force:
+        print("Warning: Reset vector does not point into Bank 2 (0x08010000-0x08020000).")
+        print("Use --force if you intentionally want to flash this image.")
+        confirm = input("Continue anyway? (y/N): ").strip().lower()
+        if confirm != "y":
+            print("Aborted.")
+            sys.exit(1)
+
+    return hfb_container
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="PFU HID flasher for HHKB Classic and Hybrid (ANSI, JIS, Type-S)"
     )
     parser.add_argument("firmware", nargs="?", help="Path to .bin or .hfb firmware file to flash")
+    parser.add_argument("--via-bank1", action="store_true",
+                        help="Use VIA to enter Bank 1 before flashing (preserves settings, invalidates Bank 2)")
     parser.add_argument("--info", action="store_true", help="Read device information only (no flashing)")
     parser.add_argument("--force", action="store_true", help="Bypass Bank 2 reset-vector check")
     parser.add_argument("--skip-crc", action="store_true", help="Skip both HFB CRC checks")
@@ -428,12 +549,29 @@ def main():
 
     print("=== HHKB Open Flasher CLI ===")
     print(f"Searching for connected HHKB keyboards (VID 0x04FE, or DMK 0x{DMK_VID:04X}:0x{DMK_PID:04X} with its PFU channel)...")
-    dev_info = find_hhkb_device()
+    if args.via_bank1 and find_hhkb_device(include_dmk=False):
+        sys.exit("PFU device already connected. Use the default PFU path, or disconnect it before VIA recovery.")
+    dev_info = None if args.via_bank1 else find_hhkb_device()
 
+    prepared = None
     if not dev_info:
-        print("Error: No compatible HHKB device found via USB HID.", file=sys.stderr)
-        print("Check that your HHKB is connected in PFU firmware or recovery mode.", file=sys.stderr)
-        sys.exit(1)
+        via = find_dmk_via_device()
+        if via is None:
+            raise RuntimeError("No PFU update interface or DMK VIA keyboard found")
+        if "HHKB" not in via_product_name(via).upper():
+            raise ValueError("DMK VIA device does not identify itself as HHKB")
+        if args.info or not args.firmware:
+            print(f"Running DMK HHKB, VIA protocol {check_via_protocol(via)}. VIA recovery available with --via-bank1.")
+            return
+        if not args.via_bank1:
+            sys.exit("PFU update channel unavailable. Use --via-bank1 for VIA recovery.")
+        paths = {d["path"] for d in hid.enumerate(DMK_VID, DMK_PID)
+                 if d.get("interface_number") == via.get("interface_number")}
+        if len(paths) != 1:
+            raise ValueError("Connect one DMK keyboard at a time for VIA recovery")
+        prepared = prepare_image(args, None, via_preflight=True)
+        print("Entering Bank 1 via VIA. DMK settings are preserved.")
+        dev_info = enter_via_recovery(via)
 
     print(f"Found HHKB: {dev_info.get('product_string', 'Keyboard')} (PID: 0x{dev_info['product_id']:04X})")
 
@@ -448,49 +586,12 @@ def main():
             print("\nDevice query completed successfully.")
             return
 
-        fw_path = args.firmware
-        if not os.path.isfile(fw_path):
-            print(f"Error: File not found: {fw_path}", file=sys.stderr)
-            sys.exit(1)
-
-        with open(fw_path, "rb") as f:
-            data = f.read()
-
         expected_model = device_model(info['type_number'])
-        if len(data) in (CLASSIC_HFB_SIZE, HYBRID_HFB_SIZE):
-            hfb_container = data
-            raw_payload = data[4:STM32_END]
-        elif 8 <= len(data) <= 65536:
-            if expected_model in HYBRID_MODELS:
-                raise ValueError("Hybrid requires a complete model-matched HFB; use the Hybrid packer first")
-            print("Wrapping raw binary into .hfb container...")
-            model = args.model or expected_model
-            if model is None:
-                raise ValueError("Unknown keyboard model: specify --model for a raw binary")
-            version = parse_version_bytes(CLASSIC_VERSIONS[model])
-            hfb_container = wrap_binary_to_hfb(data, model=model, version_bytes=version)
-            raw_payload = hfb_container[4:4+65536]
+        if prepared is None:
+            hfb_container = prepare_image(args, expected_model)
         else:
-            raise ValueError(f"Invalid file size: {len(data)} bytes")
-
-        model = validate_container(hfb_container, expected_model, check_crc=not args.skip_crc,
-                                   check_model=not args.skip_model_check)
-        print(f"Container model: {model}; CRC check: {'skipped' if args.skip_crc else 'passed'}; "
-              f"model check: {'skipped' if args.skip_model_check else 'passed'}")
-
-        # Sanity check vector table from payload offset 4
-        initial_sp = int.from_bytes(raw_payload[0:4], "little")
-        reset_vector = int.from_bytes(raw_payload[4:8], "little")
-        print(f"Payload Initial SP: 0x{initial_sp:08X}, Reset Vector: 0x{reset_vector:08X}")
-
-        # Check Bank 2 address range (0x08010000 - 0x08020000)
-        if not (0x08010000 <= (reset_vector & ~1) < 0x08020000 and reset_vector & 1) and not args.force:
-            print("Warning: Reset vector does not point into Bank 2 (0x08010000-0x08020000).")
-            print("Use --force if you intentionally want to flash this image.")
-            confirm = input("Continue anyway? (y/N): ").strip().lower()
-            if confirm != "y":
-                print("Aborted.")
-                sys.exit(1)
+            hfb_container = prepared
+            validate_container(hfb_container, expected_model, check_crc=False, check_model=not args.skip_model_check)
 
         print("\nStarting firmware update process...")
         start_time = time.time()

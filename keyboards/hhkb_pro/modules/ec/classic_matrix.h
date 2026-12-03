@@ -15,7 +15,8 @@ extern "C" {
 #endif
 
 void hhkb_matrix_hardware_init(void);
-bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[]);
+// adc_autoff is the mode applied by the matrix task before scanning.
+bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff);
 #ifdef HHKB_SCAN_DIAGNOSTICS
 void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
                                uint32_t *q_full);

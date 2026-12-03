@@ -837,6 +837,11 @@ void debug_console_flush(void) {
     if (s_console_head == s_console_tail)
         hhkb_debug_flush_sample();
 #endif
+#if HHKB_SCAN_SLOT_PROFILE && defined(HHKB_SCAN_DIAGNOSTICS)
+    extern void hhkb_slot_log_flush(void);
+    if (s_console_head == s_console_tail)
+        hhkb_slot_log_flush();
+#endif
     if (s_console_head == s_console_tail)
         hhkb_cal_log_flush();
     if (s_console_head == s_console_tail)

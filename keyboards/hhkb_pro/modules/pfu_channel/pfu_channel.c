@@ -1,5 +1,5 @@
 /*
- * The stock HHKB Hybrid's vendor channel, for firmware updates (pfu_channel.h).
+ * The stock HHKB vendor channel, for firmware updates (pfu_channel.h).
  *
  * Commands:
  *   0x01 NotifyApplicationState    acknowledged
@@ -8,11 +8,12 @@
  *   0xE0 FirmupModeChange          acknowledged, then the stock handoff: Bank 1's updater starts and
  *                                  takes the update (E1-E3) itself
  * Every other command is refused (status 1); an unknown one is answered 55 55 99 01, as stock does.
- * Nothing here writes the keymap or settings; the handoff writes the three EEPROM words stock writes.
+ * Hybrid uses the stock three-word EEPROM handoff. Classic uses hhkb_enter_bank1(),
+ * which invalidates the Bank 2 vector page and preserves settings.
  */
 #include "config.h"
 
-#if defined(HHKB_HYBRID) && HHKB_PFU_CHANNEL
+#if defined(HHKB_PFU_CHANNEL) && HHKB_PFU_CHANNEL
 
 #include <string.h>
 
@@ -43,6 +44,7 @@ static uint8_t s_itf; /* the vendor interface's number (usb_descriptors.c) */
 static volatile uint8_t s_handoff;
 static TickType_t s_handoff_at;
 
+#ifdef HHKB_HYBRID
 static void eeprom_write_word(uint32_t addr, uint32_t value) {
     if (FLASH->PECR & FLASH_PECR_PELOCK) {
         FLASH->PEKEYR = 0x89ABCDEFU;
@@ -66,6 +68,16 @@ static void enter_stock_updater(void) {
     eeprom_write_word(0x08081350U, 0x00000001U);
     NVIC_SystemReset();
 }
+
+#else
+#include "dip_switch.h"
+
+static void enter_stock_updater(void) {
+    // Classic uses its own Bank 2 status and CRC layout. Enter the existing
+    // Classic recovery path after the E0 acknowledgement has drained.
+    hhkb_enter_bank1();
+}
+#endif
 
 static uint8_t *reply(uint8_t cmd, uint8_t status, uint8_t len) {
     memset(s_tx, 0, sizeof s_tx);

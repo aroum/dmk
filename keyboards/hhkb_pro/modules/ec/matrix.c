@@ -8,7 +8,7 @@
 #include "task_internal.h"
 #include "tusb.h"
 #include "usb.h"
-#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+#if (defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE) || HHKB_SCAN_SLOT_PROFILE
 #include "usb_descriptors.h"
 #endif
 #ifdef HHKB_HYBRID
@@ -375,14 +375,14 @@ void matrix_task(void *pvParameters) {
             last_wake_scan = now;
             TIM2->CR1 |= TIM_CR1_CEN;
             GPIOC->BSRR = 1U << 14;
-            if (!(ADC1->CFGR1 & ADC_CFGR1_AUTOFF)) {
+            if (!battery) {
                 ADC1->ISR = ADC_ISR_ADRDY;
                 ADC1->CR |= ADC_CR_ADEN;
             }
             vTaskDelay(pdMS_TO_TICKS(10));
             if (!wake) {
                 matrix_row_t probe[MATRIX_ROWS] = {0};
-                hhkb_matrix_scan_raw(probe);
+                hhkb_matrix_scan_raw(probe, battery);
                 for (unsigned row = 0; row < MATRIX_ROWS; ++row) {
                     if (probe[row])
                         wake = true;
@@ -487,7 +487,7 @@ void matrix_task(void *pvParameters) {
         previous_scan_start = scan_start;
 #endif
         hhkb_calibration_apply_pending();
-        hhkb_matrix_scan_raw(s_matrix_state);
+        hhkb_matrix_scan_raw(s_matrix_state, battery);
 #ifdef HHKB_SCAN_DIAGNOSTICS
         uint32_t scan_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
         s_matrix_scan_us = scan_us;
@@ -567,10 +567,31 @@ void hhkb_scan_phase_log_flush(void) {
 }
 #endif
 
+#if HHKB_SCAN_SLOT_PROFILE
+extern volatile uint32_t hhkb_slot_times;
+extern volatile uint16_t hhkb_slot_pulse;
+static uint32_t slot_times;
+static uint16_t slot_pulse;
+void hhkb_slot_log_flush(void) {
+    if (slot_times) {
+        debug_console_printf("[SLOT] mode=%u slot=%u gap=%u pulse=%u ticks/us=%u\r\n",
+                             HHKB_SCAN_SLOT_PROFILE, (unsigned)(slot_times >> 16), (unsigned)(uint16_t)slot_times,
+                             (unsigned)slot_pulse, HHKB_SCAN_TIMER_TICKS_PER_US);
+        slot_times = 0;
+    }
+}
+#endif
+
 void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
                                uint32_t *q_full) {
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
     s_pending_phase_sample = hhkb_scan_phase_sample;
+#endif
+#if HHKB_SCAN_SLOT_PROFILE
+    taskENTER_CRITICAL();
+    slot_times = hhkb_slot_times;
+    slot_pulse = hhkb_slot_pulse;
+    taskEXIT_CRITICAL();
 #endif
     if (scan_us)
         *scan_us = s_matrix_scan_us;

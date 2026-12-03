@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /*
- * The stock HHKB Hybrid's vendor HID channel (usage page 0xFF00, 64-byte reports), as far as a firmware
+ * The stock HHKB vendor HID channel (usage page 0xFF00, 64-byte reports), as far as a firmware
  * update needs it: a flasher or the official tool finds the keyboard, reads its identity and asks it to
  * hand over to PFU's Bank 1 updater (command 0xE0), so SW6 is not the only way back.
  *

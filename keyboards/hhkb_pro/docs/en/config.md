@@ -33,6 +33,25 @@ Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cm
 - `DEBUG_CONSOLE_ENABLE` enables USB HID Console. `HHKB_USB_REPORT_DIAGNOSTICS` is set by the EC module and enables report counters. `HHKB_GRAVE_ESCAPE` is set by the Grave Escape module and adds its key handling. These are presence checks.
 - `NO_GAMEPAD` and `NO_MIDI` are defined by the keyboard configuration and omit their respective features.
 
+### Reducing Hybrid JIS firmware size
+
+The Hybrid STM32 application must fit in the 64 KiB Bank 2 flash region. The table shows how much flash each change saved **individually** in a Hybrid JIS test build with WASD SOCD on Arm GNU 15.3.Rel2. The baseline image used 65,448 bytes with selective LTO for settings and storage code. Savings vary with the source revision and build settings.
+
+| How to disable | Flash saved | Effect |
+| --- | ---: | --- |
+| Remove the `HHKB_SCAN_DIAGNOSTICS` definition from `config.h` and omit it from the build defines | 1,404 B | Removes `[SCAN]` and detailed scan timing metrics. |
+| Add `#define NO_MOUSE` to `config.h` | 1,244 B | Disables mouse cursor, button, and scroll keycodes. |
+| Add `#define NO_COMBOS` to `config.h` | 1,028 B | Disables configurable key combos. |
+| Add `#define NO_MACROS` to `config.h` | 952 B | Disables macros. |
+| Pass `HHKB_SOF_LOCK=0` | 904 B | Disables synchronization of scanning to USB SOF. |
+| Pass `HHKB_PFU_CHANNEL=0` | 692 B | Removes the stock update HID interface from the running firmware. Use the [Bank 1 update flow](install.md). |
+| Remove the `HHKB_USB_REPORT_DIAGNOSTICS` definition from `modules/ec/module.cmake` | 244 B | Removes detailed USB report counters. |
+| Turn off **SOCD** in VIA → **HHKB Settings → SOCD** | 0 B | Disables WASD opposite-direction handling at runtime. There is currently no build flag to omit the module. |
+
+The tested build already omits gamepad, MIDI, and RGB through `NO_GAMEPAD`, `NO_MIDI`, and `NO_RGB`. In builds with LTO fully disabled, `NO_MOUSE` alone left 300 bytes of flash, `NO_COMBOS` left 92 bytes, and removing detailed scan diagnostics left 408 bytes. `NO_MACROS` alone still exceeded the flash budget by 8 bytes.
+
+For comparison, revision `f4312f8f` before SOCD used 65,060 bytes on Hybrid JIS with the existing selective LTO and still exceeded the flash limit by 564 bytes with LTO fully disabled.
+
 ### Internal and test builds
 
 - `DMK_FREERTOS_MUTEXES` opts into FreeRTOS mutex support for modules that need it. Builds with enabled split, RGB, I²C, or SPI drivers set it automatically.

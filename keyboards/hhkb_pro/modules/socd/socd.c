@@ -21,7 +21,6 @@ typedef struct {
 static socd_axis_t axes[2] = {{.target = NONE}, {.target = NONE}};
 static const uint8_t keycodes[2][2] = {{K_W, K_S}, {K_A, K_D}};
 static uint16_t active_config;
-static uint8_t pending_axes;
 
 bool socd_via(uint8_t op, uint8_t id, uint8_t value, uint8_t *reply) {
     static const uint8_t shifts[] = {0, MODE_SHIFT, PRIORITY_SHIFT, PRIORITY_SHIFT + 1, DELAY_SHIFT};
@@ -65,9 +64,22 @@ static void send_count(unsigned index, unsigned direction, uint8_t count) {
     }
 }
 
-static void cancel_pending(unsigned index) {
-    pending_axes &= ~(1U << index);
-    axes[index].target = NONE;
+static void update_axis(unsigned index, uint8_t target, bool defer) {
+    socd_axis_t *axis = &axes[index];
+    axis->target = NONE;
+    if (target == NONE) {
+        send_count(index, 0, 0);
+        send_count(index, 1, 0);
+        return;
+    }
+
+    send_count(index, target ^ 1, 0);
+    if (defer && !axis->sent[target]) {
+        axis->started = xTaskGetTickCount();
+        axis->target = target;
+    } else {
+        send_count(index, target, axis->held[target]);
+    }
 }
 
 // Apply changes in the keyboard task, which also owns all output counts.
@@ -79,20 +91,14 @@ static void apply_config(uint16_t config) {
 
     for (unsigned i = 0; i < 2; ++i) {
         socd_axis_t *axis = &axes[i];
-        cancel_pending(i);
         if (!was_enabled) {
             axis->sent[0] = axis->held[0];
             axis->sent[1] = axis->held[1];
         }
         if (config & ENABLED) {
-            uint8_t target = winner(axis, i);
-            if (target != 0)
-                send_count(i, 0, 0);
-            if (target != 1)
-                send_count(i, 1, 0);
-            if (target != NONE)
-                send_count(i, target, axis->held[target]);
+            update_axis(i, winner(axis, i), false);
         } else {
+            axis->target = NONE;
             send_count(i, 0, axis->held[0]);
             send_count(i, 1, axis->held[1]);
         }
@@ -111,7 +117,6 @@ bool socd_process_key(uint32_t key, bool pressed) {
         apply_config(config);
 
     bool opposite_was_held = axis->held[direction ^ 1] != 0;
-    bool both_were_held = opposite_was_held && axis->held[direction];
     if (pressed) {
         ++axis->held[direction];
         axis->last = direction;
@@ -125,22 +130,8 @@ bool socd_process_key(uint32_t key, bool pressed) {
     uint8_t target = winner(axis, index);
     if (target == axis->target && target != NONE)
         return true;
-    bool was_pending = axis->target != NONE;
-    cancel_pending(index);
-    if (target != 0)
-        send_count(index, 0, 0);
-    if (target != 1)
-        send_count(index, 1, 0);
-    if (target == NONE)
-        return true;
-
-    if (!axis->sent[target] && (config >> DELAY_SHIFT) && (both_were_held || opposite_was_held || was_pending)) {
-        axis->started = xTaskGetTickCount();
-        axis->target = target;
-        pending_axes |= 1U << index;
-    } else {
-        send_count(index, target, axis->held[target]);
-    }
+    bool defer = (config >> DELAY_SHIFT) && (opposite_was_held || axis->target != NONE);
+    update_axis(index, target, defer);
     return true;
 }
 
@@ -150,20 +141,18 @@ TickType_t socd_check_timeouts(TickType_t now) {
         apply_config(config);
 
     TickType_t wait = portMAX_DELAY;
-    if (pending_axes) {
-        TickType_t delay = pdMS_TO_TICKS(config >> DELAY_SHIFT);
-        for (unsigned i = 0; i < 2; ++i) {
-            if (!(pending_axes & (1U << i)))
-                continue;
-            socd_axis_t *axis = &axes[i];
-            TickType_t elapsed = now - axis->started;
-            if (elapsed >= delay) {
-                uint8_t target = axis->target;
-                cancel_pending(i);
-                send_count(i, target, axis->held[target]);
-            } else if (delay - elapsed < wait) {
-                wait = delay - elapsed;
-            }
+    TickType_t delay = pdMS_TO_TICKS(config >> DELAY_SHIFT);
+    for (unsigned i = 0; i < 2; ++i) {
+        socd_axis_t *axis = &axes[i];
+        uint8_t target = axis->target;
+        if (target == NONE)
+            continue;
+        TickType_t elapsed = now - axis->started;
+        if (elapsed >= delay) {
+            axis->target = NONE;
+            send_count(i, target, axis->held[target]);
+        } else if (delay - elapsed < wait) {
+            wait = delay - elapsed;
         }
     }
     return wait;
