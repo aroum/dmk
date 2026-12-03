@@ -117,27 +117,6 @@ add_compile_options(-Os -ffunction-sections -fdata-sections)
 # Path setup
 get_filename_component(DMK_ROOT "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
 
-# HHKB model selection uses the same DEFINE list as other build features.
-if(KEYBOARD STREQUAL "hhkb")
-    string(REPLACE "," ";" HHKB_MODELS "${DEFINE}")
-    if("HHKB_TYPE_S" IN_LIST HHKB_MODELS OR HHKB_TYPE_S)
-        message(FATAL_ERROR "HHKB_TYPE_S was renamed to HHKB_CLASSIC_TYPE_S")
-    endif()
-    if("HHKB_STUDIO" IN_LIST HHKB_MODELS)
-        message(FATAL_ERROR "HHKB Studio selector is reserved pending board and layout verification")
-    endif()
-    if("HHKB_CLASSIC" IN_LIST HHKB_MODELS AND
-       ("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS OR "HHKB_HYBRID" IN_LIST HHKB_MODELS))
-        message(FATAL_ERROR "Choose only one HHKB model selector")
-    endif()
-    if("HHKB_HYBRID" IN_LIST HHKB_MODELS)
-        if("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS)
-            message(FATAL_ERROR "Classic Type-S are not valid for Hybrid")
-        endif()
-        set(HHKB_BUILD_HYBRID ON)
-    endif()
-endif()
-
 # Map MCU to platform directory
 include("${DMK_ROOT}/cmake/dmk_platform.cmake")
 
@@ -148,11 +127,8 @@ set(FREERTOS_COMMON_SRC
     "${DMK_ROOT}/lib/freertos/list.c"
     "${DMK_ROOT}/lib/freertos/queue.c"
     "${DMK_ROOT}/lib/freertos/tasks.c"
+    "${DMK_ROOT}/lib/freertos/heap_4.c"
 )
-if(NOT MCU STREQUAL "stm32l072")
-    list(APPEND FREERTOS_COMMON_SRC "${DMK_ROOT}/lib/freertos/heap_4.c")
-endif()
-
 # Platform-specific CMake configuration
 include("${PLATFORM_DIR}/platform.cmake")
 if(DMK_EXTERNAL_PLATFORM AND NOT DEFINED DMK_PLATFORM_DRIVER_DIR AND EXISTS "${PLATFORM_DIR}/drivers")

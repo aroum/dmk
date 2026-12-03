@@ -8,8 +8,8 @@ from unittest.mock import patch
 import tempfile
 
 sys.modules.setdefault('hid', types.ModuleType('hid'))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/hhkb'))
-spec = importlib.util.spec_from_file_location('hhkb_flasher', Path(__file__).resolve().parents[2] / 'tools/hhkb/hhkb_flasher.py')
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'keyboards/hhkb_pro/tools'))
+spec = importlib.util.spec_from_file_location('hhkb_flasher', Path(__file__).resolve().parents[2] / 'keyboards/hhkb_pro/tools/hhkb_flasher.py')
 flasher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(flasher)
 
@@ -206,6 +206,54 @@ class FlasherValidationTest(unittest.TestCase):
                  patch.object(flasher, 'HHKBDevice', Keyboard), patch.object(sys, 'argv', args):
                 with self.assertRaisesRegex(ValueError, 'CRC'): flasher.main()
             self.assertFalse(Keyboard.started)
+
+    def test_cli_refuses_raw_hybrid_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "hybrid.bin"
+            image.write_bytes(self.good[4:12])
+            with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+                 patch.object(flasher, "HHKBDevice") as device, \
+                 patch.object(sys, "argv", ["hhkb_flasher.py", str(image)]):
+                keyboard = device.return_value.__enter__.return_value
+                keyboard.get_info.return_value = dict(
+                    type_number="PD-KB800B", version="B4.16", raw_version="", bank2_broken=False
+                )
+                with self.assertRaisesRegex(ValueError, "Hybrid requires a complete model-matched HFB"):
+                    flasher.main()
+                keyboard.flash_firmware.assert_not_called()
+
+    def test_cli_info_does_not_open_firmware_or_write(self):
+        with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+             patch.object(flasher, "HHKBDevice") as device, \
+             patch.object(sys, "argv", ["hhkb_flasher.py", "--info", "missing.hfb"]):
+            keyboard = device.return_value.__enter__.return_value
+            keyboard.get_info.return_value = dict(
+                type_number="PD-KB401B", version="A4.29", raw_version="", bank2_broken=False
+            )
+            flasher.main()
+            keyboard.get_info.assert_called_once()
+            keyboard.flash_firmware.assert_not_called()
+
+    def test_cli_wraps_classic_binary_and_verifies_dmk_after_transfer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "classic.bin"
+            raw = self.good[4:12] + b"DMKHHKB1|test"
+            image.write_bytes(raw)
+            with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+                 patch.object(flasher, "HHKBDevice") as device, \
+                 patch.object(flasher, "verify_dmk_after_flash", return_value=({}, 12)) as verify, \
+                 patch.object(sys, "argv", ["hhkb_flasher.py", str(image)]):
+                keyboard = device.return_value.__enter__.return_value
+                keyboard.get_info.return_value = dict(
+                    type_number="PD-KB401B", version="A4.29", raw_version="", bank2_broken=False
+                )
+                keyboard.flash_firmware.return_value = True
+                flasher.main()
+                container = keyboard.flash_firmware.call_args.args[0]
+                self.assertEqual(container[4:4 + len(raw)], raw)
+                self.assertEqual(flasher.validate_container(container, "AHHX01"), "AHHX01")
+                device.return_value.__exit__.assert_called_once()
+                verify.assert_called_once_with()
 
     def test_verify_dmk_after_flash_checks_vid_pid_and_via(self):
         written = []

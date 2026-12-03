@@ -79,7 +79,7 @@ To embed DIA metadata inside `via.json` without breaking VIA validation or showi
 
 - Place a single `dropdown` control named `"__dmk_meta"` inside an existing submenu.
 - Set `"showIf": "{<existing_control_id>} == 99"` (or another impossible value) so `usevia.app` hides it completely.
-- Firmware build scripts (such as `tools/hhkb/generate_vial.py`) can strip `"__dmk_meta"` controls before compressing `vial.json` into firmware.
+- Firmware build scripts (such as `keyboards/hhkb_pro/tools/generate_vial.py`) can strip `"__dmk_meta"` controls before compressing `vial.json` into firmware.
 
 If `"__dmk_meta"` is omitted, DIA defaults to:
 

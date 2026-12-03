@@ -7,7 +7,7 @@ from .test_hybrid_button import ROOT, function
 
 class SofStateTest(unittest.TestCase):
     def test_period_range_and_disconnect_reset(self):
-        source=(ROOT/'keyboards/hhkb/modules/ec/sof_lock.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/ec/sof_lock.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -65,8 +65,8 @@ int main(void){
 
     def test_session_control_and_via(self):
         import json
-        sof=(ROOT/'keyboards/hhkb/modules/ec/sof_lock.c').read_text()
-        via=(ROOT/'keyboards/hhkb/modules/via_settings/hhkb_via_controls.c').read_text()
+        sof=(ROOT/'keyboards/hhkb_pro/modules/ec/sof_lock.c').read_text()
+        via=(ROOT/'keyboards/hhkb_pro/modules/via_settings/hhkb_via_controls.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -105,13 +105,13 @@ int main(void){
                 out=Path(tmp)/f'session-{enabled}'
                 subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror',f'-DHHKB_SOF_LOCK={enabled}',str(src),'-o',str(out)],check=True)
                 subprocess.run([str(out)],check=True)
-        menus=json.loads((ROOT/'keyboards/hhkb/via.json').read_text())['menus'][0]['content']
+        menus=json.loads((ROOT/'keyboards/hhkb_pro/via.json').read_text())['menus'][0]['content']
         tab=next(t for t in menus if t['label']=='Scan Rate')
         control=next(c for c in tab['content'] if c.get('content')==['id_hhkb_sof_lock',0,61])
         self.assertEqual(control['type'],'toggle')
 
     def test_note_work_allows_multi_frame_lead_and_caps_at_7800(self):
-        source = (ROOT / 'keyboards/hhkb/modules/ec/sof_lock.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/sof_lock.c').read_text()
         code = r'''
 #include <assert.h>
 #include <stdbool.h>

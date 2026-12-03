@@ -114,7 +114,7 @@ To run the build, use the `build_all.sh` script (or `build_all.ps1` on Windows w
 
 - `--keyboard [NAME]` / `-b [NAME]` — Keyboard selection. `NAME` corresponds to the name of the subfolder in the `keyboards` directory.
 - `--probe [PROBE]` / `-p [PROBE]` — Debugger selection for flashing `milandr`. Default is `j-link`.
-- `--mcu [MCU]` — Target microcontroller selection (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal`, `stm32l072`). Default is taken from `#define MCU <mcu>` or `#define DEFAULT_MCU <mcu>` in the keyboard's `config.h`; if omitted, defaults to `milandr`. The explicit `--mcu` flag always takes highest precedence and overrides the default.
+- `--mcu [MCU]` — Target microcontroller selection (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal`). Default is taken from `#define MCU <mcu>` or `#define DEFAULT_MCU <mcu>` in the keyboard's `config.h`; if omitted, defaults to `milandr`. The explicit `--mcu` flag always takes highest precedence and overrides the default.
 - `--memory [SIZE]` — Flash memory size selection (e.g., `256KB`, `512KB`, `2MB`, `4MB`, `16MB`). Used for boards with external flash memory.
 - `--define [DEFS]` / `-d [DEFS]` — Compiler definitions, e.g., `-d LEFT, 6_COL_LAYOUT, KEEPER_KEYMAP`.
 - `--uf2` — Force generate UF2 file (note: `.bin` and `.uf2` are generated automatically whenever supported by the target platform).
@@ -424,7 +424,7 @@ The version string `DMK_FW_VERSION` is embedded directly into the binary firmwar
 - **Development / Nightly Builds:** If HEAD is not an exact tag, the version is automatically composed from the latest commit date and 7-character short commit hash: `YY.MM.DD-<hash>` (e.g., `26.11.15-b8c21fe`).
 - **CI / Environment Overrides:** You can manually specify a version by setting the `DMK_FW_VERSION` environment variable or CMake variable before building:
   ```bash
-  cmake -B build -DKEYBOARD=hhkb -DDMK_FW_VERSION="26.11.15"
+  cmake -B build -DKEYBOARD=hhkb_pro -DDMK_FW_VERSION="26.11.15"
   ```
 - **Runtime Exposure:** The version is exposed via:
   1. USB Device Serial Number descriptor for VIA v3 builds (visible in OS device trees and browser HID dialogs).

@@ -53,8 +53,8 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     def test_via_controls_dispatch_round_trip(self):
-        socd = ROOT / 'keyboards/hhkb/modules/socd'
-        via_src = (ROOT / 'keyboards/hhkb/modules/via_settings/hhkb_via_controls.c').read_text()
+        socd = ROOT / 'keyboards/hhkb_pro/modules/socd'
+        via_src = (ROOT / 'keyboards/hhkb_pro/modules/via_settings/hhkb_via_controls.c').read_text()
         body = via_src[via_src.index('static void copy_str28('):]
         code = r'''
 #include <assert.h>
@@ -212,7 +212,7 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     def test_uncalibrated_rt_clamp_and_via_showif(self):
-        ec_src = (ROOT / 'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
+        ec_src = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
         code = r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -272,7 +272,7 @@ int main(void) {
                             '-fsanitize=address,undefined', str(src), '-o', str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
-        definition = json.loads((ROOT / 'keyboards/hhkb/via.json').read_text())
+        definition = json.loads((ROOT / 'keyboards/hhkb_pro/via.json').read_text())
         act_tab = next(x for x in definition['menus'][0]['content'] if x['label'] == 'Calibration')
         with_rt = next(x for x in act_tab['content'] if x.get('label') == 'With Rapid Trigger')
         rel_hyst = next(x for x in act_tab['content'] if x.get('label') == 'Release hysteresis')

@@ -324,6 +324,29 @@ Custom external modules do not need to reside inside the DMK core source tree. Y
 
 For complete repository layout instructions and a ready-to-use **GitHub Actions CI/CD** workflow matrix template, see the [Build Guide (build.md)](build.md#automated-build-in-custom-repository-github-actions).
 
+## FFI modules from Rust, Zig, and Go
+
+A foreign function interface (FFI) lets DMK and a module call each other through the C ABI. Build the module for the same MCU and ABI as the firmware, then link its static library in `module.cmake`. The library becomes part of the firmware image.
+
+### Rust example for RP2040
+
+The [RP2040 example](../../tests/modules/rust_ffi) exports `keyboard_platform_init` and `hook_process_key` directly from `#![no_std]` Rust. Rust declares `hal_i2c_init`, `hal_i2c_read_reg`, and `keyboard_send_key` in an `unsafe extern "C"` block and calls them without a C wrapper. DMK initializes the bus from the Rust init hook. On an F24 press, Rust reads register 0 at I²C address `0x68` and forwards the press as F23 only if the fixture returns `0x42`. It remembers that decision for release. The host test supplies these responses through C stubs. The demo uses GPIO20/21 on Nizkoteno and requires an F24 assignment and a device with the expected response to exercise this path on hardware.
+
+Match the C headers when declaring signatures. On RP2040, `pin_t` is `u8`, C `size_t` is `usize`, and C `bool` maps to Rust `bool`. Keep a valid buffer alive for the I²C call and check its return value. These I²C calls use the task-context HAL, and the demo sends keys from the keyboard task. The example uses a unique linker anchor to pull the Rust object out of the static archive. Without an explicit reference, the weak DMK hook definitions can satisfy the linker on their own. CI runs the host test and builds the example for RP2040.
+
+Run these commands from the DMK checkout with the ARM toolchain and a rustup-managed Rust toolchain supporting edition 2024.
+
+```sh
+rustup target add thumbv6m-none-eabi
+cmake -S . -B build-rust-ffi -DKEYBOARD=nizkoteno -DMCU=rp2040 \
+  -DDMK_MODULES=tests/modules/rust_ffi -DDMK_RUSTC="$(rustup which rustc)"
+cmake --build build-rust-ffi
+```
+
+Zig can use the same adapter pattern with exported C ABI functions and a static library built for the target MCU. Go on bare metal needs a separate integration experiment with TinyGo to establish how its runtime starts and coexists with FreeRTOS. The example covers Rust on RP2040.
+
+---
+
 ## External MCU platform packages
 
 A new MCU can live outside DMK, including in a separate keyboard-configuration repository. A **platform package** is loaded before CMake `project()` so it can select the compiler, SDK, startup and FreeRTOS port. An ordinary `module.cmake` runs after the firmware target exists and is still the right place for optional keyboard features.
@@ -418,6 +441,15 @@ list(APPEND PLATFORM_SRC "${PLATFORM_DIR}/hal_combined.c")
 
 Excluding a driver does not disable the feature: its API must still be implemented. Implement storage, RGB and split support if the configuration enables them; they are not supplied automatically for arbitrary silicon. Driver selection, SDK initialization and feature dependencies belong to the platform package. Preserve the licenses of SDK/RTOS/borrowed port sources.
 
+### Optional platform overrides
+
+A platform may place the following optional files on its include path through `PLATFORM_INC`. The keyboard-specific packages provide real examples.
+
+- `dmk_platform_gpio.h` supplies inline GPIO access and snapshot functions for an external implementation. Pair it with the platform GPIO driver selected through `DMK_PLATFORM_DRIVER_DIR`.
+- `dmk_platform_freertos.h` sets platform-specific FreeRTOS values before the common defaults. Use consistent values for the kernel and its callers.
+- `dmk_platform_usb.h` supplies options or helpers consumed by the shared TinyUSB transport. For example, `DMK_USB_ENUMERATION_WAIT_MS` sets its enumeration polling interval.
+- `dmk_platform_vial_storage.inc` can supply a storage implementation in the Vial translation unit. Define `VIAL_HAS_BUILTIN_STORAGE` in that file when replacing the default weak load/save functions. `dmk_platform_vial_reset.inc` can provide `vial_platform_settings_reset` for builds with `VIA_FULL_SETTINGS_RESET`. These fragments share private Vial state and should be built against the same DMK revision.
+
 ### Local and remote-config builds
 
 No copying into DMK's `keyboards/` or `platforms/` is required:
@@ -461,7 +493,7 @@ In a remote configuration repository, check out both repositories and build dire
 
 A separately maintained platform repository can also be checked out/submoduled and selected with `--platform-dir`; DMK does not implicitly download SDKs or execute remote manifests by URL.
 
-The tested example in `tests/platform_repo_example/` uses the new identifier `external_demo` and a reused STM32 SDK only as a build fixture. Do not flash it to a real keyboard. CI clones it as an independent config repository and builds an ARM ELF, `.bin` and `.hex`, including a replacement HAL and an ordinary module. Run that integration test locally with:
+The tested example in `tests/platform_repo_example/` uses the new identifier `external_demo` as a build fixture. Do not flash it to a real keyboard. CI clones it as an independent config repository and builds an ARM ELF, `.bin` and `.hex`, including a replacement HAL and an ordinary module. Run that integration test locally with:
 
 ```bash
 DMK_TEST_EXTERNAL_ARM=1 uv run python3 -m unittest tests.test_external_platform

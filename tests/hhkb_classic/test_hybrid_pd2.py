@@ -9,8 +9,8 @@ from .test_hybrid_button import ROOT, function
 
 class HybridPd2Test(unittest.TestCase):
     def test_startup_high_then_low_after_spi_ready(self):
-        platform = (ROOT / 'platforms/stm32l072/platform.c').read_text()
-        hybrid = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        platform = (ROOT / 'keyboards/hhkb_pro/modules/stm32/platform.c').read_text()
+        hybrid = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <assert.h>

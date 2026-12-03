@@ -9,7 +9,7 @@ from .test_hybrid_button import ROOT, function
 
 class HybridCriticalBatteryTest(unittest.TestCase):
     def test_critical_stop_masks_pc5_and_retains_usb_watchdog_wake(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid_stop.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid_stop.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -78,7 +78,7 @@ int main(void){
             subprocess.run([str(binary)], check=True)
 
     def test_critical_battery_timeout_button_and_led(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <stdbool.h>

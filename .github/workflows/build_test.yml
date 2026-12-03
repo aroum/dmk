@@ -83,6 +83,30 @@ jobs:
           chmod +x build_all.sh
           ./build_all.sh -b ${{ matrix.keyboard }} --mcu ${{ matrix.mcu }} ${{ matrix.args }}
 
+      - name: Build firmware with IRQ matrix scanning
+        if: contains(fromJSON('["rp2040", "rp2350", "nrf52840", "baikal"]'), matrix.mcu)
+        run: |
+          ./build_all.sh -b "${{ matrix.keyboard }}" --mcu "${{ matrix.mcu }}" \
+            -d MATRIX_SCAN_IRQ --build-dir "$RUNNER_TEMP/dmk-irq"
+
+      - name: Test Rust FFI and build the RP2040 example
+        if: matrix.keyboard == 'nizkoteno' && matrix.mcu == 'rp2040'
+        run: |
+          rustup target add thumbv6m-none-eabi
+          rustc_path="$(rustup which rustc)"
+          "$rustc_path" --edition=2024 --crate-type=staticlib -C panic=abort -C opt-level=s \
+            -o "$RUNNER_TEMP/libdmk_rust_ffi.a" tests/modules/rust_ffi/lib.rs
+          cc -Wall -Wextra -Werror tests/test_rust_ffi.c "$RUNNER_TEMP/libdmk_rust_ffi.a" \
+            -o "$RUNNER_TEMP/test-rust-ffi"
+          "$RUNNER_TEMP/test-rust-ffi"
+          cmake -B "$RUNNER_TEMP/dmk-rust-ffi" -DKEYBOARD=nizkoteno -DMCU=rp2040 \
+            -DDMK_MODULES=tests/modules/rust_ffi "-DDMK_RUSTC=$rustc_path"
+          cmake --build "$RUNNER_TEMP/dmk-rust-ffi"
+          arm-none-eabi-nm "$RUNNER_TEMP/dmk-rust-ffi/dmk_nizkoteno_rp2040.elf" |
+            awk '$2 == "T" && $3 == "hook_process_key" { key = 1 }
+                 $2 == "T" && $3 == "keyboard_platform_init" { init = 1 }
+                 END { exit !(key && init) }'
+
       - name: Package Kabarga VIA definition
         if: matrix.keyboard == 'kabarga'
         run: |
@@ -128,7 +152,7 @@ jobs:
       - name: Build HFB
         run: |
           chmod +x build_all.sh
-          ./build_all.sh -b hhkb --mcu stm32l072 -d "${{ matrix.defines }}${{ inputs.hhkb_scan_diagnostics && ',HHKB_SCAN_DIAGNOSTICS=1' || '' }}" -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "${{ matrix.defines }}${{ inputs.hhkb_scan_diagnostics && ',HHKB_SCAN_DIAGNOSTICS=1' || '' }}" -c
 
       - name: Compare scan code against baseline
         if: ${{ inputs.hhkb_scan_compare && inputs.hhkb_scan_diagnostics }}
@@ -136,8 +160,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/hhkb-scan-compare
-          cp build/hhkb-script/dmk_hhkb_stm32l072 /tmp/hhkb-scan-compare/current.elf
-          cp tools/hhkb/scan_emu.py /tmp/hhkb-scan-compare/scan_emu.py
+          cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072 /tmp/hhkb-scan-compare/current.elf
+          cp keyboards/hhkb_pro/tools/scan_emu.py /tmp/hhkb-scan-compare/scan_emu.py
           git fetch origin 6af27377ab02569fa1733bff325582afee8155e9
           git checkout --detach FETCH_HEAD
           ./build_all.sh -b hhkb --mcu stm32l072 -d HHKB_CLASSIC,HHKB_SCAN_DIAGNOSTICS=1 -c
@@ -150,8 +174,8 @@ jobs:
             done
           done
           git checkout --detach "${{ github.sha }}"
-          ./build_all.sh -b hhkb --mcu stm32l072 -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1 -c
-          cp build/hhkb-script/dmk_hhkb_stm32l072 /tmp/hhkb-scan-compare/current-jis.elf
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1 -c
+          cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072 /tmp/hhkb-scan-compare/current-jis.elf
           for version in current current-jis; do
             for rt in off on; do
               for offset in -3 500 2000; do
@@ -160,7 +184,7 @@ jobs:
               done
             done
           done
-          ./build_all.sh -b hhkb --mcu stm32l072 -d HHKB_CLASSIC,HHKB_SCAN_DIAGNOSTICS=1 -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_CLASSIC,HHKB_SCAN_DIAGNOSTICS=1 -c
 
       - name: Upload scan comparison
         if: ${{ inputs.hhkb_scan_compare && inputs.hhkb_scan_diagnostics }}
@@ -172,10 +196,10 @@ jobs:
 
       - name: Package HFB and VIA layout
         run: |
-          python3 -m json.tool keyboards/hhkb/via.json > /dev/null
+          python3 -m json.tool keyboards/hhkb_pro/via.json > /dev/null
           mkdir -p build/hhkb-release
-          cp build/hhkb-script/*.hfb build/hhkb-release/dmk-hhkb-classic-${{ matrix.variant }}-via.hfb
-          cp keyboards/hhkb/via.json build/hhkb-release/
+          cp build/hhkb-pro-script/*.hfb build/hhkb-release/dmk-hhkb-classic-${{ matrix.variant }}-via.hfb
+          cp keyboards/hhkb_pro/via.json build/hhkb-release/
 
       - name: Upload HFB
         uses: actions/upload-artifact@v7
@@ -213,13 +237,13 @@ jobs:
           HHKB_DEFINES: ${{ matrix.defines }}
           HHKB_LAYOUT: ${{ matrix.layout }}
         run: |
-          ./build_all.sh -b hhkb -d "$HHKB_DEFINES" -c
+          ./build_all.sh -b hhkb_pro -d "$HHKB_DEFINES" -c
           mkdir -p build/hhkb-hybrid-release
           # Blank-radio HFB generation is disabled after radio validation failures.
-          # python3 tools/hhkb/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
-          cp build/hhkb-script/dmk_hhkb_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
-          cp tools/hhkb/hhkb.html build/hhkb-hybrid-release/
-          cp keyboards/hhkb/via.json build/hhkb-hybrid-release/
+          # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
+          cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
+          cp keyboards/hhkb_pro/tools/hhkb.html build/hhkb-hybrid-release/
+          cp keyboards/hhkb_pro/via.json build/hhkb-hybrid-release/
 
       - name: Upload Hybrid STM32 binary
         uses: actions/upload-artifact@v7

@@ -1,1 +1,1 @@
-include("${DMK_ROOT}/keyboards/hhkb/modules/socd/module.cmake")
+include("${DMK_ROOT}/keyboards/hhkb_pro/modules/socd/module.cmake")

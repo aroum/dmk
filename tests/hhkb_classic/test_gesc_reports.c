@@ -7,7 +7,7 @@
 #include "hooks.h"
 #undef DMK_HOOK_SUBSCRIBER
 #define DMK_HOOK_SUBSCRIBER(name, ...) static const dmk_hook_subscriber_t name __attribute__((used))={__VA_ARGS__}
-#include "../../keyboards/hhkb/modules/grave_escape/grave_escape.c"
+#include "../../keyboards/hhkb_pro/modules/grave_escape/grave_escape.c"
 TickType_t g_mock_ticks;
 static uint8_t ignore_mode, overrides;
 static USB_HID_KeyboardReport_TypeDef sent, reports[16];

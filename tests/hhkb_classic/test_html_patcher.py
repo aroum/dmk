@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch as mock_patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools/hhkb"))
+sys.path.insert(0, str(ROOT / "keyboards/hhkb_pro/tools"))
 from patch_hybrid_hfb import assemble, bank_payload, patch, STOCK_TEMPLATES
 
 VERSIONS = {"AHHX01": [10,4,2,9], "AHHS01": [10,8,0,3],
@@ -28,7 +28,7 @@ def container(model, app=None, version=None):
 
 class HtmlPatcherTest(unittest.TestCase):
     def run_js(self, body, **values):
-        script = (ROOT / 'tools/hhkb/hhkb.html').read_text().split('<script>')[1].split('</script>')[0]
+        script = (ROOT / 'keyboards/hhkb_pro/tools/hhkb.html').read_text().split('<script>')[1].split('</script>')[0]
         harness = r'''
 const vm=require('vm'),elements={};
 function element(id) {

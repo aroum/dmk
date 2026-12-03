@@ -8,7 +8,7 @@ from .test_hybrid_button import ROOT, function
 
 class ScanPipelineTest(unittest.TestCase):
     def test_ansi_jis_rt_debug_calibration_and_timeout(self):
-        source = (ROOT/'keyboards/hhkb/modules/ec/classic_matrix.c').read_text()
+        source = (ROOT/'keyboards/hhkb_pro/modules/ec/classic_matrix.c').read_text()
         pending_type = source[source.index('typedef struct {'):source.index('// Normalize once')]
         processing = function(source, 'void scan_prepare_pending(') + '\n' + function(source, 'bool scan_process_pending(')
         reporting = function(source, 'void scan_report_pending(')
@@ -211,7 +211,7 @@ int main(void){
                 args=['clang','-std=c11','-Wall','-Wextra','-Werror','-O2']
                 if jis:args+=['-DHHKB_JIS']
                 if profile:args+=['-DHHKB_SCAN_PHASE_PROFILE=1']
-                args+=['-I',str(ROOT/'keyboards/hhkb/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
-                       str(ROOT/'keyboards/hhkb/modules/ec/rapid_trigger.c'),str(src),'-o',str(out)]
+                args+=['-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
+                       str(ROOT/'keyboards/hhkb_pro/modules/ec/rapid_trigger.c'),str(src),'-o',str(out)]
                 subprocess.run(args,check=True)
                 subprocess.run([str(out)],check=True)

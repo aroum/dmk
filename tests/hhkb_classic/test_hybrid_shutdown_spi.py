@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ShutdownSpiTest(unittest.TestCase):
     def test_mit_full_poll_and_guarded_followup(self):
-        source = (ROOT/'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT/'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         harness = r'''
 #include <stdbool.h>
 #include <stdint.h>

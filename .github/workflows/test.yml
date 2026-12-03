@@ -21,13 +21,15 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run Editor Unit Tests
+      - name: Run Editor and DIA Unit Tests
         run: |
-          node --test tests/test_editor.js
+          node --test tests/test_editor.js tests/test_dia.js
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
 
       - name: Run Python Unit Tests
+        env:
+          DMK_REQUIRE_POWERSHELL: "1"
         run: |
           uv run python3 -m unittest discover tests

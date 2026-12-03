@@ -4,6 +4,7 @@
 #include "pin_defs.h"
 
 #define DEFAULT_MCU stm32f072
+#define DMK_PLATFORM_DIR "modules/stm32"
 
 /* --- Keyboard Identity & Features --- */
 #ifndef VIAL

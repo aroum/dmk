@@ -45,14 +45,14 @@ DMK includes core-level power saving management for USB suspend states (when the
 3. **Behavior Without a Connected USB Host (No-Host Power Saving)**:
    - When a USB host is not mounted (`!usb_mounted`) and power saving is enabled (`keyboard_power_saving_enabled()`), DMK reduces energy consumption:
      - Standard matrix scanning (`matrix_task`) slows down to 20 ms intervals instead of continuous full-speed polling.
-     - In the HHKB capacitive EC matrix (`keyboards/hhkb/modules/ec/matrix.c`), power to the analog sensor board and OpAmp (PC14/PC7) is disabled.
+     - In the HHKB capacitive EC matrix (`keyboards/hhkb_pro/modules/ec/matrix.c`), power to the analog sensor board and OpAmp (PC14/PC7) is disabled.
      - Layer LEDs and indicators are turned off (blanked).
      - The background USB task (`usb_device_task`) extends its wait timeout for TinyUSB events from 2 ms to 1000 ms.
      - For ARM architectures and Baikal RISC-V, the CPU halts in wait-for-interrupt (`wfi`) in `vApplicationIdleHook`.
 
 ## Multi-Platform Support
 
-Configurations can dynamically target different microcontrollers using preprocessor checks (`#if defined(MCU_...)`). Supported MCUs include `MCU_milandr`, `MCU_rp2040`, `MCU_rp2350`, `MCU_nrf52840`, `MCU_baikal`, and `MCU_stm32l072`.
+Configurations can dynamically target different microcontrollers using preprocessor checks (`#if defined(MCU_...)`). Supported MCUs include `MCU_milandr`, `MCU_rp2040`, `MCU_rp2350`, `MCU_nrf52840`, and `MCU_baikal`.
 
 ```c
 #if defined(MCU_milandr)
@@ -129,11 +129,30 @@ If keys are wired directly to GPIOs, define `DIRECT_PINS` instead:
 
 ### Debounce
 
-Set debounce delay (in milliseconds) using the `DEBOUNCE` macro (default: `10`):
+Set debounce delay (in milliseconds) using the `DEBOUNCE` macro (default: `5`):
 
 ```c
 #define DEBOUNCE 10
 ```
+
+### Interrupt-driven matrix scanning
+
+Add `#define MATRIX_SCAN_IRQ` to the keyboard's `config.h` to enable this mode on RP2040, RP2350, nRF52840, or Baikal BE-U1000 with a ROW2COL, COL2ROW, or direct-pin matrix. A GPIO interrupt wakes the matrix task on the first press. The task scans periodically while a key is held or a transition is being debounced, then returns to interrupt wait. Rotary encoders continue to be polled. On Baikal, the matrix task can resume on the next FreeRTOS tick after a GPIO interrupt.
+
+Waiting for an IRQ in idle avoids periodic matrix scans and can reduce power consumption. The savings depend on the board and other activity, such as USB and encoder polling.
+
+- `MATRIX_SCAN_IRQ_INTERVAL_MS` sets the scan interval while a key is held or a transition is being debounced. It defaults to 1 ms and also sets the encoder polling interval in this mode.
+- `MATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS` and `MATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS` set how long a press or release must be stable. Both default to `DEBOUNCE`. Set either to 0 for an immediate transition.
+
+### Periodic polling intervals
+
+- `MATRIX_POLL_INTERVAL_MS` sets the regular scan interval and defaults to 1 ms.
+- `MATRIX_IDLE_POLL_INTERVAL_MS` sets the idle scan interval and defaults to 10 ms. `MATRIX_IDLE_TIMEOUT_MS` sets when it starts and defaults to two hours.
+
+### GPIO settling delays in both modes
+
+- `MATRIX_IO_DELAY_US` sets the settling time after driving a line and before reading inputs. It defaults to 1 µs.
+- `MATRIX_BETWEEN_OUTPUTS_US` sets the settling time between drive lines in ROW2COL and COL2ROW. It defaults to 0 µs.
 
 ---
 

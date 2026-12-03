@@ -16,14 +16,14 @@ class CompactStorageTest(unittest.TestCase):
                            '-fsanitize=address,undefined', '-fno-omit-frame-pointer']
                 if jis:
                     command += ['-DHHKB_JIS']
-                for include in ['tests/hhkb_classic/mocks', 'keyboards/hhkb',
-                                'platforms/stm32l072', 'keyboards/hhkb/modules/ec',
-                                'keyboards/hhkb/modules/via_settings', 'dmk_core/features', 'dmk_core/include']:
+                for include in ['tests/hhkb_classic/mocks', 'keyboards/hhkb_pro',
+                                'keyboards/hhkb_pro/modules/stm32', 'keyboards/hhkb_pro/modules/ec',
+                                'keyboards/hhkb_pro/modules/via_settings', 'dmk_core/features', 'dmk_core/include']:
                     command += ['-I', str(ROOT / include)]
                 subprocess.run(command + [str(ROOT/'tests/hhkb_classic/test_compact_storage.c'), '-o', exe], check=True)
                 subprocess.run([exe], check=True)
                 # Private same-board backup stays outside Git; validate it locally
                 # when available without making CI depend on proprietary data.
-                backup = ROOT / 'keyboards/hhkb/binaries/backups/hhkb-eeprom.bin'
+                backup = ROOT / 'keyboards/hhkb_pro/binaries/backups/hhkb-eeprom.bin'
                 if backup.exists():
                     subprocess.run([exe, str(backup)], check=True)

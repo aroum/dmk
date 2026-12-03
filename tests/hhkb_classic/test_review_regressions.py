@@ -16,7 +16,7 @@ class ReviewRegressionTest(unittest.TestCase):
             subprocess.run([str(exe)], check=True)
 
     def test_sw6_requires_ten_consecutive_on_samples(self):
-        source = (ROOT / 'keyboards/hhkb/modules/dip_switch/dip_switch.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/dip_switch/dip_switch.c').read_text()
         self.run_c(r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -38,7 +38,7 @@ int main(void){
 ''')
 
     def test_sw5_reset_requires_both_switches_stably_on(self):
-        source = (ROOT / 'keyboards/hhkb/modules/dip_switch/dip_switch.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/dip_switch/dip_switch.c').read_text()
         self.run_c(r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -61,7 +61,7 @@ int main(void){
 ''')
 
     def test_sw56_clears_before_recovery_and_stops_on_write_failure(self):
-        source = (ROOT / 'keyboards/hhkb/modules/dip_switch/dip_switch.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/dip_switch/dip_switch.c').read_text()
         code = r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -122,7 +122,7 @@ int main(void){
         self.run_c('#define HHKB_HYBRID 1\n' + code)
 
     def test_adc_timeout_does_not_return_stale_dr(self):
-        source = (ROOT / 'keyboards/hhkb/modules/ec/classic_matrix.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/classic_matrix.c').read_text()
         sample = function(source, 'static inline bool adc_prepare_sample(')
         sample += function(source, 'static inline uint16_t adc_finish_sample(')
         self.run_c(r'''
@@ -146,7 +146,7 @@ int main(void){
 ''')
 
     def test_all_debug_flags_mark_settings_dirty_only_on_change(self):
-        source = (ROOT / 'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
         self.run_c(r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -166,7 +166,7 @@ int main(void){
 ''')
 
     def test_incomplete_baseline_restarts_instead_of_averaging_missing_sample(self):
-        source = (ROOT / 'keyboards/hhkb/modules/ec/classic_matrix.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/ec/classic_matrix.c').read_text()
         block = function(source, 'if (capture) {\n        // A missing sample')
         self.run_c(r'''
 #include <stdbool.h>

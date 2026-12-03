@@ -12,9 +12,8 @@
 #include "task_internal.h"
 #include "tusb.h"
 #include "usb_report_diag.h"
-#ifdef HHKB_HYBRID
-#include "hybrid.h"
-#include "stm32l072xx.h"
+#if __has_include("dmk_platform_usb.h")
+#include "dmk_platform_usb.h"
 #endif
 
 #if defined(MCU_rp2350)
@@ -203,27 +202,18 @@ static void usb_device_task(void *param) {
             dcd_event_bus_signal(0, DCD_EVENT_UNPLUGGED, false);
             tud_task_ext(0, false);
             tud_deinit(0);
-            USB->CNTR = USB_CNTR_FRES | USB_CNTR_PDWN;
-            RCC->APB1ENR &= ~(RCC_APB1ENR_USBEN | RCC_APB1ENR_CRSEN);
-            RCC->CRRCR &= ~RCC_CRRCR_HSI48ON;
-            RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
-            SYSCFG->CFGR3 &=
-                ~(SYSCFG_CFGR3_ENREF_HSI48 | SYSCFG_CFGR3_ENBUF_VREFINT_ADC | SYSCFG_CFGR3_ENBUF_SENSOR_ADC);
+            dmk_usb_platform_disable();
             battery_usb_off = true;
             led_resume();
             rgb_resume();
         } else if (!hhkb_hybrid_on_battery() && battery_usb_off) {
             // USB needs a fast APB clock. Let the matrix owner restore the
             // complete 32 MHz tree before initializing it from battery 4 MHz.
-            if (SystemCoreClock != 32000000U) {
+            if (!dmk_usb_platform_clock_ready()) {
                 ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
                 continue;
             }
-            SYSCFG->CFGR3 |= SYSCFG_CFGR3_ENREF_HSI48;
-            RCC->CRRCR |= RCC_CRRCR_HSI48ON;
-            while (!(RCC->CRRCR & RCC_CRRCR_HSI48RDY)) {
-            }
-            RCC->APB1ENR |= RCC_APB1ENR_USBEN | RCC_APB1ENR_CRSEN;
+            dmk_usb_platform_enable();
             tud_init(0);
             battery_usb_off = false;
         }
@@ -289,11 +279,11 @@ static void usb_device_task(void *param) {
         extern TickType_t vial_eeprom_poll_interval(void);
         wait = vial_eeprom_poll_interval();
 #endif
-#if defined(MCU_stm32l072)
+#ifdef DMK_USB_ENUMERATION_WAIT_MS
         // Enumeration control transfers must keep progressing even if an
         // event notification was coalesced with other task work.
         if (!tud_mounted())
-            wait = pdMS_TO_TICKS(1);
+            wait = pdMS_TO_TICKS(DMK_USB_ENUMERATION_WAIT_MS);
         else if (wait > pdMS_TO_TICKS(2))
             wait = pdMS_TO_TICKS(2);
 #endif

@@ -11,8 +11,8 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATOR = ROOT / "tools/hhkb/generate_vial.py"
-VIA = ROOT / "keyboards/hhkb/via.json"
+GENERATOR = ROOT / "keyboards/hhkb_pro/tools/generate_vial.py"
+VIA = ROOT / "keyboards/hhkb_pro/via.json"
 
 
 class HhkbGenerateVialTest(unittest.TestCase):
@@ -30,7 +30,7 @@ class HhkbGenerateVialTest(unittest.TestCase):
             self.assertEqual(vial["matrix"], {"rows": 5, "cols": 15})
             self.assertEqual(vial["customKeycodes"], [])
             self.assertNotIn("menus", vial)
-            self.assertEqual(vial, json.loads((ROOT / "keyboards/hhkb/vial.json").read_bytes()))
+            self.assertEqual(vial, json.loads((ROOT / "keyboards/hhkb_pro/vial.json").read_bytes()))
 
             header = Path(tmp) / "vial_generated.h"
             subprocess.run([sys.executable, str(ROOT / "tools/vial/compress.py"),

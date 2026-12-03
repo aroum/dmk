@@ -19,8 +19,8 @@ def run_c(code):
 class BackgroundOptimizationTest(unittest.TestCase):
     def test_eeprom_wait_tracks_settings_and_incremental_writes(self):
         source = (ROOT / 'dmk_core/features/vial.c').read_text()
-        settings = (ROOT / 'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
-        compact = (ROOT / 'keyboards/hhkb/modules/via_settings/hhkb_compact_storage.inc').read_text()
+        settings = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
+        compact = (ROOT / 'keyboards/hhkb_pro/modules/via_settings/hhkb_compact_storage.inc').read_text()
         code = r'''
 #include <assert.h>
 #include <stdbool.h>

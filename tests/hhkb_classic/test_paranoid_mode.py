@@ -111,14 +111,14 @@ int main(void) {
             src.write_text(harness)
             subprocess.run(
                 ['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
-                 '-I', str(ROOT / 'keyboards/hhkb/modules/dip_switch'),
+                 '-I', str(ROOT / 'keyboards/hhkb_pro/modules/dip_switch'),
                  str(src), '-o', str(out)],
                 check=True,
             )
             subprocess.run([str(out)], check=True)
 
     def test_production_sources_contain_paranoid_guards(self):
-        dip = (ROOT / 'keyboards/hhkb/modules/dip_switch/dip_switch.c').read_text()
+        dip = (ROOT / 'keyboards/hhkb_pro/modules/dip_switch/dip_switch.c').read_text()
         descs = (ROOT / 'dmk_core/drivers/usb_descriptors.c').read_text()
         usb_task = (ROOT / 'dmk_core/drivers/app_usb_tinyusb.c').read_text()
         self.assertIn('s_paranoid_mode = (GPIOA->IDR & (1U << 3)) == 0;', dip)

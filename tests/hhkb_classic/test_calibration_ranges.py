@@ -8,7 +8,7 @@ from .test_hybrid_button import ROOT, function
 
 class CalibrationRangesTest(unittest.TestCase):
     def test_finish_and_missing(self):
-        source=(ROOT/'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -77,5 +77,5 @@ int main(void){
             for rows in (4,5):
                 out=Path(tmp)/f'ranges-{rows}'
                 subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror',f'-DROWS={rows}',
-                    '-I',str(ROOT/'keyboards/hhkb/modules/ec'),str(c),'-o',str(out)],check=True)
+                    '-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),str(c),'-o',str(out)],check=True)
                 subprocess.run([str(out)],check=True)

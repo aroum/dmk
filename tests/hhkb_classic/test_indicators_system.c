@@ -20,7 +20,7 @@ void hal_gpio_put(int p, bool v) { ++writes;gpio[p] = v; }
 bool tud_suspended(void) { return suspended; }
 bool tud_mounted(void) { return true; }
 bool keyboard_power_saving_enabled(void) { return power_saving; }
-#include "../../keyboards/hhkb/modules/indicators_system/indicators_system.c"
+#include "../../keyboards/hhkb_pro/modules/indicators_system/indicators_system.c"
 
 int main(void) {
  state=3;modes[0]=3;keyboard_platform_tick(500);assert(gpio[8]);

@@ -40,21 +40,21 @@
  * See http://www.freertos.org/a00110.html
  *----------------------------------------------------------*/
 
+#if __has_include("dmk_platform_freertos.h")
+#include "dmk_platform_freertos.h"
+#endif
+
 /* Scheduler Related */
 #define configUSE_PREEMPTION 1
 #define configENABLE_MPU 0
-#if defined(MCU_stm32l072) && defined(HHKB_HYBRID)
-#define configUSE_TICKLESS_IDLE 1
-#else
+#ifndef configUSE_TICKLESS_IDLE
 #define configUSE_TICKLESS_IDLE 0
 #endif
 #define configUSE_IDLE_HOOK 1
 #define configUSE_TICK_HOOK 0
 #define configTICK_RATE_HZ ((TickType_t)1000)
 #define configMAX_PRIORITIES 4
-#if defined(MCU_stm32l072)
-#define configMINIMAL_STACK_SIZE (configSTACK_DEPTH_TYPE)80
-#else
+#ifndef configMINIMAL_STACK_SIZE
 #define configMINIMAL_STACK_SIZE (configSTACK_DEPTH_TYPE)128
 #endif
 #ifndef configTICK_TYPE_WIDTH_IN_BITS
@@ -80,43 +80,22 @@
 #define configISR_STACK_SIZE_WORDS (1024)
 #endif
 #define configUSE_NEWLIB_REENTRANT 1
-#elif defined(MCU_stm32l072)
-#define configCPU_CLOCK_HZ (32000000UL)
-#define vPortSVCHandler SVC_Handler
-#define xPortPendSVHandler PendSV_Handler
-#define xPortSysTickHandler SysTick_Handler
-#elif defined(MCU_stm32f072)
-#define configCPU_CLOCK_HZ (48000000UL)
-#define vPortSVCHandler SVC_Handler
-#define xPortPendSVHandler PendSV_Handler
-#define xPortSysTickHandler SysTick_Handler
 #endif
 
 #define configIDLE_SHOULD_YIELD 1
 
 /* Synchronization Related */
-// The stock L072 builds have no mutex users. Driver builds and external modules
-// can opt in through a target-wide definition so FreeRTOS and callers agree.
-#if defined(MCU_stm32l072) && !defined(DMK_FREERTOS_MUTEXES)
-#define configUSE_MUTEXES 0
-#define configUSE_RECURSIVE_MUTEXES 0
-#else
+#ifndef configUSE_MUTEXES
 #define configUSE_MUTEXES 1
+#endif
+#ifndef configUSE_RECURSIVE_MUTEXES
 #define configUSE_RECURSIVE_MUTEXES 1
 #endif
 #define configUSE_APPLICATION_TASK_TAG 0
 #define configUSE_COUNTING_SEMAPHORES 0
 #define configQUEUE_REGISTRY_SIZE 8
 #define configUSE_QUEUE_SETS 0
-#if defined(MCU_stm32l072)
-// The HHKB scan fills most of its 1 ms period at the same priority as the USB
-// and key tasks (task_internal.h). With time slicing, the tick that lands
-// mid-scan round-robins the matrix task out whenever a peer is ready, which
-// stretches the scan past its deadline (observed: work_max ~2x raw scan and
-// a missed scan whenever the once-per-second diagnostics print). The matrix
-// task already yields at the end of every loop, so peers still run each scan.
-#define configUSE_TIME_SLICING 0
-#else
+#ifndef configUSE_TIME_SLICING
 #define configUSE_TIME_SLICING 1
 #endif
 #ifndef configUSE_NEWLIB_REENTRANT
@@ -132,11 +111,7 @@
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION 1
 #ifndef configSUPPORT_DYNAMIC_ALLOCATION
-#if defined(MCU_stm32l072)
-#define configSUPPORT_DYNAMIC_ALLOCATION 0
-#else
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
-#endif
 #endif
 /* Dynamic module tasks need room for their stacks and FreeRTOS metadata.
  * Override at build time for boards with different RAM budgets. */
@@ -144,12 +119,6 @@
 #if defined(MCU_baikal)
 // The FreeRTOS heap resides in shared TCM. Increase this budget if needed.
 #define configTOTAL_HEAP_SIZE (3 * 1024)
-#elif defined(MCU_stm32f072)
-// STM32F072 has 16 KiB SRAM; static task & queue allocation used across all core modules
-#define configTOTAL_HEAP_SIZE (1536)
-#elif defined(MCU_stm32l072)
-// STM32L072 has 20 KiB SRAM; static allocation covers all core tasks & queues
-#define configTOTAL_HEAP_SIZE (2 * 1024)
 #else
 #define configTOTAL_HEAP_SIZE (8 * 1024)
 #endif
@@ -307,10 +276,7 @@
 
 /* Set the following definitions to 1 to include the API function, or zero
 to exclude the API function. */
-#if defined(MCU_stm32l072)
-// The HHKB matrix task raises itself around the scan (see hhkb matrix.c).
-#define INCLUDE_vTaskPrioritySet 1
-#else
+#ifndef INCLUDE_vTaskPrioritySet
 #define INCLUDE_vTaskPrioritySet 0
 #endif
 #define INCLUDE_uxTaskPriorityGet 0
