@@ -378,7 +378,7 @@ if [[ -n "$DEFINE" && "$KBD_BASE" != "hhkb_pro" ]]; then
     elif [[ "$DEFINE_LOWER" == *right* ]]; then
         SUFFIX="_right"
     else
-        CLEAN_DEF=$(echo "$DEFINE_LOWER" | tr -cd 'a-z0-9_')
+        CLEAN_DEF=$(echo "$DEFINE_LOWER" | tr ',' '-' | tr -cd 'a-z0-9_-')
         [[ -n "$CLEAN_DEF" ]] && SUFFIX="_${CLEAN_DEF}"
     fi
 fi

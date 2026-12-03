@@ -276,7 +276,7 @@ if ($Define -and $KbdBase -ne "hhkb_pro") {
     } elseif ($defLower.Contains("right")) {
         $Suffix = "_right"
     } else {
-        $cleanDef = ($defLower -replace '[^a-z0-9_]', '')
+        $cleanDef = (($defLower -replace ',', '-') -replace '[^a-z0-9_-]', '')
         if ($cleanDef) { $Suffix = "_$cleanDef" }
     }
 }
