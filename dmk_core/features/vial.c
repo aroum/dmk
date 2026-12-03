@@ -790,24 +790,28 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             break;
         }
         case VIA_SUB_SWITCH_MATRIX_STATE: {
-            uint8_t row_offset = request[2];
-            response[2] = row_offset;
-            uint8_t col_bytes = (NUM_COLS + 7) / 8;
-            uint8_t max_rows = col_bytes ? (28 / col_bytes) : 0;
-            memset(&response[3], 0, 29);
-            uint8_t idx = 3;
-            for (uint8_t r = 0; r < max_rows && (uint8_t)(r + row_offset) < NUM_ROWS; r++) {
-                uint8_t actual_row = r + row_offset;
+            const uint8_t col_bytes = (NUM_COLS + 7) / 8;
+#if (defined(VIA_PROTOCOL_VERSION) && VIA_PROTOCOL_VERSION >= 11) ||                                                   \
+    (!defined(VIA_PROTOCOL_VERSION) && (defined(VIA_V3) || defined(USE_VIA_V3) || (defined(VIA) && !defined(VIAL))))
+            const uint8_t first_row = request[2];
+            const uint8_t data_start = 3;
+            const uint8_t data_capacity = 28;
+#else
+            const uint8_t first_row = 0;
+            const uint8_t data_start = 2;
+            const uint8_t data_capacity = 30;
+#endif
+            memset(&response[data_start], 0, 32 - data_start);
+            uint8_t idx = data_start;
+            for (unsigned row = first_row; row < NUM_ROWS && idx + col_bytes <= data_start + data_capacity; ++row) {
                 uint32_t value = 0;
                 for (uint8_t c = 0; c < NUM_COLS; c++) {
-                    if (matrix_is_pressed(actual_row, c)) {
+                    if (matrix_is_pressed(row, c)) {
                         value |= (1UL << c);
                     }
                 }
                 for (int8_t b = (int8_t)col_bytes - 1; b >= 0; b--) {
-                    if (idx < 32) {
-                        response[idx++] = (uint8_t)((value >> (b * 8)) & 0xFF);
-                    }
+                    response[idx++] = (uint8_t)((value >> (b * 8)) & 0xFF);
                 }
             }
             break;

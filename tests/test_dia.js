@@ -118,3 +118,8 @@ test("DIA reads a VIA text label without treating it as a writable setting", asy
     })()`);
     assert.deepEqual(JSON.parse(result), ["26.12.03-7ac4f4d-A", 0, null, [[8, 0, 28]]]);
 });
+
+test("DIA bundles the Kabarga Vial definition for first connection", () => {
+    const snapshot = html.match(/<script type="application\/json" id="kabargaVialDefinition">([\s\S]*?)<\/script>/)[1];
+    assert.deepEqual(JSON.parse(snapshot), JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8")));
+});
