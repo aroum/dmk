@@ -123,3 +123,19 @@ test("DIA bundles the Kabarga Vial definition for first connection", () => {
     const snapshot = html.match(/<script type="application\/json" id="kabargaVialDefinition">([\s\S]*?)<\/script>/)[1];
     assert.deepEqual(JSON.parse(snapshot), JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8")));
 });
+
+test("DIA host tester recognizes Mod-Tap modifiers and punctuation taps", () => {
+    const run = loadDia();
+    for (const [eventCode, usage] of Object.entries({
+        Minus: 45, Equal: 46, BracketLeft: 47, BracketRight: 48, Backslash: 49,
+        Semicolon: 51, Quote: 52, Backquote: 53, Comma: 54, Period: 55, Slash: 56,
+    })) {
+        assert.equal(run(`hostKeycode(${JSON.stringify(eventCode)})`), usage);
+        assert.equal(run(`testerMatchesHost(0x2800 | ${usage}, ${usage})`), true);
+    }
+    assert.equal(run('testerMatchesHost(0x2830, hostKeycode("MetaLeft"))'), true);
+    assert.equal(run('testerMatchesHost(0x2830, hostKeycode("MetaRight"))'), false);
+    assert.equal(run('testerMatchesHost(0x3830, hostKeycode("MetaRight"))'), true);
+    assert.equal(run('testerMatchesHost(0x4030, hostKeycode("BracketRight"))'), true);
+    assert.equal(run('testerMatchesHost(0x5230, hostKeycode("BracketRight"))'), false);
+});

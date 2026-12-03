@@ -22,6 +22,9 @@
   }
   * { box-sizing: border-box; }
   body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
     margin: 0;
     font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
@@ -296,6 +299,19 @@
     padding: 20px;
   }
   .tab-panel[hidden] { display: none; }
+  #startChoice {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+  }
+  #startChoice[hidden] { display: none; }
+  #startChoice:not([hidden]) + main { display: none; }
+  #startChoice .toolbar {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 
   .grid {
     display: grid;
@@ -522,10 +538,19 @@
   .via-toggle input:checked + .via-toggle-track { background: var(--accent); }
   .via-toggle input:checked + .via-toggle-track .via-toggle-thumb { background: var(--accent-text); }
   #consoleDevice { inline-size: clamp(175px, 25vw, 305px); }
-  #btnConnect.is-connected {
-    background: var(--panel-2); color: var(--ok); border-color: var(--ok);
+  #connectionStatus {
+    padding: 7px 12px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--danger);
+    font-weight: 600;
   }
-  :root[data-theme="light"] #btnConnect.is-connected { color: #166534; }
+  #connectionStatus[data-state="connected"] { color: var(--ok); }
+  #connectionStatus[data-state="demo"] { color: #c4a5ff; }
+  :root[data-theme="light"] #connectionStatus { color: #b91c1c; }
+  :root[data-theme="light"] #connectionStatus[data-state="connected"] { color: #166534; }
+  :root[data-theme="light"] #connectionStatus[data-state="demo"] { color: #6d28d9; }
   #tab-keymap #viaCats { gap: 2px; padding: 8px 10px; }
   #viaCats .via-cat-btn { padding-block: 4px; flex-shrink: 0; }
   #txtMacro, .console, .statbar { background: var(--panel-2) !important; color: var(--text); }
@@ -622,7 +647,7 @@
   <button data-tab="console">Console</button>
   <button data-tab="preferences">Settings</button>
 </nav>
-<button id="btnConnect" class="primary">Connect</button>
+<span id="connectionStatus" role="status" data-state="disconnected">Disconnected</span>
 </header>
 
 <dialog id="keycodeDialog">
@@ -638,14 +663,16 @@
     <div class="toolbar"><button id="anyKeycodeCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
   </form>
 </dialog>
-<main>
-  <section id="startChoice" class="tab-panel" hidden>
-    <h2>Get started with DIA</h2>
+<section id="startChoice" aria-labelledby="startChoiceTitle">
+  <div>
+    <h2 id="startChoiceTitle">Connect a keyboard or try the demo</h2>
     <div class="toolbar">
       <button id="startConnect" class="primary">Connect keyboard</button>
       <button id="startDemo">Try demo</button>
     </div>
-  </section>
+  </div>
+</section>
+<main>
   <section id="tab-keymap" class="tab-panel">
     <div class="kbd-stage">
       <div class="kbd-stage-top">
@@ -1095,12 +1122,15 @@ function evalShowIf(expr) {
 
 // --- Rendering ---
 function renderConnection() {
-  const button = $("btnConnect");
+  const status = $("connectionStatus");
   const connected = Boolean(state.viaDev?.opened);
-  button.textContent = connected ? "Connected" : "Connect";
-  $("startChoice").hidden = connected || isDemoProfile();
-  button.classList.toggle("is-connected", connected);
-  button.title = connected ? `${state.viaDev.productName || "Keyboard"} connected · choose a device` : "Connect a keyboard";
+  const demo = !connected && isDemoProfile();
+  const showStart = !connected && !demo;
+  status.dataset.state = connected ? "connected" : demo ? "demo" : "disconnected";
+  status.textContent = connected ? "Connected" : demo ? "Demo" : "Disconnected";
+  status.title = connected ? state.viaDev.productName || "Keyboard connected" : "";
+  $("startChoice").hidden = !showStart;
+  $("tabBar").inert = showStart;
 }
 function renderTabAvailability() {
   renderConnection();
@@ -2951,7 +2981,6 @@ function switchTab(name) {
 }
 
 $("tabBar").onclick = (e) => { if (e.target.dataset.tab) switchTab(e.target.dataset.tab); };
-$("btnConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
 function consoleInputIds(device) {
   return (device.collections || []).filter((c) => c.usagePage === CON_UP && c.usage === CON_U)
     .flatMap((c) => (c.inputReports || []).map((report) => report.reportId));
@@ -3401,6 +3430,19 @@ $("testerReset").onclick = () => {
   $("testerHost").textContent = "";
   renderKeyboard("kbdTravel");
 };
+const testerHostDown = new Set();
+
+function testerMatchesHost(keycode, usage) {
+  if (keycode <= 0xFF) return keycode === usage;
+  // MT and LT report their tap usage. MT and modified keys can also report
+  // individual left/right modifiers instead of the encoded VIA keycode.
+  if (keycode < 0x5000 && (keycode & 0xFF) === usage) return true;
+  if (keycode >= 0x4000 || usage < 0xE0 || usage > 0xE7) return false;
+  const mods = (keycode >> 8) & 0x1F;
+  const right = usage >= 0xE4;
+  return Boolean(mods & 0x10) === right && Boolean(mods & (1 << (usage & 3)));
+}
+
 function handleTesterEvent(event) {
   if ($("tab-travel").hidden || rawTravelActive() || ($("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened)) return;
   if (state.simTimer || (state.board.sensing === "analog" && state.conDev?.opened)) return;
@@ -3408,12 +3450,17 @@ function handleTesterEvent(event) {
   const jis = /HHKB/i.test(state.def?.name || "") && state.def?.layouts?.labels?.[0]?.[state.layoutOpt + 1] === "JIS";
   const caps = [...$("kbdTravel").querySelectorAll(".keycap")];
   let code = hostKeycode(event.code) ?? testerLegendKeycode(["", event.key || ""]);
-  if (jis && event.code === "Backslash" && !caps.some((cap) => Number(cap.dataset.keycode) === code)) code = 0x32;
+  if (jis && event.code === "Backslash" && !caps.some((cap) => testerMatchesHost(Number(cap.dataset.keycode), code))) code = 0x32;
   const down = event.type === "keydown";
   $("testerHost").textContent = `${event.code} · ${down ? "Pressed" : "Released"}`;
   if (code == null) return;
+  if (down) testerHostDown.add(code);
+  else testerHostDown.delete(code);
   for (const cap of caps) {
-    if (Number(cap.dataset.keycode) === code) markTesterKey(cap, down);
+    const keycode = Number(cap.dataset.keycode);
+    if (testerMatchesHost(keycode, code)) {
+      markTesterKey(cap, [...testerHostDown].some((usage) => testerMatchesHost(keycode, usage)));
+    }
   }
 }
 function hostKeycode(code) {
@@ -3424,19 +3471,22 @@ function hostKeycode(code) {
     AltLeft: "LALT", AltRight: "RALT", MetaLeft: "LGUI", MetaRight: "RGUI",
     NumpadEnter: "PENT", NumpadAdd: "PPLS", NumpadSubtract: "PMNS", NumpadMultiply: "PAST",
     NumpadDivide: "PSLS", NumpadDecimal: "PDOT", ArrowLeft: "LEFT", ArrowRight: "RGHT",
-    ArrowUp: "UP", ArrowDown: "DOWN", Minus: "MINS", Equal: "EQL", BracketLeft: "LBRC",
-    BracketRight: "RBRC", Backslash: "BSLS", Semicolon: "SCLN", Quote: "QUOT",
-    Backquote: "GRV", Comma: "COMM", Period: "DOT", Slash: "SLSH", CapsLock: "CAPS",
+    ArrowUp: "UP", ArrowDown: "DOWN", CapsLock: "CAPS",
     NumLock: "NLCK", ScrollLock: "SLCK", PrintScreen: "PSCR", PageUp: "PGUP", PageDown: "PGDN",
     Insert: "INS", Delete: "DEL", ContextMenu: "APP", IntlBackslash: "NUBS",
     IntlRo: "RO", IntlYen: "JYEN", Convert: "HENK", NonConvert: "MHEN", KanaMode: "KANA",
     Lang1: "HAEN", Lang2: "HANJ", Lang3: "LANG3", Lang4: "LANG4", Lang5: "LANG5",
     NumpadComma: "PCMM", NumpadEqual: "PEQL"};
-  return parseKeycode(aliases[code] || code);
+  const punctuation = {Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
+    Backslash: "\\", Semicolon: ";", Quote: "'", Backquote: "`", Comma: ",", Period: ".", Slash: "/"};
+  return testerPunctuation[punctuation[code]] ?? parseKeycode(aliases[code] || code);
 }
 window.addEventListener("keydown", handleTesterEvent, true);
 window.addEventListener("keyup", handleTesterEvent, true);
-window.addEventListener("blur", () => $("kbdTravel").querySelectorAll(".is-down").forEach((cap) => markTesterKey(cap, false)));
+window.addEventListener("blur", () => {
+  testerHostDown.clear();
+  $("kbdTravel").querySelectorAll(".is-down").forEach((cap) => markTesterKey(cap, false));
+});
 
 // --- Built-in Demos (for testing DIA without hardware) ---
 function loadDemo(analog) {
@@ -3486,7 +3536,7 @@ function loadDemo(analog) {
   renderAll();
 }
 
-$("startConnect").onclick = () => $("btnConnect").onclick();
+$("startConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
 $("startDemo").onclick = () => {
   $("demoEnabled").checked = true;
   $("demoEnabled").onchange();
@@ -3605,7 +3655,6 @@ renderConsoleDevices();
 let lastDefinition;
 try { lastDefinition = savedDefinitions()[localStorage.getItem(definitionStorage + "-last")]; } catch {}
 if (lastDefinition && !lastDefinition.diaPreviewV2) { useDefinition(lastDefinition); renderAll(); }
-else if ($("demoEnabled").checked) loadDemo(true);
 else { useDefinition(null); renderAll(); }
 </script>
 </body>
