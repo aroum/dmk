@@ -41,6 +41,11 @@
 #define USB_NO_HOST_SUSPEND_MS 3000
 
 #ifdef CE
+#if defined(MCU_nrf52840)
+// nice!nano v2 external 3.3 V rail, shared by board peripherals.
+#define NRF_EXTERNAL_VCC_ENABLE_PIN PM_VCC
+#endif
+
 /* --- RGB Backlight (Kabarga CE on Pro Micro D1 pin) --- */
 #define RGB_PIN PM_1
 #ifndef RGB_NUM

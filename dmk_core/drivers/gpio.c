@@ -41,6 +41,7 @@ void platform_bootloader_jump(void) {
 }
 
 #elif defined(MCU_nrf52840)
+#include "app_util.h"
 #include "nrf.h"
 #include "nrf_delay.h"
 #include "nrf_gpio.h"
@@ -70,7 +71,16 @@ void hal_sleep_us(uint32_t us) {
     nrf_delay_us(us);
 }
 
-void platform_init(void) {}
+void platform_init(void) {
+    // FreeRTOS and peripheral IRQs use the application's vectors after UF2 boot.
+    SCB->VTOR = CODE_START;
+    __DSB();
+    __ISB();
+#ifdef NRF_EXTERNAL_VCC_ENABLE_PIN
+    nrf_gpio_pin_set(NRF_EXTERNAL_VCC_ENABLE_PIN);
+    nrf_gpio_cfg_output(NRF_EXTERNAL_VCC_ENABLE_PIN);
+#endif
+}
 
 void platform_system_reset(void) {
     NVIC_SystemReset();

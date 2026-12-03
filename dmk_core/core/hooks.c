@@ -11,7 +11,8 @@ extern volatile bool usb_mounted;
 #endif
 
 void vApplicationIdleHook(void) {
-#if defined(__ARM_ARCH) || defined(__arm__)
+#if (defined(__ARM_ARCH) || defined(__arm__)) && !defined(MCU_nrf52840)
+    // The nRF52840 port uses core-clock SysTick, which stops during WFI.
     __asm__ volatile("wfi");
 #elif defined(MCU_baikal) && defined(__riscv)
     if (keyboard_power_saving_enabled() && (!usb_mounted || tud_suspended()))
