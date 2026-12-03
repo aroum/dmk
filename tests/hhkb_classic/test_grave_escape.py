@@ -167,7 +167,10 @@ static unsigned dirty;
 static void hhkb_settings_mark_dirty(void){++dirty;}
 ''' + function(settings,'uint8_t hhkb_gesc_ignore(') + function(settings,'void hhkb_gesc_set_ignore(') + function(settings,'uint8_t hhkb_gesc_overrides(') + function(settings,'void hhkb_gesc_set_override(') + r'''
 static bool command(uint8_t op,uint8_t id,uint8_t value,uint8_t *response){
- uint8_t request[32]={op,0,id,value};
+ bool is_get = (op == 0x08);
+ if (!is_get && op != 0x07)
+     return false;
+ uint8_t val = value;
 ''' + function(source,'if (id == 66)') + function(source,'if (id >= 57 && id <= 60)') + r'''
  return false;
 }

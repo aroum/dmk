@@ -75,7 +75,9 @@ int main(void){
  assert(calibrated_key_count()==NUM_KEYS);
  unsigned before=formatted;hhkb_cal_log_flush();assert(formatted==before);
  enabled=false;in_matrix=true;hhkb_cal_record_peak(0,0,2000);in_matrix=false;hhkb_cal_log_flush();assert(formatted==before);
- rate=3;update_scan_period();assert(s_scan_period_ticks==8000 && s_scan_divider==1);
+ rate=3;s_scan_phase=1;update_scan_period();
+ assert(s_scan_period_ticks==8000 && s_scan_divider==1);
+ assert(s_scan_rate_applied==3 && s_scan_phase==0);
  rate=0;update_scan_period();assert(s_scan_period_ticks==40000 && s_scan_divider==2);
  rate=4;s_calibration_mode=false;update_scan_period();assert(s_scan_period_ticks==4000 && s_scan_divider==1);
 }

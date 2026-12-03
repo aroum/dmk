@@ -80,7 +80,11 @@ static void sof_lock_reset(void){++resets;}
 #endif
 ''' + function(sof,'bool sof_lock_enabled(') + function(sof,'bool sof_lock_set_enabled(') + r'''
 static bool command(uint8_t op,uint8_t value,uint8_t *response){
- uint8_t request[32]={op,0,61,value};uint8_t id=request[2];
+ bool is_get = (op == 0x08);
+ if (!is_get && op != 0x07)
+     return false;
+ uint8_t id = 61;
+ uint8_t val = value;
 ''' + function(via,'if (id == 61)') + r'''
  return false;
 }
