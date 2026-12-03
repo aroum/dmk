@@ -32,7 +32,7 @@ function diaParser() {
 }
 
 const cases = [
-  ...["hhkb", "le_capybara"].map((board) => [
+  ...["hhkb_pro", "le_capybara"].map((board) => [
     board, JSON.parse(fs.readFileSync(path.join(root, "keyboards", board, "via.json"), "utf8")),
   ]),
   ["HHKB offline demo", demo],

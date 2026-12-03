@@ -846,7 +846,8 @@ const state = {
   board: { sensing: "digital", caps: new Set() },
   ctrlMeta: new Map(), // id -> { unit, scale, step, ui, req }
   tabMeta: new Map(),  // tabId -> { req }
-  values: new Map(),   // id -> raw integer value
+  values: new Map(),   // id -> raw control value
+  labels: new Map(),   // id -> read-only VIA text
   simTimer: null,
   calDone: new Set(),
   layoutOpt: 0,
@@ -1091,7 +1092,7 @@ function renderTabAvailability() {
   });
 }
 
-const controlTypes = new Set(["range", "toggle", "dropdown", "color", "button", "keycode"]);
+const controlTypes = new Set(["range", "toggle", "dropdown", "color", "button", "keycode", "label"]);
 function menus() {
   return (state.def?.menus || []).flatMap((menu) => {
     if (menu === "qmk_backlight_rgblight") return [BUILTIN_MENUS.qmk_backlight, BUILTIN_MENUS.qmk_rgblight];
@@ -1105,16 +1106,22 @@ function binding(control) {
       !address.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) return null;
   const wide = control.type === "keycode" || (Array.isArray(control.options) ? control.options : []).some((option) =>
     (Array.isArray(option) ? option[1] : option) > 255);
-  return { id, address, wide, color: control.type === "color" };
+  return { id, address, wide, color: control.type === "color", text: control.type === "label" };
 }
-function controls() {
+function controls(includeLabels = false) {
   return menus().flatMap((menu) => (menu.content || []).flatMap((group) => group.content || []))
-    .filter((control) => control.type !== "button").map(binding).filter(Boolean);
+    .filter((control) => control.type !== "button" && (includeLabels || control.type !== "label"))
+    .map(binding).filter(Boolean);
 }
-async function readControl({id, address, wide, color}) {
+async function readControl({id, address, wide, color, text}) {
   const reply = await viaCommand([VIA_CMD.GET_CUSTOM, ...address]);
   const offset = 1 + address.length;
   if (reply[0] !== VIA_CMD.GET_CUSTOM) throw Error(`Cannot read ${id}`);
+  if (text) {
+    const end = reply.indexOf(0, offset);
+    state.labels.set(id, new TextDecoder().decode(reply.subarray(offset, end < 0 ? reply.length : end)));
+    return;
+  }
   state.values.set(id, color ? [reply[offset], reply[offset + 1]] :
     wide ? (reply[offset] << 8) | reply[offset + 1] : reply[offset]);
 }
@@ -1137,8 +1144,9 @@ async function refreshAllControls(strict = false) {
       }
     } catch (error) { logConsole(`[ERR] Firmware version: ${error.message}`); }
   }
-  for (const item of controls()) {
-    try { await readControl(item); } catch (error) { if (strict) throw error; }
+  state.labels.clear();
+  for (const item of controls(true)) {
+    try { await readControl(item); } catch (error) { if (strict && !item.text) throw error; }
   }
 }
 
@@ -1425,7 +1433,9 @@ function renderSettings() {
         suffix.textContent = unit;
         box.append(suffix);
       } else if (c.type === "label") {
-        box.textContent = (c.content || []).join(" ");
+        box.textContent = item
+          ? (state.viaDev?.opened ? state.labels.get(id) || "—" : "—")
+          : (c.content || []).join(" ");
       } else if (c.type === "color") {
         const input = document.createElement("input");
         input.type = "color";

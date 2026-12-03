@@ -37,7 +37,7 @@ function loadDia() {
         document,
         navigator: {},
         window: { addEventListener() {} },
-        setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask,
+        setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, TextDecoder, TextEncoder,
         definition: structuredClone(definition),
     });
     vm.runInContext(script, context, { filename: "dia.html" });
@@ -91,4 +91,30 @@ test("DIA serializes VIA commands, pads reports, and resumes after a timeout", a
         return JSON.stringify([await timedOut, (await version)[2], await skipped, sent]);
     })()`);
     assert.deepEqual(JSON.parse(result), [true, 11, null, [[3, 32, 9, 4, 0], [3, 32, 1, 0, 0]]]);
+});
+
+test("DIA reads a VIA text label without treating it as a writable setting", async () => {
+    const run = loadDia();
+    const result = await run(`(async () => {
+        const version = definition.menus.flatMap(menu => menu.content ?? [])
+            .flatMap(group => group.content ?? []).find(control => control.content[0] === "id_hhkb_fw_version");
+        const instruction = {type: "label", label: "Instructions", content: ["Keep SW6 off"]};
+        state.def = {menus: [{label: "HHKB", content: [{label: "Debug", content: [version, instruction]}]}]};
+        const requests = [];
+        state.viaIds = {output: 1};
+        state.viaDev = {
+            opened: true,
+            async sendReport(_, packet) {
+                requests.push(Array.from(packet.slice(0, 3)));
+                const reply = new Uint8Array(32);
+                reply.set(packet.slice(0, 3));
+                reply.set(new TextEncoder().encode("26.12.03-7ac4f4d-A\\0extra"), 3);
+                queueMicrotask(() => viaWait(reply));
+            },
+        };
+        await refreshAllControls();
+        await saveControls();
+        return JSON.stringify([state.labels.get("id_hhkb_fw_version"), controls().length, binding(instruction), requests]);
+    })()`);
+    assert.deepEqual(JSON.parse(result), ["26.12.03-7ac4f4d-A", 0, null, [[8, 0, 28]]]);
 });
