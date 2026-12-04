@@ -114,7 +114,6 @@
   nav.tabs button[hidden] { display: none; }
 
   .kbd-stage {
-    background: radial-gradient(ellipse at top, #303e64, #171d2e 75%);
     border-radius: 10px;
     padding: 14px 18px 22px;
     margin-bottom: 14px;
@@ -171,68 +170,21 @@
     align-items: center;
     gap: 8px;
   }
-  .via-select {
-    appearance: none;
-    -webkit-appearance: none;
-    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231f1f1f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 9px center;
-    color: var(--accent-text);
-    border: 1px solid #3a3430;
-    border-radius: 4px;
-    padding: 4px 26px 4px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
   .via-select:focus { outline: 2px solid rgba(255, 255, 255, 0.45); }
   .kbd-stage .kbd-wrap {
     display: flex;
     justify-content: center;
     overflow-x: auto;
   }
-  .kbd-stage .kbd {
-    background: #1c1b1a;
-    border: 6px solid #e2c6b4;
-    border-radius: 10px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-    padding: 8px;
-  }
-  .kbd-stage .keycap {
-    background: #e6e4e1;
-    color: #232323;
-    border: 1px solid #b5b1ab;
-    box-shadow: 0 2px 0 #9c9791;
-    font-weight: 600;
-  }
-  .kbd-stage .keycap.mod {
-    background: #2f2d2c;
-    color: #e6e4e1;
-    border-color: #181716;
-    box-shadow: 0 2px 0 #141312;
-  }
-  .kbd-stage .keycap.accent-cap {
-    background: #d8b9a6;
-    color: #1f1f1f;
-    border-color: #a88d7c;
-    box-shadow: 0 2px 0 #8d7465;
-  }
-  .kbd-stage .keycap.selected {
-    outline: 2px solid #fff;
-    outline-offset: -2px;
-    box-shadow: 0 0 0 2px #1f1f1f, 0 0 12px rgba(255, 255, 255, 0.6);
-  }
   .via-bottom {
     display: grid;
     grid-template-columns: 150px 1fr;
-    background: #212121;
     border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
     min-height: 230px;
   }
   .via-cats {
-    background: #2c2c2c;
     padding: 12px 10px;
     display: flex;
     flex-direction: column;
@@ -252,10 +204,7 @@
     cursor: pointer;
   }
   .via-cat-btn:hover { color: #e6e4e1; }
-  .via-cat-btn.active {
-    background: #6c6c6c;
-    color: #fff;
-  }
+  .via-cat-btn.active { border-radius: 999px; }
   .via-keys-pane {
     padding: 12px 14px;
     display: flex;
@@ -340,7 +289,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    grid-template-columns: 1fr;
     gap: 16px;
   }
   .card {
@@ -381,7 +330,7 @@
     font: inherit;
   }
   .ctrl-input input[type="number"], .ctrl-input input[type="text"] { width: 82px; text-align: right; }
-  .ctrl-input input[type="range"] { width: 120px; accent-color: var(--accent); }
+  .ctrl-input input[type="range"] { width: clamp(65px, 14vw, 160px); accent-color: var(--accent); }
   .via-toggle {
     position: relative;
     display: inline-block;
@@ -394,7 +343,7 @@
   .via-toggle-track {
     position: absolute;
     inset: 0;
-    background: #3a3a3a;
+    background: var(--border);
     border-radius: 5px;
     transition: background 0.15s ease;
   }
@@ -419,9 +368,9 @@
 
   /* Keyboard Matrix Visualizer */
   .kbd-wrap {
-    overflow-x: auto;
+    overflow: auto;
     padding: 14px;
-    background: #0c0e12;
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 10px;
   }
@@ -485,15 +434,13 @@
     padding: 12px;
     height: 320px;
     overflow: auto;
-    background: #0c0e12;
+    scrollbar-gutter: stable;
     border: 1px solid var(--border);
     border-radius: 8px;
     font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: #b8c2d6;
   }
   nav.tabs { overflow-x: auto; }
   nav.tabs button { white-space: nowrap; }
-  .grid { grid-template-columns: 1fr; }
   .menu-group {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
@@ -501,7 +448,6 @@
   }
   .menu-group > h2 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 19px; }
   #tab-keymap > .card { margin-top: 16px; }
-  .ctrl-input input[type="range"] { width: clamp(65px, 14vw, 160px); }
   :focus-visible, .via-toggle input:focus-visible + .via-toggle-track {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -528,9 +474,11 @@
   .kbd-wrap > .kbd { margin-inline: auto; }
   .kbd-stage .kbd-wrap { display: flex; justify-content: center; }
   .kbd-stage .keycap, .kbd-stage .keycap.mod, .kbd-stage .keycap.accent-cap {
-    background: var(--panel-2); color: var(--text); border-color: var(--border); box-shadow: none;
+    background: var(--panel-2); color: var(--text); border-color: var(--border); box-shadow: none; font-weight: 600;
   }
-  .kbd-stage .keycap.selected { border-color: var(--accent); color: var(--accent); outline-color: var(--accent); }
+  .kbd-stage .keycap.selected {
+    border-color: var(--accent); color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px;
+  }
   .kbd .keycap { background: var(--panel-2); color: var(--text); border-color: var(--border); }
   .control-layout { margin-top: 0; }
   .via-bottom, .via-cats, .via-key-btn { background: var(--panel); }
@@ -570,7 +518,6 @@
   }
   .ctrl-row { border-color: var(--border); min-height: 44px; }
   .via-toggle input:disabled + .via-toggle-track { opacity: .45; cursor: not-allowed; }
-  .via-toggle-track { background: var(--border); }
   .via-toggle input:checked + .via-toggle-track { background: var(--accent); }
   .via-toggle input:checked + .via-toggle-track .via-toggle-thumb { background: var(--accent-text); }
   #consoleDevice { inline-size: clamp(175px, 25vw, 305px); }
@@ -660,6 +607,7 @@
   }
   :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap.is-compact .key-legend { font-size: 10px; }
   #kbdTravel.is-analog .keycap .key-legend { transition: visibility 0s linear 120ms; }
   #kbdTravel.is-analog .keycap.is-down .key-legend { visibility: hidden; transition-delay: 0s; }
   #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
@@ -1040,6 +988,26 @@ async function exchangeVia(bytes, timeout) {
   finally { clearTimeout(timer); viaWait = null; }
 }
 
+async function syncDeviceState({ includeLayerCount = false, includeCombos = true } = {}) {
+  if (includeLayerCount) {
+    try {
+      const lc = await viaCommand([VIA_CMD.LAYER_COUNT]);
+      if (lc[1] > 0) state.layerCount = lc[1];
+    } catch (_) {}
+  }
+  await refreshKeymapLayer(state.activeLayer);
+  await refreshAllControls();
+  try { await loadMacros(); } catch (error) { logConsole(error.message); }
+  if (includeCombos) {
+    state.comboCount = null;
+    try {
+      const reply = await viaCommand([0xFE, 0x0D, 0], 450);
+      state.comboCount = reply[0] === 0 ? reply[1] : 0;
+    } catch (_) {}
+  }
+  renderAll();
+}
+
 async function connectWebHID() {
   if (!navigator.hid) return alert("WebHID is unavailable in this browser.");
   const viaList = await navigator.hid.requestDevice({
@@ -1097,19 +1065,7 @@ async function connectWebHID() {
   $("btnToggleEcDiag").disabled = !state.conDev?.opened;
   $("btnReadMacros").disabled = false;
   $("btnWriteMacros").disabled = false;
-  try {
-    const lc = await viaCommand([VIA_CMD.LAYER_COUNT]);
-    if (lc[1] > 0) state.layerCount = lc[1];
-  } catch (_) {}
-  await refreshKeymapLayer(state.activeLayer);
-  await refreshAllControls();
-  try { await loadMacros(); } catch (error) { logConsole(error.message); }
-  state.comboCount = null;
-  try {
-    const reply = await viaCommand([0xFE, 0x0D, 0], 450);
-    state.comboCount = reply[0] === 0 ? reply[1] : 0;
-  } catch (_) {}
-  renderAll();
+  await syncDeviceState({ includeLayerCount: true, includeCombos: true });
 }
 
 // Hidden __dmk_meta dropdown options provide DIA-only tags. Keep the VIA IDs and
@@ -1429,6 +1385,121 @@ function renderTravelCurve() {
   ctx.fillText("Calibration points", x(2.65), y(5));
 }
 
+function buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal) {
+  const box = document.createElement("div");
+  box.className = "ctrl-input";
+  const numeric = meta?.ui === "slider_num" ? numericDropdown(c) : null;
+  const {label, scale, step} = range;
+  const unit = numeric?.unit || range.unit;
+
+  if (c.type === "toggle") {
+    const lbl = document.createElement("label");
+    lbl.className = "via-toggle";
+    const inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.setAttribute("role", "switch");
+    const [off, on] = c.options || [0, 1];
+    inp.checked = rawVal === on;
+    inp.onchange = () => sendVal(inp.checked ? on : off);
+    inp.setAttribute("aria-label", label);
+    const track = document.createElement("span");
+    track.className = "via-toggle-track";
+    const thumb = document.createElement("span");
+    thumb.className = "via-toggle-thumb";
+    track.appendChild(thumb);
+    lbl.append(inp, track);
+    box.appendChild(lbl);
+  } else if (c.type === "dropdown" && !numeric && Array.isArray(c.options)) {
+    const sel = document.createElement("select");
+    c.options.forEach((opt, idx) => {
+      const [lbl, val] = Array.isArray(opt) ? opt : [String(opt), idx];
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = lbl;
+      if (Number(val) === Number(rawVal)) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.setAttribute("aria-label", label);
+    sel.onchange = () => sendVal(Number(sel.value));
+    box.appendChild(sel);
+  } else if (c.type === "range" || numeric) {
+    const [minR, maxR] = numeric ? [0, numeric.options.length - 1] : c.options || [0, 255];
+    const rawStep = numeric ? 1 : Math.max(1, Math.round(step / scale));
+    const displayStep = numeric?.step ?? Number((rawStep * scale).toPrecision(12));
+    const decimals = Math.min(12, Math.max(numeric?.decimals ?? 0,
+      (String(displayStep).split(".")[1] || "").length));
+    const display = (position) => (numeric ? numeric.options[position].value : position * scale).toFixed(decimals);
+    const position = numeric ? Math.max(0, numeric.options.findIndex(({raw}) => raw === rawVal)) : rawVal;
+    const send = (index) => sendVal(numeric ? numeric.options[index].raw : index);
+    const number = document.createElement("input");
+    number.type = "text";
+    number.inputMode = "decimal";
+    number.spellcheck = false;
+    number.min = display(minR);
+    number.max = display(maxR);
+    number.step = String(displayStep);
+    number.value = display(position);
+    number.setAttribute("aria-label", label + (unit ? ` (${unit})` : ""));
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = minR;
+    slider.max = maxR;
+    slider.step = rawStep;
+    slider.value = position;
+    slider.setAttribute("aria-label", label);
+    slider.oninput = () => { number.value = display(Number(slider.value)); };
+    slider.onchange = () => send(Number(slider.value));
+    number.onchange = () => {
+      const text = number.value.trim();
+      const entered = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
+      const index = Number.isFinite(entered) ? Math.min(maxR, Math.max(minR,
+        minR + Math.round((entered - Number(number.min)) / displayStep) * rawStep)) : Number(slider.value);
+      number.value = display(index);
+      slider.value = index;
+      send(index);
+    };
+    if (meta?.ui !== "number") box.append(slider);
+    box.append(number);
+    const suffix = document.createElement("span");
+    suffix.className = "unit";
+    suffix.textContent = unit;
+    box.append(suffix);
+  } else if (c.type === "label") {
+    box.textContent = item
+      ? (state.viaDev?.opened ? state.labels.get(ctrlId) || "—" : "—")
+      : (c.content || []).join(" ");
+  } else if (c.type === "color") {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.setAttribute("aria-label", label);
+    const [hue, saturation] = rawVal;
+    const rgb = [5, 3, 1].map((n) => {
+      const k = (n + hue / 256 * 6) % 6;
+      return Math.round(255 - saturation * Math.max(0, Math.min(k, 4 - k, 1)));
+    });
+    input.value = "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+    input.onchange = () => {
+      const [r, g, b] = input.value.slice(1).match(/../g).map((v) => parseInt(v, 16));
+      const max = Math.max(r, g, b), delta = max - Math.min(r, g, b);
+      const sector = delta ? max === r ? (g - b) / delta : max === g ? 2 + (b - r) / delta : 4 + (r - g) / delta : 0;
+      sendVal([Math.round((sector + 6) % 6 * 256 / 6) % 256, max ? Math.round(delta / max * 255) : 0]);
+    };
+    box.append(input);
+  } else if (c.type === "keycode") {
+    const input = document.createElement("input");
+    input.value = fmtKeycode(rawVal);
+    input.setAttribute("aria-label", label);
+    input.onchange = () => sendVal(parseKeycode(input.value));
+    box.append(input);
+  } else if (c.type === "button") {
+    const b = document.createElement("button");
+    b.textContent = c.label;
+    b.onclick = () => sendVal(c.options?.[0] ?? 1);
+    box.appendChild(b);
+  }
+  return box;
+}
+
 function renderSettings() {
   for (const id of ["settingsGrid", "lightingGrid"]) $(id).replaceChildren();
   const addSection = (grid, title, items) => {
@@ -1442,144 +1513,36 @@ function renderSettings() {
     let count = 0;
     for (const c of visible) {
       const item = binding(c);
-      const id = item?.id || "";
-      const meta = state.ctrlMeta.get(id);
+      const ctrlId = item?.id || "";
+      const meta = state.ctrlMeta.get(ctrlId);
       count++;
       const row = document.createElement("div");
       row.className = "ctrl-row";
-      const range = rangeMeta(c, id);
-      const numeric = meta?.ui === "slider_num" ? numericDropdown(c) : null;
-      const {label, scale, step} = range;
-      const unit = numeric?.unit || range.unit;
+      const range = rangeMeta(c, ctrlId);
       const caption = document.createElement("div");
       caption.className = "ctrl-label";
-      caption.textContent = label;
-      const box = document.createElement("div");
-      box.className = "ctrl-input";
+      caption.textContent = range.label;
       row.append(caption);
       const firstOption = c.options?.[0];
-      const rawVal = state.values.get(id) ?? (c.type === "color" ? [0, 0] :
+      const rawVal = state.values.get(ctrlId) ?? (c.type === "color" ? [0, 0] :
         Array.isArray(firstOption) ? firstOption[1] : typeof firstOption === "number" ? firstOption : 0);
       const sendVal = async (value) => {
         const device = state.viaDev;
         try {
           await writeControl(item, value);
-          if (c.type === "button") simulateButtonCommand(id);
+          if (c.type === "button") simulateButtonCommand(ctrlId);
           if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
         }
         catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
-        if (id.startsWith("id_ec_curve_")) renderTravelCurve();
-        if (menus().some((menu) => JSON.stringify(menu).includes("{" + id + "}"))) {
+        if (ctrlId.startsWith("id_ec_curve_")) renderTravelCurve();
+        if (menus().some((menu) => JSON.stringify(menu).includes("{" + ctrlId + "}"))) {
           renderSettings();
           renderTabAvailability();
           renderKeymapPalette();
         }
       };
 
-      if (c.type === "toggle") {
-        const lbl = document.createElement("label");
-        lbl.className = "via-toggle";
-        const inp = document.createElement("input");
-        inp.type = "checkbox";
-        inp.setAttribute("role", "switch");
-        const [off, on] = c.options || [0, 1];
-        inp.checked = rawVal === on;
-        inp.onchange = () => sendVal(inp.checked ? on : off);
-        inp.setAttribute("aria-label", label);
-        const track = document.createElement("span");
-        track.className = "via-toggle-track";
-        track.innerHTML = `<span class="via-toggle-thumb"></span>`;
-        lbl.append(inp, track);
-        box.appendChild(lbl);
-      } else if (c.type === "dropdown" && !numeric && Array.isArray(c.options)) {
-        const sel = document.createElement("select");
-        c.options.forEach((opt, idx) => {
-          const [lbl, val] = Array.isArray(opt) ? opt : [String(opt), idx];
-          const o = document.createElement("option");
-          o.value = val; o.textContent = lbl;
-          if (Number(val) === Number(rawVal)) o.selected = true;
-          sel.appendChild(o);
-        });
-        sel.setAttribute("aria-label", label);
-        sel.onchange = () => sendVal(Number(sel.value));
-        box.appendChild(sel);
-      } else if (c.type === "range" || numeric) {
-        const [minR, maxR] = numeric ? [0, numeric.options.length - 1] : c.options || [0, 255];
-        const rawStep = numeric ? 1 : Math.max(1, Math.round(step / scale));
-        const displayStep = numeric?.step ?? Number((rawStep * scale).toPrecision(12));
-        const decimals = Math.min(12, Math.max(numeric?.decimals ?? 0,
-          (String(displayStep).split(".")[1] || "").length));
-        const display = (position) => (numeric ? numeric.options[position].value : position * scale).toFixed(decimals);
-        const position = numeric ? Math.max(0, numeric.options.findIndex(({raw}) => raw === rawVal)) : rawVal;
-        const send = (index) => sendVal(numeric ? numeric.options[index].raw : index);
-        const number = document.createElement("input");
-        number.type = "text";
-        number.inputMode = "decimal";
-        number.spellcheck = false;
-        number.min = display(minR);
-        number.max = display(maxR);
-        number.step = String(displayStep);
-        number.value = display(position);
-        number.setAttribute("aria-label", label + (unit ? ` (${unit})` : ""));
-        const slider = document.createElement("input");
-        slider.type = "range";
-        slider.min = minR;
-        slider.max = maxR;
-        slider.step = rawStep;
-        slider.value = position;
-        slider.setAttribute("aria-label", label);
-        slider.oninput = () => { number.value = display(Number(slider.value)); };
-        slider.onchange = () => send(Number(slider.value));
-        number.onchange = () => {
-          const text = number.value.trim();
-          const entered = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
-          const index = Number.isFinite(entered) ? Math.min(maxR, Math.max(minR,
-            minR + Math.round((entered - Number(number.min)) / displayStep) * rawStep)) : Number(slider.value);
-          number.value = display(index);
-          slider.value = index;
-          send(index);
-        };
-        if (meta?.ui !== "number") box.append(slider);
-        box.append(number);
-        const suffix = document.createElement("span");
-        suffix.className = "unit";
-        suffix.textContent = unit;
-        box.append(suffix);
-      } else if (c.type === "label") {
-        box.textContent = item
-          ? (state.viaDev?.opened ? state.labels.get(id) || "—" : "—")
-          : (c.content || []).join(" ");
-      } else if (c.type === "color") {
-        const input = document.createElement("input");
-        input.type = "color";
-        input.setAttribute("aria-label", label);
-        const [hue, saturation] = rawVal;
-        const rgb = [5, 3, 1].map((n) => {
-          const k = (n + hue / 256 * 6) % 6;
-          return Math.round(255 - saturation * Math.max(0, Math.min(k, 4 - k, 1)));
-        });
-        input.value = "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
-        input.onchange = () => {
-          const [r, g, b] = input.value.slice(1).match(/../g).map((v) => parseInt(v, 16));
-          const max = Math.max(r, g, b), delta = max - Math.min(r, g, b);
-          const sector = delta ? max === r ? (g - b) / delta : max === g ? 2 + (b - r) / delta : 4 + (r - g) / delta : 0;
-          sendVal([Math.round((sector + 6) % 6 * 256 / 6) % 256, max ? Math.round(delta / max * 255) : 0]);
-        };
-        box.append(input);
-      } else if (c.type === "keycode") {
-        const input = document.createElement("input");
-        input.value = fmtKeycode(rawVal);
-        input.setAttribute("aria-label", label);
-        input.onchange = () => sendVal(parseKeycode(input.value));
-        box.append(input);
-      } else if (c.type === "button") {
-        const b = document.createElement("button");
-        b.textContent = c.label;
-        b.onclick = () => sendVal(c.options?.[0] ?? 1);
-        box.appendChild(b);
-      }
-
-      row.appendChild(box);
+      row.appendChild(buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal));
       card.appendChild(row);
     }
     if (count > 0) grid.appendChild(card);
@@ -1800,6 +1763,11 @@ function renderKeyboard(containerId, definition = state.def) {
         if (cap.dataset.info) $("travelInspector").textContent = cap.dataset.info;
       };
       el.appendChild(cap);
+      const primarySpan = cap.children[1].children[0];
+      const overflows = (s) => s.clientWidth > 0 ? s.scrollWidth > s.clientWidth : [...s.textContent].length >= 5 && w <= 1.25;
+      if (overflows(primarySpan) || (secondary && overflows(secondaryLabel))) {
+        cap.classList.add("is-compact");
+      }
       x += w; w = 1; h = 1;
     }
     y += 1;
@@ -2407,9 +2375,17 @@ async function refreshKeymapLayer(layer) {
   }
 }
 
-function renderKeymapBar() {
+function renderLayerBar() {
   const layerBar = $("layerBar");
-  layerBar.innerHTML = `<span class="layer-label">LAYER</span>`;
+  layerBar.replaceChildren();
+  const layerLabel = document.createElement("span");
+  layerLabel.className = "layer-label";
+  layerLabel.textContent = "LAYER";
+  layerBar.appendChild(layerLabel);
+  const rerenderLayers = () => {
+    renderLayerBar();
+    renderKeyboard("kbdKeymap");
+  };
   for (let i = 0; i < state.layerCount; i++) {
     const b = document.createElement("button");
     b.className = "layer-btn" + (i === state.activeLayer ? " active" : "");
@@ -2417,8 +2393,7 @@ function renderKeymapBar() {
     b.onclick = async () => {
       state.activeLayer = i;
       await refreshKeymapLayer(state.activeLayer);
-      renderKeymapBar();
-      renderKeyboard("kbdKeymap");
+      rerenderLayers();
     };
     layerBar.appendChild(b);
   }
@@ -2433,8 +2408,7 @@ function renderKeymapBar() {
         if (state.layerCount <= 1) return;
         state.layerCount -= 1;
         if (state.activeLayer >= state.layerCount) state.activeLayer = state.layerCount - 1;
-        renderKeymapBar();
-        renderKeyboard("kbdKeymap");
+        rerenderLayers();
       };
       layerBar.appendChild(minus);
     }
@@ -2448,23 +2422,18 @@ function renderKeymapBar() {
         if (state.layerCount >= 16) return;
         state.layerCount += 1;
         state.activeLayer = state.layerCount - 1;
-        renderKeymapBar();
-        renderKeyboard("kbdKeymap");
+        rerenderLayers();
       };
       layerBar.appendChild(plus);
     }
   }
+}
 
-  const selDisp = $("selDisplayLayout");
-  selDisp.value = state.displayLayout;
-  selDisp.onchange = () => {
-    state.displayLayout = selDisp.value;
-    renderKeyboard("kbdKeymap");
-    renderKeymapPalette();
-  };
+function renderStageSelectors() {
+  $("selDisplayLayout").value = state.displayLayout;
 
   const selBoard = $("selBoardProfile");
-  selBoard.innerHTML = "";
+  selBoard.replaceChildren();
   selBoard.disabled = Boolean(state.viaDev?.opened);
   const profiles = [
     ...($("demoEnabled").checked ? [["analog", "HHKB ANALOG (EC)"], ["digital", "HHKB MECHANICAL"]] : []),
@@ -2483,15 +2452,9 @@ function renderKeymapBar() {
     }
     selBoard.appendChild(o);
   }
-  selBoard.onchange = () => {
-    if (state.viaDev?.opened || selBoard.value === "current") return;
-    const saved = savedDefinitions()[selBoard.value];
-    if (saved) { useDefinition(saved); rememberDefinition(saved); renderAll(); }
-    else loadDemo(selBoard.value === "analog");
-  };
 
   const optBar = $("layoutOptionsBar");
-  optBar.innerHTML = "";
+  optBar.replaceChildren();
   const labels = state.def?.layouts?.labels?.[0];
   let options = null;
   if (Array.isArray(labels) && labels.length > 1) {
@@ -2520,22 +2483,42 @@ function renderKeymapBar() {
     };
     optBar.appendChild(sel);
   }
+}
 
-  renderKeymapPalette();
-  renderHoldTap();
-
+function renderMacroSelect() {
   const selM = $("selMacro");
   const previousMacro = selM.value;
-  selM.innerHTML = "";
+  selM.replaceChildren();
   for (let i = 0; i < state.macroCount; i++) {
     const o = document.createElement("option");
-    o.value = i; o.textContent = `M${i}`;
+    o.value = i;
+    o.textContent = `M${i}`;
     selM.appendChild(o);
   }
   selM.value = previousMacro && Number(previousMacro) < state.macroCount ? previousMacro : "0";
-  selM.onchange = () => { $("txtMacro").value = state.macros[Number(selM.value)] || ""; };
-  selM.onchange();
+  $("txtMacro").value = state.macros[Number(selM.value)] || "";
 }
+
+function renderKeymapBar() {
+  renderLayerBar();
+  renderStageSelectors();
+  renderKeymapPalette();
+  renderHoldTap();
+  renderMacroSelect();
+}
+$("selDisplayLayout").onchange = () => {
+  state.displayLayout = $("selDisplayLayout").value;
+  renderKeyboard("kbdKeymap");
+  renderKeymapPalette();
+};
+$("selBoardProfile").onchange = () => {
+  const selBoard = $("selBoardProfile");
+  if (state.viaDev?.opened || selBoard.value === "current") return;
+  const saved = savedDefinitions()[selBoard.value];
+  if (saved) { useDefinition(saved); rememberDefinition(saved); renderAll(); }
+  else loadDemo(selBoard.value === "analog");
+};
+$("selMacro").onchange = () => { $("txtMacro").value = state.macros[Number($("selMacro").value)] || ""; };
 
 function paletteCategories() {
   const range = (min, max) => (code) => code >= min && code <= max;
@@ -2673,7 +2656,7 @@ function dmkRejectsKeycode(code) {
   // mask the index to four bits must not silently wrap to another layer.
   const layerMax = Math.min(state.layerCount, 16);
   if (code <= 0xFF) {
-    // In DMK these unconverted QMK usages collide with internal macro IDs.
+    // In DMK these unconverted VIA usages collide with internal macro IDs.
     if ((code >= 0xC0 && code <= 0xCC) || (code >= 0xD6 && code <= 0xD8)) return true;
     if ((code >= 0xCD && code <= 0xD5) || (code >= 0xD9 && code <= 0xDF)) return !keycodeFeature("mouse");
     return false;
@@ -2876,18 +2859,21 @@ function renderKeymapPalette() {
     pal.append(button);
   }
   if (!entries.length && (query || !["HOLD / TAP", "COMBOS"].includes(state.activeCat))) pal.textContent = query ? "No matching keycodes." : "No keycodes in this category.";
-  search.onkeydown = (event) => {
-    if (event.key === "Enter" && entries.length && search.value.trim()) {
-      event.preventDefault();
-      const first = [...pal.children].find((button) => !button.disabled);
-      first?.click();
-    } else if (event.key === "Escape") {
-      search.value = "";
-      renderKeymapPalette();
-    }
-  };
 }
 $("keycodeSearch").oninput = renderKeymapPalette;
+$("keycodeSearch").onkeydown = (event) => {
+  const search = $("keycodeSearch");
+  if (event.key === "Enter" && search.value.trim()) {
+    const first = [...$("keycodePalette").children].find((button) => !button.disabled);
+    if (first) {
+      event.preventDefault();
+      first.click();
+    }
+  } else if (event.key === "Escape") {
+    search.value = "";
+    renderKeymapPalette();
+  }
+};
 
 // Vial dynamic entries over the same Raw HID interface used by VIA.
 const COMBO = {prefix: 0xFE, command: 0x0D, count: 0, read: 3, write: 4};
@@ -3100,24 +3086,20 @@ function rememberDefinition(definition) {
     if (!definition.diaPreviewV2) localStorage.setItem(definitionStorage + "-last", id);
   } catch (error) { logConsole(`Cannot save definition: ${error.message}`); }
 }
-function useDefinition(definition) {
-  state.def = definition;
+function resetEditorState() {
   state.values.clear();
   state.keymap.clear();
   state.selectedKey = null;
-  state.controlPage = {};
   state.activeLayer = 0;
   state.layoutOpt = 0;
+}
+function useDefinition(definition) {
+  state.def = definition;
+  resetEditorState();
+  state.controlPage = {};
   parseMetaFromDef(definition || {});
 }
 
-function checkDevice(definition) {
-  const device = state.viaDev;
-  if (device?.opened && (Number(definition.vendorId) !== device.vendorId ||
-      Number(definition.productId) !== device.productId)) {
-    throw Error(`This definition does not match ${device.productName}.`);
-  }
-}
 function backupIdentity() {
   if (!state.def) throw Error("Load a keyboard definition first.");
   return [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
@@ -3243,10 +3225,7 @@ async function resetBackup() {
   await viaCommand([VIA_CMD.EEPROM_RESET]);
   state.keymap.clear();
   state.values.clear();
-  await refreshKeymapLayer(state.activeLayer);
-  await refreshAllControls();
-  try { await loadMacros(); } catch (error) { logConsole(error.message); }
-  renderAll();
+  await syncDeviceState({ includeLayerCount: false, includeCombos: false });
   return "Settings reset to defaults.";
 }
 async function bootloaderBackup() {
@@ -3789,11 +3768,7 @@ function loadDemo(analog) {
   state.demoMode = analog ? "analog" : "digital";
   demoCalibrationActive = false;
   state.calDone.clear();
-  state.values.clear();
-  state.keymap.clear();
-  state.layoutOpt = 0;
-  state.activeLayer = 0;
-  state.selectedKey = null;
+  resetEditorState();
   if (analog) {
     const definition = JSON.parse($("hhkbDemoDefinition").textContent);
     delete definition.vendorId;

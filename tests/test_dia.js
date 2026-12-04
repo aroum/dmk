@@ -351,3 +351,49 @@ test("DIA renders Layout selector for Kabarga boolean label and +/- layer button
     assert.equal(res.countAfterAdd, 5);
     assert.equal(res.countAfterRemove, 4);
 });
+
+test("DIA applies single compact font step when keycap legend overflows (MT(MOD_LCTL,KC_A))", () => {
+    const run = loadDia();
+    const res = run(`(() => {
+        const origCreate = document.createElement;
+        const created = [];
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            const classes = new Set();
+            el.classList = {
+                add: (c) => classes.add(c),
+                contains: (c) => classes.has(c),
+                toggle: (c, f) => (f ? classes.add(c) : classes.delete(c)),
+            };
+            el.children = [
+                {},
+                {
+                    classList: { add: () => {} },
+                    children: [
+                        { textContent: "", clientWidth: 0, scrollWidth: 0 },
+                        { textContent: "", clientWidth: 0, scrollWidth: 0 },
+                    ],
+                },
+                {},
+            ];
+            created.push(el);
+            return el;
+        };
+        const mtCode = parseKeycode("MT(MOD_LCTL,KC_A)");
+        state.keymap.set("0:0,0", mtCode);
+        state.keymap.set("0:0,1", 0x0004);
+        state.activeLayer = 0;
+        renderKeyboard("kbdKeymap", { name: "Test", layouts: { keymap: [["0,0", "0,1"]] } });
+        return {
+            mtCode,
+            mtLabel: created[0].children[1].children[0].textContent,
+            mtCompact: created[0].classList.contains("is-compact"),
+            aCompact: created[1].classList.contains("is-compact"),
+        };
+    })()`);
+    assert.equal(res.mtCode, 0x2104);
+    assert.equal(res.mtLabel, "LCTL_T");
+    assert.equal(res.mtCompact, true);
+    assert.equal(res.aCompact, false);
+    assert.match(html, /\.keycap\.is-compact\s+\.key-legend\s*\{\s*font-size:\s*10px;\s*\}/);
+});
