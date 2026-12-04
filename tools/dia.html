@@ -824,6 +824,7 @@ const VIA_UP = 0xFF60, VIA_U = 0x61;
 const CON_UP = 0xFF31, CON_U = 0x74;
 const VIA_CMD = {
   PROTO: 0x01,
+  GET_KEYBOARD_VALUE: 0x02,
   GET_KEYCODE: 0x04,
   SET_KEYCODE: 0x05,
   SET_CUSTOM: 0x07,
@@ -1015,8 +1016,10 @@ async function connectWebHID() {
       const reply = await viaCommand([0xFE, 0x00]);
       state.vialProtocol = new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
       if (state.vialProtocol < 1 || state.vialProtocol > 6) throw Error("Unsupported Vial protocol.");
-      if (!state.def && nextDevice.vendorId === 0xCAFE && nextDevice.productId === 0x4010)
+      if (isKabarga(nextDevice)) {
         useDefinition(JSON.parse($("kabargaVialDefinition").textContent));
+        await refreshKabargaLayout();
+      }
     } else if (version < 11) {
       throw Error("DIA requires VIA v3 or Vial firmware.");
     }
@@ -1626,11 +1629,28 @@ const punctuationKeyLegends = {
 function keycapLegends(lines, code, displayLayout, showMatrix) {
   if (showMatrix) return [lines[0], ""];
   if (code == null) return [lines[1] || lines[0], lines[2]?.trim() || ""];
+  const tap = code & 255;
+  if (code >= 0x4000 && code <= 0x4FFF)
+    return [`LT ${(code >> 8) & 15}`, fmtKeycode(tap)];
+  if (code >= 0x2000 && code <= 0x3FFF) {
+    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === ((code >> 8) & 31));
+    if (mod) return [`${mod}_T`, fmtKeycode(tap)];
+  }
   if (!DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code]) {
     if (code >= 30 && code <= 39) return [shiftedKeyLegends[code - 30], String((code - 29) % 10)];
     if (punctuationKeyLegends[code]) return punctuationKeyLegends[code];
   }
   return [fmtKeycode(code), ""];
+}
+
+function isKabarga(device) {
+  return Number(device?.vendorId) === 0xCAFE && Number(device?.productId) === 0x4010;
+}
+
+async function refreshKabargaLayout() {
+  const reply = await viaCommand([VIA_CMD.GET_KEYBOARD_VALUE, 0x02]);
+  if (reply.length >= 6 && reply[0] === VIA_CMD.GET_KEYBOARD_VALUE && reply[1] === 0x02)
+    state.layoutOpt = reply[5] & 1;
 }
 
 function renderKeyboard(containerId, definition = state.def) {
@@ -1648,7 +1668,7 @@ function renderKeyboard(containerId, definition = state.def) {
       const spec = item.split("\n")[3];
       return !/^0,\d+$/.test(spec) || Number(spec.split(",")[1]) === state.layoutOpt;
     };
-    if (!row.some(belongs)) continue;
+    if (!isKabarga(definition) && !row.some(belongs)) continue;
     let x = 0, w = 1, h = 1;
     for (const [index, item] of row.entries()) {
       if (item && typeof item === "object") {
@@ -2834,6 +2854,7 @@ function useDefinition(definition) {
   state.selectedKey = null;
   state.controlPage = {};
   state.activeLayer = 0;
+  state.layoutOpt = 0;
   parseMetaFromDef(definition || {});
 }
 

@@ -139,3 +139,29 @@ test("DIA host tester recognizes Mod-Tap modifiers and punctuation taps", () => 
     assert.equal(run('testerMatchesHost(0x4030, hostKeycode("BracketRight"))'), true);
     assert.equal(run('testerMatchesHost(0x5230, hostKeycode("BracketRight"))'), false);
 });
+
+test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", async () => {
+    const run = loadDia();
+    const result = await run(`(async () => {
+        viaCommand = async ([command, value]) => Uint8Array.of(command, value, 0, 0, 0, 1);
+        await refreshKabargaLayout();
+        return [state.layoutOpt, ...keycapLegends(["6,3"], 0x422B, "us", false),
+            ...keycapLegends(["6,4"], 0x222C, "us", false)];
+    })()`);
+    assert.equal(result[0], 1);
+    assert.equal(result[1], "LT 2");
+    assert.match(result[2], /Tab/i);
+    assert.equal(result[3], "LSFT_T");
+    assert.match(result[4], /Space/i);
+});
+
+test("Kabarga Mini firmware coordinates match the visible Vial keys", () => {
+    const config = readFileSync(path.join(root, "keyboards/kabarga/config.h"), "utf8");
+    const miniLayout = config.match(/#define NUM_KEYS 36[\s\S]*?#define LAYOUT ([\s\S]*?)#else/)[1];
+    const firmwareKeys = [...miniLayout.matchAll(/\{(\d), (\d)\}/g)].map(([, row, col]) => `${row},${col}`);
+    const vial = JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8"));
+    const visibleKeys = vial.layouts.keymap.flat().filter((item) => typeof item === "string" && !item.includes("\n"))
+        .sort();
+    assert.equal(firmwareKeys.length, 36);
+    assert.deepEqual(firmwareKeys.sort(), visibleKeys);
+});
