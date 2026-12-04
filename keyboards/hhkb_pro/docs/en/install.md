@@ -25,7 +25,7 @@ Download the prebuilt files from [GitHub Releases](https://github.com/aroum/dmk/
 
 ### Required: Download `via.json`
 
-Be sure to download [via.json](../../via.json) alongside your firmware. It is required to configure keymaps, Rapid Trigger thresholds, capacitive calibration, and debugging options through the [VIA web app](https://www.usevia.app/) (under the _Settings_ $\to$ _Design_ tab).
+Download [via.json](../../via.json) alongside your firmware. Load it in [VIA/DIA](via-debug.md#load-the-custom-definition) to configure the keymap, Rapid Trigger, calibration, and diagnostics.
 
 The installation and flashing procedure itself is identical for both Classic and Hybrid models: you flash the prepared `.hfb` container using any of the supported methods:
 
@@ -51,7 +51,7 @@ If the keyboard is currently running the original PFU firmware, its PFU update i
 > [!WARNING]
 > Make sure SW6 is OFF before flashing.
 
-**Paranoid Mode (`SW1 = ON`).** When `SW1` is set to `ON` at boot, DMK disables the VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU update (`0xFF00`) USB interfaces and skips their background tasks, exposing only the standard keyboard HID interface. Switching `SW1` requires a reboot / USB replug to take effect. Set `SW1` to `OFF` before using VIA, Vial, or the PFU channel.
+**Paranoid Mode (`SW1 = ON`).** When `SW1` is set to `ON` at boot, DMK disables the VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU update (`0xFF00`) USB interfaces and skips their background tasks, exposing only the standard keyboard HID interface. Switching `SW1` requires a reboot / USB replug to take effect. Set `SW1` to `OFF` before using VIA/DIA, Vial, or the PFU channel.
 
 ## Install through HHKB Keymap Tool
 
@@ -67,7 +67,7 @@ This is expected and does **not** mean that the update failed. At this point Ban
 
 ## Install with the DMK flasher
 
-You do not need the official Keymap Tool. `keyboards/hhkb_pro/tools/hhkb_flasher.py` talks to the PFU Raw HID update interface (VID `0x04FE`, UsagePage `0xFF00`, Usage `0x01`) exposed by Bank 1 and provides a cross-platform alternative for Linux, macOS, and Windows. Stock firmware already exposes this interface, and so does a running DMK Hybrid image with `HHKB_PFU_CHANNEL` (above). For a running DMK HHKB with the VIA Return to stock Bank 1 control, the Python CLI with `--via-bank1` checks the file, requests recovery over VIA and waits for Bank 1 automatically. Keep SW6 OFF. This transition preserves DMK settings and erases the first page of Bank 2. The CLI checks the hardware model after Bank 1 appears. Running `--info` keeps DMK active. Use SW6 as described above if the running firmware lacks VIA recovery and the PFU channel.
+You do not need the official Keymap Tool. `keyboards/hhkb_pro/tools/hhkb_flasher.py` talks to the PFU Raw HID update interface (VID `0x04FE`, UsagePage `0xFF00`, Usage `0x01`) exposed by Bank 1 and provides a cross-platform alternative for Linux, macOS, and Windows. Stock firmware already exposes this interface, and so does a running DMK Hybrid image with `HHKB_PFU_CHANNEL` (above). For a running DMK HHKB with the VIA/DIA Return to stock Bank 1 control, the Python CLI with `--via-bank1` checks the file, requests recovery over VIA/DIA and waits for Bank 1 automatically. Keep SW6 OFF. This transition preserves DMK settings and erases the first page of Bank 2. The CLI checks the hardware model after Bank 1 appears. Running `--info` keeps DMK active. Use SW6 as described above if the running firmware lacks VIA recovery and the PFU channel.
 
 ```bash
 uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py --info
@@ -131,4 +131,4 @@ Read [Backup & restore](backup-restore.md) before using either path.
 
 ## Check USB detection after flashing
 
-If the keyboard does not appear in VIA or the HHKB Keymap Tool no longer recognizes it, follow [Check USB detection in Chrome](via-debug.md#check-usb-detection-in-chrome). Running DMK uses `CAFE:4014` / **HHKB Professional**, so the factory tool no longer recognizing it is expected.
+If the keyboard does not appear in VIA/DIA or the HHKB Keymap Tool no longer recognizes it, follow [Check USB detection in Chrome](via-debug.md#check-usb-detection-in-chrome). Running DMK uses `CAFE:4014` / **HHKB Professional**, so the factory tool no longer recognizing it is expected.

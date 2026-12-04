@@ -77,7 +77,7 @@ If you own a `PD-KB421` model, you can assist in verification:
 
 1. **EEPROM Calibration Dump:** Read factory baseline/threshold data at `0x08081000–0x080813FF` to extract factory EC calibration values for the JIS layout.
 2. **Matrix Pin Tracing:** Run a diagnostic build with HID Console logging enabled to verify switch-to-coordinate mapping.
-3. **VIA Verification:** Assist in testing key assignments and layers via `via_classic_jis.json`.
+3. **VIA/DIA Verification:** Assist in testing key assignments and layers via `via_classic_jis.json`.
 
 Interested volunteers can open an issue or reach out via GitHub Discussions.
 
@@ -97,7 +97,7 @@ The [local build and patch procedure](build.md#hybrid-only-local-build-and-facto
 Over USB, the keyboard supports polling rates up to 1000 Hz. Over Bluetooth, however, report frequency is bounded by BLE protocol specifications and Connection Interval negotiations:
 
 - In practice, BLE report rates hover around **~50 Hz** (20 ms interval).
-- Changing polling rate in the VIA configurator while running wirelessly over Bluetooth provides no real benefit and should be locked in firmware to prevent invalid timing assumptions during wireless transmission.
+- Changing polling rate in the VIA/DIA configurator while running wirelessly over Bluetooth provides no real benefit and should be locked in firmware to prevent invalid timing assumptions during wireless transmission.
 - For instructions on capturing report intervals and PacketLogger traces, see [Debug and HID Console](via-debug.md#bluetooth-hid-report-intervals-on-macos-hybrid).
 
 ### Battery Sensing and Level Indication Mechanism (Hybrid)
@@ -118,14 +118,14 @@ When connected over USB, battery level always reads 100%.
 Battery status is shown via the orange LED (pin `PA9` / indicator index 1) in two distinct modes:
 
 1. **On-Demand Battery Level Display (Show Battery):**
-   - Triggered via the **BT Battery** keycode (`0x7E0A`), short press of the PC5 power button (if configured in VIA), or the **Show battery now** control in VIA Bluetooth settings.
+   - Triggered via the **BT Battery** keycode (`0x7E0A`), short press of the PC5 power button (if configured in VIA/DIA), or the **Show battery now** control in VIA/DIA Bluetooth settings.
    - The orange LED pulses in 400 ms cycles (200 ms ON, 200 ms OFF):
      - **1 flash:** 0% (critical, shutdown imminent);
      - **2 flashes:** 5% (batteries should be replaced promptly);
      - **3 flashes:** 15% (low battery warning);
      - **4 flashes:** 100% (healthy state, charge > 15%).
 2. **Background Low-Battery Warning Flashes:**
-   - When enabled in VIA and battery capacity drops to 15% or below:
+   - When enabled in VIA/DIA and battery capacity drops to 15% or below:
      - At **15% level**: One short flash (150 ms) every 30 seconds.
      - At **5% or 0% level**: Two short flashes every 15 seconds.
 
@@ -137,7 +137,7 @@ Battery readings are digitally debounced (requiring 3 consecutive matching sampl
 
 The **HHKB Professional HYBRID** and **HYBRID Type-S** represent the dual-mode (USB-C & Bluetooth Low Energy) generation of the HHKB family.
 
-The primary goal of this subproject is to port the open-source **DMK** firmware to run natively on the keyboard's internal STM32 microcontroller. This brings Vial / VIA runtime configuration, high-speed EC scanning, customizable actuation points, and Rapid Trigger capabilities to the HYBRID series, while preserving the factory Bluetooth transceiver functionality.
+The primary goal of this subproject is to port the open-source **DMK** firmware to run natively on the keyboard's internal STM32 microcontroller. This brings Vial / VIA/DIA runtime configuration, high-speed EC scanning, customizable actuation points, and Rapid Trigger capabilities to the HYBRID series, while preserving the factory Bluetooth transceiver functionality.
 
 According to hardware teardowns and community contributions, the controller motherboard architecture is closely related to the HHKB Professional Classic, with the addition of a dedicated Bluetooth subsystem, battery power management, and wireless antennas. Crucially, the physical controller PCB is shared across both ANSI and JIS models.
 

@@ -20,16 +20,18 @@ The active curve applies to actuation, classic hysteresis and Rapid Trigger. Req
 
 **Documentation:** [Install](install.md) • [Backup & restore](backup-restore.md) • [Build](build.md) • [Config](config.md) • [Models](models.md) • [VIA & Debug](via-debug.md)
 
-# VIA & Debug
+# VIA/DIA & Debug
 
 ## Load the custom definition
 
-1. Open the [VIA web app](https://www.usevia.app/).
+In [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html), choose **Design → Load JSON**, select the HHKB `via.json`, and use **Connect keyboard**. Open **Console** to view diagnostic messages.
+
+1. Open the [VIA web application](https://www.usevia.app/).
 2. Open **Settings** and enable **Show Design tab**.
 3. Open the new **Design** tab, choose **Load Draft Definition**, and select `via.json` from the keyboard directory or release assets.
 4. Connect the keyboard and open **HHKB Settings**.
 
-All variants appear as **HHKB Professional** (`cafe:4014`). The firmware reports the physical ANSI or JIS layout to VIA and Vial. After updating from an older build, load the shared `via.json` and authorize the new USB identity.
+All variants appear as **HHKB Professional** (`cafe:4014`). The firmware reports the physical ANSI or JIS layout to VIA/DIA and Vial. After updating from an older build, load the shared `via.json` and authorize the new USB identity.
 
 > [!TIP]
 > **Blank keycaps (missing legends) on Layer 0:**
@@ -42,17 +44,17 @@ Use a USB data cable for this check, even on Hybrid. These pages inspect USB enu
 1. Open `chrome://device-log`, then unplug and reconnect the keyboard. Look for the new USB/HID connection and any associated errors. If investigating a VIA connection failure, leave this page open while retrying **Authorize device** in the [VIA web app](https://www.usevia.app/).
 2. Open `chrome://usb-internals` and find the keyboard among the connected USB devices. Inspect its product name, Vendor ID and Product ID. Refresh the device list or reopen the page after reconnecting if necessary.
 
-For release **2026.11.22**, all supported DMK HHKB variants identify as **HHKB Professional**, VID `0xCAFE`, PID `0x4014` (`CAFE:4014`; case is irrelevant). Seeing this identity confirms that DMK has enumerated over USB, but does not by itself prove that typing or VIA communication works.
+For release **2026.11.22**, all supported DMK HHKB variants identify as **HHKB Professional**, VID `0xCAFE`, PID `0x4014` (`CAFE:4014`; case is irrelevant). Seeing this identity confirms that DMK has enumerated over USB, but does not by itself prove that typing or VIA/DIA communication works.
 
 The **HHKB Keymap Tool does not recognize running DMK** because DMK uses different USB identifiers. This is expected. The factory firmware or Bank 1 recovery interface uses VID `0x04FE`; its PID and product name depend on the model and mode. Seeing `04FE` alone does not distinguish stock operation from recovery. Follow the [installation and SW6 recovery instructions](install.md) when returning to Bank 1 for an update.
 
-If the keyboard is missing from Chrome's list, also inspect USB devices with your operating system's tools: **System Information → USB** on macOS, **Device Manager → device Properties → Details → Hardware IDs** on Windows, or `lsusb` on Linux. Try a known USB data cable and another port before assuming the firmware failed to install. If the OS sees DMK but VIA cannot connect, check browser authorization and, on Linux, the hidraw permissions described below.
+If the keyboard is missing from Chrome's list, also inspect USB devices with your operating system's tools: **System Information → USB** on macOS, **Device Manager → device Properties → Details → Hardware IDs** on Windows, or `lsusb` on Linux. Try a known USB data cable and another port before assuming the firmware failed to install. If the OS sees DMK but VIA/DIA cannot connect, check browser authorization and, on Linux, the hidraw permissions described below.
 
 For a support report, include your operating system, keyboard model, firmware version if available, the displayed product name and VID/PID, and relevant USB/HID log entries. State whether the device appears after reconnecting and whether typing works.
 
-## Chromium on Linux sees the HHKB, but VIA cannot connect
+## Chromium on Linux sees the HHKB, but VIA/DIA cannot connect
 
-If VIA detects **HHKB Professional** with VID/PID `cafe:4014` but reports that the keyboard is not responding, try granting Chromium access to its `/dev/hidraw*` devices. This rule grants the active local session user access to devices with this VID/PID.
+If VIA/DIA detects **HHKB Professional** with VID/PID `cafe:4014` but reports that the keyboard is not responding, try granting Chromium access to its `/dev/hidraw*` devices. This rule grants the active local session user access to devices with this VID/PID.
 
 ```bash
 sudo tee /etc/udev/rules.d/70-hhkb-via.rules >/dev/null <<'EOF'
@@ -63,11 +65,11 @@ sudo udevadm control --reload-rules
 
 Unplug and reconnect the keyboard's USB cable, reload VIA, and select the HHKB through **Authorize device**. Use the same `via.json`.
 
-If the error persists, open `chrome://device-log`, try connecting through VIA again, and check for entries containing `HID` or `hidraw`.
+If the error persists, open `chrome://device-log`, try connecting through VIA/DIA again, and check for entries containing `HID` or `hidraw`.
 
-## VIA vs Vial
+## VIA/DIA vs Vial
 
-Vial uses `vial.json` and supports runtime keymap editing. It does not support custom UI controls, so it cannot configure the actuation point, calibration, scan rate, LEDs, or Rapid Trigger. Use [VIA](https://www.usevia.app/) for these settings.
+Vial uses `vial.json` and supports runtime keymap editing. It does not support custom UI controls, so it cannot configure the actuation point, calibration, scan rate, LEDs, or Rapid Trigger. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) for these settings.
 
 ## Select a system
 
@@ -81,7 +83,7 @@ The custom settings interface consists of 6 submenus:
 
 - **Target scan rate:** Matrix polling frequency — 50, 125, 250, 500, or 1000 Hz when operating over USB.
   > [!NOTE]
-  > **Bluetooth Polling Rate Limitation (Hybrid):** Over Bluetooth LE, HID report throughput is bounded by the negotiated Connection Interval (typically ~50 Hz / 20 ms). Adjusting Target scan rate in VIA is intended for USB operation and should be locked out in firmware while connected over Bluetooth.
+  > **Bluetooth Polling Rate Limitation (Hybrid):** Over Bluetooth LE, HID report throughput is bounded by the negotiated Connection Interval (typically ~50 Hz / 20 ms). Adjusting Target scan rate in VIA/DIA is intended for USB operation and should be locked out in firmware while connected over Bluetooth.
 - **ADC oversampling (4x):** Hardware ADC 4x averaging toggle. Active at 50–500 Hz; automatically bypassed (1x) at 1000 Hz. Saved in EEPROM and automatically restored when the rate drops back to 500 Hz or lower.
 - **Tapping term:** Hold-Tap and Layer-Tap timeout — 50 to 500 ms in 10 ms increments (default 220 ms).
 - **Permissive hold:** Instant hold resolution when a second key is tapped and released within the tapping term.
@@ -128,7 +130,7 @@ uv run tools/ec_curve_visualizer.py
 
 From **Start calibration** until **Finish and save**, physical keys remain visible in **Key Tester → Test Matrix**, but their presses are not sent as typing or keymap actions to USB or Bluetooth. Release all keys before starting and before finishing. Normal input resumes after Finish and save.
 
-- **Print status to HID Console:** Dumps active calibration progress and peak metrics to VIA HID Console.
+- **Print status to HID Console:** Dumps active calibration progress and peak metrics to the HID console.
 - **Finish and save:** Validates and commits calibration to EEPROM.
 
 Outside an explicit calibration session, baseline and peak remain fixed: runtime ADC spikes do not expand the saved range. Recalibrate after changing domes, silencing rings or key travel.
@@ -199,8 +201,8 @@ Check with both hands completely removed from the keyboard. If the readings stop
 
 > [!TIP]
 > **Visual Tracking via Key Tester (Test Matrix):**
-> Switching between VIA tabs **does not reset** active calibration — the state remains held in MCU RAM until _Finish and save_ is clicked.
-> After clicking **Start calibration**, you can navigate directly to the **Key Tester** tab in VIA's top navigation bar and toggle on **Test Matrix**. In this mode, the visual layout lights up every physically actuated switch, giving you an immediate visual confirmation of which keys have already been bottomed out and which ones remain.
+> Switching between VIA/DIA tabs **does not reset** active calibration — the state remains held in MCU RAM until _Finish and save_ is clicked.
+> After clicking **Start calibration**, you can navigate directly to the **Key Tester** tab in VIA/DIA's top navigation bar and toggle on **Test Matrix**. In this mode, the visual layout lights up every physically actuated switch, giving you an immediate visual confirmation of which keys have already been bottomed out and which ones remain.
 > Once all keys are pressed, return to **Configure** → **HHKB Settings** → **Calibration** and click **Finish and save**.
 
 > [!NOTE]
@@ -248,11 +250,11 @@ The **HHKB Settings** → **Debug** submenu provides granular toggles for diagno
 
 ### Detailed scan timing (ANSI and JIS)
 
-In **Actions → Build Firmware → Run workflow**, select the `dev` branch and enable **hhkb_scan_diagnostics**. This builds only HHKB variants with `HHKB_SCAN_DIAGNOSTICS=1`; artifact names end in `scan-debug`. Classic artifacts contain ready HFB containers. Hybrid artifacts contain STM32 binaries for local patching with the included HTML tool. To start logging, enable the corresponding diagnostic channel in VIA.
+In **Actions → Build Firmware → Run workflow**, select the `dev` branch and enable **hhkb_scan_diagnostics**. This builds only HHKB variants with `HHKB_SCAN_DIAGNOSTICS=1`; artifact names end in `scan-debug`. Classic artifacts contain ready HFB containers. Hybrid artifacts contain STM32 binaries for local patching with the included HTML tool. To start logging, enable the corresponding diagnostic channel in VIA/DIA.
 
 For a local Hybrid JIS timing probe, build with `./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_SCAN_PHASE_PROFILE=1 -c`. With Polling Rate Diagnostics enabled, `[SCAN_PHASE]` reports the latest USB sample at R2 C0 (R1 C0 is unpopulated on JIS). The phase sample is snapshotted with the scan diagnostics and printed after the console queue drains, so both lines fit without enlarging the buffer. Divide `process_ticks` and `adc_ticks` by `ticks_per_us` to get microseconds. The former includes elapsed time since discharge began, before the deliberate wait. Subtract the 2 µs discharge budget to estimate any overrun. The latter covers the ADC start write through the completed read. The probe adds timer reads and samples one position, so compare overall throughput using regular builds.
 
-After flashing, enable HID Console and **Debug → Polling Rate Diagnostics** in VIA. At 1000 Hz, watch `[SCAN]`:
+After flashing, enable HID Console and **Debug → Polling Rate Diagnostics** in VIA/DIA. At 1000 Hz, watch `[SCAN]`:
 
 - `raw` / `max`: current and maximum duration of acquisition plus key processing.
 - `work_max`: maximum complete scan-and-publication duration, in microseconds. It should remain below 1000 µs with headroom.
@@ -265,7 +267,7 @@ The scanner caches exact raw ADC press/release thresholds in classic mode, compu
 
 ### Grave Escape
 
-In VIA → Any, assign `KC_GESC` or `0x7C16` to a key. VIA protocol 12 uses this name for QMK `QK_GESC` / `QK_GRAVE_ESCAPE`. DMK configures the output separately for each modifier. With no modifiers, the key sends Escape. With Alt, Ctrl, GUI or Shift held, that modifier's toggle selects Grave when off and Escape when on. Modifiers are preserved, so Shift + Grave normally produces `~` on a US layout, and Ctrl/Alt/GUI + Grave are sent as shortcuts. The OS layout and application settings determine the resulting character or action.
+In VIA/DIA → Any, assign `KC_GESC` or `0x7C16` to a key. DMK configures the output separately for each modifier. With no modifiers, the key sends Escape. With Alt, Ctrl, GUI or Shift held, that modifier's toggle selects Grave when off and Escape when on. Modifiers are preserved, so Shift + Grave normally produces `~` on a US layout, and Ctrl/Alt/GUI + Grave are sent as shortcuts. The OS layout and application settings determine the resulting character or action.
 
 The separate **HHKB Settings → Grave Escape** tab has four toggles, **Always Escape with Alt / Ctrl / GUI / Shift**. All default off. Each toggle applies to both sides of the modifier. When multiple modifiers are held, Escape takes priority if any active modifier's toggle is on. For example, with Ctrl off and Shift on, Ctrl + GESC sends Ctrl + Grave, while Ctrl + Shift + GESC sends Ctrl + Shift + Escape.
 
@@ -285,7 +287,7 @@ The setting is saved in the former RT padding byte, guarded by a validity bit; r
 
 ### USB report diagnostics
 
-Enable **Debug → USB Report Diagnostics** for one `[USB]` line per second while USB is connected and active. This toggle defaults off and is saved with the other debug flags. Counters run from boot independently of logging and are cumulative (uint32 rollover); compare their differences over the same A/B capture duration. Keyboard and consumer reports on the main HID interface are included; VIA and console traffic are excluded.
+Enable **Debug → USB Report Diagnostics** for one `[USB]` line per second while USB is connected and active. This toggle defaults off and is saved with the other debug flags. Counters run from boot independently of logging and are cumulative (uint32 rollover); compare their differences over the same A/B capture duration. Keyboard and consumer reports on the main HID interface are included; VIA/DIA and console traffic are excluded.
 
 - `sub`: reports accepted for transmission by TinyUSB.
 - `done`: HID IN transfer completions reported by TinyUSB. A completion does not prove the application processed the event.
@@ -298,13 +300,13 @@ Enable **Debug → USB Report Diagnostics** for one `[USB]` line per second whil
 
 ### Session-only USB phase control
 
-USB SOF phase lock is enabled by default through `HHKB_SOF_LOCK=1`. Switch it under Scan Rate for this session. EC console output shows the latest changed sample when USB can send it. See the [Classic ANSI measurements and JIS timing headroom](config.md#usb-sof-measurements-on-classic-ansi). VIA debug controls, including USB diagnostics, remain available.
+USB SOF phase lock is enabled by default through `HHKB_SOF_LOCK=1`. Switch it under Scan Rate for this session. EC console output shows the latest changed sample when USB can send it. See the [Classic ANSI measurements and JIS timing headroom](config.md#usb-sof-measurements-on-classic-ansi). VIA/DIA debug controls, including USB diagnostics, remain available.
 
-For comparisons, use a scan-diagnostic build and **Debug → Polling Rate Diagnostics**. `[SCAN] actual` is matrix throughput, `work_max` is worst scan/publication duration, `miss` counts missed scan deadlines, and `q_full` counts failed matrix-queue submissions. The `usb`/`usb_loop` value is USB task-loop frequency, not USB polling/report rate. `[LAT] lock=0` means phase lock is disabled or not acquired; its age/error estimates still require USB-trace validation. `[VIA_DIAG] tx_fail` concerns VIA responses, not keyboard reports. These counters do not measure lost USB packets or prove end-to-end delivery; use a USB trace for bus-level failures. Keep console settings identical in A/B runs and discard the initial reacquisition interval.
+For comparisons, use a scan-diagnostic build and **Debug → Polling Rate Diagnostics**. `[SCAN] actual` is matrix throughput, `work_max` is worst scan/publication duration, `miss` counts missed scan deadlines, and `q_full` counts failed matrix-queue submissions. The `usb`/`usb_loop` value is USB task-loop frequency, not USB polling/report rate. `[LAT] lock=0` means phase lock is disabled or not acquired; its age/error estimates still require USB-trace validation. `[VIA_DIAG] tx_fail` concerns VIA/DIA responses, not keyboard reports. These counters do not measure lost USB packets or prove end-to-end delivery; use a USB trace for bus-level failures. Keep console settings identical in A/B runs and discard the initial reacquisition interval.
 
 ### 1000 Hz scan timing
 
-[Issue #8](https://github.com/aroum/dmk/issues/8) reports scan overruns on Hybrid ANSI in release `2026.11.22` and dev at `6ef2a5e`. Dev now places RT scan functions in RAM on ARM and processes the previous key during C57 discharge, preserving cached classic thresholds, ADC timeout handling and same-pass final-key processing. Discharge lasts at least 2 µs; release/mux selection to the next strobe lasts at least 4 µs. This extends the discharge interval; it needs hardware validation on Classic and JIS. `HHKB_SCAN_1KHZ` has been removed: timer scheduling is always available and VIA selects the USB rate up to 1000 Hz. Battery scan settings are unchanged.
+[Issue #8](https://github.com/aroum/dmk/issues/8) reports scan overruns on Hybrid ANSI in release `2026.11.22` and dev at `6ef2a5e`. Dev now places RT scan functions in RAM on ARM and processes the previous key during C57 discharge, preserving cached classic thresholds, ADC timeout handling and same-pass final-key processing. Discharge lasts at least 2 µs; release/mux selection to the next strobe lasts at least 4 µs. This extends the discharge interval; it needs hardware validation on Classic and JIS. `HHKB_SCAN_1KHZ` has been removed: timer scheduling is always available and VIA/DIA selects the USB rate up to 1000 Hz. Battery scan settings are unchanged.
 
 Use `[RATE]` / `[SCAN]` to verify actual throughput: a 1 ms USB HID interval does not guarantee 1000 fresh matrix scans/s. The author's approximately 850 µs result is from their fork on Hybrid ANSI, not a measurement of this implementation. Compare builds with the optional emulator (MIT attribution and license: `keyboards/hhkb_pro/tools/LICENSE.scan_emu`):
 
@@ -322,18 +324,18 @@ The dev fixes preserve readable legacy EEPROM records; no factory reset is requi
 
 ### Reset DMK data or return to stock Bank 1
 
-In the [VIA web app](https://www.usevia.app/), open **HHKB Settings** → **Debug**:
+In the [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html), open **HHKB Settings** → **Debug**:
 
 Set SW6 to OFF and enable **Arm reset / stock recovery**. Choose one of the following actions.
 
 - **Erase DMK EEPROM and restart** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymaps, macros and combos, then restarts DMK with compiled defaults. Bank 2 firmware and PFU boot metadata are retained. Default settings may be saved again after restart.
 - **Return to stock Bank 1** preserves DMK EEPROM, updates PFU boot metadata and erases the first 128-byte vector page of DMK in Bank 2, as SW6 recovery does. Reinstall DMK through HHKB Keymap Tool to run it again.
 
-To clear settings and then return to stock, click **Erase DMK EEPROM and restart**, reconnect VIA after DMK restarts, arm the controls again and click **Return to stock Bank 1**. There is no combined erase/recovery checkbox. Both buttons require arming and consume the armed state. Requests execute after a 150 ms acknowledgement delay; EEPROM cleanup failure prevents the standalone reset and can be retried after rearming.
+To clear settings and then return to stock, click **Erase DMK EEPROM and restart**, reconnect VIA/DIA after DMK restarts, arm the controls again and click **Return to stock Bank 1**. There is no combined erase/recovery checkbox. Both buttons require arming and consume the armed state. Requests execute after a 150 ms acknowledgement delay; EEPROM cleanup failure prevents the standalone reset and can be retried after rearming.
 
 EEPROM cleanup uses the SW5+SW6 routine and preserves factory PFU calibration. Previously overwritten PFU bytes require a same-board backup or the stock Keymap Tool recovery described in [backup and restore](backup-restore.md). Keep power connected until the operation completes. Reload the updated `via.json`: the old combined control is rejected, and Bottom dead zone now uses a separate command ID.
 
-**Reset status** describes the current session's last command. `Ready` means no action is queued, `Armed` means the buttons are enabled, `Resetting DMK...` or `Returning to Bank 1...` means an action is queued, and `Restarting...` means its pre-reboot work succeeded. `Set SW6 to OFF` blocks the request, and `Reset failed; retry` reports an EEPROM cleanup failure. USB disconnects during reboot, so the final status may disappear before VIA displays it. Verify the resulting PFU or DMK USB device after reconnecting. EEPROM save status is shown separately under **Settings EEPROM**.
+**Reset status** describes the current session's last command. `Ready` means no action is queued, `Armed` means the buttons are enabled, `Resetting DMK...` or `Returning to Bank 1...` means an action is queued, and `Restarting...` means its pre-reboot work succeeded. `Set SW6 to OFF` blocks the request, and `Reset failed; retry` reports an EEPROM cleanup failure. USB disconnects during reboot, so the final status may disappear before VIA/DIA displays it. Verify the resulting PFU or DMK USB device after reconnecting. EEPROM save status is shown separately under **Settings EEPROM**.
 
 ## Hybrid only: Bluetooth controls and keycodes
 
@@ -351,9 +353,9 @@ Press and release reports share the ordered keyboard FIFO. Transport switches an
 
 The stock Nordic firmware in the official HHKB Hybrid ANSI A048 update exposes a keyboard report (ID 1) and four Consumer Control reports (IDs 2–5) over Bluetooth. Its BLE HID Report Map has no mouse report. Mouse Keys (pointer movement, buttons, and scrolling) therefore require a USB data connection. They can still reach the USB host while the keyboard's main output is set to Bluetooth.
 
-Arbitrary Consumer usages outside the factory map, HID System Control reports, and mouse reports are not supported by this Bluetooth path. USB consumer handling is unchanged. The factory module understands HID report types and usages, not DMK/QMK keycode numbers; DMK performs that translation.
+Arbitrary Consumer usages outside the factory map, HID System Control reports, and mouse reports are not supported by this Bluetooth path. USB consumer handling is unchanged. DMK translates its keycodes into HID reports for the factory module.
 
-Assign these after loading [via.json](../../via.json) in VIA:
+Assign these after loading [via.json](../../via.json) in VIA/DIA:
 
 - **BT Select 1–4** (`0x7E02`–`0x7E05`): select an existing bond.
 - **BT Pair 1–4** (`0x7E06`–`0x7E09`): pair in the chosen slot.
@@ -365,7 +367,7 @@ Assign these after loading [via.json](../../via.json) in VIA:
 - **BT Next** (`0x7E0F`): select the next Bluetooth profile.
 - **BT / USB** (`0x7E10`): switch between the last Bluetooth profile and USB.
 
-### VIA settings unique to Hybrid
+### VIA/DIA settings unique to Hybrid
 
 In the [VIA web app](https://www.usevia.app/), open **Settings → Show Design tab → Design → Load Draft Definition** and choose [via.json](../../via.json). The **HHKB Settings → Bluetooth** submenu appears only in a Hybrid build. Vial supports keymap editing but cannot display custom controls.
 
@@ -435,15 +437,15 @@ The EC capacitive switch relies on a conical spring compressing against PCB sens
 - **Release Hysteresis:** **0.4 mm** (100 ‰). Provides a solid deadband preventing chatter or repeated triggers near the actuation boundary.
 - **Rapid Trigger:** Disabled by default. Can be enabled on demand under **HHKB Settings → Rapid Trigger**.
 
-USB soft-OFF keeps USB enumerated and VIA accessible, stops the matrix/sensors and blanks normal LEDs. Hold PC5 about 1 second and release to resume without reset; a 10-second hold cancels wake and repeats Nordic idle after the orange warning. Power off after sleep is battery-only; sleep itself is available on USB. Matrix wake and PC5 mappings keep their existing EEPROM settings.
+USB soft-OFF keeps USB enumerated and VIA/DIA accessible, stops the matrix/sensors and blanks normal LEDs. Hold PC5 about 1 second and release to resume without reset; a 10-second hold cancels wake and repeats Nordic idle after the orange warning. Power off after sleep is battery-only; sleep itself is available on USB. Matrix wake and PC5 mappings keep their existing EEPROM settings.
 
 ## Compressed EEPROM storage
 
-The development firmware uses one atomic snapshot for all four keymap layers, eight combos, the full macro buffer, calibration, travel curve parameters and VIA settings. This applies to Classic and Hybrid, ANSI and JIS, including Type-S. Hybrid-only settings remain exclusive to Hybrid.
+The development firmware uses one atomic snapshot for all four keymap layers, eight combos, the full macro buffer, calibration, travel curve parameters and VIA/DIA settings. This applies to Classic and Hybrid, ANSI and JIS, including Type-S. Hybrid-only settings remain exclusive to Hybrid.
 
 Storage occupies **1,772 bytes**: two 880-byte slots and a 12-byte ownership/reset header. Each slot has a 20-byte header and up to 860 compressed payload bytes. Calibration stores each real key's baseline and peak as a lossless pair of 12-bit ADC values (216 bytes for ANSI settings including calibration; 243 for JIS). Empty matrix positions are omitted. Keymaps retain all 32 bits of every DMK keycode; byte-plane ordering and a bounded-window lossless codec compress repeated bytes. No keycodes, macro capacity or ADC precision are discarded. Compression runs only on save/load; scanning uses the existing RAM arrays.
 
-A generation number, checksum and commit marker validate each snapshot. The previous snapshot remains intact until the replacement is complete. Writes are spread across storage polls, and unchanged snapshots are skipped. A failed EEPROM write is retried. If a configuration cannot compress into a slot, **Full: not saved** preserves the previous complete configuration; simplify macros/combos or the keymap before saving again. Do not disconnect power until **Settings EEPROM** reports **Saved (compressed)**. VIA status labels require switching menus or reloading the page to refresh.
+A generation number, checksum and commit marker validate each snapshot. The previous snapshot remains intact until the replacement is complete. Writes are spread across storage polls, and unchanged snapshots are skipped. A failed EEPROM write is retried. If a configuration cannot compress into a slot, **Full: not saved** preserves the previous complete configuration; simplify macros/combos or the keymap before saving again. Do not disconnect power until **Settings EEPROM** reports **Saved (compressed)**. VIA/DIA status labels require switching menus or reloading the page to refresh.
 
 Saving compresses in resumable slices of at most 512 source-byte reads per USB task pass. USB/VIA servicing continues between slices. Editing a keymap, combo, macro or calibration during compression restarts the unfinished snapshot; the previous committed slot remains valid. A normal startup reads the saved snapshot without repacking unchanged settings. The codec keeps 24 bytes of continuation state plus a flag, reuses the existing compressed buffer and allocates no raw snapshot or heap memory. The EEPROM format is unchanged.
 

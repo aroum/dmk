@@ -21,15 +21,15 @@ See the detailed [Supported Models Guide](docs/en/models.md) for part numbers, c
 
 ## Features
 
-- [VIA](https://www.usevia.app/) or Vial support for runtime keymap changes.
+- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) or Vial support for runtime keymap changes.
 - Configurable matrix scan rate: 50, 125, 250, 500, or 1000 Hz. The stock firmware's matrix loop runs at about 50 Hz. At 50–500 Hz, optional ×4 hardware ADC oversampling improves measurement precision and reduces noise.
-- Factory thresholds, or per-key user calibration through [VIA](https://www.usevia.app/).
+- Factory thresholds, or per-key user calibration through [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
 - Adjustable actuation point and classic release hysteresis.
 - Rapid Trigger, including independent press and release sensitivity.
 - Optional hardware ADC oversampling to reduce measurement noise.
-- Two configurable LEDs; [VIA](https://www.usevia.app/) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) to PA8 and PA9.
+- Two configurable LEDs; [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) to PA8 and PA9.
 - Mod-Tap and Layer-Tap, with configurable tapping term, permissive hold, tap preference, and quick tap.
-- Two base/Fn layer pairs, selectable with the DF(0) and DF(2) keycodes in VIA.
+- Two base/Fn layer pairs, selectable with the DF(0) and DF(2) keycodes in VIA/DIA.
 
 Hybrid Bluetooth also supports all 32 consumer usages in the factory Nordic report map, including volume, playback, brightness and browser controls. See [Bluetooth media support and limits](docs/en/via-debug.md#media-keys-over-bluetooth).
 
@@ -54,7 +54,7 @@ On USB power, HHKB Hybrid consumption is essentially identical to Classic, thoug
 
 ### Hybrid — battery power
 
-On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) up to **1000 Hz**. Battery operation uses the stock-style matrix period of approximately **11 ms, or about 91–92 Hz**. This is key scanning, not the Bluetooth report rate: report timing is controlled by the stock Nordic firmware and connection parameters.
+On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) up to **1000 Hz**. Battery operation uses the stock-style matrix period of approximately **11 ms, or about 91–92 Hz**. This is key scanning, not the Bluetooth report rate: report timing is controlled by the stock Nordic firmware and connection parameters.
 
 Bluetooth, 3.0 V, measured on one keyboard. DMK aims to match stock battery consumption. The stock firmware powers off rather than providing DMK's optional matrix-wake sleep.
 
@@ -78,17 +78,17 @@ The firmware is installed on the original controller without opening the keyboar
 
 The original firmware can be restored using the documented Bank 1/SW6 recovery path, or by writing a saved DFU backup. Read [Installation, backup, and recovery](docs/en/backup-restore.md) before flashing.
 
-## VIA or Vial
+## VIA/DIA or Vial
 
-[VIA](https://www.usevia.app/) provides the full **HHKB Settings** menu: Scan Rate, Calibration, Rapid Trigger, and LED, as well as a **Debug** menu displaying the dynamic **Firmware Version** read directly from controller memory. The custom controls are available only in the VIA web app, not in Vial or other VIA clients. To load them, open **Settings**, enable **Show Design tab**, then use **Design → Load Draft Definition** to select `via.json`.
+Use VIA/DIA for **HHKB Settings**, including scan rate, calibration, Rapid Trigger and LEDs. The **Debug** menu shows the firmware version. See [how to load the HHKB definition](docs/en/via-debug.md#load-the-custom-definition).
 
-Vial supports runtime keymap editing through `vial.json`, but it does not provide custom UI controls. Use [VIA](https://www.usevia.app/) for calibration, scan rate, LED assignments, Rapid Trigger settings, and runtime version queries.
+Vial supports runtime keymap editing through `vial.json`, but it does not provide custom UI controls. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) for calibration, scan rate, LED assignments, Rapid Trigger settings, and runtime version queries.
 
 ## DIP switches
 
-DMK reads all six DIP switches. SW6 currently provides the recovery transition to the stock Bank 1 updater. The remaining switches are intentionally not bound to fixed layout behaviour yet: a user-editable [VIA](https://www.usevia.app/) or Vial keymap makes automatic layout rewrites ambiguous.
+DMK reads all six DIP switches. SW6 currently provides the recovery transition to the stock Bank 1 updater. The remaining switches are intentionally not bound to fixed layout behaviour yet: a user-editable [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) or Vial keymap makes automatic layout rewrites ambiguous.
 
-Possible future uses include assigning switch functions through [VIA](https://www.usevia.app/) dropdowns. Suggestions are welcome.
+Possible future uses include assigning switch functions through [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) dropdowns. Suggestions are welcome.
 
 ## Other HHKB models
 
@@ -110,7 +110,7 @@ Realforce R3 and newer models use a similar firmware-update container format, so
 - `modules/dip_switch/` — DIP switch input.
 - `modules/via_settings/` — VIA commands and persistent settings.
 - `modules/indicators_system/` — LEDs and the two-system layer selector.
-- `via.json` — shared VIA definition with ANSI and JIS layouts and custom controls.
+- `via.json` — shared VIA/DIA definition with ANSI and JIS layouts and custom controls.
 - `vial.json` — shared Vial definition with ANSI and JIS layouts.
 - `tools/` — the Pro firmware packer, flasher and development utilities.
 - `docs/` — board documentation and research notes.

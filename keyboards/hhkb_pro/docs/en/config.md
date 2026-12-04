@@ -21,9 +21,9 @@ Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cm
 - `HHKB_SOF_LOCK=1` (default) synchronizes scanning to USB frames. Use `=0` to build without SOF synchronization.
 - `HHKB_SOF_MARGIN_US=150` (default) sets the USB frame timing margin in microseconds.
 - `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change.
-- `HHKB_SCAN_DIAGNOSTICS` compiles scan timing counters and is defined by default in `config.h`. It is checked by presence, so `=0` also includes the counters. Diagnostic output is controlled separately in VIA. To omit these counters, remove the default definition from `config.h` and omit the build flag.
-- `HHKB_SCAN_PHASE_PROFILE=1` enables per-phase timing at R2 C0. Combine it with scan diagnostics and turn on Polling Rate Diagnostics in VIA to emit `[SCAN_PHASE]`. It defaults to off.
-- `HHKB_SCAN_1KHZ` was removed. VIA selects the USB scan rate on timer-based builds.
+- `HHKB_SCAN_DIAGNOSTICS` compiles scan timing counters and is defined by default in `config.h`. It is checked by presence, so `=0` also includes the counters. Diagnostic output is controlled separately in VIA/DIA. To omit these counters, remove the default definition from `config.h` and omit the build flag.
+- `HHKB_SCAN_PHASE_PROFILE=1` enables per-phase timing at R2 C0. Combine it with scan diagnostics and turn on Polling Rate Diagnostics in VIA/DIA to emit `[SCAN_PHASE]`. It defaults to off.
+- `HHKB_SCAN_1KHZ` was removed. VIA/DIA selects the USB scan rate on timer-based builds.
 
 ### Recovery and USB
 
@@ -46,7 +46,7 @@ The Hybrid STM32 application must fit in the 64 KiB Bank 2 flash region. The tab
 | Pass `HHKB_SOF_LOCK=0` | 904 B | Disables synchronization of scanning to USB SOF. |
 | Pass `HHKB_PFU_CHANNEL=0` | 692 B | Removes the stock update HID interface from the running firmware. Use the [Bank 1 update flow](install.md). |
 | Remove the `HHKB_USB_REPORT_DIAGNOSTICS` definition from `modules/ec/module.cmake` | 244 B | Removes detailed USB report counters. |
-| Turn off **SOCD** in VIA → **HHKB Settings → SOCD** | 0 B | Disables WASD opposite-direction handling at runtime. There is currently no build flag to omit the module. |
+| Turn off **SOCD** in VIA/DIA → **HHKB Settings → SOCD** | 0 B | Disables WASD opposite-direction handling at runtime. There is currently no build flag to omit the module. |
 
 The tested build already omits gamepad, MIDI, and RGB through `NO_GAMEPAD`, `NO_MIDI`, and `NO_RGB`. In builds with LTO fully disabled, `NO_MOUSE` alone left 300 bytes of flash, `NO_COMBOS` left 92 bytes, and removing detailed scan diagnostics left 408 bytes. `NO_MACROS` alone still exceeded the flash budget by 8 bytes.
 
@@ -65,11 +65,11 @@ For comparison, revision `f4312f8f` before SOCD used 65,060 bytes on Hybrid JIS 
 
 DMK selects the multiplexer column, pulses `PC8` to discharge measurement capacitor `C57`, pulls the target row active `LOW`, waits for analog settling, performs ADC conversion, restores the row to `HIGH`, and proceeds to the next key. `PC14` powers the analog matrix circuit, `PC7` enables the op-amp, and `PA1` serves as `ADC1_IN1`.
 
-The timer-driven scanner is enabled by default. VIA selects 50, 125, 250, 500, or 1000 Hz. At 1000 Hz the nominal period is 1000 µs, with SOF synchronization adjusting scan phase relative to the USB frame. The scanner runs from SRAM, with TIM2 providing analog delays.
+The timer-driven scanner is enabled by default. VIA/DIA selects 50, 125, 250, 500, or 1000 Hz. At 1000 Hz the nominal period is 1000 µs, with SOF synchronization adjusting scan phase relative to the USB frame. The scanner runs from SRAM, with TIM2 providing analog delays.
 
 ### USB SOF measurements on Classic ANSI
 
-SOF synchronization is enabled by default through `HHKB_SOF_LOCK=1`. Use the session toggle in VIA under Scan Rate for an A/B comparison. USB diagnostics, Polling Rate Diagnostics and the other VIA debug controls remain available. The implementation is described in [PR #10](https://github.com/aroum/dmk/pull/10).
+SOF synchronization is enabled by default through `HHKB_SOF_LOCK=1`. Use the session toggle in VIA/DIA under Scan Rate for an A/B comparison. USB diagnostics, Polling Rate Diagnostics and the other VIA/DIA debug controls remain available. The implementation is described in [PR #10](https://github.com/aroum/dmk/pull/10).
 
 On November 25, 2026, the user tested HHKB Classic ANSI on Linux/Chromium with debug firmware `6af27377` from [Actions #45550849676](https://github.com/aroum/dmk/actions/runs/45550849676). That firmware allowed switching SOF through VIA. The user waited 10 seconds before each recording, then pressed keys. Logs `hid-console-2026-11-25T06-49-12.743Z.txt` and `hid-console-2026-11-25T06-49-44.669Z.txt` correspond to SOF On and Off. The logs do not record the remaining settings or USB topology.
 
@@ -98,15 +98,15 @@ At 1000 Hz the SOF controller estimates scan-and-publication time, adds `HHKB_SO
 - **Columns:** Two 74HC4051 analog multiplexers. `PC6` selects U1 (columns 0–7), `PB15` selects U2 (columns 8–14); `PB12`, `PB13`, `PB14` drive channel addresses.
 - **Analog frontend:** `PC14` sensor power, `PC7` op-amp enable, `PC8` C57 capacitor discharge, `PA1` ADC input (`ADC_IN1`).
 - **DIP switches:** `PA3`–`PA7` and `PC4`, active low.
-- **LEDs:** `PA8` and `PA9` (Classic and Hybrid). [VIA](https://www.usevia.app/) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) independently; by default PA8 indicates Caps Lock, PA9 indicates Fn layer.
+- **LEDs:** `PA8` and `PA9` (Classic and Hybrid). [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) independently; by default PA8 indicates Caps Lock, PA9 indicates Fn layer.
 
 ## Factory Data and Calibration
 
-Factory classic-mode thresholds are read from the keyboard's EEPROM at startup. A single DMK build preserves individual thresholds when installed across different boards. User calibration stores each real key's baseline and peak in the [compressed EEPROM snapshots](via-debug.md#compressed-eeprom-storage), together with the keymap and VIA settings. Disabling user calibration selects default calibrated ranges without overwriting factory tables.
+Factory classic-mode thresholds are read from the keyboard's EEPROM at startup. A single DMK build preserves individual thresholds when installed across different boards. User calibration stores each real key's baseline and peak in the [compressed EEPROM snapshots](via-debug.md#compressed-eeprom-storage), together with the keymap and VIA/DIA settings. Disabling user calibration selects default calibrated ranges without overwriting factory tables.
 
 ## DIP Switches
 
-SW1–SW5 are read by firmware but have no hardcoded actions in DMK. SW6 triggers recovery into Bank 1. To select base/Fn layer pairs, use VIA DF(0) and DF(2) keycodes. Fn + Tab toggles Caps Lock.
+SW1–SW5 are read by firmware but have no hardcoded actions in DMK. SW6 triggers recovery into Bank 1. To select base/Fn layer pairs, use VIA/DIA DF(0) and DF(2) keycodes. Fn + Tab toggles Caps Lock.
 
 ## Hybrid Only: Transport, Profiles, and Power
 
@@ -126,10 +126,10 @@ All Hybrid builds use the stock-style OFF implementation: Nordic idle over SPI, 
 
 - **USB active:** USB output by default. Configured inactivity or BT Sleep can enter sleep. PC5/BT Power can enter USB soft-OFF: the USB device remains enumerated, while matrix scanning, sensor power and normal LEDs are disabled. STM32 keeps the scheduler, USB and SPI alive; the idle request is repeated about every 3 seconds without blocking PC5 polling. Unplugging USB while OFF enters battery STOP. Inserting USB into battery OFF still resets into the USB path.
 - **Battery active:** Bluetooth output. Matrix scanning targets a fixed 11 ms period. Radio report timing is determined by the stock Nordic firmware. See the Bluetooth scan-rate section below.
-- **Sleep:** BT Sleep, the configured PC5 action, or inactivity (default 30 min; 0 disables automatic sleep) enters Nordic-idle sleep on either power source. With automatic sleep enabled, a no-connection notification lasting 60 seconds also enters sleep. DMK releases keys and sends the disconnect/idle SPI exchange, repeating a consumed request at 200 ms intervals while disconnection is unconfirmed (up to six retries; total wait bounded to about 3 seconds), then blanks LEDs and stops regular matrix scans. VIA Wake with matrix enables 1–10 Hz probes (default 1 Hz); off enters ordinary OFF directly. PC5 release after 0.1–2 seconds, an enabled matrix probe, a power-source change or a new Nordic slot-connected notification wakes. Wake requests the last BT profile when Bluetooth output is selected. Holding PC5 2 seconds performs the configured long action without an intermediate wake. The power-off-after-sleep timer offers 0 (never), 1/3/5/10/20/30/40/50/60 min; default 3 min. It enters ordinary OFF only on battery; USB sleep does not automatically enter OFF.
+- **Sleep:** BT Sleep, the configured PC5 action, or inactivity (default 30 min; 0 disables automatic sleep) enters Nordic-idle sleep on either power source. With automatic sleep enabled, a no-connection notification lasting 60 seconds also enters sleep. DMK releases keys and sends the disconnect/idle SPI exchange, repeating a consumed request at 200 ms intervals while disconnection is unconfirmed (up to six retries; total wait bounded to about 3 seconds), then blanks LEDs and stops regular matrix scans. VIA/DIA Wake with matrix enables 1–10 Hz probes (default 1 Hz); off enters ordinary OFF directly. PC5 release after 0.1–2 seconds, an enabled matrix probe, a power-source change or a new Nordic slot-connected notification wakes. Wake requests the last BT profile when Bluetooth output is selected. Holding PC5 2 seconds performs the configured long action without an intermediate wake. The power-off-after-sleep timer offers 0 (never), 1/3/5/10/20/30/40/50/60 min; default 3 min. It enters ordinary OFF only on battery; USB sleep does not automatically enter OFF.
 - **Ordinary OFF:** request Nordic idle and wait for request consumption/disconnection, then battery STOP or USB soft-OFF without raising PD2. Hold PC5 at least about 1 second and release before 10 seconds to resume without STM32 reset; blue indicates readiness. Holding 10 seconds cancels wake: orange for about 3 seconds, wait for release, repeat the Nordic idle exchange and remain OFF. Critical-battery STOP is separate: PC5 is masked and USB wake resets STM32.
 
-Short PC5 presses last 0–0.5 seconds and show the connected profile by default. VIA can assign no action, battery display, sleep, next profile, or last Bluetooth profile/USB toggle. Long presses fire after two seconds and default to OFF; VIA can assign sleep or pairing of the last profile. The guarded OFF wake gesture is fixed.
+Short PC5 presses last 0–0.5 seconds and show the connected profile by default. VIA/DIA can assign no action, battery display, sleep, next profile, or last Bluetooth profile/USB toggle. Long presses fire after two seconds and default to OFF; VIA/DIA can assign sleep or pairing of the last profile. The guarded OFF wake gesture is fixed.
 
 The SPI protocol and original STOP implementation retain their MIT attribution. The selected ordinary OFF path follows the supplied stock analysis; repeated power-button cycles, Bluetooth reconnection and direct sleep-to-OFF were confirmed by the tester. Wake with matrix affects key probing only, not PC5 behaviour.
 
@@ -137,7 +137,7 @@ The SPI protocol and original STOP implementation retain their MIT attribution. 
 
 On battery, DMK aims to reproduce stock clocks, ADC operation, Nordic idle signalling, PC5 handling and STOP to obtain stock-level consumption. OFF reached 0.21 mA on the tested keyboard. Stock powers off directly; DMK adds optional sleep with matrix wake. With matrix wake disabled, a sleep request enters OFF immediately. With it enabled, sensors are powered only for probes at 1–10 Hz (default 1 Hz), until a key wakes the board or the configured battery sleep-to-OFF timer expires.
 
-Additional VIA settings control inactivity, sleep-to-OFF timing, sleep scan rate, PC5 actions, battery oversampling and LEDs. The critical-battery USB-only wake path remains separate. PC5 handling does not depend on the matrix-wake checkbox. See the [current consumption comparison](../../README.md#hybrid--battery-power).
+Additional VIA/DIA settings control inactivity, sleep-to-OFF timing, sleep scan rate, PC5 actions, battery oversampling and LEDs. The critical-battery USB-only wake path remains separate. PC5 handling does not depend on the matrix-wake checkbox. See the [current consumption comparison](../../README.md#hybrid--battery-power).
 
 ### Measured battery consumption and thresholds (Hybrid)
 
@@ -145,9 +145,9 @@ The current measurements are published in the README, separately for Classic and
 
 On battery, Hybrid now uses the stock-style clock tree described by static firmware analysis: HSI16 /4 → PLL ×4 /4 → 4 MHz CPU/AHB/APB, voltage Range 1, and zero Flash wait states. ADC1_IN1 uses synchronous PCLK/4 = 1 MHz, 12-bit single software-triggered conversions, minimum 1.5-cycle sampling time, and **LowPowerAutoPowerOff** (automatic power-down after each conversion). The pre-conversion row settling delay is approximately 25 µs. Oversampling is off by default; the independent battery 4x toggle remains an optional departure from the stock settings.
 
-Battery matrix scanning has a fixed **11 ms target period (about 90.9 Hz)**. Its VIA frequency dropdown and setter have been removed; previously stored battery rates are ignored. This is matrix timing, not the BLE connection interval or a guarantee of report delivery. The USB CPU/ADC clocks, scan-rate options and analog delays retain their existing DMK settings: 32 MHz CPU and 16 MHz ADC. On power-source changes, PLL, Flash latency, ADC mode, TIM2 and tickless SysTick parameters are restored for the selected path.
+Battery matrix scanning has a fixed **11 ms target period (about 90.9 Hz)**. Its VIA/DIA frequency dropdown and setter have been removed; previously stored battery rates are ignored. This is matrix timing, not the BLE connection interval or a guarantee of report delivery. The USB CPU/ADC clocks, scan-rate options and analog delays retain their existing DMK settings: 32 MHz CPU and 16 MHz ADC. On power-source changes, PLL, Flash latency, ADC mode, TIM2 and tickless SysTick parameters are restored for the selected path.
 
-USB/TinyUSB, CRS, HSI48 and unused analog reference buffers are disabled on battery; cable detection is polled every 100 ms by the USB task. Unlike the analyzed stock busy loop, DMK retains tickless idle/WFI between scans. **LowPowerAutoPowerOff refers to the ADC**, independently of the keyboard inactivity timeout (30 minutes by default, configurable). VIA **Wake with matrix** enables sleep with 1–10 Hz probes (default 1 Hz); when off, sleep requests enter ordinary OFF directly. Both paths request Nordic idle. Sleep keeps the scheduler running between probes; battery OFF enters STOP. Both LEDs are blanked in sleep. Idle indicator checks use 250 ms, active status patterns 50 ms, sleep 1 second. Other interrupts/tasks can wake the CPU sooner.
+USB/TinyUSB, CRS, HSI48 and unused analog reference buffers are disabled on battery; cable detection is polled every 100 ms by the USB task. Unlike the analyzed stock busy loop, DMK retains tickless idle/WFI between scans. **LowPowerAutoPowerOff refers to the ADC**, independently of the keyboard inactivity timeout (30 minutes by default, configurable). VIA/DIA **Wake with matrix** enables sleep with 1–10 Hz probes (default 1 Hz); when off, sleep requests enter ordinary OFF directly. Both paths request Nordic idle. Sleep keeps the scheduler running between probes; battery OFF enters STOP. Both LEDs are blanked in sleep. Idle indicator checks use 250 ms, active status patterns 50 ms, sleep 1 second. Other interrupts/tasks can wake the CPU sooner.
 
 Battery OFF disables the ADC regulator, TIM2, USB and HSI48, clears matrix/multiplexer outputs and enters STOP. USB soft-OFF keeps USB/CPU/SPI alive while TIM2 scanning and analog sensor outputs are disabled. SWD markers: `hhkb_stop_stage` 1 = preparation, 2 = waiting for button release, 3 = before WFI, 4 = returned from WFI, 5 = timing the button, 6 = resume. `hhkb_stop_wake_count` counts WFI returns. Both are volatile RAM diagnostics.
 
@@ -195,7 +195,7 @@ mdfind 'kMDItemFSName == "PacketLogger.app"'
 
 If capture is unavailable, follow [Apple's Bluetooth logging profile instructions](https://developer.apple.com/bug-reporting/profiles-and-logs/) for macOS. Start capture before reconnecting the Hybrid and then press and release a few keys. Find **LE Connection Complete** or **LE Enhanced Connection Complete** and later **LE Connection Update Complete** events for the same handle. Multiply the raw interval by 1.25 ms. If the tool already displays milliseconds, use the displayed value.
 
-DMK firmware for HHKB (Classic & Hybrid, ANSI & JIS) provides real-time diagnostic logging via standard USB HID Console interface. This enables tracking EC capacitive matrix state, measuring raw ADC values, monitoring matrix scan rates, and inspecting VIA configurator communication.
+DMK firmware for HHKB (Classic & Hybrid, ANSI & JIS) provides real-time diagnostic logging via standard USB HID Console interface. This enables tracking EC capacitive matrix state, measuring raw ADC values, monitoring matrix scan rates, and inspecting VIA/DIA configurator communication.
 
 By default, all debug logging channels are **disabled** to avoid unnecessary MCU and USB bus overhead.
 

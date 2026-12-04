@@ -57,7 +57,7 @@ Compiling yourself is optional: [GitHub Actions](#github-actions) publishes `dmk
 
 After obtaining the BIN, download the matching original PFU firmware yourself and create an HFB using the [HTML patcher and installation instructions](install.md#hybrid-local-patching). Local packaging is required even for a CI binary. See below for the Python alternative. Building or packaging alone does not flash the keyboard.
 
-## VIA and Vial layout generation
+## VIA/DIA and Vial layout generation
 
 `keyboards/hhkb_pro/via.json` is the source of truth for both ANSI and JIS physical
 geometry, including key widths, spacing and the stepped JIS Enter key. Edit that
@@ -78,7 +78,7 @@ python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_pro/via.json ke
 
 ## Model Identifiers and HFB Container Formats
 
-The table lists the PFU-compatible version written to the final DMK HFB, not the DMK CalVer/git version shown in VIA. All final HFB versions end in `.50`: A4.50, A8.50, A9.50, A0.50 and A2.50. Hybrid input templates remain the original A0.48 (ANSI) and A2.49 (JIS); their SHA-256 checks are unchanged. The Python and HTML patchers update the output version and CRC while preserving the Nordic payload.
+The table lists the PFU-compatible version written to the final DMK HFB, not the DMK CalVer/git version shown in VIA/DIA. All final HFB versions end in `.50`: A4.50, A8.50, A9.50, A0.50 and A2.50. Hybrid input templates remain the original A0.48 (ANSI) and A2.49 (JIS); their SHA-256 checks are unchanged. The Python and HTML patchers update the output version and CRC while preserving the Nordic payload.
 
 | Keyboard Line           | Layout        | DMK Build Defines              | PFU Model ID | DMK HFB Version | Resulting Container                              |
 | :---------------------- | :------------ | :----------------------------- | :----------- | :-------------- | :----------------------------------------------- |
@@ -152,7 +152,7 @@ Model ID (6), version (4), trailing 0xFF (6)
 **Packaging:** `hhkb.html` and `patch_hybrid_hfb.py` replace the STM32 image locally, update the version and both CRCs, and preserve all Nordic update data. Patched containers are not distributed because they retain proprietary firmware.
 
 > [!NOTE]
-> The PFU-compatible version in the HFB container (A4.50, A8.50, A9.50, A0.50, A2.50) is used exclusively by the PFU bootloader to validate the update file. The DMK CalVer/git version embedded in the STM32 application and displayed in VIA is independent of the container's version field.
+> The PFU-compatible version in the HFB container (A4.50, A8.50, A9.50, A0.50, A2.50) is used exclusively by the PFU bootloader to validate the update file. The DMK CalVer/git version embedded in the STM32 application and displayed in VIA/DIA is independent of the container's version field.
 
 ## 3. Flash and RAM usage
 
@@ -309,4 +309,4 @@ python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py \
 
 [patch_hybrid_hfb.py](../../tools/patch_hybrid_hfb.py) verifies the stock hash and Bank 2 vector table, replaces only the 64 KiB STM32 application, pads it with `FF`, and recalculates both CRCs. It preserves the factory nRF image and model; the output HFB version is A0.50 (ANSI) or A2.50 (JIS). The output name must be new because the script refuses to overwrite files. **Firmware images generated with this patching method have been tested and verified to work on physical HHKB Hybrid hardware.**
 
-Rapid Trigger and 16 MHz ADC are included in every HHKB build. VIA controls Rapid Trigger and ADC oversampling at runtime.
+Rapid Trigger and 16 MHz ADC are included in every HHKB build. VIA/DIA controls Rapid Trigger and ADC oversampling at runtime.
