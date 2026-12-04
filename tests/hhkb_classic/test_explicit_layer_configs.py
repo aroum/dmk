@@ -24,13 +24,19 @@ static int16_t keyboard_get_flat_key_index(uint8_t r,uint8_t c){
  if(r==2 && c==3)return 1;
  return -1;
 }
+static uint32_t current_key = 42;
+static uint32_t layers_lookup_key_by_index(int16_t i){assert(i==1);return current_key;}
 static uint32_t layers_lookup_key(uint8_t r,uint8_t c){(void)r;(void)c;return 99;}
-''' + function(source,'void keyboard_record_pressed_key(') + function(source,'static uint32_t pop_pressed_key(') + r'''
+''' + function(source,'void keyboard_record_pressed_key(') + function(source,'uint32_t keyboard_resolve_pressed_key(') + function(source,'static uint32_t pop_pressed_key(') + r'''
 int main(void){
  keyboard_record_pressed_key(0,0,4);keyboard_record_pressed_key(2,3,5);
  keyboard_record_pressed_key(255,255,6);
  assert(pop_pressed_key(2,3)==5 && pop_pressed_key(0,0)==4);
  assert(pop_pressed_key(2,3)==99 && pop_pressed_key(255,255)==99);
+ assert(keyboard_resolve_pressed_key(2,3)==42);
+ assert(keyboard_resolve_pressed_key(255,255)==0);
+ current_key=17;
+ assert(pop_pressed_key(2,3)==42);
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:

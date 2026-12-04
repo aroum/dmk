@@ -62,6 +62,15 @@ void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key) {
         s_active_keys[index] = key;
 }
 
+uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
+    int16_t index = keyboard_get_flat_key_index(row, col);
+    if (index < 0 || index >= NUM_KEYS)
+        return 0;
+    uint32_t key = layers_lookup_key_by_index(index);
+    s_active_keys[index] = key;
+    return key;
+}
+
 static uint32_t pop_pressed_key(uint8_t row, uint8_t col) {
     int16_t index = keyboard_get_flat_key_index(row, col);
     if (index >= 0 && index < NUM_KEYS && s_active_keys[index]) {
@@ -420,8 +429,7 @@ void keyboard_check(void) {
                 hold_tap_permissive_resolve(row, col);
 
                 // Resolve key from active layer stack
-                uint32_t key = layers_lookup_key(row, col);
-                keyboard_record_pressed_key(row, col, key);
+                uint32_t key = keyboard_resolve_pressed_key(row, col);
 
                 // Notify One-Shot subsystem of key press
                 oneshot_on_key_press(key);

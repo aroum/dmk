@@ -16,11 +16,12 @@
 typedef struct {
     uint8_t row;
     uint8_t col;
+#ifdef CHORDS_COUNT
     uint8_t layer;
+#endif
+    bool consumed;
     uint16_t via_kc;
     TickType_t press_time;
-    bool sent;
-    bool consumed;
 } combo_key_t;
 
 static combo_key_t s_keys[MAX_BUFFERED_KEYS];
@@ -36,7 +37,6 @@ static TickType_t s_last_press_time = 0;
 #endif
 
 typedef struct {
-    uint8_t combo_idx;
     uint16_t output;
     uint8_t count;
     bool output_released;
@@ -63,18 +63,15 @@ extern void oneshot_on_key_press(uint32_t key);
 void combos_init(void) {
     s_keys_count = 0;
     s_last_press_time = 0;
-    memset(s_keys, 0, sizeof(s_keys));
 #ifdef VIAL
     s_active_count = 0;
-    memset(s_active, 0, sizeof(s_active));
 #endif
 }
 
 void chords_flush(void) {
     for (uint8_t b = 0; b < s_keys_count; ++b) {
         if (!s_keys[b].consumed) {
-            uint32_t key = layers_lookup_key(s_keys[b].row, s_keys[b].col);
-            keyboard_record_pressed_key(s_keys[b].row, s_keys[b].col, key);
+            uint32_t key = keyboard_resolve_pressed_key(s_keys[b].row, s_keys[b].col);
             oneshot_on_key_press(key);
             process_key_event(s_keys[b].row, s_keys[b].col, key, true);
         }
@@ -83,38 +80,22 @@ void chords_flush(void) {
 }
 
 bool combos_has_active(void) {
-#if defined(CHORDS_COUNT) || defined(VIAL)
     return s_keys_count > 0;
-#else
-    return false;
-#endif
 }
 
 TickType_t combos_check_timeouts(TickType_t now) {
-    if (!combos_has_active()) {
+    if (!combos_has_active())
         return portMAX_DELAY;
-    }
-    TickType_t min_remaining = portMAX_DELAY;
-#if defined(CHORDS_COUNT) || defined(VIAL)
-    if (s_keys_count > 0) {
 #ifdef CHORDS_COUNT
-        const TickType_t timeout_ticks = pdMS_TO_TICKS(CHORD_TIMEOUT_MS);
+    const TickType_t timeout_ticks = pdMS_TO_TICKS(CHORD_TIMEOUT_MS);
 #else
-        const TickType_t timeout_ticks = pdMS_TO_TICKS(COMBO_TERM_MS);
+    const TickType_t timeout_ticks = pdMS_TO_TICKS(COMBO_TERM_MS);
 #endif
-        TickType_t elapsed = now - s_last_press_time;
-        if (elapsed >= timeout_ticks) {
-            chords_flush();
-        } else {
-            TickType_t remaining = timeout_ticks - elapsed;
-            if (remaining < min_remaining)
-                min_remaining = remaining;
-        }
-    }
-#else
-    (void)now;
-#endif
-    return min_remaining;
+    TickType_t elapsed = now - s_last_press_time;
+    if (elapsed < timeout_ticks)
+        return timeout_ticks - elapsed;
+    chords_flush();
+    return portMAX_DELAY;
 }
 
 #ifdef VIAL
@@ -147,14 +128,9 @@ static bool check_vial_combos(uint8_t row, uint8_t col) {
             for (int k = 0; k < match_count; k++) {
                 int idx = match_indices[k];
                 s_keys[idx].consumed = true;
-                if (s_keys[idx].sent) {
-                    process_key_event(s_keys[idx].row, s_keys[idx].col,
-                                      layers_lookup_key(s_keys[idx].row, s_keys[idx].col), false);
-                }
             }
             if (s_active_count < COMBO_MAX_ACTIVE) {
                 active_combo_t *ac = &s_active[s_active_count++];
-                ac->combo_idx = (uint8_t)i;
                 ac->output = c->output;
                 ac->count = (uint8_t)input_count;
                 ac->output_released = false;
@@ -206,18 +182,20 @@ static bool process_vial_release(uint8_t row, uint8_t col) {
 }
 #endif
 
-static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint16_t via_kc) {
+static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint16_t *via_kc) {
 #ifdef VIAL
-    if (via_kc != 0) {
-        for (int i = 0; i < VIAL_COMBO_ENTRIES; i++) {
-            vial_combo_entry_t *c = &vial_combos[i];
-            if (c->output != 0) {
-                for (int k = 0; k < 4; k++) {
-                    if (c->input[k] == via_kc) {
-                        return true;
-                    }
-                }
-            }
+    for (int i = 0; i < VIAL_COMBO_ENTRIES; i++) {
+        const vial_combo_entry_t *combo = &vial_combos[i];
+        if (!combo->output)
+            continue;
+        if (!*via_kc) {
+            *via_kc = to_via_keycode(layers_lookup_key(row, col));
+            if (!*via_kc)
+                break;
+        }
+        for (int k = 0; k < 4; k++) {
+            if (combo->input[k] == *via_kc)
+                return true;
         }
     }
 #endif
@@ -267,13 +245,10 @@ bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now
 
     if (pressed) {
         uint16_t via_kc = 0;
-#ifdef VIAL
-        via_kc = to_via_keycode(layers_lookup_key(row, col));
-#endif
 
         // Zero-delay fast-path: if this key does not participate in any active combo or chord,
         // bypass combo buffering completely and send immediately to USB (0ms latency).
-        if (!is_key_in_any_combo(row, col, via_kc)) {
+        if (!is_key_in_any_combo(row, col, &via_kc)) {
             if (s_keys_count > 0) {
                 chords_flush();
             }
@@ -283,10 +258,11 @@ bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now
         if (s_keys_count < MAX_BUFFERED_KEYS) {
             s_keys[s_keys_count++] = (combo_key_t){.row = row,
                                                    .col = col,
+#ifdef CHORDS_COUNT
                                                    .layer = layers_get_active(),
+#endif
                                                    .via_kc = via_kc,
                                                    .press_time = now,
-                                                   .sent = false,
                                                    .consumed = false};
             s_last_press_time = now;
 

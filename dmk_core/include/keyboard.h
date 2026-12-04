@@ -53,6 +53,9 @@ void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed);
  */
 void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key);
 
+// Resolve the active layer and remember its keycode until release.
+uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col);
+
 /**
  * @brief Reset MCU and jump to platform bootloader.
  */

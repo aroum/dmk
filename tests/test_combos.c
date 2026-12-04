@@ -17,19 +17,20 @@
 TickType_t g_mock_ticks;
 
 /* combos.c collaborators. */
-static unsigned sent_down, sent_up;
+static unsigned sent_down, sent_up, lookup_count;
 static uint32_t last_sent_key;
 static uint8_t active_layer;
 
 uint32_t layers_lookup_key(uint8_t row, uint8_t col) {
+    ++lookup_count;
     /* Row 0 col 0 is A, row 0 col 1 is B, everything else C. */
     if (row == 0 && col == 0) return K_A;
     if (row == 0 && col == 1) return K_B;
     return K_C;
 }
 uint8_t layers_get_active(void) { return active_layer; }
-void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key) {
-    (void)row; (void)col; (void)key;
+uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
+    return layers_lookup_key(row, col);
 }
 void oneshot_on_key_press(uint32_t key) { (void)key; }
 void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
@@ -64,7 +65,7 @@ uint32_t from_via_keycode(uint16_t via_key) {
 
 static void reset(void) {
     memset(&vial_storage, 0, sizeof(vial_storage));
-    sent_down = sent_up = 0;
+    sent_down = sent_up = lookup_count = 0;
     last_sent_key = 0;
     g_mock_ticks = 100;
     combos_init();
@@ -81,6 +82,7 @@ int main(void) {
         assert(!combos_process_event(0, 0, false, g_mock_ticks));
         g_mock_ticks += 10;
     }
+    assert(lookup_count == 0);
     assert(sent_down == 0 && sent_up == 0); /* caller sends, not combos.c */
 
     /* 2. A configured combo still buffers, fires and releases. A+B -> Enter. */

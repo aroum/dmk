@@ -204,7 +204,10 @@ uint32_t layers_lookup_key_on_layer(uint8_t layer_idx, uint8_t row, uint8_t col)
  * @return Resolved 32-bit keycode.
  */
 uint32_t layers_lookup_key(uint8_t row, uint8_t col) {
-    int16_t ki = keyboard_get_flat_key_index(row, col);
+    return layers_lookup_key_by_index(keyboard_get_flat_key_index(row, col));
+}
+
+uint32_t layers_lookup_key_by_index(int16_t ki) {
     if (ki < 0 || ki >= (int16_t)NUM_KEYS) {
         return 0;
     }

@@ -45,6 +45,7 @@ uint8_t layers_get_count(void);
 
 // Lookup keycode at (row, col) traversing active layers top-to-bottom
 uint32_t layers_lookup_key(uint8_t row, uint8_t col);
+uint32_t layers_lookup_key_by_index(int16_t index);
 
 // Lookup keycode at a specific layer index
 uint32_t layers_lookup_key_on_layer(uint8_t layer_idx, uint8_t row, uint8_t col);
