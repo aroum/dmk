@@ -24,6 +24,13 @@ int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) {
     return row == 0 && col < 2 ? col : -1;
 }
 void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
+uint8_t hhkb_gesc_overrides(void) { return 0; }
+uint8_t hhkb_gesc_ignore(void) { return 0; }
+uint8_t usb_get_effective_modifiers(void) { return 0; }
+void usb_press_key_suppressed(uint8_t key, uint8_t suppressed) { (void)key; (void)suppressed; }
+void usb_set_suppressed_modifiers(uint8_t mask) { (void)mask; }
+void oneshot_send_lazy_mods(void) {}
+void oneshot_on_tap_key(void) {}
 static bool s_mock_matrix[16][32] = {{0}};
 bool matrix_is_pressed(uint8_t row, uint8_t col) {
     if (row < 16 && col < 32) return s_mock_matrix[row][col];
@@ -50,7 +57,13 @@ static void test_keymap_buffer(void) {
 
 int main(void) {
     test_keymap_buffer();
-    assert(from_via_keycode(0x7e00)==K_NULL && to_via_keycode(0x7e01)==0);
+#ifdef TEST_WITH_GRAVE_ESCAPE
+    assert(from_via_keycode(0x7e00) == K_NULL && to_via_keycode(0x7e01) == 0);
+    assert(from_via_keycode(0x7c16u) == 0x7c16u && to_via_keycode(0x7c16u) == 0x7c16u);
+#else
+    assert(from_via_keycode(0x7e00) == 0x7e00 && to_via_keycode(0x7e01) == 0x7e01);
+    assert(from_via_keycode(0x7c16u) == K_NULL && to_via_keycode(0x7c16u) == 0);
+#endif
     for(unsigned i=0;i<16;++i){
         assert(from_via_keycode(0x5200|i)==TO(i));assert(to_via_keycode(TO(i))==(0x5200|i));
         assert(from_via_keycode(0x5240|i)==DF(i));assert(to_via_keycode(DF(i))==(0x5240|i));

@@ -128,7 +128,7 @@ for matrix_mode in direct direct-high row col; do
         if [[ "$scan_mode" == irq ]]; then
             irq_flags=(-DMATRIX_SCAN_IRQ -DMATRIX_SCAN_IRQ_DEBOUNCE_PRESS_MS=2 -DMATRIX_SCAN_IRQ_DEBOUNCE_RELEASE_MS=3)
         fi
-        clang -Wall -Wextra -Wno-unused-function "${matrix_flags[@]}" "${irq_flags[@]}" \
+        clang -Wall -Wextra -Wno-unused-function "${matrix_flags[@]}" ${irq_flags[@]+"${irq_flags[@]}"} \
             -DNUM_ROWS_SPLIT=2 -DNUM_COLS_SPLIT=3 -I "${SCRIPT_DIR}/tests/split_mocks" \
             -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
             -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
@@ -153,7 +153,9 @@ clang -Wall -Wextra -Werror -Wno-sign-compare "${peripheral_includes[@]}" \
 "$peripheral_tests/encoder"
 clang -Wall -Wextra -Werror -I "${SCRIPT_DIR}/tests/bus_mocks" "${peripheral_includes[@]}" \
     -I "${SCRIPT_DIR}/platforms/raspberrypi" -DMCU_rp2040 "${SCRIPT_DIR}/tests/test_bus_hal.c" \
-    "${SCRIPT_DIR}/dmk_core/drivers/i2c.c" "${SCRIPT_DIR}/dmk_core/drivers/spi.c" -o "$peripheral_tests/bus_hal"
+    "${SCRIPT_DIR}/dmk_core/drivers/i2c.c" "${SCRIPT_DIR}/dmk_core/drivers/spi.c" \
+    "${SCRIPT_DIR}/platforms/raspberrypi/i2c_backend.c" "${SCRIPT_DIR}/platforms/raspberrypi/spi_backend.c" \
+    -o "$peripheral_tests/bus_hal"
 "$peripheral_tests/bus_hal"
 clang -Wall -Wextra -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/features" \
@@ -170,7 +172,19 @@ clang -Wall -Wextra -DVIAL -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
 "${SCRIPT_DIR}/tests/test_combos"
 rm -f "${SCRIPT_DIR}/tests/test_combos"
 
-clang -Wall -Wextra -Wno-unused-variable -DVIAL -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
+clang -Wall -Wextra -Wno-unused-variable -DVIAL -DTEST_WITH_GRAVE_ESCAPE -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
+    -I "${SCRIPT_DIR}/keyboards/hhkb_pro" -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/stm32" \
+    -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" \
+    -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
+    -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
+    -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/core" \
+    "${SCRIPT_DIR}/tests/test_vial_keycodes.c" "${SCRIPT_DIR}/dmk_core/features/vial.c" \
+    "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/grave_escape/grave_escape.c" \
+    -o "${SCRIPT_DIR}/tests/test_vial_keycodes"
+"${SCRIPT_DIR}/tests/test_vial_keycodes"
+rm -f "${SCRIPT_DIR}/tests/test_vial_keycodes"
+
+clang -Wall -Wextra -Wno-unused-variable -DVIAL -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
     -I "${SCRIPT_DIR}/keyboards/hhkb_pro" -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/stm32" \
     -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \

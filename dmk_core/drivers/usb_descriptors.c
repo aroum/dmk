@@ -64,7 +64,7 @@ uint8_t const desc_vial_report[] = {
 #endif
 
 #ifdef DEBUG_CONSOLE_ENABLE
-// QMK / VIA Debug Console descriptor (Usage Page 0xFF31, Usage 0x0074)
+// VIA Debug Console descriptor (Usage Page 0xFF31, Usage 0x0074)
 uint8_t const desc_console_report[] = {
     0x06, 0x31, 0xFF, // Usage Page (Vendor Defined 0xFF31)
     0x09, 0x74,       // Usage (Vendor Defined 0x0074)
@@ -228,7 +228,7 @@ uint8_t const desc_configuration[] = {
 #ifndef EPNUM_CONSOLE_IN
 #define EPNUM_CONSOLE_IN 0x83
 #endif
-    // Interface 2: QMK / VIA Debug Console HID Descriptor (IN endpoint)
+    // Interface 2: VIA Debug Console HID Descriptor (IN endpoint)
     TUD_HID_DESCRIPTOR(ITF_NUM_CONSOLE, 0, HID_ITF_PROTOCOL_NONE, sizeof(desc_console_report), EPNUM_CONSOLE_IN, 32, 1),
 #endif
 

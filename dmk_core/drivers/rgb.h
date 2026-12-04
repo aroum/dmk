@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Standard QMK RGBLIGHT mode definitions
+// Standard RGBLIGHT mode definitions
 #define RGBLIGHT_MODE_STATIC_LIGHT 1
 #define RGBLIGHT_MODE_BREATHING 2
 #define RGBLIGHT_MODE_RAINBOW_MOOD 6

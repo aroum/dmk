@@ -1,6 +1,6 @@
-#include "analog_snapshot.h"
 #include "capybara_matrix.h"
 #include "FreeRTOS.h"
+#include "analog_snapshot.h"
 #include "ec_curve.h"
 #include "ec_settings.h"
 #include "layers.h"

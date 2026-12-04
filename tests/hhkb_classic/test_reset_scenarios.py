@@ -11,7 +11,7 @@ class ResetScenariosTest(unittest.TestCase):
     def test_via_actions_delays_and_failures(self):
         source = (ROOT / 'dmk_core/features/vial.c').read_text()
         start = source.index('#ifdef VIA_FULL_SETTINGS_RESET\nenum {')
-        end = source.index('static void vial_storage_init_default', start)
+        end = source.index('void vial_storage_init_default', start)
         dispatcher = source[start:end]
         dispatcher = dispatcher.replace(
             function(dispatcher, '__attribute__((weak)) bool vial_keyboard_reset_allowed('),

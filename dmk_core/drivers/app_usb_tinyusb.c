@@ -16,24 +16,22 @@
 #include "dmk_platform_usb.h"
 #endif
 
-#if defined(MCU_rp2350)
-#include "hardware/irq.h"
-#elif defined(MCU_nrf52840)
-#include "nrf.h"
-#include "nrf_drv_clock.h"
-#include "nrfx_power.h"
-
-void USBD_IRQHandler(void) {
-    tud_int_handler(0);
+__attribute__((weak)) void platform_usb_hw_init(void) {}
+__attribute__((weak)) void platform_usb_stack_init(void) {
+    tusb_init();
 }
-
-static void power_event_handler(nrfx_power_usb_evt_t event) {
-    extern void tusb_hal_nrf_power_event(uint32_t event);
-    tusb_hal_nrf_power_event((uint32_t)event);
+__attribute__((weak)) void platform_usb_irq_init(void) {}
+__attribute__((weak)) void platform_usb_yield_from_isr(BaseType_t woken) {
+    portYIELD_FROM_ISR(woken);
 }
-#elif defined(MCU_milandr)
-#include "MDR32FxQI_config.h"
+__attribute__((weak)) void platform_usb_midi_poll(void) {
+#ifdef MIDI_USB
+    extern void tud_midi_rx_cb(uint8_t itf);
+    while (tud_midi_available()) {
+        tud_midi_rx_cb(0);
+    }
 #endif
+}
 
 static TaskHandle_t s_usb_task_handle = NULL;
 
@@ -149,10 +147,8 @@ static bool usb_enqueue_key_report(const queued_key_report_t *report) {
     return true;
 }
 
-#if (configSUPPORT_STATIC_ALLOCATION == 1)
 static StaticTask_t s_usb_task_tcb;
 static StackType_t s_usb_task_stack[512];
-#endif
 
 void tud_event_hook_cb(uint8_t rhport, uint32_t eventid, bool in_isr) {
     (void)rhport;
@@ -164,9 +160,7 @@ void tud_event_hook_cb(uint8_t rhport, uint32_t eventid, bool in_isr) {
     if (in_isr) {
         BaseType_t xHigherPriorityTaskWoken = pdFALSE;
         vTaskNotifyGiveFromISR(s_usb_task_handle, &xHigherPriorityTaskWoken);
-#if !defined(MCU_baikal)
-        portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-#endif
+        platform_usb_yield_from_isr(xHigherPriorityTaskWoken);
     } else {
         xTaskNotifyGive(s_usb_task_handle);
     }
@@ -236,12 +230,7 @@ static void usb_device_task(void *param) {
             no_host_suspended = false;
         }
         usb_keyboard_flush();
-#if defined(MIDI_USB) && !defined(MCU_milandr)
-        extern void tud_midi_rx_cb(uint8_t itf);
-        while (tud_midi_available()) {
-            tud_midi_rx_cb(0);
-        }
-#endif
+        platform_usb_midi_poll();
         if (!keyboard_paranoid_mode()) {
 #ifdef DMK_USB_HID_EXTENSION_TASK
             DMK_USB_HID_EXTENSION_TASK();
@@ -298,48 +287,11 @@ bool USB_HID_Init(void) {
                                           s_keyboard_queue_storage, &s_keyboard_queue_control);
     if (!s_keyboard_queue)
         return false;
-#if defined(MCU_nrf52840)
-    NVIC_SetPriority(USBD_IRQn, 5);
-
-    ret_code_t clk_ret = nrf_drv_clock_init();
-    if (clk_ret == NRF_SUCCESS || clk_ret == NRF_ERROR_MODULE_ALREADY_INITIALIZED) {
-        nrf_drv_clock_lfclk_request(NULL);
-    }
-
-    const nrfx_power_config_t pwr_cfg = {0};
-    nrfx_power_init(&pwr_cfg);
-
-    const nrfx_power_usbevt_config_t usbevt_cfg = {.handler = power_event_handler};
-    nrfx_power_usbevt_init(&usbevt_cfg);
-    nrfx_power_usbevt_enable();
-
-    extern void tusb_hal_nrf_power_event(uint32_t event);
-    uint32_t usb_reg = NRF_POWER->USBREGSTATUS;
-    if (usb_reg & POWER_USBREGSTATUS_VBUSDETECT_Msk) {
-        tusb_hal_nrf_power_event(0); // USB_EVT_DETECTED
-    }
-    if (usb_reg & POWER_USBREGSTATUS_OUTPUTRDY_Msk) {
-        tusb_hal_nrf_power_event(2); // USB_EVT_READY
-    }
-#endif
-
-#if defined(MCU_baikal)
-    tusb_rhport_init_t dev_init = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO};
-    tusb_init(0, &dev_init);
-#else
-    tusb_init();
-#endif
-#if defined(MCU_rp2350)
-    irq_set_priority(USBCTRL_IRQ, 0x80);
-#elif defined(MCU_milandr)
-    NVIC_SetPriority(USB_IRQn, 6);
-#endif
-#if (configSUPPORT_STATIC_ALLOCATION == 1)
+    platform_usb_hw_init();
+    platform_usb_stack_init();
+    platform_usb_irq_init();
     s_usb_task_handle =
         xTaskCreateStatic(usb_device_task, "usbd", 512, NULL, TASK_PRIO_USBD, s_usb_task_stack, &s_usb_task_tcb);
-#else
-    xTaskCreate(usb_device_task, "usbd", 512, NULL, TASK_PRIO_USBD, &s_usb_task_handle);
-#endif
     return (s_usb_task_handle != NULL);
 }
 

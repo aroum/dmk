@@ -2,7 +2,6 @@
 #include "FreeRTOS.h"
 #include "capybara_matrix.h"
 #include "dmk_fmt.h"
-#include "settings_storage_guard.h"
 #include "socd.h"
 #include "stm32_flash.h"
 #include "stm32f0xx.h"
@@ -366,8 +365,8 @@ void hhkb_cal_log_flush(void) {
                 unsigned index = word * 32 + (unsigned)__builtin_ctz(pending);
                 unsigned col = index / MATRIX_ROWS, row = index % MATRIX_ROWS;
                 unsigned base = s_cal_baseline[col][row];
-                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n",
-                                     row, col, base, (unsigned)s_cal_peak[col][row]);
+                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n", row, col, base,
+                                     (unsigned)s_cal_peak[col][row]);
                 return;
             }
             taskEXIT_CRITICAL();
@@ -739,12 +738,6 @@ rt_cfg_t hhkb_get_scan_cfg(void) {
     if (!cfg.rt_enabled)
         cfg.release_pm = s_classic_release_pm;
     return cfg;
-}
-uint16_t hhkb_get_cal_baseline(uint8_t col, uint8_t row) {
-    return s_cal_baseline[col][row];
-}
-uint16_t hhkb_get_cal_peak(uint8_t col, uint8_t row) {
-    return s_cal_peak[col][row];
 }
 
 void hhkb_update_dynamic_peak(uint8_t col, uint8_t row, uint16_t val) {

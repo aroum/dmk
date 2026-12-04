@@ -130,9 +130,14 @@ typedef struct {
     void (*midi_send)(const uint8_t *msg, uint8_t len);
     void (*midi_receive)(const uint8_t *packet);
 } dmk_hook_subscriber_t;
+#ifdef __APPLE__
+#define DMK_HOOKS_SECTION "__DATA,dmk_hooks"
+#else
+#define DMK_HOOKS_SECTION "dmk_hooks"
+#endif
 #define DMK_HOOK_SUBSCRIBER(name, ...)                                                                                 \
     static const dmk_hook_subscriber_t name                                                                            \
-        __attribute__((used, section("dmk_hooks"), aligned(sizeof(void *)))) = {__VA_ARGS__}
+        __attribute__((used, section(DMK_HOOKS_SECTION), aligned(sizeof(void *)))) = {__VA_ARGS__}
 
 void hooks_dispatch_early_init(void);
 void hooks_dispatch_layer_change(uint8_t layer);

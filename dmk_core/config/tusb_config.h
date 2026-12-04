@@ -59,7 +59,5 @@
 #endif
 
 #define CFG_TUD_HID_EP_BUFSIZE 32
-#define CFG_TUD_CDC_RX_BUFSIZE 64
-#define CFG_TUD_CDC_TX_BUFSIZE 64
 
 #endif // _TUSB_CONFIG_H_

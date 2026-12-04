@@ -102,7 +102,7 @@
 #error "HHKB matrix dimensions must match VIA dimensions"
 #endif
 
-// {ROW, COL} coordinate mapping from physical key position to EC matrix (Duncaen / QMK)
+// {ROW, COL} coordinate mapping from physical key position to EC matrix
 // clang-format off
 #ifndef HHKB_JIS
 #define LAYOUT { \

@@ -1,4 +1,3 @@
-#include "vial_settings.h"
 #include "combos.h"
 #include "FreeRTOS.h"
 #include "config.h"
@@ -8,6 +7,7 @@
 #include "queue.h"
 #include "task.h"
 #include "usb.h"
+#include "vial_settings.h"
 #include <string.h>
 
 #if defined(VIAL) || defined(CHORDS_COUNT)
@@ -125,7 +125,8 @@ static bool check_vial_combos(uint8_t row, uint8_t col) {
             }
         }
 
-        if (input_count >= 2 && match_count == input_count && (max_t - min_t <= pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS)))) {
+        if (input_count >= 2 && match_count == input_count &&
+            (max_t - min_t <= pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS)))) {
             for (int k = 0; k < match_count; k++) {
                 int idx = match_indices[k];
                 s_keys[idx].consumed = true;

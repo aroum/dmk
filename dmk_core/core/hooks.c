@@ -4,20 +4,15 @@
 #include "task.h"     /* RTOS task related API prototypes. */
 #include <stdbool.h>
 #include <stdint.h>
-#ifdef MCU_baikal
-#include "keyboard.h"
-#include "tusb.h"
-extern volatile bool usb_mounted;
+
+__attribute__((weak)) void platform_idle_hook(void) {
+#if defined(__ARM_ARCH) || defined(__arm__)
+    __asm__ volatile("wfi");
 #endif
+}
 
 void vApplicationIdleHook(void) {
-#if (defined(__ARM_ARCH) || defined(__arm__)) && !defined(MCU_nrf52840)
-    // The nRF52840 port uses core-clock SysTick, which stops during WFI.
-    __asm__ volatile("wfi");
-#elif defined(MCU_baikal) && defined(__riscv)
-    if (keyboard_power_saving_enabled() && (!usb_mounted || tud_suspended()))
-        __asm__ volatile("wfi");
-#endif
+    platform_idle_hook();
 }
 
 #if (configSUPPORT_STATIC_ALLOCATION == 1)
@@ -30,18 +25,6 @@ void vApplicationGetIdleTaskMemory(StaticTask_t **ppxIdleTaskTCBBuffer, StackTyp
     *ppxIdleTaskStackBuffer = uxIdleTaskStack;
     *pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
 }
-
-#if (configUSE_TIMERS == 1)
-void vApplicationGetTimerTaskMemory(StaticTask_t **ppxTimerTaskTCBBuffer, StackType_t **ppxTimerTaskStackBuffer,
-                                    uint32_t *pulTimerTaskStackSize) {
-    static StaticTask_t xTimerTaskTCB;
-    static StackType_t uxTimerTaskStack[configTIMER_TASK_STACK_DEPTH];
-
-    *ppxTimerTaskTCBBuffer = &xTimerTaskTCB;
-    *ppxTimerTaskStackBuffer = uxTimerTaskStack;
-    *pulTimerTaskStackSize = configTIMER_TASK_STACK_DEPTH;
-}
-#endif
 #endif
 
 // Default weak implementations for module hooks

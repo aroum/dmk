@@ -37,12 +37,9 @@ static const pin_t _enc_a_tmp[] = ENCODER_PINS_A;
 // Single unified storage buffer in RAM (eliminates duplicate 3.8KB staging buffer)
 vial_storage_t vial_storage __attribute__((aligned(4)));
 
-#ifdef MCU_milandr
-#include "MDR32FxQI_eeprom.h"
-#include "MDR32FxQI_rst_clk.h"
-
-#define EEPROM_STORAGE_ADDR 0x0801F000
-#endif
+uint32_t vial_eeprom_magic(void) {
+    return VIAL_EEPROM_MAGIC;
+}
 
 // Declarations of static layout structures and counts from keyboard.c/config.h
 extern const uint32_t keymap[][NUM_KEYS];
@@ -167,46 +164,25 @@ static uint8_t from_via_mods(uint8_t via_mod) {
     return (via_mod & 0x10) ? (uint8_t)(mask << 4) : mask;
 }
 
-// VIA 0x00A8..0x00BE <-> consumer-page usage. One table serves both
-// directions, replacing two mirrored 23-case switches.
-static const uint16_t via_consumer_usage[] = {
-    0xE2,  // 0x00A8 KC_AUDIO_MUTE
-    0xE9,  // 0x00A9 KC_AUDIO_VOL_UP
-    0xEA,  // 0x00AA KC_AUDIO_VOL_DOWN
-    0xB5,  // 0x00AB KC_MEDIA_NEXT_TRACK
-    0xB6,  // 0x00AC KC_MEDIA_PREV_TRACK
-    0xB7,  // 0x00AD KC_MEDIA_STOP
-    0xCD,  // 0x00AE KC_MEDIA_PLAY_PAUSE
-    0x183, // 0x00AF KC_MEDIA_SELECT
-    0xB8,  // 0x00B0 KC_MEDIA_EJECT
-    0x18A, // 0x00B1 KC_MAIL
-    0x192, // 0x00B2 KC_CALCULATOR
-    0x194, // 0x00B3 KC_MY_COMPUTER
-    0x221, // 0x00B4 KC_WWW_SEARCH
-    0x223, // 0x00B5 KC_WWW_HOME
-    0x224, // 0x00B6 KC_WWW_BACK
-    0x225, // 0x00B7 KC_WWW_FORWARD
-    0x226, // 0x00B8 KC_WWW_STOP
-    0x227, // 0x00B9 KC_WWW_REFRESH
-    0x22A, // 0x00BA KC_WWW_FAVORITES
-    0xB3,  // 0x00BB KC_MEDIA_FAST_FORWARD
-    0xB4,  // 0x00BC KC_MEDIA_REWIND
-    0x6F,  // 0x00BD KC_BRIGHTNESS_UP
-    0x70,  // 0x00BE KC_BRIGHTNESS_DOWN
-};
-#define VIA_CONSUMER_FIRST 0x00A8
-#define VIA_CONSUMER_COUNT (sizeof(via_consumer_usage) / sizeof(via_consumer_usage[0]))
+#include "vial_consumer_map.h"
+
+__attribute__((weak)) bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out) {
+    (void)dmk_key;
+    (void)out;
+    return false;
+}
+
+__attribute__((weak)) bool via_from_keycode_kb(uint16_t via_key, uint32_t *out) {
+    (void)via_key;
+    (void)out;
+    return false;
+}
 
 // Helper function to map DMK 32-bit keycodes to VIA 16-bit keycodes
 uint16_t to_via_keycode(uint32_t dmk_key) {
-#ifdef HHKB_GRAVE_ESCAPE
-    if (dmk_key == 0x7e00 || dmk_key == 0x7e01)
-        return 0;
-#endif
-#ifdef HHKB_GRAVE_ESCAPE
-    if (dmk_key == 0x7c16u)
-        return 0x7c16u;
-#endif
+    uint16_t kb_via = 0;
+    if (via_to_keycode_kb(dmk_key, &kb_via))
+        return kb_via;
     if ((dmk_key & 0xFF000000u) == DMK_OS || (dmk_key & 0xFF000000u) == DMK_MK) {
         if (to_via_mod_mask((dmk_key >> 8) & 255) == 0xff)
             return 0;
@@ -243,7 +219,7 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
     if ((dmk_key & 0xFF000000) == DMK_TG)
         return 0x5260 | (dmk_key & 0xFF);
 
-    // VIA/QMK ranges from bf39l's PR #26; reject unsupported layers, never wrap.
+    // VIA ranges from bf39l's PR #26; reject unsupported layers, never wrap.
     if ((dmk_key & 0xFF000000) == DMK_TO || (dmk_key & 0xFF000000) == DMK_DF)
         return (dmk_key & 0xFFFFFF) < 16 ? (((dmk_key & 0xFF000000) == DMK_TO ? 0x5200 : 0x5240) | (dmk_key & 15)) : 0;
     if (DMK_IS_HT(dmk_key)) {
@@ -260,7 +236,7 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
             return 0x2000 | (to_via_mod_mask((hold >> 8) & 0xFF) << 8) | kc;
         if (hold >= HID_KEY_CONTROL_LEFT && hold <= HID_KEY_GUI_RIGHT)
             return 0x2000 | (to_via_mods((uint8_t)hold) << 8) | kc;
-        // VIA/QMK has no representation for arbitrary key/key or tap-layer HT.
+        // VIA has no representation for arbitrary key/key or tap-layer HT.
         return 0;
     }
     if ((dmk_key & 0xFF000000) == DMK_MK) {
@@ -287,14 +263,9 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
 
 // Helper function to map VIA 16-bit keycodes to DMK 32-bit keycodes
 uint32_t from_via_keycode(uint16_t via_key) {
-#ifdef HHKB_GRAVE_ESCAPE
-    if (via_key == 0x7e00 || via_key == 0x7e01)
-        return K_NULL;
-#endif
-#ifdef HHKB_GRAVE_ESCAPE
-    if (via_key == 0x7c16u)
-        return 0x7c16u;
-#endif
+    uint32_t kb_dmk = K_NULL;
+    if (via_from_keycode_kb(via_key, &kb_dmk))
+        return kb_dmk;
     if (via_key == 0x0000)
         return K_NULL;
     if (via_key == 0x0001)
@@ -316,7 +287,7 @@ uint32_t from_via_keycode(uint16_t via_key) {
     if (via_key >= 0x7700 && via_key <= 0x771F)
         return 0xC0 + (via_key - 0x7700);
 
-    // VIA / QMK System and Consumer media keys
+    // VIA System and Consumer media keys
     switch (via_key) {
     case 0x00A5:
         return K_PWR;
@@ -432,7 +403,7 @@ static bool vial_settings_reset_command(const uint8_t *request, uint8_t *respons
 }
 #endif
 
-static void vial_storage_init_default(void) {
+void vial_storage_init_default(void) {
     memset(&vial_storage, 0, sizeof(vial_storage));
     vial_storage.data.magic = VIAL_EEPROM_MAGIC;
     size_t layers = keymap_layers > DYNAMIC_KEYMAP_MAX_LAYERS ? DYNAMIC_KEYMAP_MAX_LAYERS : keymap_layers;
@@ -457,13 +428,7 @@ static void vial_storage_init_default(void) {
 #endif
 }
 
-#if defined(MCU_milandr) || defined(MCU_rp2040) || defined(MCU_rp2350) || defined(MCU_baikal) ||                       \
-    defined(MCU_nrf52840)
-#define VIAL_HAS_BUILTIN_STORAGE 1
-#endif
-
-#ifdef VIAL_HAS_BUILTIN_STORAGE
-static void vial_load_stored_data(const vial_storage_data_t *flash_storage) {
+void vial_load_stored_data(const vial_storage_data_t *flash_storage) {
     if (flash_storage->magic == VIAL_EEPROM_MAGIC) {
         memcpy(&vial_storage.data, flash_storage, sizeof(vial_storage_data_t));
         rgb_set_config(vial_storage.data.rgb_cfg);
@@ -471,185 +436,6 @@ static void vial_load_stored_data(const vial_storage_data_t *flash_storage) {
         vial_storage_init_default();
     }
 }
-#endif
-
-#ifdef MCU_milandr
-bool vial_platform_storage_load(void) {
-    const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)EEPROM_STORAGE_ADDR;
-    vial_load_stored_data(flash_storage);
-    return true;
-}
-
-static __RAMFUNC void vial_eeprom_write_flash(void) {
-    RST_CLK_PCLKcmd(RST_CLK_PCLK_EEPROM, ENABLE);
-    EEPROM_SetLatency(EEPROM_Latency_3);
-    __disable_irq();
-
-    EEPROM_ErasePage(EEPROM_STORAGE_ADDR, EEPROM_Main_Bank_Select);
-    const uint32_t *src_words = (const uint32_t *)&vial_storage.data;
-    for (size_t i = 0; i < sizeof(vial_storage_data_t) / 4; i++) {
-        EEPROM_ProgramWord(EEPROM_STORAGE_ADDR + (i * 4), EEPROM_Main_Bank_Select, src_words[i]);
-    }
-    EEPROM_UpdateDCache();
-    __enable_irq();
-}
-
-void vial_platform_storage_save_now(void) {
-    vial_storage.data.magic = VIAL_EEPROM_MAGIC;
-    rgb_get_config(vial_storage.data.rgb_cfg);
-    if (memcmp((const void *)EEPROM_STORAGE_ADDR, &vial_storage.data, sizeof(vial_storage_data_t)) == 0) {
-        return;
-    }
-    vial_eeprom_write_flash();
-}
-#endif
-
-#if defined(MCU_rp2040) || defined(MCU_rp2350)
-#include "hardware/flash.h"
-#include "hardware/sync.h"
-
-#include "flash_journal.h"
-#include "flash_storage.h"
-#if configNUMBER_OF_CORES != 1
-#error "RP flash persistence needs cross-core lockout before enabling SMP"
-#endif
-#define FLASH_STORAGE_OFFSET DMK_FLASH_OFFSET(DMK_FLASH_SECTOR_VIAL)
-#define VIAL_BANK_SIZE (DMK_FLASH_VIAL_BANK_SECTORS * FLASH_SECTOR_SIZE)
-_Static_assert(sizeof(vial_storage_t) <= FLASH_SECTOR_SIZE, "Vial storage exceeds the legacy size limit");
-_Static_assert(DMK_JOURNAL_PAGE == FLASH_PAGE_SIZE, "Journal page size must match flash hardware");
-extern char __flash_binary_end;
-static uint32_t vial_bank_offset(unsigned bank) {
-    return DMK_FLASH_OFFSET(bank ? DMK_FLASH_SECTOR_VIAL_BANK1 : DMK_FLASH_SECTOR_VIAL_BANK0);
-}
-static bool vial_journal_erase(unsigned bank) {
-    for (size_t off = 0; off < VIAL_BANK_SIZE; off += FLASH_SECTOR_SIZE) {
-        uint32_t ints = save_and_disable_interrupts();
-        flash_range_erase(vial_bank_offset(bank) + off, FLASH_SECTOR_SIZE);
-        restore_interrupts(ints);
-    }
-    return true;
-}
-static bool vial_journal_program(unsigned bank, size_t off, const uint8_t *page) {
-    uint32_t ints = save_and_disable_interrupts();
-    flash_range_program(vial_bank_offset(bank) + off, page, FLASH_PAGE_SIZE);
-    restore_interrupts(ints);
-    return true;
-}
-static dmk_journal_t vial_journal(void) {
-    return (dmk_journal_t){
-        .bank = {(const uint8_t *)(XIP_BASE + DMK_FLASH_OFFSET(DMK_FLASH_SECTOR_VIAL_BANK0)),
-                 (const uint8_t *)(XIP_BASE + DMK_FLASH_OFFSET(DMK_FLASH_SECTOR_VIAL_BANK1))},
-        .bank_size = VIAL_BANK_SIZE,
-        .erase = vial_journal_erase,
-        .program = vial_journal_program,
-    };
-}
-bool vial_platform_storage_load(void) {
-    dmk_journal_t journal = vial_journal();
-    dmk_journal_record_t record = dmk_journal_latest(&journal, sizeof(vial_storage_data_t));
-#ifdef DMK_VIAL_SETTINGS
-    if (!record.data) {
-        const size_t legacy_size = offsetof(vial_storage_data_t, settings_magic);
-        record = dmk_journal_latest(&journal, legacy_size);
-        if (record.data && ((const vial_storage_data_t *)record.data)->magic == VIAL_EEPROM_MAGIC) {
-            memset(&vial_storage, 0, sizeof(vial_storage));
-            memcpy(&vial_storage.data, record.data, legacy_size);
-            rgb_set_config(vial_storage.data.rgb_cfg);
-            return true;
-        }
-    }
-#endif
-    const vial_storage_data_t *stored =
-        record.data ? (const void *)record.data : (const void *)(XIP_BASE + FLASH_STORAGE_OFFSET);
-    vial_load_stored_data(stored);
-    return true;
-}
-void vial_platform_storage_save_now(void) {
-    // This also protects external/custom linker scripts that omit our assertion.
-    if ((uintptr_t)&__flash_binary_end > XIP_BASE + DMK_FLASH_OFFSET(DMK_FLASH_RESERVED_SECTORS))
-        return;
-    vial_storage.data.magic = VIAL_EEPROM_MAGIC;
-    rgb_get_config(vial_storage.data.rgb_cfg);
-    dmk_journal_t journal = vial_journal();
-    (void)dmk_journal_save(&journal, &vial_storage.data, sizeof(vial_storage_data_t));
-}
-#endif
-
-#if defined(MCU_baikal)
-#include "bmcu_cru.h"
-#include "bmcu_eflash.h"
-
-// eFlash layout on Baikal BE-U1000:
-// 256 KB total (0xA0000000 - 0xA003FFFF).
-// TinyUF2 bootloader is at 0xA0000000 - 0xA0003FFF (16 KB).
-// Application Flash is at 0xA0004000 - 0xA003FFFF (240 KB).
-// We reserve the top 4 KB block (0xA003F000 - 0xA003FFFF) for non-volatile Vial/RGB config.
-#define BAIKAL_FLASH_STORAGE_ADDR 0xA003F000UL
-
-bool vial_platform_storage_load(void) {
-    const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)BAIKAL_FLASH_STORAGE_ADDR;
-    vial_load_stored_data(flash_storage);
-    return true;
-}
-
-void vial_platform_storage_save_now(void) {
-    vial_storage.data.magic = VIAL_EEPROM_MAGIC;
-    rgb_get_config(vial_storage.data.rgb_cfg);
-    if (memcmp((const void *)BAIKAL_FLASH_STORAGE_ADDR, &vial_storage.data, sizeof(vial_storage_data_t)) == 0) {
-        return;
-    }
-
-    CRU_Clocks_TypeDef cru_clocks;
-    CRU_GetSystemClocksFreq(&cru_clocks);
-    uint32_t cpu_freq = cru_clocks.CCLK_Frequency ? cru_clocks.CCLK_Frequency : 200000000;
-    EFLASH_Init(cpu_freq);
-
-    taskENTER_CRITICAL();
-    // Erase the 4 sectors (1024 bytes each = 4096 bytes block)
-    for (uint32_t addr = BAIKAL_FLASH_STORAGE_ADDR; addr < BAIKAL_FLASH_STORAGE_ADDR + 4096;
-         addr += EFLASH_SECTOR_SIZE) {
-        EFLASH_EraseSector(addr, EFLASH_MAIN_ARRAY);
-    }
-
-    const uint32_t *src_words = (const uint32_t *)&vial_storage.data;
-    size_t word_count = sizeof(vial_storage_data_t) / 4;
-    for (size_t i = 0; i < word_count; i++) {
-        EFLASH_ProgramWord(BAIKAL_FLASH_STORAGE_ADDR + (i * 4), src_words[i], EFLASH_MAIN_ARRAY);
-    }
-    taskEXIT_CRITICAL();
-}
-#endif
-
-#if defined(MCU_nrf52840)
-#include "nrf_nvmc.h"
-
-// Flash layout on nRF52840 (1 MB total: 0x00000000 - 0x00100000, 4 KB page size):
-// SoftDevice / MBR: 0x00000000 - 0x00026000
-// Application: 0x00026000 - 0x000E0000
-// Bootloader + Bootloader settings: top pages (0x000F4000 - 0x00100000)
-// Reserved page for Vial / RGB persistent storage: 0x000EE000 (1 page = 4096 bytes)
-#define NRF_FLASH_STORAGE_PAGE_ADDR 0x000EE000UL
-
-bool vial_platform_storage_load(void) {
-    const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)NRF_FLASH_STORAGE_PAGE_ADDR;
-    vial_load_stored_data(flash_storage);
-    return true;
-}
-
-void vial_platform_storage_save_now(void) {
-    vial_storage.data.magic = VIAL_EEPROM_MAGIC;
-    rgb_get_config(vial_storage.data.rgb_cfg);
-    if (memcmp((const void *)NRF_FLASH_STORAGE_PAGE_ADDR, &vial_storage.data, sizeof(vial_storage_data_t)) == 0) {
-        return;
-    }
-
-    taskENTER_CRITICAL();
-    nrf_nvmc_page_erase(NRF_FLASH_STORAGE_PAGE_ADDR);
-    nrf_nvmc_write_words(NRF_FLASH_STORAGE_PAGE_ADDR, (const uint32_t *)&vial_storage.data,
-                         sizeof(vial_storage_data_t) / 4);
-    taskEXIT_CRITICAL();
-}
-#endif
 
 #if __has_include("dmk_platform_vial_storage.inc")
 #include "dmk_platform_vial_storage.inc"
@@ -663,7 +449,7 @@ __attribute__((weak)) void vial_platform_storage_poll(void) {
     vial_keyboard_keymap_poll();
 }
 
-#ifndef VIAL_HAS_BUILTIN_STORAGE
+#if !__has_include("dmk_platform_vial_storage.inc")
 __attribute__((weak)) bool vial_platform_storage_load(void) {
     vial_storage_init_default();
     vial_keyboard_keymap_load();
@@ -674,14 +460,6 @@ __attribute__((weak)) void vial_platform_storage_save_now(void) {
     vial_keyboard_keymap_save();
 }
 #endif
-
-static inline void vial_eeprom_load(void) {
-    vial_platform_storage_load();
-}
-
-static inline void vial_eeprom_save_now(void) {
-    vial_platform_storage_save_now();
-}
 
 __attribute__((weak)) void vial_keyboard_storage_changed(void) {}
 
@@ -733,7 +511,7 @@ void vial_eeprom_task(void) {
         TickType_t now = xTaskGetTickCount();
         if ((now - s_eeprom_dirty_time) >= pdMS_TO_TICKS(VIAL_EEPROM_SAVE_DELAY_MS)) {
             s_eeprom_dirty = false;
-            vial_eeprom_save_now();
+            vial_platform_storage_save_now();
         }
     }
 }
@@ -753,7 +531,7 @@ TickType_t vial_eeprom_poll_interval(void) {
 
 void vial_init(void) {
     s_eeprom_dirty = false;
-    vial_eeprom_load();
+    vial_platform_storage_load();
 }
 
 __attribute__((weak)) bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
@@ -768,29 +546,43 @@ __attribute__((weak)) bool via_custom_value_command_kb(uint8_t const *request, u
 static uint16_t vial_settings_default(uint16_t id) {
     switch (id) {
 #ifndef NO_COMBOS
-    case VIAL_QS_COMBO_TERM: return COMBO_TERM_MS;
+    case VIAL_QS_COMBO_TERM:
+        return COMBO_TERM_MS;
 #endif
 #ifndef NO_ONESHOT
-    case VIAL_QS_ONESHOT_TIMEOUT: return ONESHOT_TIMEOUT;
+    case VIAL_QS_ONESHOT_TIMEOUT:
+        return ONESHOT_TIMEOUT;
 #endif
 #ifndef NO_HOLD_TAP
-    case VIAL_QS_TAPPING_TERM: return TAPPING_TERM_DEFAULT;
-    case VIAL_QS_PERMISSIVE_HOLD: return DMK_PERMISSIVE_HOLD_ENABLED;
-    case VIAL_QS_QUICK_TAP_TERM: return QUICK_TAP_TERM;
+    case VIAL_QS_TAPPING_TERM:
+        return TAPPING_TERM_DEFAULT;
+    case VIAL_QS_PERMISSIVE_HOLD:
+        return DMK_PERMISSIVE_HOLD_ENABLED;
+    case VIAL_QS_QUICK_TAP_TERM:
+        return QUICK_TAP_TERM;
 #endif
 #ifndef NO_MOUSE
-    case VIAL_QS_MOUSE_DELAY: return MOUSEKEY_DELAY;
-    case VIAL_QS_MOUSE_INTERVAL: return MOUSEKEY_INTERVAL;
-    case VIAL_QS_MOUSE_MOVE_DELTA: return 1;
-    case VIAL_QS_MOUSE_MAX_SPEED: return MOUSEKEY_MAX_SPEED;
-    case VIAL_QS_MOUSE_TIME_TO_MAX: return (MOUSEKEY_TIME_TO_MAX + MOUSEKEY_INTERVAL - 1) / MOUSEKEY_INTERVAL;
+    case VIAL_QS_MOUSE_DELAY:
+        return MOUSEKEY_DELAY;
+    case VIAL_QS_MOUSE_INTERVAL:
+        return MOUSEKEY_INTERVAL;
+    case VIAL_QS_MOUSE_MOVE_DELTA:
+        return 1;
+    case VIAL_QS_MOUSE_MAX_SPEED:
+        return MOUSEKEY_MAX_SPEED;
+    case VIAL_QS_MOUSE_TIME_TO_MAX:
+        return (MOUSEKEY_TIME_TO_MAX + MOUSEKEY_INTERVAL - 1) / MOUSEKEY_INTERVAL;
     case VIAL_QS_MOUSE_WHEEL_DELAY:
-    case VIAL_QS_MOUSE_WHEEL_INTERVAL: return MOUSEKEY_SCROLL_DELAY;
+    case VIAL_QS_MOUSE_WHEEL_INTERVAL:
+        return MOUSEKEY_SCROLL_DELAY;
     case VIAL_QS_MOUSE_WHEEL_MAX_SPEED:
-    case VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX: return 1;
+    case VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX:
+        return 1;
 #endif
-    case VIAL_QS_TAP_CODE_DELAY: return 10;
-    default: return UINT16_MAX;
+    case VIAL_QS_TAP_CODE_DELAY:
+        return 10;
+    default:
+        return UINT16_MAX;
     }
 }
 
@@ -839,14 +631,14 @@ static void vial_settings_command(const uint8_t *request, uint8_t *response) {
     uint16_t value = request[4];
     if (id != VIAL_QS_PERMISSIVE_HOLD)
         value |= (uint16_t)request[5] << 8;
-    if (value > 60000 ||
-        ((id == VIAL_QS_MOUSE_TIME_TO_MAX || id == VIAL_QS_MOUSE_INTERVAL) && value > 1000) || (id == VIAL_QS_PERMISSIVE_HOLD && value > 1) ||
-        ((id == VIAL_QS_MOUSE_MAX_SPEED || id == VIAL_QS_MOUSE_MOVE_DELTA ||
-          id == VIAL_QS_MOUSE_WHEEL_MAX_SPEED) && (!value || value > 63)) ||
+    if (value > 60000 || ((id == VIAL_QS_MOUSE_TIME_TO_MAX || id == VIAL_QS_MOUSE_INTERVAL) && value > 1000) ||
+        (id == VIAL_QS_PERMISSIVE_HOLD && value > 1) ||
+        ((id == VIAL_QS_MOUSE_MAX_SPEED || id == VIAL_QS_MOUSE_MOVE_DELTA || id == VIAL_QS_MOUSE_WHEEL_MAX_SPEED) &&
+         (!value || value > 63)) ||
         (id == VIAL_QS_TAP_CODE_DELAY && value > UINT8_MAX) ||
-        ((id == VIAL_QS_TAPPING_TERM || id == VIAL_QS_MOUSE_INTERVAL ||
-          id == VIAL_QS_MOUSE_WHEEL_INTERVAL || id == VIAL_QS_MOUSE_TIME_TO_MAX ||
-          id == VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX) && !value))
+        ((id == VIAL_QS_TAPPING_TERM || id == VIAL_QS_MOUSE_INTERVAL || id == VIAL_QS_MOUSE_WHEEL_INTERVAL ||
+          id == VIAL_QS_MOUSE_TIME_TO_MAX || id == VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX) &&
+         !value))
         return;
     if (vial_storage.data.settings_magic != VIAL_SETTINGS_MAGIC)
         vial_settings_reset();
@@ -995,8 +787,10 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
 #ifndef VIA_KEYMAP_COL
 #define VIA_KEYMAP_COL(row, col) (col)
 #endif
-#define via_key_index(row, col) \
-    ((uint8_t)VIA_KEYMAP_COL(row, col) < NUM_COLS ? keyboard_get_flat_key_index(row, (uint8_t)VIA_KEYMAP_COL(row, col)) : -1)
+#define via_key_index(row, col)                                                                                        \
+    ((uint8_t)VIA_KEYMAP_COL(row, col) < NUM_COLS                                                                      \
+         ? keyboard_get_flat_key_index(row, (uint8_t)VIA_KEYMAP_COL(row, col))                                         \
+         : -1)
 
     case VIA_DYNAMIC_KEYMAP_GET_KEYCODE: {
         uint8_t layer = request[1];
@@ -1329,7 +1123,7 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
         }
 
         default:
-            // Return unhandled response (filled with 0xFF in QMK/Vial)
+            // Return unhandled response (filled with 0xFF in Vial)
             memset(response, 0xFF, 32);
             break;
         }
@@ -1371,10 +1165,6 @@ static uint16_t ascii_to_keycode(char c, bool *shift) {
         }
     }
     return 0;
-}
-
-static void send_event(uint16_t kc, bool pressed) {
-    keyboard_send_key(kc, pressed);
 }
 
 typedef struct {
@@ -1437,7 +1227,7 @@ TickType_t vial_macro_check_timeouts(TickType_t now) {
                 s_uop_head = 0;
                 s_uop_count = 0;
             }
-            send_event(uop.kc, uop.pressed != 0);
+            keyboard_send_key(uop.kc, uop.pressed != 0);
             if (uop.delay_ms > 0) {
                 TickType_t ticks = pdMS_TO_TICKS(uop.delay_ms);
                 if (ticks == 0) {
@@ -1455,7 +1245,7 @@ TickType_t vial_macro_check_timeouts(TickType_t now) {
             break;
         }
 
-        if (c == 1) { // SS_QMK_PREFIX
+        if (c == 1) { // Vial macro action prefix
             if (s_macro_offset >= end) {
                 s_macro_offset = end;
                 break;
@@ -1478,10 +1268,8 @@ TickType_t vial_macro_check_timeouts(TickType_t now) {
                 }
                 if (action == 1) {
                     queue_tap_key(kc);
-                } else if (action == 2) {
-                    send_event(kc, true);
                 } else {
-                    send_event(kc, false);
+                    keyboard_send_key(kc, action == 2);
                 }
             } else if (action == 5 || action == 6 || action == 7) { // VIAL_MACRO_EXT_TAP, DOWN, UP
                 if (s_macro_offset + 1 >= end) {
@@ -1496,10 +1284,8 @@ TickType_t vial_macro_check_timeouts(TickType_t now) {
                 }
                 if (action == 5) {
                     queue_tap_key(kc);
-                } else if (action == 6) {
-                    send_event(kc, true);
                 } else {
-                    send_event(kc, false);
+                    keyboard_send_key(kc, action == 6);
                 }
             } else if (action == 4) { // SS_DELAY_CODE
                 if (s_macro_offset + 1 >= end) {
@@ -1539,7 +1325,7 @@ void vial_macro_send(uint8_t id) {
     while (s_uop_head < s_uop_count) {
         vial_macro_uop_t uop = s_uops[s_uop_head++];
         if (!uop.pressed) {
-            send_event(uop.kc, false);
+            keyboard_send_key(uop.kc, false);
         }
     }
     s_uop_head = 0;

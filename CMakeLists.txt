@@ -4,9 +4,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/dmk_paths.cmake")
 
 # Default options
 set(KEYBOARD "corne" CACHE STRING "Keyboard name")
-set(SIDE "" CACHE STRING "Split keyboard side (left/right)")
 set(KEYMAP "default" CACHE STRING "Keymap name")
-set(LAYOUT "DEFAULT" CACHE STRING "Physical layout name")
 set(MEMORY "" CACHE STRING "Memory configuration (e.g., 2MB, 16MB)")
 set(DMK_MODULES "" CACHE STRING "Semicolon-separated list of external module directories")
 set(KEYBOARD_DIR "" CACHE PATH "Optional path to external keyboard directory containing config.h")

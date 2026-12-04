@@ -2,6 +2,7 @@
 /build_capybara/
 /build_hhkb/
 /.cache
+/keyboards/*/vial_generated.h
 .DS_Store
 **/.DS_Store
 *.DS_Store

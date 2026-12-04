@@ -6,10 +6,34 @@
 #include "usb.h"
 #include <stdint.h>
 
-// QMK/VIA QK_GRAVE_ESCAPE (QK_GESC). Multiple bindings share one held action.
+// VIA QK_GRAVE_ESCAPE (QK_GESC). Multiple bindings share one held action.
 #define HHKB_GESC 0x7c16u
 static uint16_t held;
 static uint16_t selected;
+
+bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out) {
+    if (dmk_key == 0x7e00 || dmk_key == 0x7e01) {
+        *out = 0;
+        return true;
+    }
+    if (dmk_key == HHKB_GESC) {
+        *out = HHKB_GESC;
+        return true;
+    }
+    return false;
+}
+
+bool via_from_keycode_kb(uint16_t via_key, uint32_t *out) {
+    if (via_key == 0x7e00 || via_key == 0x7e01) {
+        *out = K_NULL;
+        return true;
+    }
+    if (via_key == HHKB_GESC) {
+        *out = HHKB_GESC;
+        return true;
+    }
+    return false;
+}
 
 static bool grave_escape_process(uint32_t key, bool pressed) {
     if (key != HHKB_GESC)

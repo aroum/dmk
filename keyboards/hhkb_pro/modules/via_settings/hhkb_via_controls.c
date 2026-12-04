@@ -1,6 +1,6 @@
-#include "socd.h"
 #include "analog_snapshot.h"
 #include "classic_matrix.h"
+#include "socd.h"
 #include "sof_lock.h"
 #ifdef HHKB_COMPACT_STORAGE
 #include "hhkb_compact_storage.h"

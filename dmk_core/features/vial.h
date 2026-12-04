@@ -67,8 +67,14 @@ extern vial_storage_t vial_storage;
 #define dynamic_encoder_keymap (vial_storage.data.encoder_keymap)
 #define dynamic_macro_buffer (vial_storage.data.macro_buffer)
 #define vial_combos (vial_storage.data.combos)
+
+uint32_t vial_eeprom_magic(void);
+void vial_storage_init_default(void);
+void vial_load_stored_data(const vial_storage_data_t *flash_storage);
 #endif
 
+bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out);
+bool via_from_keycode_kb(uint16_t via_key, uint32_t *out);
 uint16_t to_via_keycode(uint32_t dmk_key);
 uint32_t from_via_keycode(uint16_t via_key);
 

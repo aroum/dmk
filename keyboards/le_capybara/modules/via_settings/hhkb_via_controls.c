@@ -1,8 +1,8 @@
-#include "socd.h"
 #include "analog_snapshot.h"
 #include "capybara_matrix.h"
 #include "ec_curve.h"
 #include "ec_settings.h"
+#include "socd.h"
 #include "usb_descriptors.h"
 #include <stdbool.h>
 #include <stdint.h>

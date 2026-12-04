@@ -549,9 +549,9 @@ static uint32_t slot_times;
 static uint16_t slot_pulse;
 void hhkb_slot_log_flush(void) {
     if (slot_times) {
-        debug_console_printf("[SLOT] mode=%u slot=%u gap=%u pulse=%u ticks/us=%u\r\n",
-                             HHKB_SCAN_SLOT_PROFILE, (unsigned)(slot_times >> 16), (unsigned)(uint16_t)slot_times,
-                             (unsigned)slot_pulse, HHKB_SCAN_TIMER_TICKS_PER_US);
+        debug_console_printf("[SLOT] mode=%u slot=%u gap=%u pulse=%u ticks/us=%u\r\n", HHKB_SCAN_SLOT_PROFILE,
+                             (unsigned)(slot_times >> 16), (unsigned)(uint16_t)slot_times, (unsigned)slot_pulse,
+                             HHKB_SCAN_TIMER_TICKS_PER_US);
         slot_times = 0;
     }
 }

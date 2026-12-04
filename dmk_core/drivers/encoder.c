@@ -28,9 +28,6 @@ static int8_t resolutions[NUM_ENCODERS];
 static uint32_t active_encoder_keys[NUM_ENCODERS] = {0};
 static int16_t encoder_release_timers[NUM_ENCODERS] = {0};
 
-extern uint8_t layer;
-extern void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed);
-
 /**
  * @brief Initialize encoder GPIO inputs with internal pull-ups and configure resolution dividers.
  */
@@ -186,21 +183,6 @@ void encoder_process_event(uint8_t encoder_idx, bool direction) {
     }
 }
 
-void encoder_update_timers(uint32_t delta_ms) {
-    for (int i = 0; i < NUM_ENCODERS; i++) {
-        if (encoder_release_timers[i] > 0) {
-            encoder_release_timers[i] -= delta_ms;
-            if (encoder_release_timers[i] <= 0) {
-                encoder_release_timers[i] = 0;
-                if (active_encoder_keys[i] != 0) {
-                    process_key_event(0xFF, 0xFF, active_encoder_keys[i], false);
-                    active_encoder_keys[i] = 0;
-                }
-            }
-        }
-    }
-}
-
 /**
  * @brief Check encoder release timers and compute next wakeup deadline.
  * @param now Current FreeRTOS tick count.
@@ -244,11 +226,5 @@ TickType_t encoder_check_timeouts(TickType_t now) {
 
     TickType_t ticks = pdMS_TO_TICKS(min_remaining);
     return (ticks > 0) ? ticks : 1;
-}
-
-#else
-void encoder_process_event(uint8_t encoder_idx, bool direction) {
-    (void)encoder_idx;
-    (void)direction;
 }
 #endif

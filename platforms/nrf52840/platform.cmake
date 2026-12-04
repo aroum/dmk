@@ -20,23 +20,6 @@ set(LINKER_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/nrf52840_uf2.ld")
 add_link_options("-T${LINKER_SCRIPT}")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -L\"${NRF5_SDK_DIR}/modules/nrfx/mdk\"" CACHE INTERNAL "")
 
-# Default memory sizes
-if(NOT MEMORY)
-    set(MEMORY "512KB")
-endif()
-
-# Convert memory to bytes for linker scripts
-if(MEMORY STREQUAL "256KB")
-    set(FLASH_SIZE "0x40000")
-    set(RAM_SIZE "0x10000")
-elseif(MEMORY STREQUAL "512KB")
-    set(FLASH_SIZE "0x80000")
-    set(RAM_SIZE "0x20000")
-elseif(MEMORY STREQUAL "1MB")
-    set(FLASH_SIZE "0x100000")
-    set(RAM_SIZE "0x40000")
-endif()
-
 
 # Platform includes
 set(PLATFORM_INC
@@ -112,7 +95,12 @@ set(PLATFORM_SRC
     "${NRF5_SDK_DIR}/modules/nrfx/drivers/src/nrfx_spim.c"
     # nRF5 SDK – NVMC driver
     "${NRF5_SDK_DIR}/modules/nrfx/hal/nrf_nvmc.c"
+    "${PLATFORM_DIR}/vial_storage.c"
+    "${PLATFORM_DIR}/platform_hooks.c"
+    "${PLATFORM_DIR}/i2c_backend.c"
+    "${PLATFORM_DIR}/spi_backend.c"
 )
+set(DMK_PLATFORM_DRIVER_DIR "${PLATFORM_DIR}/drivers")
 
 # nRF52840 chip-specific compile definitions
 set(PLATFORM_DEFS
@@ -131,7 +119,7 @@ function(platform_post_build TARGET_NAME)
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hex
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-        COMMAND uv run --project ${DMK_ROOT}/tools/uf2 python ${DMK_ROOT}/tools/uf2/uf2conv.py -c -b 0x26000 -f 0xada52840 -o ${CMAKE_BINARY_DIR}/${TARGET_NAME}.uf2 ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
+        COMMAND uv run python3 ${DMK_ROOT}/tools/uf2/uf2conv.py -c -b 0x26000 -f 0xada52840 -o ${CMAKE_BINARY_DIR}/${TARGET_NAME}.uf2 ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
         COMMENT "Generating hex, bin and uf2 for nRF52840"
     )
 endfunction()

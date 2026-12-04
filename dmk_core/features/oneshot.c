@@ -1,9 +1,9 @@
-#include "vial_settings.h"
 #include "oneshot.h"
 #include "config.h"
 #include "keys.h"
 #include "layers.h"
 #include "task.h"
+#include "vial_settings.h"
 #include <string.h>
 
 #ifndef ONESHOT_TIMEOUT

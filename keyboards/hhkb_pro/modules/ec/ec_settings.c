@@ -893,8 +893,8 @@ void hhkb_debug_flush_sample(void) {
                 unsigned index = word * 32 + (unsigned)__builtin_ctz(pending);
                 unsigned col = index / MATRIX_ROWS, row = index % MATRIX_ROWS;
                 unsigned base = s_cal_baseline[col][row];
-                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n",
-                                     row, col, base, (unsigned)s_cal_peak[col][row]);
+                debug_console_printf("[ANALOG] R%u C%u : raw=%u base=%u peak=%u travel=0%% UP\r\n", row, col, base,
+                                     (unsigned)s_cal_peak[col][row]);
                 return;
             }
             taskEXIT_CRITICAL();
@@ -1014,12 +1014,6 @@ rt_cfg_t hhkb_get_scan_cfg(void) {
     return cfg;
 }
 
-uint16_t hhkb_get_cal_baseline(uint8_t col, uint8_t row) {
-    return s_cal_baseline[col][row];
-}
-uint16_t hhkb_get_cal_peak(uint8_t col, uint8_t row) {
-    return s_cal_peak[col][row];
-}
 void hhkb_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val) {
     s_capture_base[col][row] += val;
 }

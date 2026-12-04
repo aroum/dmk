@@ -808,7 +808,7 @@ typedef struct {
 #define K(r, c, l) {r, c, l}
 
 // ==========================================
-// MIDI Keycodes (Standard QMK Range 0x7100 - 0x71FF)
+// MIDI Keycodes (0x7100 - 0x71FF)
 // ==========================================
 #define MIDI_ON 0x7100
 #define MIDI_OFF 0x7101

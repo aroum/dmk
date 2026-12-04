@@ -48,30 +48,18 @@ static void led_write_index(unsigned index, bool on) {
 }
 #endif
 
-static inline void Board_LED_On(void) {
-#ifdef LED_PINS
-#ifdef LED_DEBUG
+static inline void led_write_debug(bool state) {
+#if defined(LED_PINS) && defined(LED_DEBUG)
     if (LED_DEBUG < LED_COUNT) {
-        led_write_index(LED_DEBUG, true);
+        led_write_index(LED_DEBUG, state);
     }
-#endif
-#endif
-}
-static inline void Board_LED_Off(void) {
-#ifdef LED_PINS
-#ifdef LED_DEBUG
-    if (LED_DEBUG < LED_COUNT) {
-        led_write_index(LED_DEBUG, false);
-    }
-#endif
+#else
+    (void)state;
 #endif
 }
 
-bool led_initialized = false;
 extern volatile bool usb_mounted;
 
-static TickType_t blink_until = 0;
-static bool is_blinking = false;
 static TickType_t last_toggle_time = 0;
 static bool led_heartbeat_state = false;
 
@@ -86,39 +74,28 @@ void led_init(void) {
         led_write_index(i, false);           // Default off
     }
 #endif
-
-    led_initialized = true;
 }
 
 /**
  * @brief Turn on debug LED.
  */
 void led_on(void) {
-    Board_LED_On();
+    led_write_debug(true);
 }
 
 /**
  * @brief Turn off debug LED.
  */
 void led_off(void) {
-    Board_LED_Off();
+    led_write_debug(false);
 }
 
 /**
- * @brief Periodic update called from keyboard loop to service debug blink & heartbeat.
+ * @brief Periodic update called from keyboard loop to service debug heartbeat.
  */
 void led_update(TickType_t now) {
-#ifdef LED_PINS
-#ifdef LED_DEBUG
+#if defined(LED_PINS) && defined(LED_DEBUG)
     if (LED_DEBUG >= LED_COUNT) {
-        return;
-    }
-
-    if (is_blinking) {
-        if (now >= blink_until) {
-            Board_LED_Off();
-            is_blinking = false;
-        }
         return;
     }
 
@@ -132,29 +109,17 @@ void led_update(TickType_t now) {
 #else
     (void)now;
 #endif
-#else
-    (void)now;
-#endif
 }
 
 /**
- * @brief Determine earliest wakeup deadline needed by LED subsystem (blink or heartbeat).
+ * @brief Determine earliest wakeup deadline needed by LED subsystem.
  * @param now Current FreeRTOS tick count.
  * @return Next timeout in ticks, or portMAX_DELAY if no LED animations/timers active.
  */
 TickType_t led_check_timeouts(TickType_t now) {
-#ifdef LED_PINS
-#ifdef LED_DEBUG
+#if defined(LED_PINS) && defined(LED_DEBUG)
     if (LED_DEBUG >= LED_COUNT) {
         return portMAX_DELAY;
-    }
-    if (is_blinking) {
-        if (now >= blink_until) {
-            Board_LED_Off();
-            is_blinking = false;
-        } else {
-            return (blink_until - now);
-        }
     }
     TickType_t interval = usb_mounted ? pdMS_TO_TICKS(250) : pdMS_TO_TICKS(1000);
     TickType_t elapsed = now - last_toggle_time;
@@ -162,10 +127,6 @@ TickType_t led_check_timeouts(TickType_t now) {
         return 1;
     }
     return (interval - elapsed);
-#else
-    (void)now;
-    return portMAX_DELAY;
-#endif
 #else
     (void)now;
     return portMAX_DELAY;

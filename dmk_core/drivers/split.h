@@ -1,7 +1,6 @@
 #ifndef _SPLIT_H
 #define _SPLIT_H
 
-#include "compile.h"
 #include "config.h"
 #include "matrix.h"
 #include <stddef.h>

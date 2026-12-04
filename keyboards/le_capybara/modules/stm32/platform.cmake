@@ -71,7 +71,6 @@ set(PLATFORM_SRC
     ${FREERTOS_COMMON_SRC}
     "${STM32_COMMON_DIR}/freertos_port/port.c"
     "${PLATFORM_DIR}/platform.c"
-    "${PLATFORM_DIR}/syscalls.c"
     "${DEP_DIR}/cmsis_device_f0/Source/Templates/gcc/startup_stm32f072xb.s"
     "${DEP_DIR}/cmsis_device_f0/Source/Templates/system_stm32f0xx.c"
     # STM32F0 Low-Layer Drivers

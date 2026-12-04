@@ -146,7 +146,7 @@ bool dmk_midi_process_keycode(uint32_t key, bool pressed) {
         return true;
     }
 
-    // 5. Check standard QMK MIDI keycodes (0x7100 - 0x71FF)
+    // 5. Check standard MIDI keycodes (0x7100 - 0x71FF)
     if (key >= MIDI_ON && key <= 0x71FF) {
         switch (key) {
         case MIDI_NOTE_C_0 ... MIDI_NOTE_B_5: {

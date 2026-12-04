@@ -1,10 +1,10 @@
-#include "vial_settings.h"
 #include "mouse.h"
 #include "app_usb_hid.h"
 #include "config.h"
 #include "hooks.h"
 #include "keys.h"
 #include "task.h"
+#include "vial_settings.h"
 #include <string.h>
 
 #ifndef MOUSEKEY_INTERVAL
@@ -103,14 +103,6 @@ void mouse_button_set(uint8_t button_mask, bool pressed) {
         // Send button update immediately for lowest latency
         mouse_report(s_mouse.buttons, 0, 0, 0, 0);
     }
-}
-
-void mouse_button_press(uint8_t button_mask) {
-    mouse_button_set(button_mask, true);
-}
-
-void mouse_button_release(uint8_t button_mask) {
-    mouse_button_set(button_mask, false);
 }
 
 static uint8_t resolve_button_mask(uint16_t keycode) {
@@ -270,8 +262,8 @@ static int16_t calculate_speed(uint32_t elapsed_ms) {
         active_ms = time_to_max;
 #ifdef DMK_VIAL_SETTINGS
     const int32_t max_speed = VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_MAX_SPEED, MOUSEKEY_MAX_SPEED);
-    int16_t speed = MOUSEKEY_BASE_SPEED +
-        ((max_speed - MOUSEKEY_BASE_SPEED) * (int32_t)active_ms) / (int32_t)time_to_max;
+    int16_t speed =
+        MOUSEKEY_BASE_SPEED + ((max_speed - MOUSEKEY_BASE_SPEED) * (int32_t)active_ms) / (int32_t)time_to_max;
 #else
     int16_t speed = MOUSEKEY_BASE_SPEED +
                     (int16_t)(((MOUSEKEY_MAX_SPEED - MOUSEKEY_BASE_SPEED) * active_ms) / MOUSEKEY_TIME_TO_MAX);
@@ -298,7 +290,8 @@ TickType_t mouse_check_timeouts(TickType_t now) {
     }
 
     const TickType_t interval_ticks = pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_INTERVAL, MOUSEKEY_INTERVAL));
-    TickType_t scroll_interval = pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
+    TickType_t scroll_interval =
+        pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
 #ifdef DMK_VIAL_SETTINGS
     if (!s_mouse.scroll_steps)
         scroll_interval = pdMS_TO_TICKS(vial_settings_value(VIAL_QS_MOUSE_WHEEL_DELAY, MOUSEKEY_SCROLL_DELAY));

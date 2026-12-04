@@ -1,5 +1,5 @@
-#include "analog_snapshot.h"
 #include "classic_matrix.h"
+#include "analog_snapshot.h"
 #include "ec_curve.h"
 #include "ec_settings.h"
 #include "layers.h"
@@ -284,7 +284,8 @@ __attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t 
 // Match the scanner optimization level before inlining to avoid spilling the JIS row counter.
 static inline __attribute__((always_inline, optimize(HHKB_SCAN_OPT_LEVEL))) bool
 scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, const rt_scan_cfg_t *prepared,
-                    bool cache_all_valid, bool debug_topre, bool buffer_samples, bool *capture_failed, bool adc_autoff) {
+                    bool cache_all_valid, bool debug_topre, bool buffer_samples, bool *capture_failed,
+                    bool adc_autoff) {
 #if HHKB_SCAN_SLOT_PROFILE || HHKB_SCAN_PHASE_PROFILE
     const bool profile_scan = hhkb_get_debug_flag(DEBUG_FLAG_RATE);
 #endif
@@ -318,18 +319,18 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
         // Three bits per row (row + 1), least significant slot first.
 #define JIS_ROWS(a, b, c, d, e) ((a) | ((b) << 3) | ((c) << 6) | ((d) << 9) | ((e) << 12))
         static const uint16_t slots[MATRIX_COLS] __attribute__((section(".RamFunc.scan_tables"))) = {
-            JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,4,5,0), JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,3,4,5),
-            JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,3,4,5,0),
-            JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5),
-            JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5),
+            JIS_ROWS(1, 3, 4, 5, 0), JIS_ROWS(1, 2, 4, 5, 0), JIS_ROWS(1, 3, 4, 5, 0), JIS_ROWS(1, 2, 3, 4, 5),
+            JIS_ROWS(1, 3, 4, 5, 0), JIS_ROWS(1, 3, 4, 5, 0), JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 3, 4, 5, 0),
+            JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 2, 3, 4, 5),
+            JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 2, 3, 4, 5), JIS_ROWS(1, 2, 3, 4, 5),
         };
 #undef JIS_ROWS
         for (uint16_t slots_left = slots[col]; slots_left; slots_left >>= 3)
 #else
 #if defined(HHKB_JIS) && HHKB_SCAN_ROW_ORDER
         // Missing rows are R1 (mask 29) or R2 (mask 27). Preserve scan order.
-        static const uint8_t skip[MATRIX_COLS] __attribute__((section(".RamFunc.scan_tables"))) =
-            {1, 2, 1, 5, 1, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5};
+        static const uint8_t skip[MATRIX_COLS]
+            __attribute__((section(".RamFunc.scan_tables"))) = {1, 2, 1, 5, 1, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5};
         uint8_t missing = skip[col];
         uint8_t count = MATRIX_ROWS - (missing < MATRIX_ROWS);
 #else
@@ -367,8 +368,8 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
 #if HHKB_SCAN_SLOT_PROFILE
             // R2 -> R3 in C0, or the last row in C0 -> R0 in C1.
             bool probe = profile_scan && col == 0 && row == (HHKB_SCAN_SLOT_PROFILE == 2 ? MATRIX_ROWS - 1 : 2);
-            bool probe_end = profile_scan &&
-                             (HHKB_SCAN_SLOT_PROFILE == 2 ? col == 1 && row == 0 : col == 0 && row == 3);
+            bool probe_end =
+                profile_scan && (HHKB_SCAN_SLOT_PROFILE == 2 ? col == 1 && row == 0 : col == 0 && row == 3);
             if (!adc_autoff && probe_end) {
                 hhkb_slot_times = ((uint32_t)(uint16_t)(discharge_start - probe_start) << 16) |
                                   (uint16_t)(discharge_start - probe_release);
@@ -378,8 +379,8 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
                 probe_start = discharge_start;
 #endif
 #if HHKB_SCAN_MODE_SPLIT
-            changed |= scan_finish_pending(pending, prepared, cache_all_valid, current_matrix, debug_topre,
-                                           capture_failed);
+            changed |=
+                scan_finish_pending(pending, prepared, cache_all_valid, current_matrix, debug_topre, capture_failed);
 #else
             if (__builtin_expect(debug_topre, 0))
                 scan_prepare_pending(pending, prepared, true);
@@ -460,7 +461,8 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
     return changed;
 }
 
-__attribute__((section(".RamFunc"), optimize(HHKB_SCAN_OPT_LEVEL))) bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
+__attribute__((section(".RamFunc"), optimize(HHKB_SCAN_OPT_LEVEL))) bool
+hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
 #ifdef HHKB_HYBRID
     // Stock scan wrapper reasserts sensor power and keeps PD2 LOW.
     GPIOC->BSRR = 1U << 14;
@@ -536,8 +538,8 @@ __attribute__((section(".RamFunc"), optimize(HHKB_SCAN_OPT_LEVEL))) bool hhkb_ma
                                       &capture_failed, false);
     }
 #else
-    bool changed = scan_acquire_matrix(current_matrix, &pending, &prepared, cache_all_valid, debug_topre, buffer_samples,
-                                      &capture_failed, adc_autoff);
+    bool changed = scan_acquire_matrix(current_matrix, &pending, &prepared, cache_all_valid, debug_topre,
+                                       buffer_samples, &capture_failed, adc_autoff);
 #endif
 
     // Flush the last key in this pass; no sample is deferred to the next scan.

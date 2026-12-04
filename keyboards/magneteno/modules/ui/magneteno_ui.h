@@ -24,7 +24,7 @@ void magneteno_ui_init(void);
 /**
  * @brief Hook called on key state change to drive UI modes, piano notes,
  * sequencer steps, parameter locks, mixer, and menu navigation.
- * @return True if event was consumed by Magneteno UI, false to pass to QMK/DMK matrix.
+ * @return True if event was consumed by Magneteno UI, false to pass to DMK matrix.
  */
 bool magneteno_ui_process_key(uint8_t col, bool pressed);
 

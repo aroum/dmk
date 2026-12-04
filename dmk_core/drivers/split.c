@@ -412,10 +412,8 @@ static void split_soft_task(void *pvParameters) {
     }
 }
 
-#if (configSUPPORT_STATIC_ALLOCATION == 1)
 static StaticTask_t s_split_soft_task_tcb;
 static StackType_t s_split_soft_task_stack[512];
-#endif
 
 /**
  * @brief Initialize universal software bit-bang split communication.
@@ -432,12 +430,8 @@ void split_soft_init(void) {
     hal_gpio_set_dir(SPLIT_TX_PIN, false);
     hal_gpio_pull_up(SPLIT_TX_PIN);
 
-#if (configSUPPORT_STATIC_ALLOCATION == 1)
     xTaskCreateStatic(split_soft_task, "split_soft", 512, NULL, configMAX_PRIORITIES - 1, s_split_soft_task_stack,
                       &s_split_soft_task_tcb);
-#else
-    xTaskCreate(split_soft_task, "split_soft", 512, NULL, configMAX_PRIORITIES - 1, NULL);
-#endif
 }
 
 /**
@@ -518,13 +512,8 @@ void split_process_received_byte(uint8_t byte) {
 }
 
 __attribute__((weak)) bool is_master(void) {
-#if defined(MCU_rp2040) || defined(MCU_rp2350) || defined(MCU_baikal)
-    extern bool tud_mounted(void);
-    return tud_mounted();
-#else
     extern volatile bool usb_mounted;
     return usb_mounted;
-#endif
 }
 
 __attribute__((weak)) void split_transport_send_packet(const split_packet_t *packet) {

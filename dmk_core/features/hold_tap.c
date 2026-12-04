@@ -1,10 +1,10 @@
-#include "vial_settings.h"
 #include "hold_tap.h"
 #include "config.h"
 #include "hold_tap_keycode.h"
 #include "keys.h"
 #include "layers.h"
 #include "task.h"
+#include "vial_settings.h"
 #include <string.h>
 
 #ifndef TAPPING_TERM_DEFAULT

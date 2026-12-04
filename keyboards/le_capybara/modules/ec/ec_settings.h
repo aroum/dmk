@@ -105,8 +105,6 @@ extern rt_key_t s_rt_keys[MATRIX_COLS][MATRIX_ROWS];
 
 // Matrix accessors for scan module
 rt_cfg_t hhkb_get_scan_cfg(void);
-uint16_t hhkb_get_cal_baseline(uint8_t col, uint8_t row);
-uint16_t hhkb_get_cal_peak(uint8_t col, uint8_t row);
 void hhkb_update_dynamic_peak(uint8_t col, uint8_t row, uint16_t val);
 void hhkb_cal_accumulate_baseline(uint8_t col, uint8_t row, uint16_t val);
 void hhkb_cal_finish_baseline_scan(void);

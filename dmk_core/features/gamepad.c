@@ -111,106 +111,78 @@ void gamepad_send(void) {
     USB_HID_SendGamepadReport(x, y, z, rz, rx, ry, dpad, buttons);
 }
 
+static inline int8_t gamepad_axis_from_pair(bool primary, bool opposite, int8_t val, int8_t opp_val) {
+    return (primary && !opposite) ? val : (opposite ? opp_val : 0);
+}
+
 bool gamepad_process_key(uint16_t key, bool pressed) {
-    // 1. Buttons 1 to 32
     if (key >= GP_BTN1 && key <= GP_BTN32) {
-        uint8_t btn = (uint8_t)(key - GP_BTN1 + 1);
-        gamepad_set_button(btn, pressed);
+        gamepad_set_button((uint8_t)(key - GP_BTN1 + 1), pressed);
         gamepad_send();
         return true;
     }
 
-    // 2. D-Pad Direction Keys
     switch (key) {
     case GP_DPAD_UP:
         s_dpad_up = pressed;
         s_gamepad.dpad = compute_dpad_state();
-        gamepad_send();
-        return true;
+        break;
     case GP_DPAD_DOWN:
         s_dpad_down = pressed;
         s_gamepad.dpad = compute_dpad_state();
-        gamepad_send();
-        return true;
+        break;
     case GP_DPAD_LEFT:
         s_dpad_left = pressed;
         s_gamepad.dpad = compute_dpad_state();
-        gamepad_send();
-        return true;
+        break;
     case GP_DPAD_RIGHT:
         s_dpad_right = pressed;
         s_gamepad.dpad = compute_dpad_state();
-        gamepad_send();
-        return true;
-    default:
         break;
-    }
-
-    // 3. Digital to Left Analog Stick
-    switch (key) {
     case GP_LX_L:
         s_lx_l = pressed;
-        s_gamepad.x = (s_lx_l && !s_lx_r) ? -127 : (s_lx_r ? 127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.x = gamepad_axis_from_pair(s_lx_l, s_lx_r, -127, 127);
+        break;
     case GP_LX_R:
         s_lx_r = pressed;
-        s_gamepad.x = (s_lx_r && !s_lx_l) ? 127 : (s_lx_l ? -127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.x = gamepad_axis_from_pair(s_lx_r, s_lx_l, 127, -127);
+        break;
     case GP_LY_U:
         s_ly_u = pressed;
-        s_gamepad.y = (s_ly_u && !s_ly_d) ? -127 : (s_ly_d ? 127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.y = gamepad_axis_from_pair(s_ly_u, s_ly_d, -127, 127);
+        break;
     case GP_LY_D:
         s_ly_d = pressed;
-        s_gamepad.y = (s_ly_d && !s_ly_u) ? 127 : (s_ly_u ? -127 : 0);
-        gamepad_send();
-        return true;
-    default:
+        s_gamepad.y = gamepad_axis_from_pair(s_ly_d, s_ly_u, 127, -127);
         break;
-    }
-
-    // 4. Digital to Right Analog Stick
-    switch (key) {
     case GP_RX_L:
         s_rx_l = pressed;
-        s_gamepad.z = (s_rx_l && !s_rx_r) ? -127 : (s_rx_r ? 127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.z = gamepad_axis_from_pair(s_rx_l, s_rx_r, -127, 127);
+        break;
     case GP_RX_R:
         s_rx_r = pressed;
-        s_gamepad.z = (s_rx_r && !s_rx_l) ? 127 : (s_rx_l ? -127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.z = gamepad_axis_from_pair(s_rx_r, s_rx_l, 127, -127);
+        break;
     case GP_RY_U:
         s_ry_u = pressed;
-        s_gamepad.rz = (s_ry_u && !s_ry_d) ? -127 : (s_ry_d ? 127 : 0);
-        gamepad_send();
-        return true;
+        s_gamepad.rz = gamepad_axis_from_pair(s_ry_u, s_ry_d, -127, 127);
+        break;
     case GP_RY_D:
         s_ry_d = pressed;
-        s_gamepad.rz = (s_ry_d && !s_ry_u) ? 127 : (s_ry_u ? -127 : 0);
-        gamepad_send();
-        return true;
-    default:
+        s_gamepad.rz = gamepad_axis_from_pair(s_ry_d, s_ry_u, 127, -127);
         break;
-    }
-
-    // 5. Analog Triggers
-    if (key == GP_LT) {
+    case GP_LT:
         s_lt = pressed;
         s_gamepad.rx = s_lt ? 127 : 0;
-        gamepad_send();
-        return true;
-    }
-    if (key == GP_RT) {
+        break;
+    case GP_RT:
         s_rt = pressed;
         s_gamepad.ry = s_rt ? 127 : 0;
-        gamepad_send();
-        return true;
+        break;
+    default:
+        return false;
     }
 
-    return false;
+    gamepad_send();
+    return true;
 }

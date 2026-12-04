@@ -12,7 +12,6 @@
 #define xPortSysTickHandler SysTick_Handler
 #endif
 
-
 #ifdef HHKB_HYBRID
 #define configUSE_TICKLESS_IDLE 1
 #endif

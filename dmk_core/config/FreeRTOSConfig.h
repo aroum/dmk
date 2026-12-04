@@ -57,9 +57,6 @@
 #ifndef configMINIMAL_STACK_SIZE
 #define configMINIMAL_STACK_SIZE (configSTACK_DEPTH_TYPE)128
 #endif
-#ifndef configTICK_TYPE_WIDTH_IN_BITS
-#define configTICK_TYPE_WIDTH_IN_BITS TICK_TYPE_WIDTH_32_BITS
-#endif
 
 /* CPU clock speed – platform specific */
 #if defined(MCU_nrf52840)
@@ -162,17 +159,6 @@
 /* nrfx clock driver IRQ priority – must be below FreeRTOS max syscall priority */
 #define NRFX_CLOCK_CONFIG_IRQ_PRIORITY 6
 
-/* FreeRTOS trace macros not used by this port – define as empty */
-#ifndef traceISR_ENTER
-#define traceISR_ENTER()
-#endif
-#ifndef traceISR_EXIT
-#define traceISR_EXIT()
-#endif
-#ifndef traceISR_EXIT_TO_SCHEDULER
-#define traceISR_EXIT_TO_SCHEDULER()
-#endif
-
 /* Map FreeRTOS handlers to standard CMSIS vector table names */
 #define vPortSVCHandler SVC_Handler
 #define xPortPendSVHandler PendSV_Handler
@@ -198,16 +184,6 @@
 #define configKERNEL_INTERRUPT_PRIORITY (15 << (8 - __NVIC_PRIO_BITS))
 #define configMAX_SYSCALL_INTERRUPT_PRIORITY (5 << (8 - __NVIC_PRIO_BITS))
 #define configMAX_API_CALL_INTERRUPT_PRIORITY (5 << (8 - __NVIC_PRIO_BITS))
-
-#ifndef traceISR_ENTER
-#define traceISR_ENTER()
-#endif
-#ifndef traceISR_EXIT
-#define traceISR_EXIT()
-#endif
-#ifndef traceISR_EXIT_TO_SCHEDULER
-#define traceISR_EXIT_TO_SCHEDULER()
-#endif
 #else
 /*
 #define configKERNEL_INTERRUPT_PRIORITY         [dependent of processor]
