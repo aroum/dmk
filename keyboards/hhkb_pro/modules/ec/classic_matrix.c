@@ -13,6 +13,12 @@
 #include "stm32l0xx_ll_adc.h"
 #include "task.h"
 
+#if defined(HHKB_JIS) && HHKB_SCAN_JIS_PACKED
+#define HHKB_SCAN_OPT_LEVEL "Os"
+#else
+#define HHKB_SCAN_OPT_LEVEL "O2"
+#endif
+
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
 volatile uint32_t hhkb_scan_phase_sample;
 #endif
@@ -276,7 +282,7 @@ __attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t 
 
 // Keep both acquisition modes in SRAM so EEPROM writes cannot stall the scanner.
 // Match the scanner optimization level before inlining to avoid spilling the JIS row counter.
-static inline __attribute__((always_inline, optimize("O2"))) bool
+static inline __attribute__((always_inline, optimize(HHKB_SCAN_OPT_LEVEL))) bool
 scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, const rt_scan_cfg_t *prepared,
                     bool cache_all_valid, bool debug_topre, bool buffer_samples, bool *capture_failed, bool adc_autoff) {
 #if HHKB_SCAN_SLOT_PROFILE || HHKB_SCAN_PHASE_PROFILE
@@ -308,6 +314,18 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
         uint16_t early_start = 0;
 #endif
 
+#if defined(HHKB_JIS) && HHKB_SCAN_JIS_PACKED
+        // Three bits per row (row + 1), least significant slot first.
+#define JIS_ROWS(a, b, c, d, e) ((a) | ((b) << 3) | ((c) << 6) | ((d) << 9) | ((e) << 12))
+        static const uint16_t slots[MATRIX_COLS] __attribute__((section(".RamFunc.scan_tables"))) = {
+            JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,4,5,0), JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,3,4,5),
+            JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,3,4,5,0), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,3,4,5,0),
+            JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5),
+            JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5), JIS_ROWS(1,2,3,4,5),
+        };
+#undef JIS_ROWS
+        for (uint16_t slots_left = slots[col]; slots_left; slots_left >>= 3)
+#else
 #if defined(HHKB_JIS) && HHKB_SCAN_ROW_ORDER
         // Missing rows are R1 (mask 29) or R2 (mask 27). Preserve scan order.
         static const uint8_t skip[MATRIX_COLS] __attribute__((section(".RamFunc.scan_tables"))) =
@@ -317,7 +335,12 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
 #else
         const uint8_t count = MATRIX_ROWS;
 #endif
-        for (uint8_t i = 0; i < count; ++i) {
+        for (uint8_t i = 0; i < count; ++i)
+#endif
+        {
+#if defined(HHKB_JIS) && HHKB_SCAN_JIS_PACKED
+            uint8_t row = (slots_left & 7) - 1;
+#else
             uint8_t row = i;
 #if defined(HHKB_JIS) && HHKB_SCAN_ROW_ORDER
             row += i >= missing;
@@ -326,6 +349,7 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
             static const uint8_t populated[MATRIX_COLS] = {29, 27, 29, 31, 29, 29, 31, 29, 31, 31, 31, 31, 31, 31, 31};
             if (!(populated[col] & (1U << row)))
                 continue;
+#endif
 #endif
             // Overlap all previous-key work with C57 discharge, not the row strobe.
             // USB times the pulse from PC8 assertion. AUTOFF retains the
@@ -436,7 +460,7 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
     return changed;
 }
 
-__attribute__((section(".RamFunc"), optimize("O2"))) bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
+__attribute__((section(".RamFunc"), optimize(HHKB_SCAN_OPT_LEVEL))) bool hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
 #ifdef HHKB_HYBRID
     // Stock scan wrapper reasserts sensor power and keeps PD2 LOW.
     GPIOC->BSRR = 1U << 14;

@@ -57,6 +57,12 @@ Compiling yourself is optional: [GitHub Actions](#github-actions) publishes `dmk
 
 After obtaining the BIN, download the matching original PFU firmware yourself and create an HFB using the [HTML patcher and installation instructions](install.md#hybrid-local-patching). Local packaging is required even for a CI binary. See below for the Python alternative. Building or packaging alone does not flash the keyboard.
 
+The optional experimental `HHKB_SCAN_JIS_PACKED=1` flag enables packed populated-row order and `-Os` for the JIS scanner. It takes precedence over `HHKB_SCAN_ROW_ORDER` and applies only to JIS.
+
+```bash
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1 -c
+```
+
 ## VIA/DIA and Vial layout generation
 
 `keyboards/hhkb_pro/via.json` is the source of truth for both ANSI and JIS physical

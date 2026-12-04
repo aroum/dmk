@@ -27,6 +27,7 @@ class ScanPipelineTest(unittest.TestCase):
 #include "rapid_trigger.h"
 #include "analog_snapshot.h"
 #define MATRIX_COLS 15
+#define HHKB_SCAN_OPT_LEVEL "O2"
 #ifdef HHKB_JIS
 #define MATRIX_ROWS 5
 #define HHKB_ROW_BITS {1,2,4,1024,2048}
@@ -212,12 +213,13 @@ int main(void){
 '''
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'pipeline.c';src.write_text(harness)
-            for jis, profile, slot, split in (
-                (False, False, 0, False), (True, False, 0, False),
-                (False, True, 0, False), (True, True, 0, False),
-                (False, False, 1, False), (True, False, 2, False),
-                (False, False, 0, True), (True, False, 0, True),
-                (True, True, 2, True),
+            for jis, profile, slot, split, packed in (
+                (False, False, 0, False, False), (True, False, 0, False, False),
+                (False, True, 0, False, False), (True, True, 0, False, False),
+                (False, False, 1, False, False), (True, False, 2, False, False),
+                (False, False, 0, True, False), (True, False, 0, True, False),
+                (True, True, 2, True, False), (True, True, 2, True, True),
+                (True, False, 0, False, True), (False, False, 0, False, True),
             ):
                 out=Path(tmp)/('jis' if jis else 'ansi')
                 args=['clang','-std=c11','-Wall','-Wextra','-Werror','-O2']
@@ -225,6 +227,7 @@ int main(void){
                     args += ['-DHHKB_SCAN_EARLY_DISCHARGE=1', '-DHHKB_SCAN_USB_FAST=1',
                              '-DHHKB_SCAN_ROW_ORDER=1', f'-DHHKB_SCAN_SLOT_PROFILE={slot}']
                 if split:args+=['-DHHKB_SCAN_MODE_SPLIT=1']
+                if packed:args+=['-DHHKB_SCAN_JIS_PACKED=1']
                 if jis:args+=['-DHHKB_JIS']
                 if profile:args+=['-DHHKB_SCAN_PHASE_PROFILE=1']
                 args+=['-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
