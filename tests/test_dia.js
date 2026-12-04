@@ -165,3 +165,61 @@ test("Kabarga Mini firmware coordinates match the visible Vial keys", () => {
     assert.equal(firmwareKeys.length, 36);
     assert.deepEqual(firmwareKeys.sort(), visibleKeys);
 });
+
+test("DIA keeps consistent tab width, centers Debug device label, and exposes Reset button", () => {
+    assert.match(html, /main\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*1180px;/);
+    assert.match(html, /\.statbar\s+label\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;/);
+    assert.match(html, /\.kbd-stage\s+\.kbd-wrap\s*\{[^}]*display:\s*flex;\s*justify-content:\s*center;/);
+    assert.match(html, /<button id="resetBackup">Reset<\/button>/);
+});
+
+test("DIA resetBackup sends VIA_EEPROM_RESET (0x0A) for VIA/Vial", async () => {
+    const run = loadDia();
+    await assert.rejects(() => run("resetBackup()"), /Connect a keyboard first/);
+    const sent = await run(`(async () => {
+        const packets = [];
+        state.viaIds = { input: 0, output: 0 };
+        state.viaDev = {
+            opened: true,
+            async sendReport(id, data) {
+                packets.push(Array.from(data));
+                queueMicrotask(() => {
+                    viaWait(Uint8Array.from([data[0]]));
+                });
+            },
+        };
+        await resetBackup();
+        return packets;
+    })()`);
+    assert.ok(sent.length >= 1);
+    assert.equal(sent[0][0], 0x0A);
+});
+
+test("DIA renderKeyboard strips hidden left columns so 5-col Kabarga Mini stays centered", () => {
+    const run = loadDia();
+    const vial = JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8"));
+    const result = run(`(() => {
+        const def = ${JSON.stringify(vial)};
+        const created = [];
+        const origCreate = document.createElement;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.children = [{}, { children: [{}, {}], classList: { add() {} } }, {}];
+            created.push(el);
+            return el;
+        };
+        const kbd = document.getElementById("kbdKeymap");
+        kbd.children = created;
+        state.def = def;
+        state.layoutOpt = 0;
+        renderKeyboard("kbdKeymap", def);
+        const fullWidth = parseInt(kbd.style.width, 10);
+        created.length = 0;
+        state.layoutOpt = 1;
+        renderKeyboard("kbdKeymap", def);
+        const lefts = created.map((c) => parseInt(c.style.left.match(/([-\\d.]+)px/)[1], 10));
+        return { fullWidth, miniWidth: parseInt(kbd.style.width, 10), minLeft: Math.min(...lefts) };
+    })()`);
+    assert.equal(result.minLeft, 0);
+    assert.ok(result.miniWidth < result.fullWidth);
+});

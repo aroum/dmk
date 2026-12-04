@@ -294,9 +294,11 @@
     .via-cats { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
   }
   main {
+    width: 100%;
     max-width: 1180px;
     margin: 0 auto;
     padding: 20px;
+    box-sizing: border-box;
   }
   .tab-panel[hidden] { display: none; }
   #startChoice {
@@ -444,6 +446,11 @@
     border: 1px solid var(--border);
     border-radius: 8px;
   }
+  .statbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
   pre.console {
     margin: 0;
     padding: 12px;
@@ -490,7 +497,7 @@
   .kbd:empty { display: none; }
   .kbd-wrap, .kbd-stage .kbd-wrap { background: var(--bg); overflow: auto; }
   .kbd-wrap > .kbd { margin-inline: auto; }
-  .kbd-stage .kbd-wrap { display: block; }
+  .kbd-stage .kbd-wrap { display: flex; justify-content: center; }
   .kbd-stage .keycap, .kbd-stage .keycap.mod, .kbd-stage .keycap.accent-cap {
     background: var(--panel-2); color: var(--text); border-color: var(--border); box-shadow: none;
   }
@@ -737,6 +744,7 @@
     <div class="card">
       <div class="ctrl-row"><span>Save all keyboard settings</span><button id="exportBackup">Save</button></div>
       <div class="ctrl-row"><span>Load all keyboard settings</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
+      <div class="ctrl-row"><span>Reset all keyboard settings</span><button id="resetBackup">Reset</button></div>
       <output id="backupStatus" aria-live="polite"></output>
     </div>
   </section>
@@ -830,6 +838,7 @@ const VIA_CMD = {
   SET_CUSTOM: 0x07,
   GET_CUSTOM: 0x08,
   SAVE_CUSTOM: 0x09,
+  EEPROM_RESET: 0x0A,
   MACRO_COUNT: 0x0C,
   MACRO_SIZE: 0x0D,
   MACRO_GET: 0x0E,
@@ -1658,7 +1667,8 @@ function renderKeyboard(containerId, definition = state.def) {
   el.innerHTML = "";
   const rows = definition?.layouts?.keymap || [];
   const U = 50, G = 4;
-  let y = 0, maxX = 0, maxY = 0;
+  let y = 0, minX = Infinity, maxX = 0, maxY = 0;
+  const caps = [];
   const modifierCounts = new Map();
   const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
   for (const row of rows) {
@@ -1690,12 +1700,13 @@ function renderKeyboard(containerId, definition = state.def) {
         }
       }
       const [r, c] = rc.split(",").map(Number);
+      minX = Math.min(minX, x);
       maxX = Math.max(maxX, x + w);
       maxY = Math.max(maxY, y + h);
       const cap = document.createElement("div");
       cap.className = "keycap";
       cap.dataset.rc = `${r},${c}`;
-      cap.style.left = `calc(var(--case-gap) + ${x * U}px)`;
+      caps.push([cap, x]);
       cap.style.top = `calc(var(--case-gap) + ${y * U}px)`;
       cap.style.width = `${w * U - G}px`;
       cap.style.height = `${h * U - G}px`;
@@ -1744,7 +1755,11 @@ function renderKeyboard(containerId, definition = state.def) {
     }
     y += 1;
   }
-  el.style.width = `${Math.max(0, Math.ceil(maxX * U - G))}px`;
+  const originX = Number.isFinite(minX) ? minX : 0;
+  for (const [cap, cx] of caps) {
+    cap.style.left = `calc(var(--case-gap) + ${(cx - originX) * U}px)`;
+  }
+  el.style.width = `${Math.max(0, Math.ceil((maxX - originX) * U - G))}px`;
   el.style.height = `${Math.max(0, Math.ceil(maxY * U - G))}px`;
 }
 
@@ -2985,7 +3000,19 @@ async function backupAction(action) {
   catch (error) { $("backupStatus").textContent = error.message; }
   finally { panel.inert = false; }
 }
+async function resetBackup() {
+  if (!state.viaDev) throw Error("Connect a keyboard first.");
+  await viaCommand([VIA_CMD.EEPROM_RESET]);
+  state.keymap.clear();
+  state.values.clear();
+  await refreshKeymapLayer(state.activeLayer);
+  await refreshAllControls();
+  try { await loadMacros(); } catch (error) { logConsole(error.message); }
+  renderAll();
+  return "Settings reset to defaults.";
+}
 $("exportBackup").onclick = () => backupAction(exportBackup);
+$("resetBackup").onclick = () => backupAction(resetBackup);
 $("importBackup").onchange = async (event) => {
   const [file] = event.target.files;
   if (file) await backupAction(async () => importBackup(JSON.parse(await file.text())));
