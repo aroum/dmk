@@ -275,7 +275,8 @@ __attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t 
 }
 
 // Keep both acquisition modes in SRAM so EEPROM writes cannot stall the scanner.
-static inline __attribute__((always_inline)) bool
+// Match the scanner optimization level before inlining to avoid spilling the JIS row counter.
+static inline __attribute__((always_inline, optimize("O2"))) bool
 scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, const rt_scan_cfg_t *prepared,
                     bool cache_all_valid, bool debug_topre, bool buffer_samples, bool *capture_failed, bool adc_autoff) {
     bool changed = false;
