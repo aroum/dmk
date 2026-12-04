@@ -159,11 +159,11 @@ uv run tools/ec_curve_visualizer.py
 
 Open **Le Capybara Settings → SOCD** in VIA or DIA. SOCD is off by default, and all four keys behave as usual. When enabled, the firmware resolves **A/D** and **W/S** independently using keycodes from the active keymap.
 
-| Mode | When both directions on one axis are held |
-| --- | --- |
-| **Last Input Priority** | The most recently pressed direction is active. |
-| **Absolute Priority** | The selected direction for that axis is active. |
-| **Neutral** | Both directions are released. |
+| Mode                    | When both directions on one axis are held       |
+| ----------------------- | ----------------------------------------------- |
+| **Last Input Priority** | The most recently pressed direction is active.  |
+| **Absolute Priority**   | The selected direction for that axis is active. |
+| **Neutral**             | Both directions are released.                   |
 
 When only one key in a pair remains held, it becomes active again. **Switch delay** ranges from **0 to 31 ms** in 1 ms steps. At 0 ms, the switch is immediate. A positive setting releases the old direction immediately and waits before activating the new one. The first isolated press is immediate. Releasing a pending direction cancels its press.
 

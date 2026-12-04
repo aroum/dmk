@@ -205,7 +205,7 @@ Physical rotary encoders are first-class citizens in `dmk` and can be remapped d
 3. Click "Start Vial" and select the detected keyboard.
 4. Modify any key or adjust RGB settings in the GUI and check that it instantly registers on your keyboard!
 
-## VIAL_SETTINGS in Vial GUI
+## Additional settings in Vial
 
 Add `#define VIAL_SETTINGS` to a Vial keyboard configuration or pass it at build time.
 
