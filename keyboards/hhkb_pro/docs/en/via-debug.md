@@ -347,6 +347,10 @@ Supported HID Consumer usage IDs (hexadecimal): `006F`, `0070`, `0030`, `00B7`, 
 
 Press and release reports share the ordered keyboard FIFO. Transport switches and sleep/OFF release both keyboard and consumer state. If the radio stalls and the FIFO fills, DMK resynchronizes the latest state of both report types, including releases. The existing consumer API sends one active usage at a time, as on USB; the four bytes do not mean all 32 buttons are simultaneously exposed by DMK.
 
+### Bluetooth HID limits
+
+The stock Nordic firmware in the official HHKB Hybrid ANSI A048 update exposes a keyboard report (ID 1) and four Consumer Control reports (IDs 2–5) over Bluetooth. Its BLE HID Report Map has no mouse report. Mouse Keys (pointer movement, buttons, and scrolling) therefore require a USB data connection. They can still reach the USB host while the keyboard's main output is set to Bluetooth.
+
 Arbitrary Consumer usages outside the factory map, HID System Control reports, and mouse reports are not supported by this Bluetooth path. USB consumer handling is unchanged. The factory module understands HID report types and usages, not DMK/QMK keycode numbers; DMK performs that translation.
 
 Assign these after loading [via.json](../../via.json) in VIA:
