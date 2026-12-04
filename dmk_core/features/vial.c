@@ -117,10 +117,12 @@ static uint8_t to_via_mouse_keycode(uint8_t dmk_kc) {
 
 // Helper function to map Vial Protocol v6 mouse keycodes to DMK mouse keycodes
 static uint8_t from_via_mouse_keycode(uint8_t via_kc) {
+#ifndef NO_MOUSE
     if (via_kc >= 0xCD && via_kc <= 0xD5)
         return HID_KEY_MOUSE_UP + (via_kc - 0xCD);
     if (via_kc >= 0xD9 && via_kc <= 0xDF)
         return HID_KEY_MOUSE_WH_UP + (via_kc - 0xD9);
+#endif
     return via_kc;
 }
 
@@ -266,11 +268,20 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
     }
     if (dmk_key >= L_0 && dmk_key <= L_15)
         return 0x5220 | (dmk_key - L_0);
-    if ((dmk_key >= 0x7100 && dmk_key <= 0x71FF) || (dmk_key >= 0x7A00 && dmk_key <= 0x7AFF) ||
-        (dmk_key >= 0x7E00 && dmk_key <= 0x7F3F))
+#ifndef NO_MIDI
+    if ((dmk_key >= 0x7100 && dmk_key <= 0x71FF) || (dmk_key >= 0x7A00 && dmk_key <= 0x7AFF))
         return (uint16_t)dmk_key;
+#endif
+#ifndef NO_GAMEPAD
+    if (dmk_key >= 0x7200 && dmk_key <= 0x723F)
+        return (uint16_t)dmk_key;
+#endif
+    if (dmk_key >= 0x7E00 && dmk_key <= 0x7F3F)
+        return (uint16_t)dmk_key;
+#ifndef NO_MOUSE
     if (dmk_key >= HID_KEY_MOUSE_UP && dmk_key <= HID_KEY_MOUSE_ACCEL2)
         return to_via_mouse_keycode((uint8_t)dmk_key);
+#endif
     return (dmk_key <= 0xFF) ? (uint16_t)dmk_key : 0x0000;
 }
 
@@ -288,8 +299,15 @@ uint32_t from_via_keycode(uint16_t via_key) {
         return K_NULL;
     if (via_key == 0x0001)
         return K_TRNS;
-    if ((via_key >= 0x7100 && via_key <= 0x71FF) || (via_key >= 0x7A00 && via_key <= 0x7AFF) ||
-        (via_key >= 0x7E00 && via_key <= 0x7F3F))
+#ifndef NO_MIDI
+    if ((via_key >= 0x7100 && via_key <= 0x71FF) || (via_key >= 0x7A00 && via_key <= 0x7AFF))
+        return via_key;
+#endif
+#ifndef NO_GAMEPAD
+    if (via_key >= 0x7200 && via_key <= 0x723F)
+        return via_key;
+#endif
+    if (via_key >= 0x7E00 && via_key <= 0x7F3F)
         return via_key;
     if (via_key >= 0x7820 && via_key <= 0x782B)
         return K_RGB_TOGG + (via_key - 0x7820);
@@ -313,7 +331,11 @@ uint32_t from_via_keycode(uint16_t via_key) {
         return DMK_CONSUMER | via_consumer_usage[via_key - VIA_CONSUMER_FIRST];
 
     if ((via_key >= 0x00CD && via_key <= 0x00D5) || (via_key >= 0x00D9 && via_key <= 0x00DF))
+#ifndef NO_MOUSE
         return from_via_mouse_keycode((uint8_t)via_key);
+#else
+        return K_NULL;
+#endif
     if (via_key >= 0x0002 && via_key <= 0x00FF)
         return via_key;
     if (via_key >= 0x0100 && via_key <= 0x1FFF)
@@ -907,9 +929,15 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             uint8_t idx = data_start;
             for (unsigned row = first_row; row < NUM_ROWS && idx + col_bytes <= data_start + data_capacity; ++row) {
                 uint32_t value = 0;
+#ifndef VIA_MATRIX_STATE_COL
+#define VIA_MATRIX_STATE_COL(row, col) (col)
+#endif
                 for (uint8_t c = 0; c < NUM_COLS; c++) {
                     if (matrix_is_pressed(row, c)) {
-                        value |= (1UL << c);
+                        uint8_t out_col = (uint8_t)VIA_MATRIX_STATE_COL(row, c);
+                        if (out_col < NUM_COLS) {
+                            value |= (1UL << out_col);
+                        }
                     }
                 }
                 for (int8_t b = (int8_t)col_bytes - 1; b >= 0; b--) {

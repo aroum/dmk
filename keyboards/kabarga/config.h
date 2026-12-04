@@ -90,14 +90,17 @@
 #ifdef MINI
 #define NUM_KEYS 36
 
-// Mini omits the outer column: C0 on the left and C5 on the right.
+// Mini omits column 5 (PM_4) on both halves: C0..C4 on left and right.
+// vial.json hides 0,0..2,0 on the left half for 5-Column (Mini), so shift
+// left-half matrix tester columns 0..4 -> 1..5 to match Vial/DIA Matrix Tester.
+#define VIA_MATRIX_STATE_COL(row, col) ((row) < 3 ? (uint8_t)((col) + 1) : (col))
 
 // {ROW, COL} coordinate mapping (defines flat key index order)
 // clang-format off
 #define LAYOUT { \
-    {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {3, 0}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, \
-    {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {4, 0}, {4, 1}, {4, 2}, {4, 3}, {4, 4}, \
-    {2, 1}, {2, 2}, {2, 3}, {2, 4}, {2, 5}, {5, 0}, {5, 1}, {5, 2}, {5, 3}, {5, 4}, \
+    {0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {3, 0}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, \
+    {1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {4, 0}, {4, 1}, {4, 2}, {4, 3}, {4, 4}, \
+    {2, 0}, {2, 1}, {2, 2}, {2, 3}, {2, 4}, {5, 0}, {5, 1}, {5, 2}, {5, 3}, {5, 4}, \
                     {6, 3}, {6, 4}, {6, 5}, {6, 0}, {6, 1}, {6, 2} \
 }
 // clang-format on
