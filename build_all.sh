@@ -499,6 +499,23 @@ if [[ "$FLASH" == true ]]; then
     echo -e "${GREEN}${MSG_FLASH_SUCCESS}${NC}"
 fi
 
+flash_uf2_drive() {
+    local label="$1"
+    shift
+    local mount_path
+    for mount_path in "$@"; do
+        if [[ -d "$mount_path" && -f "$UF2_FILE" ]]; then
+            echo "Found mounted ${label} drive: ${mount_path}. Copying UF2..."
+            if cp -X "$UF2_FILE" "$mount_path/" 2>/dev/null || cp "$UF2_FILE" "$mount_path/"; then
+                sync
+                FLASH_SUCCESS=true
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
 # Прошивка через USB
 if [[ "$USB_FLASH" == true ]]; then
     case "$MCU" in
@@ -530,7 +547,6 @@ if [[ "$USB_FLASH" == true ]]; then
             echo -e "${GREEN}${MSG_FLASH_SUCCESS}${NC}"
             ;;
         rp2040|rp2350)
-            SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE:-$0}")" && pwd)"
             PICOTOOL="${SCRIPT_DIR}/build/_deps/picotool/picotool"
             [[ -f "$PICOTOOL" ]] || PICOTOOL="picotool"
 
@@ -544,18 +560,8 @@ if [[ "$USB_FLASH" == true ]]; then
             echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
             
             FLASH_SUCCESS=false
-
-            # Check if volume is mounted (macOS / Linux: RPI-RP2 for RP2040, RP2350 for RP2350)
-            for MOUNT_PATH in "/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350"; do
-                if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                    echo "Found mounted BOOTSEL drive: $MOUNT_PATH. Copying UF2..."
-                    if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                        sync
-                        FLASH_SUCCESS=true
-                        break
-                    fi
-                fi
-            done
+            RP_MOUNTS=("/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350")
+            flash_uf2_drive "BOOTSEL" "${RP_MOUNTS[@]}"
 
             if [[ "$FLASH_SUCCESS" == false ]]; then
                 echo "${MSG_PICO_UPLOAD} $ELF_FILE..."
@@ -565,16 +571,7 @@ if [[ "$USB_FLASH" == true ]]; then
                     read -n 1 -s -r -p "${MSG_PICO_PRESS_KEY}"
                     echo -e "${MSG_PICO_CONT}"
 
-                    for MOUNT_PATH in "/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350"; do
-                        if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                            cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                            sync
-                            FLASH_SUCCESS=true
-                            break
-                        fi
-                    done
-
-                    if [[ "$FLASH_SUCCESS" == false ]]; then
+                    if ! flash_uf2_drive "BOOTSEL" "${RP_MOUNTS[@]}"; then
                         "$PICOTOOL" load "$ELF_FILE" -x
                         [[ $? -eq 0 ]] && FLASH_SUCCESS=true
                     fi
@@ -611,31 +608,11 @@ if [[ "$USB_FLASH" == true ]]; then
             else
                 echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
                 FLASH_SUCCESS=false
-
-                # Check if volume is mounted (K1986VE92FI / UF2)
-                for MOUNT_PATH in "/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2"; do
-                    if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                        echo "Found mounted Milandr UF2 drive: $MOUNT_PATH. Copying UF2..."
-                        if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                            sync
-                            FLASH_SUCCESS=true
-                            break
-                        fi
-                    fi
-                done
-
-                if [[ "$FLASH_SUCCESS" == false ]]; then
+                MILANDR_MOUNTS=("/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2")
+                if ! flash_uf2_drive "Milandr UF2" "${MILANDR_MOUNTS[@]}"; then
                     echo -e "${YELLOW}${MSG_MILANDR_UF2_HINT}${NC}"
                     for i in {1..10}; do
-                        for MOUNT_PATH in "/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2"; do
-                            if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                                echo "Found mounted Milandr UF2 drive: $MOUNT_PATH. Copying UF2..."
-                                cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                                sync
-                                FLASH_SUCCESS=true
-                                break 2
-                            fi
-                        done
+                        flash_uf2_drive "Milandr UF2" "${MILANDR_MOUNTS[@]}" && break
                         sleep 1
                     done
                 fi
@@ -651,32 +628,12 @@ if [[ "$USB_FLASH" == true ]]; then
         baikal)
             echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
             FLASH_SUCCESS=false
-
-            # Check if volume is mounted (BAIKAL_LI / UF2 / EVU-LI)
-            for MOUNT_PATH in "/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2"; do
-                if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                    echo "Found mounted Baikal UF2 drive: $MOUNT_PATH. Copying UF2..."
-                    if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                        sync
-                        FLASH_SUCCESS=true
-                        break
-                    fi
-                fi
-            done
-
-            if [[ "$FLASH_SUCCESS" == false ]]; then
+            BAIKAL_MOUNTS=("/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2")
+            if ! flash_uf2_drive "Baikal UF2" "${BAIKAL_MOUNTS[@]}"; then
                 echo -e "${YELLOW}Waiting for Baikal UF2 drive (BAIKAL_LI / UF2)...${NC}"
                 echo -e "${YELLOW}Please double-reset the board to enter bootloader mode.${NC}"
                 for i in {1..10}; do
-                    for MOUNT_PATH in "/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2"; do
-                        if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                            echo "Found mounted Baikal UF2 drive: $MOUNT_PATH. Copying UF2..."
-                            cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                            sync
-                            FLASH_SUCCESS=true
-                            break 2
-                        fi
-                    done
+                    flash_uf2_drive "Baikal UF2" "${BAIKAL_MOUNTS[@]}" && break
                     sleep 1
                 done
             fi

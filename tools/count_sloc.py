@@ -79,8 +79,6 @@ def analyze_directory(dir_path: str):
     for root, dirs, files in os.walk(dir_path):
         # Exclude directories matching any excluded keyword
         dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS and not any(ex in d for ex in EXCLUDED_DIRS)]
-        if any(ex in root.split(os.sep) for ex in EXCLUDED_DIRS):
-            continue
 
         for f in sorted(files):
             if f.endswith(SOURCE_EXTS):
@@ -109,9 +107,8 @@ def print_comparison(core_sloc: int, platform_sloc: int, *, russian: bool = Fals
     if russian:
         print("=== Markdown (RU) ===")
         print("| Проект | Язык | SLOC | Относительно DMK | Модульность |")
-        components = f"{core_sloc:,} ядро + {platform_sloc:,} платформы"
+        components = f"{core_sloc:,} ядро + {platform_sloc:,} платформы".replace(",", "\u202f")
         total = f"{total_sloc:,}".replace(",", "\u202f")
-        components = components.replace(",", "\u202f")
     else:
         print("=== Markdown (EN) ===")
         print("| Project | Language | SLOC | Relative to DMK | Modularity |")
