@@ -20,7 +20,9 @@ bool vial_keyboard_settings_reset(void) { ++settings_erases; return true; }
 bool vial_keyboard_keymap_reset(void) { ++keymap_erases; return true; }
 void platform_system_reset(void) { ++resets; }
 void hhkb_enter_bank1(void) { assert(0 && "settings reset must stay in DMK"); }
-int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) { (void)row; (void)col; return 0; }
+int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) {
+    return row == 0 && col < 2 ? col : -1;
+}
 void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
 static bool s_mock_matrix[16][32] = {{0}};
 bool matrix_is_pressed(uint8_t row, uint8_t col) {
@@ -33,7 +35,21 @@ uint16_t to_via_keycode(uint32_t dmk_key);
 uint32_t from_via_keycode(uint16_t via_key);
 void vial_process_packet(uint8_t const *request, uint8_t *response);
 
+static void test_keymap_buffer(void) {
+    uint8_t packet[32] = {0x13, 0, 0, 6, 0, 4, 0, 5, 0, 6};
+    uint8_t reply[32];
+    vial_process_packet(packet, reply);
+    assert(dynamic_keymap[0][0] == K_A && dynamic_keymap[0][1] == K_B);
+
+    packet[0] = 0x12;
+    memset(packet + 4, 0, 28);
+    vial_process_packet(packet, reply);
+    const uint8_t expected[] = {0, 4, 0, 5, 0, 1}; // Unmapped position reads as transparent.
+    assert(memcmp(reply + 4, expected, sizeof(expected)) == 0);
+}
+
 int main(void) {
+    test_keymap_buffer();
     assert(from_via_keycode(0x7e00)==K_NULL && to_via_keycode(0x7e01)==0);
     for(unsigned i=0;i<16;++i){
         assert(from_via_keycode(0x5200|i)==TO(i));assert(to_via_keycode(TO(i))==(0x5200|i));

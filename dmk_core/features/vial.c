@@ -889,33 +889,9 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
         break;
     }
 
-    case VIA_DYNAMIC_KEYMAP_GET_BUFFER: {
-        uint16_t offset = ((uint16_t)request[1] << 8) | request[2];
-        uint8_t size = request[3];
-        if (size > 28) {
-            size = 28;
-        }
-        uint16_t start = offset / 2;
-        uint8_t count = size / 2;
-        uint16_t matrix_size = (uint16_t)VIA_PROTOCOL_MATRIX_ROWS * (uint16_t)NUM_COLS;
-        for (uint8_t i = 0; i < count; i++) {
-            uint16_t idx = start + i;
-            uint8_t layer = matrix_size ? (idx / matrix_size) : 0;
-            uint16_t m_pos = matrix_size ? (idx % matrix_size) : 0;
-            uint8_t row = m_pos / NUM_COLS;
-            uint8_t col = m_pos % NUM_COLS;
-            int16_t ki = keyboard_get_flat_key_index(row, col);
-            uint16_t via_key = 0x0001; // transparent default
-            if (layer < DYNAMIC_KEYMAP_MAX_LAYERS && ki >= 0 && ki < (int16_t)NUM_KEYS) {
-                via_key = to_via_keycode(dynamic_keymap[layer][ki]);
-            }
-            response[4 + i * 2] = (via_key >> 8) & 0xFF;
-            response[5 + i * 2] = via_key & 0xFF;
-        }
-        break;
-    }
-
+    case VIA_DYNAMIC_KEYMAP_GET_BUFFER:
     case VIA_DYNAMIC_KEYMAP_SET_BUFFER: {
+        bool writing = command_id == VIA_DYNAMIC_KEYMAP_SET_BUFFER;
         uint16_t offset = ((uint16_t)request[1] << 8) | request[2];
         uint8_t size = request[3];
         if (size > 28) {
@@ -931,12 +907,19 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             uint8_t row = m_pos / NUM_COLS;
             uint8_t col = m_pos % NUM_COLS;
             int16_t ki = keyboard_get_flat_key_index(row, col);
-            uint16_t via_key = ((uint16_t)request[4 + i * 2] << 8) | request[5 + i * 2];
-            if (layer < DYNAMIC_KEYMAP_MAX_LAYERS && ki >= 0 && ki < (int16_t)NUM_KEYS) {
-                dynamic_keymap[layer][ki] = from_via_keycode(via_key);
+            bool valid = layer < DYNAMIC_KEYMAP_MAX_LAYERS && ki >= 0 && ki < (int16_t)NUM_KEYS;
+            unsigned pos = 4 + i * 2;
+            if (writing) {
+                if (valid)
+                    dynamic_keymap[layer][ki] = from_via_keycode(((uint16_t)request[pos] << 8) | request[pos + 1]);
+            } else {
+                uint16_t via_key = valid ? to_via_keycode(dynamic_keymap[layer][ki]) : 0x0001;
+                response[pos] = via_key >> 8;
+                response[pos + 1] = (uint8_t)via_key;
             }
         }
-        vial_eeprom_save();
+        if (writing)
+            vial_eeprom_save();
         break;
     }
 
