@@ -92,6 +92,22 @@ bool hal_i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, size_t len) {
 static bool s_twim_inited = false;
 static uint8_t s_twim_ram_buf[64];
 
+static bool twim_wait_stopped(void) {
+    uint32_t timeout = 50000;
+    while (!nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED) &&
+           !nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) && --timeout) {
+        nrf_delay_us(1);
+    }
+    bool error = nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) || (timeout == 0);
+    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED);
+    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_ERROR);
+    if (error) {
+        nrf_twim_errorsrc_get_and_clear(NRF_TWIM0);
+        return false;
+    }
+    return true;
+}
+
 bool hal_i2c_init(pin_t sda, pin_t scl, uint32_t freq_hz) {
     nrf_twim_disable(NRF_TWIM0);
     nrf_twim_pins_set(NRF_TWIM0, scl, sda);
@@ -123,18 +139,8 @@ bool hal_i2c_write(uint8_t addr, const uint8_t *data, size_t len) {
     nrf_twim_shorts_set(NRF_TWIM0, NRF_TWIM_SHORT_LASTTX_STOP_MASK);
     nrf_twim_task_trigger(NRF_TWIM0, NRF_TWIM_TASK_STARTTX);
 
-    uint32_t timeout = 50000;
-    while (!nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED) &&
-           !nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) && --timeout) {
-        nrf_delay_us(1);
-    }
-    bool error = nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) || (timeout == 0);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_ERROR);
-    if (error) {
-        nrf_twim_errorsrc_get_and_clear(NRF_TWIM0);
+    if (!twim_wait_stopped())
         return false;
-    }
     return (nrf_twim_txd_amount_get(NRF_TWIM0) == len);
 }
 
@@ -148,18 +154,8 @@ bool hal_i2c_read(uint8_t addr, uint8_t *data, size_t len) {
     nrf_twim_shorts_set(NRF_TWIM0, NRF_TWIM_SHORT_LASTRX_STOP_MASK);
     nrf_twim_task_trigger(NRF_TWIM0, NRF_TWIM_TASK_STARTRX);
 
-    uint32_t timeout = 50000;
-    while (!nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED) &&
-           !nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) && --timeout) {
-        nrf_delay_us(1);
-    }
-    bool error = nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) || (timeout == 0);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_ERROR);
-    if (error) {
-        nrf_twim_errorsrc_get_and_clear(NRF_TWIM0);
+    if (!twim_wait_stopped())
         return false;
-    }
     return (nrf_twim_rxd_amount_get(NRF_TWIM0) == len);
 }
 
@@ -187,18 +183,8 @@ bool hal_i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, size_t len) {
     nrf_twim_shorts_set(NRF_TWIM0, NRF_TWIM_SHORT_LASTTX_STARTRX_MASK | NRF_TWIM_SHORT_LASTRX_STOP_MASK);
     nrf_twim_task_trigger(NRF_TWIM0, NRF_TWIM_TASK_STARTTX);
 
-    uint32_t timeout = 50000;
-    while (!nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED) &&
-           !nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) && --timeout) {
-        nrf_delay_us(1);
-    }
-    bool error = nrf_twim_event_check(NRF_TWIM0, NRF_TWIM_EVENT_ERROR) || (timeout == 0);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_STOPPED);
-    nrf_twim_event_clear(NRF_TWIM0, NRF_TWIM_EVENT_ERROR);
-    if (error) {
-        nrf_twim_errorsrc_get_and_clear(NRF_TWIM0);
+    if (!twim_wait_stopped())
         return false;
-    }
     return (nrf_twim_rxd_amount_get(NRF_TWIM0) == len);
 }
 
@@ -289,6 +275,26 @@ static uint8_t i2c_bb_read_byte(bool send_ack) {
     return byte;
 }
 
+static bool i2c_bb_send(const uint8_t *data, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        if (!i2c_bb_write_byte(data[i])) {
+            i2c_bb_stop();
+            return false;
+        }
+    }
+    i2c_bb_stop();
+    return true;
+}
+
+static bool i2c_bb_receive(uint8_t *data, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        bool ack = (i + 1 < len);
+        data[i] = i2c_bb_read_byte(ack);
+    }
+    i2c_bb_stop();
+    return true;
+}
+
 bool hal_i2c_init(pin_t sda, pin_t scl, uint32_t freq_hz) {
     s_bb_sda = sda;
     s_bb_scl = scl;
@@ -315,14 +321,7 @@ bool hal_i2c_write(uint8_t addr, const uint8_t *data, size_t len) {
         i2c_bb_stop();
         return false;
     }
-    for (size_t i = 0; i < len; i++) {
-        if (!i2c_bb_write_byte(data[i])) {
-            i2c_bb_stop();
-            return false;
-        }
-    }
-    i2c_bb_stop();
-    return true;
+    return i2c_bb_send(data, len);
 }
 
 bool hal_i2c_read(uint8_t addr, uint8_t *data, size_t len) {
@@ -333,12 +332,7 @@ bool hal_i2c_read(uint8_t addr, uint8_t *data, size_t len) {
         i2c_bb_stop();
         return false;
     }
-    for (size_t i = 0; i < len; i++) {
-        bool ack = (i + 1 < len);
-        data[i] = i2c_bb_read_byte(ack);
-    }
-    i2c_bb_stop();
-    return true;
+    return i2c_bb_receive(data, len);
 }
 
 bool hal_i2c_write_reg(uint8_t addr, uint8_t reg, const uint8_t *data, size_t len) {
@@ -353,14 +347,7 @@ bool hal_i2c_write_reg(uint8_t addr, uint8_t reg, const uint8_t *data, size_t le
         i2c_bb_stop();
         return false;
     }
-    for (size_t i = 0; i < len; i++) {
-        if (!i2c_bb_write_byte(data[i])) {
-            i2c_bb_stop();
-            return false;
-        }
-    }
-    i2c_bb_stop();
-    return true;
+    return i2c_bb_send(data, len);
 }
 
 bool hal_i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, size_t len) {
@@ -381,12 +368,7 @@ bool hal_i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, size_t len) {
         i2c_bb_stop();
         return false;
     }
-    for (size_t i = 0; i < len; i++) {
-        bool ack = (i + 1 < len);
-        data[i] = i2c_bb_read_byte(ack);
-    }
-    i2c_bb_stop();
-    return true;
+    return i2c_bb_receive(data, len);
 }
 
 // =============================================================================
