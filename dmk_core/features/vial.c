@@ -437,15 +437,21 @@ static void vial_storage_init_default(void) {
 #define VIAL_HAS_BUILTIN_STORAGE 1
 #endif
 
-#ifdef MCU_milandr
-bool vial_platform_storage_load(void) {
-    const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)EEPROM_STORAGE_ADDR;
+#ifdef VIAL_HAS_BUILTIN_STORAGE
+static void vial_load_stored_data(const vial_storage_data_t *flash_storage) {
     if (flash_storage->magic == VIAL_EEPROM_MAGIC) {
         memcpy(&vial_storage.data, flash_storage, sizeof(vial_storage_data_t));
         rgb_set_config(vial_storage.data.rgb_cfg);
     } else {
         vial_storage_init_default();
     }
+}
+#endif
+
+#ifdef MCU_milandr
+bool vial_platform_storage_load(void) {
+    const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)EEPROM_STORAGE_ADDR;
+    vial_load_stored_data(flash_storage);
     return true;
 }
 
@@ -518,12 +524,7 @@ bool vial_platform_storage_load(void) {
     dmk_journal_record_t record = dmk_journal_latest(&journal, sizeof(vial_storage_data_t));
     const vial_storage_data_t *stored =
         record.data ? (const void *)record.data : (const void *)(XIP_BASE + FLASH_STORAGE_OFFSET);
-    if (stored->magic == VIAL_EEPROM_MAGIC) {
-        memcpy(&vial_storage.data, stored, sizeof(vial_storage_data_t));
-        rgb_set_config(vial_storage.data.rgb_cfg);
-    } else {
-        vial_storage_init_default();
-    }
+    vial_load_stored_data(stored);
     return true;
 }
 void vial_platform_storage_save_now(void) {
@@ -550,12 +551,7 @@ void vial_platform_storage_save_now(void) {
 
 bool vial_platform_storage_load(void) {
     const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)BAIKAL_FLASH_STORAGE_ADDR;
-    if (flash_storage->magic == VIAL_EEPROM_MAGIC) {
-        memcpy(&vial_storage.data, flash_storage, sizeof(vial_storage_data_t));
-        rgb_set_config(vial_storage.data.rgb_cfg);
-    } else {
-        vial_storage_init_default();
-    }
+    vial_load_stored_data(flash_storage);
     return true;
 }
 
@@ -599,12 +595,7 @@ void vial_platform_storage_save_now(void) {
 
 bool vial_platform_storage_load(void) {
     const vial_storage_data_t *flash_storage = (const vial_storage_data_t *)NRF_FLASH_STORAGE_PAGE_ADDR;
-    if (flash_storage->magic == VIAL_EEPROM_MAGIC) {
-        memcpy(&vial_storage.data, flash_storage, sizeof(vial_storage_data_t));
-        rgb_set_config(vial_storage.data.rgb_cfg);
-    } else {
-        vial_storage_init_default();
-    }
+    vial_load_stored_data(flash_storage);
     return true;
 }
 
