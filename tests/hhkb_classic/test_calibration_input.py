@@ -10,7 +10,7 @@ class CalibrationInputTest(unittest.TestCase):
     def test_calibration_releases_keys_and_finish_restores_publication(self):
         source = (ROOT / 'keyboards/hhkb_pro/modules/ec/matrix.c').read_text()
         start = source.index('        bool calibrating = hhkb_is_calibrating();')
-        end = source.index('\n#ifdef HHKB_SCAN_DIAGNOSTICS\n        if (!first_event)', start)
+        end = source.index('\n#ifdef HHKB_SCAN_DIAGNOSTICS\n        if (measure_scan)', start)
         publish = source[start:end]
         code = r'''
 #include <assert.h>

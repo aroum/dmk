@@ -13,6 +13,8 @@ class UsbRetryTest(unittest.TestCase):
             'void usb_report_diag_snapshot(', 'void usb_report_diag_complete(', 'void USB_HID_ResyncKeyboard(', 'static void usb_keyboard_flush(',
             'static bool usb_enqueue_key_report('))
         production += '\n' + function((ROOT/'dmk_core/drivers/usb_descriptors.c').read_text(),'void tud_hid_report_complete_cb(')
+        settings = (ROOT / "keyboards/hhkb_pro/modules/ec/ec_settings.c").read_text()
+        production = function(settings, "bool hhkb_get_debug_flag(") + "\n" + production
         harness = r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -21,6 +23,8 @@ class UsbRetryTest(unittest.TestCase):
 #define HHKB_USB_REPORT_DIAGNOSTICS 1
 #include "usb_report_diag.h"
 static usb_report_diag_t s_report_diag;
+static volatile uint8_t s_debug_flags = 1U << 4;
+static bool paranoid;
 #define pdTRUE 1
 #define pdMS_TO_TICKS(x) (x)
 typedef struct {unsigned Modifier,Keycodes;} Keyboard;
@@ -39,7 +43,7 @@ static bool tud_suspended(void){return suspended;}
 static bool tud_hid_ready(void){return ready;}
 static bool keyboard_power_saving_enabled(void){return true;}
 static bool usb_remote_wakeup_enabled(void){return false;}
-static bool keyboard_paranoid_mode(void){return false;}
+static bool keyboard_paranoid_mode(void){return paranoid;}
 #define ITF_NUM_KEYBOARD 0
 static void tud_remote_wakeup(void){}
 static void usb_keyboard_report_armed(void){}
@@ -91,6 +95,20 @@ int main(void){
  mounted=false;attempts=0;assert(usb_enqueue_key_report(&event));assert(!attempts);
  assert(s_report_diag.dropped==1);
  mounted=true;suspended=true;assert(usb_enqueue_key_report(&event));assert(!attempts && s_report_diag.dropped==1);
+ s_debug_flags=0;suspended=false;blocked=1;
+ count=0;
+ assert(!usb_enqueue_key_report(&event) && s_resync_pending);
+ usb_keyboard_flush();usb_keyboard_flush();
+ tud_hid_report_complete_cb(0,keyboard,1);
+ assert(!count && !s_resync_pending && sent==5);
+ assert(s_report_diag.dropped==1 && s_report_diag.resync==1 && s_report_diag.submitted==3);
+ assert(s_report_diag.busy==1 && s_report_diag.completed==2);
+ s_debug_flags=0x3f;paranoid=true;
+ assert(!hhkb_get_debug_flag(0x3f));
+ usb_report_diag_complete(0,keyboard,1);
+ assert(s_report_diag.completed==2);
+ paranoid=false;
+ assert(hhkb_get_debug_flag(1U << 4));
  return 0;
 }
 '''

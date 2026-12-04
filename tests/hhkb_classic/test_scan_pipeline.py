@@ -93,7 +93,8 @@ static bool hhkb_cal_is_capturing_baseline(void){return capture;}
 static bool hhkb_is_calibrating(void){return calibrating;}
 static rt_cfg_t hhkb_get_scan_cfg(void){return cfg;}
 static rt_key_t *hhkb_get_rt_key(unsigned col,unsigned row){return &s_rt_keys[col][row];}
-static bool hhkb_get_debug_flag(unsigned f){assert(f==1);return debug;}
+#define DEBUG_FLAG_RATE (1U << 2)
+static bool hhkb_get_debug_flag(unsigned f){assert(f==1 || f==DEBUG_FLAG_RATE);return f==DEBUG_FLAG_RATE || debug;}
 static unsigned __get_PRIMASK(void){return primask;}
 static void __disable_irq(void){primask=1;}
 static void __set_PRIMASK(unsigned p){primask=p;}

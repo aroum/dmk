@@ -65,7 +65,8 @@ void TIM2_IRQHandler(void) {
 #if HHKB_SOF_LOCK
     step = sof_lock_step(fired, step, s_scan_period_ms);
 #elif defined(HHKB_SCAN_DIAGNOSTICS)
-    sof_lock_note_fire(fired);
+    if (hhkb_get_debug_flag(DEBUG_FLAG_RATE))
+        sof_lock_note_fire(fired);
 #endif
     uint16_t next = (uint16_t)(fired + step);
     TIM2->CCR1 = next;
@@ -99,7 +100,6 @@ void hhkb_get_rt_rebuild(uint32_t *ms, uint32_t *count) {
         *count = s_rt_rebuild_count;
 }
 
-static volatile uint32_t s_matrix_scan_count;
 static volatile uint32_t s_matrix_scan_us;
 static volatile uint32_t s_matrix_scan_max_us;
 static volatile uint32_t s_matrix_period_us;
@@ -220,7 +220,8 @@ void matrix_task(void *pvParameters) {
     TIM2->EGR = TIM_EGR_UG;
     TIM2->CR1 = TIM_CR1_CEN;
 #ifdef HHKB_SCAN_DIAGNOSTICS
-    uint16_t previous_scan_start = (uint16_t)TIM2->CNT;
+    uint16_t previous_scan_start = 0;
+    bool previous_scan_timed = false;
 #endif
     s_matrix_task = xTaskGetCurrentTaskHandle();
     update_scan_period();
@@ -474,26 +475,29 @@ void matrix_task(void *pvParameters) {
         uint16_t sof_fire = sof_lock_last_fire();
 #endif
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        if (notifications > 1)
-            s_matrix_scan_deadline_misses += notifications - 1;
+        const bool measure_scan = hhkb_get_debug_flag(DEBUG_FLAG_RATE);
+        uint16_t scan_start = 0;
+        if (measure_scan) {
+            if (notifications > 1)
+                s_matrix_scan_deadline_misses += notifications - 1;
+            scan_start = (uint16_t)TIM2->CNT;
+            if (previous_scan_timed)
+                s_matrix_period_us = (uint16_t)(scan_start - previous_scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+            previous_scan_start = scan_start;
+        }
+        previous_scan_timed = measure_scan;
 #else
         (void)notifications;
-#endif
-#ifdef HHKB_SCAN_DIAGNOSTICS
-        uint16_t scan_start = (uint16_t)TIM2->CNT;
-        if (s_matrix_scan_count != 0) {
-            s_matrix_period_us = (uint16_t)(scan_start - previous_scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
-        }
-        previous_scan_start = scan_start;
 #endif
         hhkb_calibration_apply_pending();
         hhkb_matrix_scan_raw(s_matrix_state, battery);
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        uint32_t scan_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
-        s_matrix_scan_us = scan_us;
-        if (scan_us > s_matrix_scan_max_us)
-            s_matrix_scan_max_us = scan_us;
-        s_matrix_scan_count++;
+        if (measure_scan) {
+            uint32_t scan_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+            s_matrix_scan_us = scan_us;
+            if (scan_us > s_matrix_scan_max_us)
+                s_matrix_scan_max_us = scan_us;
+        }
 #endif
 
         // VIA reads s_matrix_state directly. Keep that physical state live,
@@ -515,7 +519,8 @@ void matrix_task(void *pvParameters) {
             };
             if (xQueueSend(matrix_queue, &event, 0) != pdPASS) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
-                s_matrix_queue_full++;
+                if (measure_scan)
+                    s_matrix_queue_full++;
 #endif
                 // Retry this row from its latest scan on the next pass.
                 break;
@@ -525,18 +530,17 @@ void matrix_task(void *pvParameters) {
         }
 
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        if (!first_event) {
-            UBaseType_t waiting = uxQueueMessagesWaiting(matrix_queue);
-            if (waiting > s_matrix_queue_peak)
-                s_matrix_queue_peak = waiting;
+        if (measure_scan) {
+            if (!first_event) {
+                UBaseType_t waiting = uxQueueMessagesWaiting(matrix_queue);
+                if (waiting > s_matrix_queue_peak)
+                    s_matrix_queue_peak = waiting;
+                sof_lock_note_publish();
+            }
+            uint32_t work_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+            if (work_us > s_matrix_work_max_us)
+                s_matrix_work_max_us = work_us;
         }
-        uint32_t work_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
-        if (work_us > s_matrix_work_max_us)
-            s_matrix_work_max_us = work_us;
-#endif
-#ifdef HHKB_SCAN_DIAGNOSTICS
-        if (!first_event)
-            sof_lock_note_publish();
 #endif
 #if HHKB_SOF_LOCK
         sof_lock_note_work(sof_fire);

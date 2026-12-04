@@ -50,15 +50,14 @@ static uint8_t s_keyboard_queue_storage[KEYBOARD_REPORT_QUEUE_LENGTH * sizeof(qu
 static QueueHandle_t s_keyboard_queue;
 static USB_HID_KeyboardReport_TypeDef s_latest_keyboard_report = {.ReportID = 1};
 static uint16_t s_latest_consumer;
-#if defined(MATRIX_REPORT_BATCH) && defined(HHKB_SCAN_DIAGNOSTICS)
-static volatile uint32_t s_usb_keyboard_queue_peak;
-static volatile uint32_t s_usb_keyboard_queue_full;
-#endif
 
 #ifndef KEYBOARD_REPORT_ENQUEUE_TRIES
 #define KEYBOARD_REPORT_ENQUEUE_TRIES 8
 #endif
 static volatile bool s_resync_pending;
+#if defined(HHKB_USB_REPORT_DIAGNOSTICS) || defined(HHKB_SCAN_DIAGNOSTICS)
+extern bool hhkb_get_debug_flag(uint8_t flag);
+#endif
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
 static usb_report_diag_t s_report_diag;
 void usb_report_diag_snapshot(usb_report_diag_t *out) {
@@ -69,7 +68,7 @@ void usb_report_diag_snapshot(usb_report_diag_t *out) {
 }
 // TinyUSB calls this after a HID IN report completes, not for arbitrary endpoints.
 void usb_report_diag_complete(uint8_t instance, uint8_t const *report, uint16_t len) {
-    if (instance == 0 && len && (report[0] == 1 || report[0] == 2))
+    if (instance == 0 && len && (report[0] == 1 || report[0] == 2) && hhkb_get_debug_flag(1U << 4))
         ++s_report_diag.completed;
 }
 #endif
@@ -97,7 +96,8 @@ static void usb_keyboard_flush(void) {
     if (s_resync_pending && s_keyboard_queue && uxQueueMessagesWaiting(s_keyboard_queue) == 0) {
         s_resync_pending = false;
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
-        ++s_report_diag.resync;
+        if (hhkb_get_debug_flag(1U << 4))
+            ++s_report_diag.resync;
 #endif
         USB_HID_ResyncKeyboard();
     }
@@ -107,10 +107,12 @@ static void usb_keyboard_flush(void) {
     bool sent = report.report_id == 1 ? tud_hid_keyboard_report(1, report.keyboard.Modifier, report.keyboard.Keycodes)
                                       : tud_hid_report(2, &report.consumer, sizeof(report.consumer));
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
-    if (sent)
-        ++s_report_diag.submitted;
-    else
-        ++s_report_diag.busy;
+    if (hhkb_get_debug_flag(1U << 4)) {
+        if (sent)
+            ++s_report_diag.submitted;
+        else
+            ++s_report_diag.busy;
+    }
 #endif
     if (sent) {
         if (report.report_id == 1)
@@ -127,16 +129,7 @@ static bool usb_enqueue_key_report(const queued_key_report_t *report) {
         }
     }
     for (unsigned tries = 0; tries < KEYBOARD_REPORT_ENQUEUE_TRIES && tud_mounted() && !tud_suspended(); tries++) {
-#if defined(MATRIX_REPORT_BATCH) && defined(HHKB_SCAN_DIAGNOSTICS)
-        if (uxQueueSpacesAvailable(s_keyboard_queue) == 0)
-            s_usb_keyboard_queue_full++;
-#endif
         if (xQueueSend(s_keyboard_queue, report, pdMS_TO_TICKS(1)) == pdTRUE) {
-#if defined(MATRIX_REPORT_BATCH) && defined(HHKB_SCAN_DIAGNOSTICS)
-            UBaseType_t waiting = uxQueueMessagesWaiting(s_keyboard_queue);
-            if (waiting > s_usb_keyboard_queue_peak)
-                s_usb_keyboard_queue_peak = waiting;
-#endif
             if (s_usb_task_handle)
                 xTaskNotifyGive(s_usb_task_handle);
             return true;
@@ -145,7 +138,8 @@ static bool usb_enqueue_key_report(const queued_key_report_t *report) {
     if (tud_mounted() && !tud_suspended()) {
         // Host stopped polling: drop and resend the latest full state later.
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
-        ++s_report_diag.dropped;
+        if (hhkb_get_debug_flag(1U << 4))
+            ++s_report_diag.dropped;
 #endif
         s_resync_pending = true;
         if (s_usb_task_handle)
@@ -191,7 +185,8 @@ static void usb_device_task(void *param) {
 #endif
     while (1) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        TickType_t work_start = xTaskGetTickCount();
+        bool measure_usb_work = hhkb_get_debug_flag(1U << 2);
+        TickType_t work_start = measure_usb_work ? xTaskGetTickCount() : 0;
 #endif
 #ifdef HHKB_HYBRID
         // Only the USB owner task may tear down/recreate the TinyUSB stack.
@@ -265,8 +260,8 @@ static void usb_device_task(void *param) {
 #endif
         }
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        TickType_t work_ticks = xTaskGetTickCount() - work_start;
-        if (work_ticks >= pdMS_TO_TICKS(20)) {
+        TickType_t work_ticks = measure_usb_work ? xTaskGetTickCount() - work_start : 0;
+        if (measure_usb_work && work_ticks >= pdMS_TO_TICKS(20)) {
             extern void debug_console_printf(const char *, ...);
             debug_console_printf("[CFG] USB work=%lu ms\r\n", (unsigned long)(work_ticks * portTICK_PERIOD_MS));
         }

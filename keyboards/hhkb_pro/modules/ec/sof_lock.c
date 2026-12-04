@@ -3,6 +3,7 @@
 #include "sof_lock.h"
 #include "FreeRTOS.h"
 #include "config.h"
+#include "ec_settings.h"
 #include "stm32l072xx.h"
 #include "task.h"
 
@@ -13,6 +14,7 @@ static volatile bool s_report_pending;
 static volatile uint16_t s_publish_compare;
 static volatile uint16_t s_age_from;
 static volatile uint16_t s_arm_time;
+static volatile bool s_measure_report;
 static volatile uint32_t s_age_sum, s_age_cnt, s_age_max;
 static volatile uint32_t s_prep_sum, s_prep_max;
 static volatile uint32_t s_xfer_sum, s_xfer_max;
@@ -34,8 +36,15 @@ void sof_lock_note_publish(void) {
 void usb_keyboard_report_armed(void) {
     if (!s_report_pending) {
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        s_arm_time = (uint16_t)TIM2->CNT;
-        s_age_from = s_publish_compare;
+        s_measure_report = hhkb_get_debug_flag(DEBUG_FLAG_RATE);
+#if !HHKB_SOF_LOCK
+        if (!s_measure_report)
+            return;
+#endif
+        if (s_measure_report) {
+            s_arm_time = (uint16_t)TIM2->CNT;
+            s_age_from = s_publish_compare;
+        }
 #endif
         s_report_pending = true;
     }
@@ -142,6 +151,12 @@ void sof_lock_reset(void) {
 void usb_xfer_complete_from_isr(void) {
     if (!s_report_pending)
         return;
+#if !HHKB_SOF_LOCK && defined(HHKB_SCAN_DIAGNOSTICS)
+    if (!hhkb_get_debug_flag(DEBUG_FLAG_RATE)) {
+        s_report_pending = false;
+        return;
+    }
+#endif
     uint16_t now = (uint16_t)TIM2->CNT;
 #if HHKB_SOF_LOCK
     if (fresh(now)) {
@@ -179,6 +194,12 @@ void usb_xfer_complete_from_isr(void) {
 #endif
     s_report_pending = false;
 #ifdef HHKB_SCAN_DIAGNOSTICS
+    if (!s_measure_report)
+        return;
+#if HHKB_SOF_LOCK
+    if (!hhkb_get_debug_flag(DEBUG_FLAG_RATE))
+        return;
+#endif
     uint32_t prep = (uint16_t)(s_arm_time - s_age_from);
     uint32_t xfer = (uint16_t)(now - s_arm_time);
     uint32_t age = (uint16_t)(now - s_age_from);

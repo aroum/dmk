@@ -389,6 +389,11 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_t
     return 0;
 }
 
+__attribute__((weak)) bool hhkb_get_debug_flag(uint8_t flag) {
+    (void)flag;
+    return false;
+}
+
 #ifdef VIAL
 static uint8_t pending_vial_response[32];
 static volatile bool has_pending_vial_response = false;
@@ -402,9 +407,11 @@ void vial_flush_pending_report(void) {
     if (has_pending_vial_response && tud_hid_n_ready(ITF_NUM_VIAL)) {
         if (tud_hid_n_report(ITF_NUM_VIAL, 0, pending_vial_response, 32)) {
             has_pending_vial_response = false;
-            vial_tx_submit_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_tx_submit_count++;
         } else {
-            vial_tx_fail_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_tx_fail_count++;
         }
     }
 }
@@ -420,7 +427,8 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_
     }
 #ifdef VIAL
     if (instance == ITF_NUM_VIAL) {
-        vial_tx_complete_count++;
+        if (hhkb_get_debug_flag(1U << 1))
+            vial_tx_complete_count++;
         vial_flush_pending_report();
     }
 #endif
@@ -443,10 +451,6 @@ __attribute__((weak)) void hhkb_calc_rates(uint32_t elapsed_ms) {
 }
 __attribute__((weak)) uint32_t hhkb_get_matrix_rate_hz(void) {
     return 0;
-}
-__attribute__((weak)) bool hhkb_get_debug_flag(uint8_t flag) {
-    (void)flag;
-    return false;
 }
 __attribute__((weak)) uint8_t hhkb_get_scan_rate(void) {
     return 4;
@@ -516,23 +520,15 @@ static uint32_t s_usb_loop_total = 0;
 static uint32_t s_usb_loop_prev = 0;
 
 void vial_diag_task(void) {
-    s_usb_loop_total++;
+    const bool measure_rate = hhkb_get_debug_flag(1U << 2);
+    if (measure_rate)
+        s_usb_loop_total++;
     uint32_t now = xTaskGetTickCount();
     uint32_t elapsed_ticks = now - s_last_diag_tick;
     if (elapsed_ticks >= pdMS_TO_TICKS(1000)) {
         s_last_diag_tick = now;
-        uint32_t elapsed_ms = (uint32_t)(elapsed_ticks * portTICK_PERIOD_MS);
-        if (elapsed_ms == 0)
-            elapsed_ms = 1000;
-
-        uint32_t usb_diff = s_usb_loop_total - s_usb_loop_prev;
-        s_usb_loop_prev = s_usb_loop_total;
-        // 32-bit is exact here: usb_diff would need > 4.29M USB loops/s to overflow.
-        uint32_t usb_rate_hz = (usb_diff * 1000U + (elapsed_ms / 2)) / elapsed_ms;
-
-        hhkb_calc_rates(elapsed_ms);
 #ifdef HHKB_SCAN_DIAGNOSTICS
-        {
+        if (measure_rate) {
             // RT cache rebuilds are recorded in the matrix task and logged
             // here; its 1 KB stack cannot carry the printf chain itself.
             static uint32_t s_rt_rebuild_logged;
@@ -562,7 +558,17 @@ void vial_diag_task(void) {
                                  has_pending_vial_response ? 1 : 0);
         }
 
-        if (hhkb_get_debug_flag(1U << 2)) { // DEBUG_FLAG_RATE
+        if (measure_rate) {
+            uint32_t elapsed_ms = (uint32_t)(elapsed_ticks * portTICK_PERIOD_MS);
+            if (elapsed_ms == 0)
+                elapsed_ms = 1000;
+
+            uint32_t usb_diff = s_usb_loop_total - s_usb_loop_prev;
+            s_usb_loop_prev = s_usb_loop_total;
+            // 32-bit is exact here: usb_diff would need > 4.29M USB loops/s to overflow.
+            uint32_t usb_rate_hz = (usb_diff * 1000U + (elapsed_ms / 2)) / elapsed_ms;
+
+            hhkb_calc_rates(elapsed_ms);
 #ifdef HHKB_SCAN_DIAGNOSTICS
             uint32_t scan_us = 0, scan_max_us = 0, work_max_us = 0, missed = 0, q_full = 0;
             hhkb_get_scan_diagnostics(&scan_us, &scan_max_us, &work_max_us, &missed, &q_full);
@@ -601,14 +607,17 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_
 #ifdef VIAL
     if (instance == ITF_NUM_VIAL) {
         if (bufsize >= 32) {
-            vial_rx_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_rx_count++;
             uint8_t response[32];
             vial_process_packet(buffer, response);
             if (tud_hid_n_report(ITF_NUM_VIAL, 0, response, 32)) {
-                vial_tx_submit_count++;
+                if (hhkb_get_debug_flag(1U << 1))
+                    vial_tx_submit_count++;
                 has_pending_vial_response = false;
             } else {
-                vial_tx_fail_count++;
+                if (hhkb_get_debug_flag(1U << 1))
+                    vial_tx_fail_count++;
                 memcpy(pending_vial_response, response, 32);
                 has_pending_vial_response = true;
             }

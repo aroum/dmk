@@ -279,6 +279,9 @@ __attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t 
 static inline __attribute__((always_inline, optimize("O2"))) bool
 scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, const rt_scan_cfg_t *prepared,
                     bool cache_all_valid, bool debug_topre, bool buffer_samples, bool *capture_failed, bool adc_autoff) {
+#if HHKB_SCAN_SLOT_PROFILE || HHKB_SCAN_PHASE_PROFILE
+    const bool profile_scan = hhkb_get_debug_flag(DEBUG_FLAG_RATE);
+#endif
     bool changed = false;
     uint16_t row_settle_us = adc_autoff ? 25 : 2;
     static const uint16_t row_pins[MATRIX_ROWS] __attribute__((section(".RamFunc.scan_tables"))) = HHKB_ROW_BITS;
@@ -339,8 +342,9 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
             }
 #if HHKB_SCAN_SLOT_PROFILE
             // R2 -> R3 in C0, or the last row in C0 -> R0 in C1.
-            bool probe = col == 0 && row == (HHKB_SCAN_SLOT_PROFILE == 2 ? MATRIX_ROWS - 1 : 2);
-            bool probe_end = HHKB_SCAN_SLOT_PROFILE == 2 ? col == 1 && row == 0 : col == 0 && row == 3;
+            bool probe = profile_scan && col == 0 && row == (HHKB_SCAN_SLOT_PROFILE == 2 ? MATRIX_ROWS - 1 : 2);
+            bool probe_end = profile_scan &&
+                             (HHKB_SCAN_SLOT_PROFILE == 2 ? col == 1 && row == 0 : col == 0 && row == 3);
             if (!adc_autoff && probe_end) {
                 hhkb_slot_times = ((uint32_t)(uint16_t)(discharge_start - probe_start) << 16) |
                                   (uint16_t)(discharge_start - probe_release);
@@ -361,7 +365,7 @@ scan_acquire_matrix(matrix_row_t current_matrix[], scan_pending_t *pending, cons
 #endif
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
             // Measure one populated position on ANSI and JIS, after one valid scan slot.
-            bool profile = !adc_autoff && col == 0 && row == 2;
+            bool profile = profile_scan && !adc_autoff && col == 0 && row == 2;
             uint16_t process_ticks = profile ? (uint16_t)(TIM2->CNT - discharge_start) : 0;
             uint16_t adc_start = 0;
 #endif

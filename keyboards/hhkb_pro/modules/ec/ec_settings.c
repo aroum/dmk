@@ -14,6 +14,7 @@
 #include "socd.h"
 #include "stm32l0xx.h"
 #include "task.h"
+#include "usb.h"
 #include "usb_descriptors.h"
 #include <string.h>
 #define CAL_REQ_ENTER() taskENTER_CRITICAL()
@@ -796,7 +797,7 @@ uint8_t hhkb_get_actuation_point_pct(void) {
 
 // Debug API
 bool hhkb_get_debug_flag(uint8_t flag) {
-    return (s_debug_flags & flag) != 0;
+    return (s_debug_flags & flag) != 0 && !keyboard_paranoid_mode();
 }
 
 void hhkb_set_debug_flag(uint8_t flag, bool enabled) {
@@ -810,7 +811,8 @@ void hhkb_set_debug_flag(uint8_t flag, bool enabled) {
 }
 
 void hhkb_record_matrix_scan(void) {
-    s_matrix_scans_total++;
+    if (hhkb_get_debug_flag(DEBUG_FLAG_RATE))
+        s_matrix_scans_total++;
 }
 
 uint32_t hhkb_get_matrix_rate_hz(void) {
