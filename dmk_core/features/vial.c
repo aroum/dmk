@@ -992,11 +992,17 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
         break;
     }
 
+#ifndef VIA_KEYMAP_COL
+#define VIA_KEYMAP_COL(row, col) (col)
+#endif
+#define via_key_index(row, col) \
+    ((uint8_t)VIA_KEYMAP_COL(row, col) < NUM_COLS ? keyboard_get_flat_key_index(row, (uint8_t)VIA_KEYMAP_COL(row, col)) : -1)
+
     case VIA_DYNAMIC_KEYMAP_GET_KEYCODE: {
         uint8_t layer = request[1];
         uint8_t row = request[2];
         uint8_t col = request[3];
-        int16_t ki = keyboard_get_flat_key_index(row, col);
+        int16_t ki = via_key_index(row, col);
         uint16_t via_key = 0x0001; // transparent default
         if (ki >= 0 && layer < DYNAMIC_KEYMAP_MAX_LAYERS) {
             via_key = to_via_keycode(dynamic_keymap[layer][ki]);
@@ -1011,7 +1017,7 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
         uint8_t row = request[2];
         uint8_t col = request[3];
         uint16_t via_key = ((uint16_t)request[4] << 8) | request[5];
-        int16_t ki = keyboard_get_flat_key_index(row, col);
+        int16_t ki = via_key_index(row, col);
         if (ki >= 0 && layer < DYNAMIC_KEYMAP_MAX_LAYERS) {
             dynamic_keymap[layer][ki] = from_via_keycode(via_key);
             vial_eeprom_save();
@@ -1036,7 +1042,7 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             uint16_t m_pos = matrix_size ? (idx % matrix_size) : 0;
             uint8_t row = m_pos / NUM_COLS;
             uint8_t col = m_pos % NUM_COLS;
-            int16_t ki = keyboard_get_flat_key_index(row, col);
+            int16_t ki = via_key_index(row, col);
             bool valid = layer < DYNAMIC_KEYMAP_MAX_LAYERS && ki >= 0 && ki < (int16_t)NUM_KEYS;
             unsigned pos = 4 + i * 2;
             if (writing) {

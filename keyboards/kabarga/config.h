@@ -94,6 +94,7 @@
 // vial.json hides 0,0..2,0 on the left half for 5-Column (Mini), so shift
 // left-half matrix tester columns 0..4 -> 1..5 to match Vial/DIA Matrix Tester.
 #define VIA_MATRIX_STATE_COL(row, col) ((row) < 3 ? (uint8_t)((col) + 1) : (col))
+#define VIA_KEYMAP_COL(row, col) ((row) < 3 ? ((col) > 0 ? (uint8_t)((col) - 1) : NUM_COLS) : (col))
 
 // {ROW, COL} coordinate mapping (defines flat key index order)
 // clang-format off
