@@ -204,3 +204,17 @@ Physical rotary encoders are first-class citizens in `dmk` and can be remapped d
 2. Go to the [Vial Web Client](https://vial.rocks/) or download the desktop app.
 3. Click "Start Vial" and select the detected keyboard.
 4. Modify any key or adjust RGB settings in the GUI and check that it instantly registers on your keyboard!
+
+## QMK Settings in Vial GUI
+
+Add `#define VIAL_QMK_SETTINGS` to a Vial keyboard configuration or pass it at build time.
+
+```bash
+./build_all.sh -b kabarga --mcu nrf52840 -d MINI,VIAL_QMK_SETTINGS
+```
+
+Vial lists settings for enabled features. DMK supports Tapping Term,
+Permissive Hold, Quick Tap Term, combo term, One-Shot timeout, cursor and
+wheel settings, and Vial macro tap delay. Permissive Hold follows DMK's
+hold-on-interrupt policy. Settings persist with the keymap. Resetting QMK
+Settings restores the build defaults and preserves the keymap.

@@ -1,3 +1,4 @@
+#include "vial_qmk_settings.h"
 #include "hold_tap.h"
 #include "config.h"
 #include "hold_tap_keycode.h"
@@ -21,13 +22,13 @@ static uint8_t s_active_ht_count = 0;
 __attribute__((weak)) uint16_t hold_tap_config_value(uint8_t id) {
     switch (id) {
     case 0:
-        return TAPPING_TERM_DEFAULT;
+        return VIAL_QMK_VALUE(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
     case 1:
-        return DMK_PERMISSIVE_HOLD_ENABLED;
+        return VIAL_QMK_VALUE(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
     case 2:
         return 0;
     case 3:
-        return QUICK_TAP_TERM;
+        return VIAL_QMK_VALUE(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
     default:
         return 0;
     }
@@ -131,7 +132,7 @@ bool hold_tap_process_event(uint8_t row, uint8_t col, uint32_t key, bool pressed
 
     if (pressed) {
         // Quick-Tap / Auto-repeat tap detection:
-        // If the exact same Hold-Tap key was recently tapped and released within QUICK_TAP_TERM,
+        // If the exact same Hold-Tap key was recently tapped and released within the quick-tap interval,
         // treat this press as a continuous tap hold (repeating the tap keycode).
         uint16_t quick_tap_ms = hold_tap_config_value(3);
         bool repeat = s_last_release.valid && quick_tap_ms && s_last_release.row == row && s_last_release.col == col &&

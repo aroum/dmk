@@ -180,6 +180,15 @@ clang -Wall -Wextra -Wno-unused-variable -DVIAL -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm3
 "${SCRIPT_DIR}/tests/test_vial_keycodes"
 rm -f "${SCRIPT_DIR}/tests/test_vial_keycodes"
 
+clang -Wall -Wextra -Wno-unused-variable -DVIAL -DVIAL_QMK_SETTINGS -DconfigTICK_RATE_HZ=1000 \
+    -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/keyboards/kabarga" \
+    -I "${SCRIPT_DIR}/dmk_core/include" -I "${SCRIPT_DIR}/dmk_core/config" \
+    -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/features" \
+    "${SCRIPT_DIR}/tests/test_vial_qmk_settings.c" "${SCRIPT_DIR}/dmk_core/features/vial.c" \
+    -o "${SCRIPT_DIR}/tests/test_vial_qmk_settings"
+"${SCRIPT_DIR}/tests/test_vial_qmk_settings"
+rm -f "${SCRIPT_DIR}/tests/test_vial_qmk_settings"
+
 if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/rapid_trigger.c" ]]; then
     # HHKB Classic host-only algorithm and EEPROM guard tests
     HHKB_TEST_DIR="${SCRIPT_DIR}/tests/hhkb_classic"
