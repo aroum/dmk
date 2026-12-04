@@ -94,15 +94,15 @@ In VIA v3 mode, the keyboard firmware reports its exact build version dynamicall
      This allows you to store both layout definitions in the same keyboard folder and switch seamlessly via your configuration file.
 
 2. **Automatic Compression**:
-   The CMake build system automatically invokes a Python tool (`tools/vial/compress.py`) to compress the selected layout definition (`via.json` or `vial.json`) using LZMA (`FORMAT_ALONE` container format). This generates a C header `vial_generated.h` in the keyboard directory containing:
+   The CMake build system automatically invokes a Python tool (`tools/vial/compress.py`) to compress the selected layout definition (`via.json` or `vial.json`) using LZMA (`FORMAT_ALONE` container format). CMake writes any automatically generated JSON and the generated C header `vial_generated.h` to the build directory. The header contains:
    - `vial_keyboard_def[]`: The compressed JSON layout array.
    - `vial_keyboard_id[]`: A stable 8-byte ID hashed from the layout file.
 
 3. **Dynamic Keymap & EEPROM Storage**:
-   On startup, the firmware initializes the keymap and loads saved configurations from EEPROM if available.
+   On startup, the firmware initializes the keymap and loads saved settings from the platform’s persistent storage, when available.
    - All matrix key resolution logic reads from the writeable dynamic keymap.
    - Vial can instantly edit any keycode on-the-fly.
-   - Configuration changes (keymap, macros, and RGB settings) are saved persistently to EEPROM (currently supported on Milandr MCUs) when you trigger a save in the Vial GUI.
+   - Configuration changes (keymap, macros, and RGB settings) are saved by the platform’s storage implementation. Built-in implementations exist for Milandr, Baikal, nRF52840, RP2040 and RP2350. HHKB Pro and Le Capybara provide their own storage implementations.
 
 ---
 

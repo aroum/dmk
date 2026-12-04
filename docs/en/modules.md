@@ -430,7 +430,7 @@ endfunction()
 
 ### Replacing hardware drivers
 
-For an external package, `drivers/` is used automatically. A file with the same name replaces a selected source under `dmk_core/drivers/`, in both core and platform source lists. For example, `drivers/gpio.c` replaces DMK's MCU-dispatching `gpio.c`; `drivers/app_usb_tinyusb.c` can replace the default transport. Features such as layers and HT are not replaced by this mechanism. Optional bus drivers are selected only when the keyboard/modules use them.
+For an external package, `drivers/` is used automatically. A file with the same name replaces a selected source in the core or platform source list. For example, `drivers/gpio.c` supplies the platform GPIO implementation, and `drivers/app_usb_tinyusb.c` can replace the default transport. Features such as layers and HT are not replaced by this mechanism. Optional bus drivers are selected only when the keyboard/modules use them.
 
 To use another directory, set `DMK_PLATFORM_DRIVER_DIR` in the manifest (relative to the platform package, or absolute). To supply several implementations in one source/library, set `DMK_PLATFORM_EXCLUDE_DRIVERS` to a list of default driver filenames and include your replacement code in `PLATFORM_SRC`/`PLATFORM_LIBS`:
 
@@ -448,7 +448,7 @@ A platform may place the following optional files on its include path through `P
 - `dmk_platform_gpio.h` supplies inline GPIO access and snapshot functions for an external implementation. Pair it with the platform GPIO driver selected through `DMK_PLATFORM_DRIVER_DIR`.
 - `dmk_platform_freertos.h` sets platform-specific FreeRTOS values before the common defaults. Use consistent values for the kernel and its callers.
 - `dmk_platform_usb.h` supplies options or helpers consumed by the shared TinyUSB transport. For example, `DMK_USB_ENUMERATION_WAIT_MS` sets its enumeration polling interval.
-- `dmk_platform_vial_storage.inc` can supply a storage implementation in the Vial translation unit. Define `VIAL_HAS_BUILTIN_STORAGE` in that file when replacing the default weak load/save functions. `dmk_platform_vial_reset.inc` can provide `vial_platform_settings_reset` for builds with `VIA_FULL_SETTINGS_RESET`. These fragments share private Vial state and should be built against the same DMK revision.
+- To implement Vial storage, add a source file to `PLATFORM_SRC` and define `vial_platform_storage_load` and `vial_platform_storage_save_now`. Alternatively, put both functions in `dmk_platform_vial_storage.inc` on the include path. Vial includes that file directly and omits its weak load/save defaults. `dmk_platform_vial_reset.inc` can supply `vial_platform_settings_reset` when `VIA_FULL_SETTINGS_RESET` is enabled.
 
 ### Local and remote-config builds
 
