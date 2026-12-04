@@ -289,6 +289,29 @@
     border-color: var(--accent);
     background: #424242;
   }
+  .via-basic-kbd {
+    position: relative;
+    flex-shrink: 0;
+    margin: 2px auto;
+    user-select: none;
+  }
+  .via-key-btn.palette-key {
+    position: absolute;
+    min-width: 0;
+    padding: 2px;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.05;
+    font-size: 11px;
+  }
+  .via-key-btn.palette-key.special {
+    background: var(--panel-2);
+  }
+  .via-key-btn.palette-key .sub-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 500;
+  }
   @media (max-width: 700px) {
     .via-bottom { grid-template-columns: 1fr; }
     .via-cats { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
@@ -451,6 +474,12 @@
     align-items: center;
     gap: 8px;
   }
+  .console-actions {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
   pre.console {
     margin: 0;
     padding: 12px;
@@ -569,13 +598,15 @@
     width: min(245px, 100%); background: var(--panel-2); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font: inherit;
   }
-  #keycodeDialog, #anyKeycodeDialog {
+  #keycodeDialog, #anyKeycodeDialog, #modComboDialog {
     min-width: min(335px, 90vw); color: var(--text); background: var(--panel);
     border: 1px solid var(--border); border-radius: 12px; padding: 18px;
   }
-  #keycodeDialog h2 { margin: 0 0 8px; font-size: 17px; }
-  #keycodeDialog .toolbar { justify-content: end; margin-top: 12px; }
-  #keycodeDialog::backdrop { background: #0008; }
+  #keycodeDialog h2, #modComboDialog h2 { margin: 0 0 8px; font-size: 17px; }
+  #keycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
+  #keycodeDialog::backdrop, #modComboDialog::backdrop { background: #0008; }
+  .mod-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+  .mod-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
   @media (max-width: 700px) {
     #tab-keymap > .via-bottom { grid-template-rows: auto minmax(0, 1fr); }
   }
@@ -670,6 +701,20 @@
     <div class="toolbar"><button id="anyKeycodeCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
   </form>
 </dialog>
+<dialog id="modComboDialog">
+  <form id="modComboForm">
+    <h2>Modified key</h2>
+    <div class="mod-checks">
+      <label><input type="checkbox" id="modCtrl"> Ctrl</label>
+      <label><input type="checkbox" id="modShift"> Shift</label>
+      <label><input type="checkbox" id="modAlt"> Alt</label>
+      <label><input type="checkbox" id="modGui"> GUI</label>
+      <label><input type="checkbox" id="modRight"> Right</label>
+    </div>
+    <label class="ctrl-row">Key <select id="modComboKey"></select></label>
+    <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
+  </form>
+</dialog>
 <section id="startChoice" aria-labelledby="startChoiceTitle">
   <div>
     <h2 id="startChoiceTitle">Connect a keyboard or try the demo</h2>
@@ -745,6 +790,7 @@
       <div class="ctrl-row"><span>Save all keyboard settings</span><button id="exportBackup">Save</button></div>
       <div class="ctrl-row"><span>Load all keyboard settings</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
       <div class="ctrl-row"><span>Reset all keyboard settings</span><button id="resetBackup">Reset</button></div>
+      <div class="ctrl-row"><span>Enter bootloader</span><button id="bootloaderBackup">Bootloader</button></div>
       <output id="backupStatus" aria-live="polite"></output>
     </div>
   </section>
@@ -792,9 +838,9 @@
   <section id="tab-cal" class="tab-panel" hidden>
     <div class="statbar">
       <span id="calStatus">Calibration idle</span>
-      <button id="btnCalStart" disabled>Start Calibration</button>
+      <button id="btnCalStart" disabled>Start</button>
       <button id="btnCalFinish" disabled>Finish & Save</button>
-      <button id="btnSimCal">Simulate Calibration</button>
+      <button id="btnSimCal">Simulate</button>
     </div>
     <div class="kbd-wrap"><div class="kbd" id="kbdCal"></div></div>
     <div class="card" id="travelCurvePanel" hidden>
@@ -813,10 +859,12 @@
     <div class="statbar">
       <label>Debug device <select id="consoleDevice"></select></label>
       <button id="consoleChoose">Add device</button>
-      <button id="consoleStart">Start</button>
-      <button id="consoleSave">Save log</button>
-      <button id="consoleCopy">Copy log</button>
-      <button id="btnClearConsole">Clear</button>
+      <div class="console-actions">
+        <button id="consoleStart">Start</button>
+        <button id="consoleSave">Save</button>
+        <button id="consoleCopy">Copy</button>
+        <button id="btnClearConsole">Clear</button>
+      </div>
       <output id="consoleStatus" aria-live="polite"></output>
     </div>
     <pre class="console" id="consoleOut"></pre>
@@ -839,6 +887,7 @@ const VIA_CMD = {
   GET_CUSTOM: 0x08,
   SAVE_CUSTOM: 0x09,
   EEPROM_RESET: 0x0A,
+  BOOTLOADER_JUMP: 0x0B,
   MACRO_COUNT: 0x0C,
   MACRO_SIZE: 0x0D,
   MACRO_GET: 0x0E,
@@ -2075,6 +2124,32 @@ const KEY_CATALOG = [
   [0x00E5, "Right Shift", "KC_RSFT"],
   [0x00E6, "Right Alt", "KC_RALT"],
   [0x00E7, "Right GUI", "KC_RGUI"],
+  [0x7200, "GP A", "GP_A GP_BTN1"],
+  [0x7201, "GP B", "GP_B GP_BTN2"],
+  [0x7202, "GP X", "GP_X GP_BTN3"],
+  [0x7203, "GP Y", "GP_Y GP_BTN4"],
+  [0x7204, "GP LB", "GP_LB GP_BTN5"],
+  [0x7205, "GP RB", "GP_RB GP_BTN6"],
+  [0x7206, "GP Select", "GP_SELECT GP_BTN7"],
+  [0x7207, "GP Start", "GP_START GP_BTN8"],
+  [0x7208, "GP Home", "GP_HOME GP_BTN9"],
+  [0x7209, "GP L3", "GP_L3 GP_BTN10"],
+  [0x720A, "GP R3", "GP_R3 GP_BTN11"],
+  ...Array.from({length: 21}, (_, i) => [0x720B + i, `GP Btn ${i + 12}`, `GP_BTN${i + 12}`]),
+  [0x7220, "GP DPad Up", "GP_DPAD_UP"],
+  [0x7221, "GP DPad Down", "GP_DPAD_DOWN"],
+  [0x7222, "GP DPad Left", "GP_DPAD_LEFT"],
+  [0x7223, "GP DPad Right", "GP_DPAD_RIGHT"],
+  [0x7224, "GP LX Left", "GP_LX_L"],
+  [0x7225, "GP LX Right", "GP_LX_R"],
+  [0x7226, "GP LY Up", "GP_LY_U"],
+  [0x7227, "GP LY Down", "GP_LY_D"],
+  [0x7228, "GP RX Left", "GP_RX_L"],
+  [0x7229, "GP RX Right", "GP_RX_R"],
+  [0x722A, "GP RY Up", "GP_RY_U"],
+  [0x722B, "GP RY Down", "GP_RY_D"],
+  [0x722C, "GP LT", "GP_LT"],
+  [0x722D, "GP RT", "GP_RT"],
   [0x7100, "MI ON", "MI_ON"],
   [0x7101, "MI OFF", "MI_OFF"],
   [0x7102, "MI TOG", "MI_TOG"],
@@ -2347,6 +2422,38 @@ function renderKeymapBar() {
     };
     layerBar.appendChild(b);
   }
+  if (!state.viaDev?.opened) {
+    if (state.layerCount > 1) {
+      const minus = document.createElement("button");
+      minus.className = "layer-btn";
+      minus.id = "btnLayerRemove";
+      minus.title = "Remove layer";
+      minus.textContent = "−";
+      minus.onclick = () => {
+        if (state.layerCount <= 1) return;
+        state.layerCount -= 1;
+        if (state.activeLayer >= state.layerCount) state.activeLayer = state.layerCount - 1;
+        renderKeymapBar();
+        renderKeyboard("kbdKeymap");
+      };
+      layerBar.appendChild(minus);
+    }
+    if (state.layerCount < 16) {
+      const plus = document.createElement("button");
+      plus.className = "layer-btn";
+      plus.id = "btnLayerAdd";
+      plus.title = "Add layer";
+      plus.textContent = "+";
+      plus.onclick = () => {
+        if (state.layerCount >= 16) return;
+        state.layerCount += 1;
+        state.activeLayer = state.layerCount - 1;
+        renderKeymapBar();
+        renderKeyboard("kbdKeymap");
+      };
+      layerBar.appendChild(plus);
+    }
+  }
 
   const selDisp = $("selDisplayLayout");
   selDisp.value = state.displayLayout;
@@ -2386,16 +2493,31 @@ function renderKeymapBar() {
   const optBar = $("layoutOptionsBar");
   optBar.innerHTML = "";
   const labels = state.def?.layouts?.labels?.[0];
+  let options = null;
   if (Array.isArray(labels) && labels.length > 1) {
+    options = labels.slice(1).map((lbl) => `${labels[0]}: ${lbl}`);
+  } else if (typeof labels === "string" && labels.trim()) {
+    options = [`Layout: Default`, `Layout: ${labels}`];
+  }
+  if (options) {
     const sel = document.createElement("select");
+    sel.id = "selLayoutOption";
     sel.className = "via-select";
-    labels.slice(1).forEach((lbl, idx) => {
+    sel.title = "Keyboard physical layout";
+    options.forEach((text, idx) => {
       const o = document.createElement("option");
-      o.value = idx; o.textContent = `${labels[0]}: ${lbl}`;
+      o.value = String(idx);
+      o.textContent = text;
       if (idx === state.layoutOpt) o.selected = true;
       sel.appendChild(o);
     });
-    sel.onchange = () => { state.layoutOpt = Number(sel.value); renderAll(); };
+    sel.onchange = async () => {
+      state.layoutOpt = Number(sel.value);
+      if (state.viaDev?.opened) {
+        try { await viaCommand([0x03, 0x02, 0, 0, 0, state.layoutOpt]); } catch (_) {}
+      }
+      renderAll();
+    };
     optBar.appendChild(sel);
   }
 
@@ -2424,10 +2546,11 @@ function paletteCategories() {
     ...Array.from({length: 10}, (_, i) => 0x59 + i),
     0x54, 0x55, 0x56, 0x57, 0x63, 0x58, 0xE1, 0xE5, 0xE0, 0xE4,
     0xE3, 0xE7, 0xE2, 0xE6, 0x2C, 0x65, 0x50, 0x51, 0x52, 0x4F];
-  const media = range(0xA5, 0xBE), mouse = range(0xCD, 0xDF);
+  const media = range(0xA5, 0xBE), mouse = range(0xCD, 0xDF), gamepad = range(0x7200, 0x723F);
   const lighting = range(0x7820, 0x782B), midi = range(0x7100, 0x71FF);
   return {
     BASIC: basic,
+    MODIFIERS: [],
     MEDIA: KEY_CATALOG.map(([code]) => code).filter(media),
     COMBOS: [],
     MACRO: Array.from({length: Math.min(state.macroCount, 32)}, (_, i) => 0x7700 + i),
@@ -2435,8 +2558,9 @@ function paletteCategories() {
     OSM: [],
     "HOLD / TAP": [],
     SPECIAL: KEY_CATALOG.map(([code]) => code).filter((code) =>
-      !basic.includes(code) && !lighting(code) && !midi(code)),
+      !basic.includes(code) && !lighting(code) && !midi(code) && !gamepad(code)),
     MOUSE: KEY_CATALOG.map(([code]) => code).filter(mouse),
+    GAMEPAD: KEY_CATALOG.map(([code]) => code).filter(gamepad),
     LIGHTING: KEY_CATALOG.map(([code]) => code).filter(lighting),
     MIDI: KEY_CATALOG.map(([code]) => code).filter(midi),
     CUSTOM: (state.def?.customKeycodes || []).map((_, i) => 0x7E00 + i),
@@ -2501,6 +2625,42 @@ $("anyKeycodeForm").onsubmit = (event) => {
   submitKeycode(code);
 };
 $("anyKeycodeInput").oninput = (event) => event.target.setCustomValidity("");
+const modComboPresets = [
+  ["Mod + Key", 0x01], ["LC(...)", 0x01], ["LS(...)", 0x02], ["LA(...)", 0x04], ["LG(...)", 0x08],
+  ["RC(...)", 0x11], ["RS(...)", 0x12], ["RA(...)", 0x14], ["RG(...)", 0x18], ["MEH(...)", 0x07], ["HYPER(...)", 0x0F],
+];
+function buildModComboCode(mask, key) {
+  if (!(mask & 0x0F)) return key;
+  return ((mask & 0x1F) << 8) | (key & 0xFF);
+}
+function openModComboDialog(presetMask = 0x01) {
+  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  $("modCtrl").checked = Boolean(presetMask & 0x01);
+  $("modShift").checked = Boolean(presetMask & 0x02);
+  $("modAlt").checked = Boolean(presetMask & 0x04);
+  $("modGui").checked = Boolean(presetMask & 0x08);
+  $("modRight").checked = Boolean(presetMask & 0x10);
+  const select = $("modComboKey");
+  if (!select.options.length) {
+    for (const [code, label] of KEY_CATALOG) {
+      if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
+      const option = document.createElement("option");
+      option.value = String(code);
+      option.textContent = label;
+      select.append(option);
+    }
+  }
+  $("modComboDialog").showModal();
+}
+$("modComboCancel").onclick = () => $("modComboDialog").close();
+$("modComboForm").onsubmit = (event) => {
+  event.preventDefault();
+  const mask = ($("modCtrl").checked ? 0x01 : 0) | ($("modShift").checked ? 0x02 : 0) |
+    ($("modAlt").checked ? 0x04 : 0) | ($("modGui").checked ? 0x08 : 0) | ($("modRight").checked ? 0x10 : 0);
+  const key = Number($("modComboKey").value);
+  $("modComboDialog").close();
+  submitKeycode(buildModComboCode(mask, key));
+};
 
 function isDmkKeymap() {
   return isDemoProfile() || Number(state.def?.vendorId) === 0xCAFE ||
@@ -2514,7 +2674,9 @@ function dmkRejectsKeycode(code) {
   const layerMax = Math.min(state.layerCount, 16);
   if (code <= 0xFF) {
     // In DMK these unconverted QMK usages collide with internal macro IDs.
-    return (code >= 0xC0 && code <= 0xCC) || (code >= 0xD6 && code <= 0xD8);
+    if ((code >= 0xC0 && code <= 0xCC) || (code >= 0xD6 && code <= 0xD8)) return true;
+    if ((code >= 0xCD && code <= 0xD5) || (code >= 0xD9 && code <= 0xDF)) return !keycodeFeature("mouse");
+    return false;
   }
   if (code <= 0x3FFF) {
     const mods = (code >> 8) & 0x0F;
@@ -2528,6 +2690,7 @@ function dmkRejectsKeycode(code) {
   if (code === 0x7C00 || code === 0x5C00) return false;
   if (code === 0x7C16) return !/HHKB/i.test(state.def?.name || state.viaDev?.productName || "");
   if (code >= 0x7100 && code <= 0x71FF || code >= 0x7A00 && code <= 0x7AFF) return !keycodeFeature("midi");
+  if (code >= 0x7200 && code <= 0x723F) return !keycodeFeature("gamepad");
   if (code >= 0x7820 && code <= 0x782B) return !keycodeFeature("lighting");
   if (code >= 0x7E00 && code <= 0x7F3F) {
     const custom = state.def?.customKeycodes?.[code - 0x7E00];
@@ -2539,6 +2702,8 @@ function keycodeFeature(feature) {
   if (state.board.caps.has(feature)) return true;
   const modules = Array.isArray(state.def?.keycodes) ? state.def.keycodes : [];
   if (feature === "midi") return modules.some((id) => /midi/i.test(id));
+  if (feature === "mouse") return modules.some((id) => /mouse/i.test(id));
+  if (feature === "gamepad") return modules.some((id) => /gamepad/i.test(id));
   return controlPages().lighting.length > 0 || modules.some((id) => /rgb|backlight|lighting/i.test(id));
 }
 function submitKeycode(code) {
@@ -2567,16 +2732,78 @@ function searchScore(query, candidate) {
   });
   return scores.includes(-1) ? -1 : scores.reduce((sum, score) => sum + score, 0);
 }
+function renderBasicPaletteKeyboard(pal) {
+  const rows = [
+    [[0x29,"Esc"], {x:1}, [0x3A,"F1"], [0x3B,"F2"], [0x3C,"F3"], [0x3D,"F4"], {x:0.5}, [0x3E,"F5"], [0x3F,"F6"], [0x40,"F7"], [0x41,"F8"], {x:0.5}, [0x42,"F9"], [0x43,"F10"], [0x44,"F11"], [0x45,"F12"], {x:0.25}, [0x46,"PrtSc"], [0x47,"ScrLk"], [0x48,"Pause"], {x:0.25}, [0xB3,"Calc"], [0xA8,"Mute"], [0xAA,"Vol-"], [0xA9,"Vol+"]],
+    [{x:2}, [0x68,"F13"], [0x69,"F14"], [0x6A,"F15"], [0x6B,"F16"], {x:0.5}, [0x6C,"F17"], [0x6D,"F18"], [0x6E,"F19"], [0x6F,"F20"], {x:0.5}, [0x70,"F21"], [0x71,"F22"], [0x72,"F23"], [0x73,"F24"]],
+    [{y:0.5}, [0x35,"~\n`"], [0x1E,"!\n1"], [0x1F,"@\n2"], [0x20,"#\n3"], [0x21,"$\n4"], [0x22,"%\n5"], [0x23,"^\n6"], [0x24,"&\n7"], [0x25,"*\n8"], [0x26,"(\n9"], [0x27,")\n0"], [0x2D,"_\n-"], [0x2E,"+\n="], {w:2}, [0x2A,"Backspace"], {x:0.25}, [0x49,"Ins"], [0x4A,"Home"], [0x4B,"PgUp"], {x:0.25}, [0x53,"Num\nLock"], [0x54,"/"], [0x55,"*"], [0x56,"-"]],
+    [{w:1.5}, [0x2B,"Tab"], [0x14,"Q"], [0x1A,"W"], [0x08,"E"], [0x15,"R"], [0x17,"T"], [0x1C,"Y"], [0x18,"U"], [0x0C,"I"], [0x12,"O"], [0x13,"P"], [0x2F,"{\n["], [0x30,"}\n]"], {w:1.5}, [0x31,"|\n\\"], {x:0.25}, [0x4C,"Del"], [0x4D,"End"], [0x4E,"PgDn"], {x:0.25}, [0x5F,"7"], [0x60,"8"], [0x61,"9"], {h:2}, [0x57,"+"]],
+    [{w:1.75}, [0x39,"Caps Lock"], [0x04,"A"], [0x16,"S"], [0x07,"D"], [0x09,"F"], [0x0A,"G"], [0x0B,"H"], [0x0D,"J"], [0x0E,"K"], [0x0F,"L"], [0x33,":\n;"], [0x34,"\"\n'"], {w:2.25}, [0x28,"Enter"], {x:3.5}, [0x5C,"4"], [0x5D,"5"], [0x5E,"6"]],
+    [{w:2.25}, [0xE1,"Shift"], [0x1D,"Z"], [0x1B,"X"], [0x06,"C"], [0x19,"V"], [0x05,"B"], [0x11,"N"], [0x10,"M"], [0x36,"<\n,"], [0x37,">\n."], [0x38,"?\n/"], {w:2.75}, [0xE5,"Shift"], {x:1.25}, [0x52,"↑"], {x:1.25}, [0x59,"1"], [0x5A,"2"], [0x5B,"3"], {h:2}, [0x58,"↵"]],
+    [{w:1.25}, [0xE0,"Ctrl"], {w:1.25}, [0xE3,"Win"], {w:1.25}, [0xE2,"Alt"], {w:6.25}, [0x2C,"Space"], {w:1.25}, [0xE6,"Alt"], {w:1.25}, [0xE7,"Win"], {w:1.25}, [0x65,"Menu"], {w:1.25}, [0xE4,"Ctrl"], {x:0.25}, [0x50,"←"], [0x51,"↓"], [0x4F,"→"], {x:0.25,w:2}, [0x62,"0"], [0x63,"."]],
+  ];
+  const PITCH = 38, GAP = 4;
+  let y = 0, maxX = 0, maxY = 0;
+  const keys = [];
+  for (const row of rows) {
+    let x = 0, w = 1, h = 1;
+    for (const item of row) {
+      if (!Array.isArray(item)) {
+        if (item.x) x += item.x;
+        if (item.y) y += item.y;
+        if (item.w) w = item.w;
+        if (item.h) h = item.h;
+        continue;
+      }
+      const [code, label] = item;
+      keys.push({ code, label, x, y, w, h });
+      maxX = Math.max(maxX, x + w);
+      maxY = Math.max(maxY, y + h);
+      x += w; w = 1; h = 1;
+    }
+    y += 1;
+  }
+  const board = document.createElement("div");
+  board.className = "via-basic-kbd";
+  board.style.width = `${Math.ceil(maxX * PITCH - GAP)}px`;
+  board.style.height = `${Math.ceil(maxY * PITCH - GAP)}px`;
+  const mods = new Set([0x29, 0x2B, 0x39, 0x28, 0x2A, 0x2C, 0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0x53, 0x58]);
+  for (const k of keys) {
+    const btn = document.createElement("button");
+    btn.className = "via-key-btn palette-key" + (k.w > 1 || k.h > 1 || mods.has(k.code) ? " special" : "");
+    btn.style.left = `${Math.round(k.x * PITCH)}px`;
+    btn.style.top = `${Math.round(k.y * PITCH)}px`;
+    btn.style.width = `${Math.round(k.w * PITCH - GAP)}px`;
+    btn.style.height = `${Math.round(k.h * PITCH - GAP)}px`;
+    btn.title = fmtKeycode(k.code);
+    if (k.label.includes("\n")) {
+      const [top, bottom] = k.label.split("\n");
+      const sub = document.createElement("span");
+      sub.className = "sub-lbl";
+      sub.textContent = top;
+      const main = document.createElement("span");
+      main.textContent = bottom;
+      btn.append(sub, main);
+    } else {
+      btn.textContent = k.label;
+    }
+    btn.onclick = () => submitKeycode(k.code);
+    board.append(btn);
+  }
+  pal.append(board);
+}
 function renderKeymapPalette() {
   const categories = paletteCategories();
   if (state.def) {
     if (!keycodeFeature("lighting")) delete categories.LIGHTING;
     if (!keycodeFeature("midi")) delete categories.MIDI;
+    if (!keycodeFeature("mouse")) delete categories.MOUSE;
+    if (!keycodeFeature("gamepad")) delete categories.GAMEPAD;
     if (!categories.CUSTOM.length) delete categories.CUSTOM;
   }
   for (const category of Object.keys(categories)) {
     categories[category] = categories[category].filter((code) => !dmkRejectsKeycode(code));
-    if (["CUSTOM", "MOUSE", "LIGHTING", "MIDI"].includes(category) && !categories[category].length) delete categories[category];
+    if (["CUSTOM", "MOUSE", "GAMEPAD", "LIGHTING", "MIDI"].includes(category) && !categories[category].length) delete categories[category];
   }
   if (!state.macroCount) delete categories.MACRO;
   if (state.viaDev?.opened && state.comboCount === 0) delete categories.COMBOS;
@@ -2611,6 +2838,17 @@ function renderKeymapPalette() {
     aliases: layerLabels[kind] || "one shot modifier ctrl shift alt gui",
   });
   let entries = (categories[state.activeCat] || []).map((code) => codeEntry(code, state.activeCat));
+  if (!query && state.activeCat === "BASIC") {
+    renderBasicPaletteKeyboard(pal);
+    return;
+  }
+  if (state.activeCat === "MODIFIERS") {
+    entries = [
+      ...modComboPresets.map(([label, mask]) => ({ label, category: "MODIFIERS", aliases: "mod combo ctrl shift alt gui", onClick: () => openModComboDialog(mask) })),
+      actionEntry("OSM"),
+      ...entries,
+    ];
+  }
   if (state.activeCat === "LAYERS") entries = Object.keys(layerLabels).map(actionEntry);
   if (state.activeCat === "OSM") entries = [actionEntry("OSM")];
   if (query) {
@@ -2621,7 +2859,7 @@ function renderKeymapPalette() {
       .filter(({score}) => score >= 0).sort((a, b) => b.score - a.score).map(({entry}) => entry);
     if (parsed != null && !dmkRejectsKeycode(parsed)) entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
   }
-  const assign = (entry) => entry.kind ? openKeycodeDialog(entry.kind) : submitKeycode(entry.code);
+  const assign = (entry) => entry.onClick ? entry.onClick() : (entry.kind ? openKeycodeDialog(entry.kind) : submitKeycode(entry.code));
   for (const entry of entries) {
     const button = document.createElement("button");
     button.className = "via-key-btn";
@@ -3011,8 +3249,15 @@ async function resetBackup() {
   renderAll();
   return "Settings reset to defaults.";
 }
+async function bootloaderBackup() {
+  if (!state.viaDev) throw Error("Connect a keyboard first.");
+  try { await viaCommand([VIA_CMD.BOOTLOADER_JUMP], 300); }
+  catch (error) { if (error.message !== "VIA timeout") throw error; }
+  return "Entering bootloader…";
+}
 $("exportBackup").onclick = () => backupAction(exportBackup);
 $("resetBackup").onclick = () => backupAction(resetBackup);
+$("bootloaderBackup").onclick = () => backupAction(bootloaderBackup);
 $("importBackup").onchange = async (event) => {
   const [file] = event.target.files;
   if (file) await backupAction(async () => importBackup(JSON.parse(await file.text())));

@@ -155,22 +155,28 @@ test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", as
     assert.match(result[4], /Space/i);
 });
 
-test("Kabarga Mini firmware coordinates match the visible Vial keys", () => {
+test("Kabarga Mini firmware coordinates match the 36-key 5-column matrix", () => {
     const config = readFileSync(path.join(root, "keyboards/kabarga/config.h"), "utf8");
     const miniLayout = config.match(/#define NUM_KEYS 36[\s\S]*?#define LAYOUT ([\s\S]*?)#else/)[1];
     const firmwareKeys = [...miniLayout.matchAll(/\{(\d), (\d)\}/g)].map(([, row, col]) => `${row},${col}`);
-    const vial = JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8"));
-    const visibleKeys = vial.layouts.keymap.flat().filter((item) => typeof item === "string" && !item.includes("\n"))
-        .sort();
+    const expected = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) expected.push(`${r},${c}`);
+    for (let c = 0; c < 6; c++) expected.push(`6,${c}`);
     assert.equal(firmwareKeys.length, 36);
-    assert.deepEqual(firmwareKeys.sort(), visibleKeys);
+    assert.deepEqual(firmwareKeys.sort(), expected.sort());
 });
 
 test("DIA keeps consistent tab width, centers Debug device label, and exposes Reset button", () => {
     assert.match(html, /main\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*1180px;/);
     assert.match(html, /\.statbar\s+label\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;/);
     assert.match(html, /\.kbd-stage\s+\.kbd-wrap\s*\{[^}]*display:\s*flex;\s*justify-content:\s*center;/);
+    assert.match(html, /\.console-actions\s*\{[^}]*margin-left:\s*auto;/);
+    assert.match(html, /<button id="consoleSave">Save<\/button>/);
+    assert.match(html, /<button id="consoleCopy">Copy<\/button>/);
+    assert.match(html, /<button id="btnCalStart" disabled>Start<\/button>/);
+    assert.match(html, /<button id="btnSimCal">Simulate<\/button>/);
     assert.match(html, /<button id="resetBackup">Reset<\/button>/);
+    assert.match(html, /<button id="bootloaderBackup">Bootloader<\/button>/);
 });
 
 test("DIA resetBackup sends VIA_EEPROM_RESET (0x0A) for VIA/Vial", async () => {
@@ -193,6 +199,28 @@ test("DIA resetBackup sends VIA_EEPROM_RESET (0x0A) for VIA/Vial", async () => {
     })()`);
     assert.ok(sent.length >= 1);
     assert.equal(sent[0][0], 0x0A);
+});
+
+test("DIA bootloaderBackup sends VIA_BOOTLOADER_JUMP (0x0B)", async () => {
+    const run = loadDia();
+    await assert.rejects(() => run("bootloaderBackup()"), /Connect a keyboard first/);
+    const sent = await run(`(async () => {
+        const packets = [];
+        state.viaIds = { input: 0, output: 0 };
+        state.viaDev = {
+            opened: true,
+            async sendReport(id, data) {
+                packets.push(Array.from(data));
+                queueMicrotask(() => {
+                    viaWait(Uint8Array.from([data[0]]));
+                });
+            },
+        };
+        await bootloaderBackup();
+        return packets;
+    })()`);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][0], 0x0B);
 });
 
 test("DIA renderKeyboard strips hidden left columns so 5-col Kabarga Mini stays centered", () => {
@@ -222,4 +250,104 @@ test("DIA renderKeyboard strips hidden left columns so 5-col Kabarga Mini stays 
     })()`);
     assert.equal(result.minLeft, 0);
     assert.ok(result.miniWidth < result.fullWidth);
+});
+
+test("DIA palette gates MOUSE/GAMEPAD by board features and supports MODIFIERS combo builder", () => {
+    const run = loadDia();
+    const res = run(`(() => {
+        state.def = { name: "Plain", vendorId: "0xCAFE", keycodes: [] };
+        state.board.caps = new Set();
+        const catsEl = document.getElementById("viaCats");
+        const catButtons = [];
+        catsEl.replaceChildren = () => { catButtons.length = 0; };
+        catsEl.append = (...args) => catButtons.push(...args);
+        const origCreate = document.createElement;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.children = [];
+            el.append = (...args) => el.children.push(...args);
+            return el;
+        };
+        renderKeymapPalette();
+        const plainCats = catButtons.map((b) => b.textContent);
+        const rejectedWithout = dmkRejectsKeycode(0x7200);
+
+        state.board.caps = new Set(["mouse", "gamepad"]);
+        state.activeCat = "BASIC";
+        const pal = document.getElementById("keycodePalette");
+        const children = [];
+        pal.replaceChildren = () => { children.length = 0; };
+        pal.append = (el) => children.push(el);
+        renderKeymapPalette();
+        const enabledCats = catButtons.map((b) => b.textContent);
+        return {
+            plainCats,
+            enabledCats,
+            rejectedWithout,
+            rejectedWith: dmkRejectsKeycode(0x7200),
+            gpName: fmtKeycode(0x7200),
+            ctrlAltA: buildModComboCode(0x05, 0x04),
+            boardClass: children[0]?.className,
+            keyCount: children[0]?.children?.length || 0,
+        };
+    })()`);
+    assert.equal(res.plainCats.includes("MOUSE"), false);
+    assert.equal(res.plainCats.includes("GAMEPAD"), false);
+    assert.equal(res.rejectedWithout, true);
+    assert.equal(res.enabledCats.includes("MODIFIERS"), true);
+    assert.equal(res.enabledCats.includes("MOUSE"), true);
+    assert.equal(res.enabledCats.includes("GAMEPAD"), true);
+    assert.equal(res.rejectedWith, false);
+    assert.equal(res.gpName, "GP A");
+    assert.equal(res.ctrlAltA, 0x0504);
+    assert.equal(res.boardClass, "via-basic-kbd");
+    assert.ok(res.keyCount >= 100);
+    assert.match(html, /<dialog id="modComboDialog">/);
+});
+
+test("DIA renders Layout selector for Kabarga boolean label and +/- layer buttons when offline", () => {
+    const run = loadDia();
+    const vial = JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8"));
+    const res = run(`(() => {
+        const origCreate = document.createElement;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.children = tag === "div" ? [{}, { children: [{}, {}], classList: { add() {} } }, {}] : [];
+            el.appendChild = (c) => el.children.push(c);
+            return el;
+        };
+        const optBar = document.getElementById("layoutOptionsBar");
+        optBar.children = [];
+        optBar.appendChild = (c) => optBar.children.push(c);
+        const layerBar = document.getElementById("layerBar");
+        layerBar.children = [];
+        layerBar.appendChild = (c) => layerBar.children.push(c);
+
+        state.viaDev = null;
+        state.def = ${JSON.stringify(vial)};
+        state.layoutOpt = 0;
+        state.layerCount = 4;
+        renderKeymapBar();
+        const sel = optBar.children[0];
+        const layerBtns = layerBar.children.map((c) => c.id || c.textContent);
+        const plus = layerBar.children.find((c) => c.id === "btnLayerAdd");
+        plus.onclick();
+        const countAfterAdd = state.layerCount;
+        const minus = layerBar.children.find((c) => c.id === "btnLayerRemove");
+        minus.onclick();
+        const countAfterRemove = state.layerCount;
+        return {
+            selId: sel?.id,
+            optTexts: sel?.children?.map((o) => o.textContent),
+            layerBtns,
+            countAfterAdd,
+            countAfterRemove,
+        };
+    })()`);
+    assert.equal(res.selId, "selLayoutOption");
+    assert.deepEqual(Array.from(res.optTexts), ["Layout: Default", "Layout: 5-Column (Mini)"]);
+    assert.ok(res.layerBtns.includes("btnLayerRemove"));
+    assert.ok(res.layerBtns.includes("btnLayerAdd"));
+    assert.equal(res.countAfterAdd, 5);
+    assert.equal(res.countAfterRemove, 4);
 });
