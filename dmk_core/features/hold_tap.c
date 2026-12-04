@@ -1,4 +1,4 @@
-#include "vial_qmk_settings.h"
+#include "vial_settings.h"
 #include "hold_tap.h"
 #include "config.h"
 #include "hold_tap_keycode.h"
@@ -22,13 +22,13 @@ static uint8_t s_active_ht_count = 0;
 __attribute__((weak)) uint16_t hold_tap_config_value(uint8_t id) {
     switch (id) {
     case 0:
-        return VIAL_QMK_VALUE(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
+        return VIAL_SETTINGS_VALUE(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
     case 1:
-        return VIAL_QMK_VALUE(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
+        return VIAL_SETTINGS_VALUE(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
     case 2:
         return 0;
     case 3:
-        return VIAL_QMK_VALUE(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
+        return VIAL_SETTINGS_VALUE(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
     default:
         return 0;
     }

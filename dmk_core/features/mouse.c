@@ -1,4 +1,4 @@
-#include "vial_qmk_settings.h"
+#include "vial_settings.h"
 #include "mouse.h"
 #include "app_usb_hid.h"
 #include "config.h"
@@ -54,7 +54,7 @@ typedef struct {
     TickType_t move_start_tick;
     TickType_t last_move_tick;
     TickType_t last_scroll_tick;
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
     uint16_t scroll_steps;
 #endif
 } mouse_state_t;
@@ -176,7 +176,7 @@ bool mouse_process_key(uint32_t key, bool pressed) {
     case HID_KEY_MOUSE_WH_UP:
         if (pressed) {
             s_mouse.scroll_keys |= SCROLL_UP;
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
             s_mouse.scroll_steps = 0;
 #endif
             mouse_scroll(1, 0); // Immediate tick on keydown
@@ -188,7 +188,7 @@ bool mouse_process_key(uint32_t key, bool pressed) {
     case HID_KEY_MOUSE_WH_DOWN:
         if (pressed) {
             s_mouse.scroll_keys |= SCROLL_DOWN;
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
             s_mouse.scroll_steps = 0;
 #endif
             mouse_scroll(-1, 0);
@@ -200,7 +200,7 @@ bool mouse_process_key(uint32_t key, bool pressed) {
     case HID_KEY_MOUSE_WH_LEFT:
         if (pressed) {
             s_mouse.scroll_keys |= SCROLL_LEFT;
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
             s_mouse.scroll_steps = 0;
 #endif
             mouse_scroll(0, -1);
@@ -212,7 +212,7 @@ bool mouse_process_key(uint32_t key, bool pressed) {
     case HID_KEY_MOUSE_WH_RIGHT:
         if (pressed) {
             s_mouse.scroll_keys |= SCROLL_RIGHT;
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
             s_mouse.scroll_steps = 0;
 #endif
             mouse_scroll(0, 1);
@@ -244,7 +244,7 @@ bool mouse_process_key(uint32_t key, bool pressed) {
             // Send initial single-step pulse for quick responsive tapping
             int8_t init_x = (s_mouse.move_keys & MOVE_RIGHT ? 1 : 0) - (s_mouse.move_keys & MOVE_LEFT ? 1 : 0);
             int8_t init_y = (s_mouse.move_keys & MOVE_DOWN ? 1 : 0) - (s_mouse.move_keys & MOVE_UP ? 1 : 0);
-            const uint8_t delta = VIAL_QMK_VALUE(VIAL_QS_MOUSE_MOVE_DELTA, 1);
+            const uint8_t delta = VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_MOVE_DELTA, 1);
             mouse_move(init_x * delta, init_y * delta);
         }
     } else {
@@ -255,21 +255,21 @@ bool mouse_process_key(uint32_t key, bool pressed) {
 }
 
 static int16_t calculate_speed(uint32_t elapsed_ms) {
-    const uint16_t delay = VIAL_QMK_VALUE(VIAL_QS_MOUSE_DELAY, MOUSEKEY_DELAY);
+    const uint16_t delay = VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_DELAY, MOUSEKEY_DELAY);
     if (elapsed_ms < delay)
         return MOUSEKEY_BASE_SPEED;
 
     uint32_t time_to_max = MOUSEKEY_TIME_TO_MAX;
-#ifdef DMK_VIAL_QMK_SETTINGS
-    uint32_t steps = vial_qmk_value(VIAL_QS_MOUSE_TIME_TO_MAX, 0);
+#ifdef DMK_VIAL_SETTINGS
+    uint32_t steps = vial_settings_value(VIAL_QS_MOUSE_TIME_TO_MAX, 0);
     if (steps)
-        time_to_max = steps * vial_qmk_value(VIAL_QS_MOUSE_INTERVAL, MOUSEKEY_INTERVAL);
+        time_to_max = steps * vial_settings_value(VIAL_QS_MOUSE_INTERVAL, MOUSEKEY_INTERVAL);
 #endif
     uint32_t active_ms = elapsed_ms - delay;
     if (active_ms > time_to_max)
         active_ms = time_to_max;
-#ifdef DMK_VIAL_QMK_SETTINGS
-    const int32_t max_speed = VIAL_QMK_VALUE(VIAL_QS_MOUSE_MAX_SPEED, MOUSEKEY_MAX_SPEED);
+#ifdef DMK_VIAL_SETTINGS
+    const int32_t max_speed = VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_MAX_SPEED, MOUSEKEY_MAX_SPEED);
     int16_t speed = MOUSEKEY_BASE_SPEED +
         ((max_speed - MOUSEKEY_BASE_SPEED) * (int32_t)active_ms) / (int32_t)time_to_max;
 #else
@@ -297,11 +297,11 @@ TickType_t mouse_check_timeouts(TickType_t now) {
         return portMAX_DELAY;
     }
 
-    const TickType_t interval_ticks = pdMS_TO_TICKS(VIAL_QMK_VALUE(VIAL_QS_MOUSE_INTERVAL, MOUSEKEY_INTERVAL));
-    TickType_t scroll_interval = pdMS_TO_TICKS(VIAL_QMK_VALUE(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
-#ifdef DMK_VIAL_QMK_SETTINGS
+    const TickType_t interval_ticks = pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_INTERVAL, MOUSEKEY_INTERVAL));
+    TickType_t scroll_interval = pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
+#ifdef DMK_VIAL_SETTINGS
     if (!s_mouse.scroll_steps)
-        scroll_interval = pdMS_TO_TICKS(vial_qmk_value(VIAL_QS_MOUSE_WHEEL_DELAY, MOUSEKEY_SCROLL_DELAY));
+        scroll_interval = pdMS_TO_TICKS(vial_settings_value(VIAL_QS_MOUSE_WHEEL_DELAY, MOUSEKEY_SCROLL_DELAY));
 #endif
 
     // Handle cursor movement tick
@@ -339,11 +339,11 @@ TickType_t mouse_check_timeouts(TickType_t now) {
         if (s_mouse.scroll_keys & SCROLL_LEFT)
             pan -= 1;
 
-#ifdef DMK_VIAL_QMK_SETTINGS
-        const uint16_t steps = vial_qmk_value(VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX, 1);
+#ifdef DMK_VIAL_SETTINGS
+        const uint16_t steps = vial_settings_value(VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX, 1);
         if (s_mouse.scroll_steps < steps)
             ++s_mouse.scroll_steps;
-        const uint16_t speed = vial_qmk_value(VIAL_QS_MOUSE_WHEEL_MAX_SPEED, 1);
+        const uint16_t speed = vial_settings_value(VIAL_QS_MOUSE_WHEEL_MAX_SPEED, 1);
         const int8_t delta = 1 + ((uint32_t)(speed - 1) * s_mouse.scroll_steps) / steps;
         wheel *= delta;
         pan *= delta;
@@ -352,7 +352,7 @@ TickType_t mouse_check_timeouts(TickType_t now) {
         s_mouse.last_scroll_tick = now;
     }
 
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
     TickType_t next = portMAX_DELAY;
     if (s_mouse.move_keys) {
         TickType_t elapsed = now - s_mouse.last_move_tick;
@@ -360,7 +360,7 @@ TickType_t mouse_check_timeouts(TickType_t now) {
     }
     if (s_mouse.scroll_keys) {
         if (s_mouse.scroll_steps)
-            scroll_interval = pdMS_TO_TICKS(vial_qmk_value(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
+            scroll_interval = pdMS_TO_TICKS(vial_settings_value(VIAL_QS_MOUSE_WHEEL_INTERVAL, MOUSEKEY_SCROLL_DELAY));
         TickType_t elapsed = now - s_mouse.last_scroll_tick;
         TickType_t remaining = elapsed < scroll_interval ? scroll_interval - elapsed : 1;
         if (remaining < next)

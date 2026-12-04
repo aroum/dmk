@@ -1,4 +1,4 @@
-#include "vial_qmk_settings.h"
+#include "vial_settings.h"
 #include "combos.h"
 #include "FreeRTOS.h"
 #include "config.h"
@@ -90,7 +90,7 @@ TickType_t combos_check_timeouts(TickType_t now) {
 #ifdef CHORDS_COUNT
     const TickType_t timeout_ticks = pdMS_TO_TICKS(CHORD_TIMEOUT_MS);
 #else
-    const TickType_t timeout_ticks = pdMS_TO_TICKS(VIAL_QMK_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS));
+    const TickType_t timeout_ticks = pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS));
 #endif
     TickType_t elapsed = now - s_last_press_time;
     if (elapsed < timeout_ticks)
@@ -125,7 +125,7 @@ static bool check_vial_combos(uint8_t row, uint8_t col) {
             }
         }
 
-        if (input_count >= 2 && match_count == input_count && (max_t - min_t <= pdMS_TO_TICKS(VIAL_QMK_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS)))) {
+        if (input_count >= 2 && match_count == input_count && (max_t - min_t <= pdMS_TO_TICKS(VIAL_SETTINGS_VALUE(VIAL_QS_COMBO_TERM, COMBO_TERM_MS)))) {
             for (int k = 0; k < match_count; k++) {
                 int idx = match_indices[k];
                 s_keys[idx].consumed = true;

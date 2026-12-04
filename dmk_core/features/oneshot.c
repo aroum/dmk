@@ -1,4 +1,4 @@
-#include "vial_qmk_settings.h"
+#include "vial_settings.h"
 #include "oneshot.h"
 #include "config.h"
 #include "keys.h"
@@ -105,8 +105,8 @@ bool oneshot_has_active(void) {
 
 TickType_t oneshot_check_timeouts(TickType_t now) {
     TickType_t min_remaining = portMAX_DELAY;
-    const uint16_t timeout_ms = VIAL_QMK_VALUE(VIAL_QS_ONESHOT_TIMEOUT, ONESHOT_TIMEOUT);
-#ifdef DMK_VIAL_QMK_SETTINGS
+    const uint16_t timeout_ms = VIAL_SETTINGS_VALUE(VIAL_QS_ONESHOT_TIMEOUT, ONESHOT_TIMEOUT);
+#ifdef DMK_VIAL_SETTINGS
     if (!timeout_ms)
         return portMAX_DELAY;
 #endif

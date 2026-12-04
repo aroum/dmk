@@ -1,10 +1,10 @@
-#ifndef DMK_VIAL_QMK_SETTINGS_H
-#define DMK_VIAL_QMK_SETTINGS_H
+#ifndef DMK_VIAL_SETTINGS_H
+#define DMK_VIAL_SETTINGS_H
 
 #include "config.h"
 
-#if defined(VIAL) && defined(VIAL_QMK_SETTINGS) && !defined(HHKB_COMPACT_STORAGE)
-#define DMK_VIAL_QMK_SETTINGS
+#if defined(VIAL) && defined(VIAL_SETTINGS) && !defined(HHKB_COMPACT_STORAGE)
+#define DMK_VIAL_SETTINGS
 #include <stdint.h>
 #ifndef COMBO_TERM_MS
 #define COMBO_TERM_MS 50
@@ -51,10 +51,10 @@ enum {
     VIAL_QS_PERMISSIVE_HOLD = 22,
     VIAL_QS_QUICK_TAP_TERM = 25,
 };
-uint16_t vial_qmk_value(uint8_t id, uint16_t fallback);
-#define VIAL_QMK_VALUE(id, fallback) vial_qmk_value(id, fallback)
+uint16_t vial_settings_value(uint8_t id, uint16_t fallback);
+#define VIAL_SETTINGS_VALUE(id, fallback) vial_settings_value(id, fallback)
 #else
-#define VIAL_QMK_VALUE(id, fallback) (fallback)
+#define VIAL_SETTINGS_VALUE(id, fallback) (fallback)
 #endif
 
 #endif

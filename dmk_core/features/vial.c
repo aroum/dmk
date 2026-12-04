@@ -1,5 +1,5 @@
 #include "vial.h"
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
 #include "hold_tap.h"
 #endif
 #include "FreeRTOS.h"
@@ -91,10 +91,10 @@ enum {
     VIAL_UNLOCK_START = 0x06,
     VIAL_UNLOCK_POLL = 0x07,
     VIAL_LOCK = 0x08,
-    VIAL_QMK_SETTINGS_QUERY = 0x09,
-    VIAL_QMK_SETTINGS_GET = 0x0A,
-    VIAL_QMK_SETTINGS_SET = 0x0B,
-    VIAL_QMK_SETTINGS_RESET = 0x0C,
+    VIAL_SETTINGS_QUERY = 0x09,
+    VIAL_SETTINGS_GET = 0x0A,
+    VIAL_SETTINGS_SET = 0x0B,
+    VIAL_SETTINGS_RESET = 0x0C,
     VIAL_DYNAMIC_ENTRY_OP = 0x0D
 };
 
@@ -525,9 +525,9 @@ static dmk_journal_t vial_journal(void) {
 bool vial_platform_storage_load(void) {
     dmk_journal_t journal = vial_journal();
     dmk_journal_record_t record = dmk_journal_latest(&journal, sizeof(vial_storage_data_t));
-#ifdef DMK_VIAL_QMK_SETTINGS
+#ifdef DMK_VIAL_SETTINGS
     if (!record.data) {
-        const size_t legacy_size = offsetof(vial_storage_data_t, qmk_settings_magic);
+        const size_t legacy_size = offsetof(vial_storage_data_t, settings_magic);
         record = dmk_journal_latest(&journal, legacy_size);
         if (record.data && ((const vial_storage_data_t *)record.data)->magic == VIAL_EEPROM_MAGIC) {
             memset(&vial_storage, 0, sizeof(vial_storage));
@@ -740,10 +740,10 @@ __attribute__((weak)) bool via_custom_value_command_kb(uint8_t const *request, u
     return false;
 }
 
-#ifdef DMK_VIAL_QMK_SETTINGS
-#define VIAL_QMK_SETTINGS_MAGIC UINT32_C(0x51534D31)
+#ifdef DMK_VIAL_SETTINGS
+#define VIAL_SETTINGS_MAGIC UINT32_C(0x51534D31)
 
-static uint16_t vial_qmk_default(uint16_t id) {
+static uint16_t vial_settings_default(uint16_t id) {
     switch (id) {
 #ifndef NO_COMBOS
     case VIAL_QS_COMBO_TERM: return COMBO_TERM_MS;
@@ -772,25 +772,25 @@ static uint16_t vial_qmk_default(uint16_t id) {
     }
 }
 
-uint16_t vial_qmk_value(uint8_t id, uint16_t fallback) {
-    if (vial_storage.data.qmk_settings_magic != VIAL_QMK_SETTINGS_MAGIC)
+uint16_t vial_settings_value(uint8_t id, uint16_t fallback) {
+    if (vial_storage.data.settings_magic != VIAL_SETTINGS_MAGIC)
         return fallback;
-    uint16_t encoded = vial_storage.data.qmk_settings[id];
+    uint16_t encoded = vial_storage.data.settings[id];
     return encoded ? encoded - 1 : fallback;
 }
 
-static void vial_qmk_reset(void) {
-    memset(vial_storage.data.qmk_settings, 0, sizeof(vial_storage.data.qmk_settings));
-    vial_storage.data.qmk_settings_magic = VIAL_QMK_SETTINGS_MAGIC;
+static void vial_settings_reset(void) {
+    memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+    vial_storage.data.settings_magic = VIAL_SETTINGS_MAGIC;
 }
 
-static void vial_qmk_command(const uint8_t *request, uint8_t *response) {
+static void vial_settings_command(const uint8_t *request, uint8_t *response) {
     uint16_t id = request[2] | ((uint16_t)request[3] << 8);
-    if (request[1] == VIAL_QMK_SETTINGS_QUERY) {
+    if (request[1] == VIAL_SETTINGS_QUERY) {
         memset(response, 0xFF, 32);
         unsigned offset = 0;
         while (id < VIAL_QS_QUICK_TAP_TERM && offset < 32) {
-            if (vial_qmk_default(++id) != UINT16_MAX) {
+            if (vial_settings_default(++id) != UINT16_MAX) {
                 response[offset] = (uint8_t)id;
                 response[offset + 1] = id >> 8;
                 offset += 2;
@@ -798,17 +798,17 @@ static void vial_qmk_command(const uint8_t *request, uint8_t *response) {
         }
         return;
     }
-    if (request[1] == VIAL_QMK_SETTINGS_RESET) {
-        vial_qmk_reset();
+    if (request[1] == VIAL_SETTINGS_RESET) {
+        vial_settings_reset();
         vial_eeprom_save();
         return;
     }
-    uint16_t fallback = vial_qmk_default(id);
+    uint16_t fallback = vial_settings_default(id);
     response[0] = 0xFF;
     if (fallback == UINT16_MAX)
         return;
-    if (request[1] == VIAL_QMK_SETTINGS_GET) {
-        uint16_t value = vial_qmk_value(id, fallback);
+    if (request[1] == VIAL_SETTINGS_GET) {
+        uint16_t value = vial_settings_value(id, fallback);
         response[0] = 0;
         response[1] = (uint8_t)value;
         response[2] = value >> 8;
@@ -826,10 +826,10 @@ static void vial_qmk_command(const uint8_t *request, uint8_t *response) {
           id == VIAL_QS_MOUSE_WHEEL_INTERVAL || id == VIAL_QS_MOUSE_TIME_TO_MAX ||
           id == VIAL_QS_MOUSE_WHEEL_TIME_TO_MAX) && !value))
         return;
-    if (vial_storage.data.qmk_settings_magic != VIAL_QMK_SETTINGS_MAGIC)
-        vial_qmk_reset();
-    if (vial_storage.data.qmk_settings[id] != value + 1) {
-        vial_storage.data.qmk_settings[id] = value + 1;
+    if (vial_storage.data.settings_magic != VIAL_SETTINGS_MAGIC)
+        vial_settings_reset();
+    if (vial_storage.data.settings[id] != value + 1) {
+        vial_storage.data.settings[id] = value + 1;
         vial_eeprom_save();
     }
     response[0] = 0;
@@ -1207,12 +1207,12 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             break;
         }
 
-        case VIAL_QMK_SETTINGS_QUERY:
-        case VIAL_QMK_SETTINGS_GET:
-        case VIAL_QMK_SETTINGS_SET:
-        case VIAL_QMK_SETTINGS_RESET:
-#ifdef DMK_VIAL_QMK_SETTINGS
-            vial_qmk_command(request, response);
+        case VIAL_SETTINGS_QUERY:
+        case VIAL_SETTINGS_GET:
+        case VIAL_SETTINGS_SET:
+        case VIAL_SETTINGS_RESET:
+#ifdef DMK_VIAL_SETTINGS
+            vial_settings_command(request, response);
             break;
 #endif
         case VIAL_LOCK:
@@ -1362,7 +1362,7 @@ static void push_uop(uint16_t kc, uint8_t pressed, uint8_t delay_ms) {
 }
 
 static void queue_tap_key(uint16_t kc) {
-    uint8_t delay = VIAL_QMK_VALUE(VIAL_QS_TAP_CODE_DELAY, 10);
+    uint8_t delay = VIAL_SETTINGS_VALUE(VIAL_QS_TAP_CODE_DELAY, 10);
     push_uop(kc, 1, delay);
     push_uop(kc, 0, delay);
 }

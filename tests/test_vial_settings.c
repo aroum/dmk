@@ -38,17 +38,17 @@ int main(void) {
     assert(reply[0] == 255 && reply[31] == 255);
     assert(setting(10, 7, 0, reply) == 200 && reply[0] == 0);
     setting(11, 7, 350, reply);
-    assert(reply[0] == 0 && vial_qmk_value(VIAL_QS_TAPPING_TERM, 200) == 350);
+    assert(reply[0] == 0 && vial_settings_value(VIAL_QS_TAPPING_TERM, 200) == 350);
     assert(setting(10, 7, 0, reply) == 350 && reply[0] == 0);
     setting(11, 22, 0xFF01, reply);
-    assert(reply[0] == 0 && vial_qmk_value(VIAL_QS_PERMISSIVE_HOLD, 0) == 1);
+    assert(reply[0] == 0 && vial_settings_value(VIAL_QS_PERMISSIVE_HOLD, 0) == 1);
     setting(11, 22, 2, reply);
-    assert(reply[0] == 255 && vial_qmk_value(VIAL_QS_PERMISSIVE_HOLD, 0) == 1);
+    assert(reply[0] == 255 && vial_settings_value(VIAL_QS_PERMISSIVE_HOLD, 0) == 1);
     setting(11, 10, 0, reply);
     assert(reply[0] == 255);
     setting(10, 65535, 0, reply);
     assert(reply[0] == 255);
     dynamic_keymap[0][0] = K_B;
     setting(12, 0, 0, reply);
-    assert(vial_qmk_value(VIAL_QS_TAPPING_TERM, 200) == 200 && dynamic_keymap[0][0] == K_B);
+    assert(vial_settings_value(VIAL_QS_TAPPING_TERM, 200) == 200 && dynamic_keymap[0][0] == K_B);
 }

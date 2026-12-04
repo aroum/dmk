@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 // Dynamic keymap array that can be edited at runtime
-#include "vial_qmk_settings.h"
+#include "vial_settings.h"
 #ifndef DYNAMIC_KEYMAP_MAX_LAYERS
 #define DYNAMIC_KEYMAP_MAX_LAYERS 8
 #endif
@@ -44,9 +44,9 @@ typedef struct {
 #ifdef VIA_LAYOUT_OPTIONS_MASK
     uint32_t layout_options;
 #endif
-#ifdef DMK_VIAL_QMK_SETTINGS
-    uint32_t qmk_settings_magic;
-    uint16_t qmk_settings[26];
+#ifdef DMK_VIAL_SETTINGS
+    uint32_t settings_magic;
+    uint16_t settings[26];
 #endif
 } vial_storage_data_t;
 
