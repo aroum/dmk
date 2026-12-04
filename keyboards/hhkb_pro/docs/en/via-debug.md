@@ -475,3 +475,8 @@ Legacy DMK1/DMK2 keymaps and old standalone calibration/settings records are not
 Normal Bank 1 firmware updates should preserve the new storage because it avoids the known update metadata and stock keymap regions. This layout is a development implementation based on the available EEPROM map and Classic backup; it still needs a complete Hybrid/JIS EEPROM backup and hardware verification. Keep a [same-board EEPROM backup](backup-restore.md) before wiping old DMK settings, and verify Settings EEPROM after updating.
 
 Analog Matrix Diagnostics samples telemetry at most once every 20 ms (50 Hz). Every matrix scan still processes every populated key. Rapid Trigger uses a cached raw reset threshold and combines normalization with state updates outside the reset zone. Inside that zone the inactive anchor is stored as zero until actuation arms the key again. Debug samples retain the exact normalized travel.
+
+### Experimental scan flags
+
+- `HHKB_SCAN_MODE_SPLIT=1` compiles separate acquisition loops for normal ADC operation and AUTOFF.
+- `HHKB_SCAN_JIS_PACKED=1` uses packed row order on JIS and takes precedence over `HHKB_SCAN_ROW_ORDER`. See [Build](build.md) for the command.
