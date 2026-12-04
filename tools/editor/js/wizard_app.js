@@ -54,10 +54,6 @@
             isPageDirty = true;
         }
 
-        function clearDirty() {
-            isPageDirty = false;
-        }
-
         window.addEventListener('beforeunload', (e) => {
             if (isPageDirty) {
                 e.preventDefault();
@@ -1004,7 +1000,6 @@
                 if (ledPinsEl) ledPinsEl.value = (defs.ledPins || ['GPIO25']).join(', ');
                 const ledActEl = document.getElementById('ledActivityPin');
                 if (ledActEl) ledActEl.value = defs.ledActivity || '';
-                updateLedRoleSelects();
                 if (configState.matrixType === 'DIRECT') {
                     document.getElementById('directPins').value = defs.direct.join(', ');
                 } else {
@@ -1073,7 +1068,6 @@
                 if (ledPinsEl) ledPinsEl.value = (d.ledPins || ['GPIO25']).join(', ');
                 const ledActEl = document.getElementById('ledActivityPin');
                 if (ledActEl) ledActEl.value = d.ledActivity || '';
-                updateLedRoleSelects();
             }
 
             if (document.getElementById('enableEncoders')?.checked) {
@@ -1342,8 +1336,6 @@
             if (p.enableEncoders) {
                 document.getElementById('enableEncoders').checked = true;
                 configState.enableEncoders = true;
-                document.getElementById('encPinsA').value = p.encPinsA.join(', ');
-                document.getElementById('encPinsB').value = p.encPinsB.join(', ');
             } else {
                 document.getElementById('enableEncoders').checked = false;
                 configState.enableEncoders = false;
@@ -1535,11 +1527,6 @@
             if (configState.mcu === 'all') {
                 saveCurrentMcuPinState();
             }
-        }
-
-        // Backward compatibility helpers for legacy tests and external integrations
-        function updateLedRoleSelects() {
-            // no-op or sync if legacy inputs exist
         }
 
         function onLedPinsInput() {
@@ -2827,16 +2814,6 @@
             renderChordsUI();
         }
 
-        const COMMON_CHORD_ACTIONS = [
-            { label: "Копировать (Ctrl+C)", name: "do_copy" },
-            { label: "Вставить (Ctrl+V)", name: "do_paste" },
-            { label: "Escape", name: "do_esc" },
-            { label: "Enter", name: "do_enter" },
-            { label: "Скриншот", name: "do_screenshot" },
-            { label: "Смена языка", name: "do_switch_lang" },
-            { label: "Пользовательская функция...", name: "do_custom" }
-        ];
-
         // Flexible smart coordinate parser: supports "1.11", "1, 11", "1 11", "1/11", "1;11" -> { r: 0, c: 0 }
         function parseFlexibleCoordinate(rawStr) {
             if (!rawStr || typeof rawStr !== 'string') return { r: 0, c: 0, formatted: '' };
@@ -2852,17 +2829,6 @@
                 c = parseInt(parts[0].slice(1), 10) || 0;
             }
             return { r, c, formatted: `${r}, ${c}` };
-        }
-
-        function getCoordForKeycode(targetKey) {
-            const resolved = resolveKeycodeFromSearch(targetKey);
-            const pairs = getActiveLayoutPairs();
-            const defKm = configState.keymaps['DEF'] || [];
-            const idx = defKm.indexOf(resolved);
-            if (idx !== -1 && pairs[idx]) {
-                return { r: pairs[idx].r, c: pairs[idx].c };
-            }
-            return { r: 0, c: 0 };
         }
 
         function parseChordKeys(chord) {
@@ -3250,13 +3216,6 @@
             if (steps[sIdx]) {
                 const resolved = resolveKeycodeFromSearch(keyVal);
                 steps[sIdx].key = resolved || keyVal;
-            }
-        }
-
-        function onLayerMacroStepDelayChange(layerName, sIdx, delayVal) {
-            const steps = parseLayerMacroSteps(layerName);
-            if (steps[sIdx]) {
-                steps[sIdx].delay = parseInt(delayVal, 10) || 100;
             }
         }
 
@@ -3823,10 +3782,6 @@ visualElements.push({
             }
         }
 
-        function selectEncoderForInspector(encIdx, dir) {
-            handleItemClick(null, 'enc', encIdx, dir);
-        }
-
         function selectKeyForInspector(idx, r, c) {
             handleItemClick(null, 'key', idx, { r, c });
         }
@@ -4131,7 +4086,7 @@ visualElements.push({
 
         function renderPalette(category, filterText) {
             currentPaletteCategory = category || 'ALL';
-            ['ALL', 'BASIC', 'NUMPAD', 'MODS', 'MOUSE', 'GAMEPAD', 'MIDI', 'MEDIA', 'LAYERS', 'MACROS'].forEach(cat => {
+            ['ALL', 'BASIC', 'MODS', 'MOUSE', 'GAMEPAD', 'MIDI', 'MEDIA', 'LAYERS', 'MACROS'].forEach(cat => {
                 const tab = document.getElementById(`tab-pal-${cat}`);
                 if (tab) tab.classList.toggle('active', cat === currentPaletteCategory);
             });
@@ -4485,10 +4440,6 @@ visualElements.push({
                 generateConfigCode();
                 generateVialJson();
             }
-        }
-
-        function generateConfigModal() {
-            gotoStep(6);
         }
 
         function copyTextWithFeedback(text, filename) {

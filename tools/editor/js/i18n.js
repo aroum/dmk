@@ -139,12 +139,11 @@ const ICONS = {
                 vialProtocolLabel: 'Протокол конфигуратора:',
                 vialProtoVial: 'Vial (v9)',
                 vialProtoViaV3: 'VIA v3 / DIA',
-                layerTriggerLabel: 'Layer-Bound Macros',
-                layerTriggerDesc: 'Automatically executes a macro when a layer is activated',
+                layerTriggerLabel: 'Макросы, привязанные к слоям',
+                layerTriggerDesc: 'Автоматически выполняет макрос при активации слоя',
                 vialNameLabel: 'Имя клавиатуры в Vial / VIA:',
                 vialVidLabel: 'USB Vendor ID:',
                 vialPidLabel: 'USB Product ID:',
-                btnNextGrid: 'Далее: Матрица',
 
                 // Step 4 (Matrix)
                 s4Title: 'Матрица',
@@ -382,14 +381,11 @@ const ICONS = {
                 vialProtocolLabel: 'Configurator Protocol:',
                 vialProtoVial: 'Vial (v9)',
                 vialProtoViaV3: 'VIA v3 / DIA',
-                layerTriggerLabel: 'Макросы, привязанные к слоям',
-                layerTriggerDesc: 'Автоматически выполняет макрос при активации слоя',
                 layerTriggerLabel: 'Layer-Bound Macros',
                 layerTriggerDesc: 'Automatically executes a macro when a layer is activated',
                 vialNameLabel: 'Keyboard Name in Vial / VIA:',
                 vialVidLabel: 'USB Vendor ID:',
                 vialPidLabel: 'USB Product ID:',
-                btnNextGrid: 'Next: Matrix',
 
                 // Step 4 (Matrix)
                 s4Title: 'Matrix',
