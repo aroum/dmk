@@ -508,6 +508,9 @@ __attribute__((weak)) void hhkb_get_latency_diagnostics(uint32_t *avg_us, uint32
 }
 #endif
 
+#if HHKB_SCAN_WAKE_PROFILE
+static bool s_wake_log_pending;
+#endif
 static uint32_t s_last_diag_tick = 0;
 static uint32_t s_usb_loop_total = 0;
 static uint32_t s_usb_loop_prev = 0;
@@ -555,6 +558,9 @@ void vial_diag_task(void) {
                 "[SCAN] actual=%lu Hz | raw=%lu us (max %lu) work_max=%lu us | miss=%lu q_full=%lu (usb=%lu)\r\n",
                 (unsigned long)hhkb_get_matrix_rate_hz(), (unsigned long)scan_us, (unsigned long)scan_max_us,
                 (unsigned long)work_max_us, (unsigned long)missed, (unsigned long)q_full, (unsigned long)usb_rate_hz);
+#if HHKB_SCAN_WAKE_PROFILE
+            s_wake_log_pending = true;
+#else
             {
                 uint32_t age_avg = 0, age_max = 0, prep_avg = 0, prep_max = 0;
                 uint32_t xfer_avg = 0, xfer_max = 0, lock = 0, lead = 0;
@@ -566,6 +572,7 @@ void vial_diag_task(void) {
                                      (unsigned long)prep_max, (unsigned long)xfer_avg, (unsigned long)xfer_max,
                                      (long)err, (unsigned long)lock, (unsigned long)lead, (long)in_off);
             }
+#endif
             hhkb_reset_scan_diagnostics_peaks();
 #else
             debug_console_printf("[RATE] matrix=%lu Hz, usb_loop=%lu Hz\r\n", (unsigned long)hhkb_get_matrix_rate_hz(),
@@ -818,6 +825,14 @@ void debug_console_flush(void) {
 #if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
     if (s_console_head == s_console_tail)
         hhkb_scan_phase_log_flush();
+#endif
+
+#if HHKB_SCAN_WAKE_PROFILE
+    if (s_wake_log_pending && s_console_head == s_console_tail) {
+        extern void hhkb_scan_wake_log(void);
+        s_wake_log_pending = false;
+        hhkb_scan_wake_log();
+    }
 #endif
 
 #ifdef HHKB_COMPACT_STORAGE
