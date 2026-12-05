@@ -21,7 +21,7 @@
 - **Classic (ANSI):** готовый контейнер `AHHX01` (A4.50)
 - **Classic Type-S (ANSI):** готовый контейнер `AHHS01` (A8.50)
 - **Classic Type-S (JIS):** готовый контейнер `AHKS01` (A9.50)
-- **Hybrid (ANSI / JIS):** локально пропатченный контейнер `AHUX01` (A0.50) или `AHJX01` (A2.50), полученный через [HTML-патчер](../../tools/hhkb.html) или `patch_hybrid_hfb.py` из бинарника STM32 и оригинального файла PFU.
+- **Hybrid (ANSI / JIS):** локально пропатченный контейнер `AHUX01` (A0.50) или `AHJX01` (A2.50), полученный через [HTML-патчер](../../tools/hhkb-flasher-patcher.html) или `patch_hybrid_hfb.py` из бинарника STM32 и оригинального файла PFU.
 
 ### Обязательно: скачайте `via.json`
 
@@ -31,7 +31,7 @@
 
 1. **[HHKB Keymap Tool](#установка-через-hhkb-keymap-tool)** (Официальный обновитель PFU)
 2. **[Прошивальщик DMK (`hhkb_flasher.py`)](#установка-прошивальщиком-dmk)** (Кроссплатформенный Python CLI)
-3. **[Прошивка через браузер (HTML / WebHID)](#прошивка-через-браузер-webhid)** (Прямо из Chrome/Edge через `hhkb.html`)
+3. **[Прошивка через браузер (HTML / WebHID)](#прошивка-через-браузер-webhid)** (Прямо из Chrome/Edge через `hhkb-flasher-patcher.html`)
 4. **[DFU и SWD](#dfu-и-swd)** (Аппаратное восстановление / прошивка)
 
 Перед первой прошивкой сохраните [полный бэкап](backup-restore.md) (Flash + EEPROM для STM32, а для Hybrid также Flash + UICR для Nordic nRF52832).
@@ -116,7 +116,7 @@ uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py build/hhkb
 
 Подготовленные контейнеры `.hfb` (как для Classic, так и для Hybrid) можно прошить прямо из браузера без установки Python или сторонних утилит.
 
-1. Откройте страницу [hhkb.html](../../tools/hhkb.html) в Chrome или Edge (требуется поддержка WebHID).
+1. Откройте страницу [hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) в Chrome или Edge (требуется поддержка WebHID).
 2. Подключите клавиатуру по USB. Если уже установлена DMK, сначала [вернитесь в Bank 1 через переключатель SW6](backup-restore.md#sw6-recovery). Перед прошивкой обязательно верните SW6 в OFF.
 3. Откройте вкладку **Flash keyboard** и выберите файл `.hfb` (готовый из релизов для Classic или локально пропатченный для Hybrid).
 4. Нажмите **Connect and flash** и подтвердите доступ к USB-интерфейсу PFU клавиатуры во всплывающем окне браузера.

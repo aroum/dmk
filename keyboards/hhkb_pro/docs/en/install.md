@@ -21,7 +21,7 @@ Download the prebuilt files from [GitHub Releases](https://github.com/aroum/dmk/
 - **Classic (ANSI):** ready `.hfb` container `AHHX01` (A4.50)
 - **Classic Type-S (ANSI):** ready `.hfb` container `AHHS01` (A8.50)
 - **Classic Type-S (JIS):** ready `.hfb` container `AHKS01` (A9.50)
-- **Hybrid (ANSI / JIS):** locally patched container `AHUX01` (A0.50) or `AHJX01` (A2.50), generated via the [HTML patcher](../../tools/hhkb.html) or `patch_hybrid_hfb.py` from the STM32 binary and the official PFU update.
+- **Hybrid (ANSI / JIS):** locally patched container `AHUX01` (A0.50) or `AHJX01` (A2.50), generated via the [HTML patcher](../../tools/hhkb-flasher-patcher.html) or `patch_hybrid_hfb.py` from the STM32 binary and the official PFU update.
 
 ### Required: Download `via.json`
 
@@ -31,7 +31,7 @@ The installation and flashing procedure itself is identical for both Classic and
 
 1. **[HHKB Keymap Tool](#install-through-hhkb-keymap-tool)** (Official PFU updater)
 2. **[DMK Flasher (`hhkb_flasher.py`)](#install-with-the-dmk-flasher)** (Cross-platform Python CLI)
-3. **[Browser Flashing (HTML / WebHID)](#install-via-browser-webhid)** (Directly in Chrome/Edge using `hhkb.html`)
+3. **[Browser Flashing (HTML / WebHID)](#install-via-browser-webhid)** (Directly in Chrome/Edge using `hhkb-flasher-patcher.html`)
 4. **[DFU and SWD](#dfu-and-swd)** (Hardware recovery / programming)
 
 Keep a [full backup](backup-restore.md) before the first update (Flash + EEPROM for STM32, and Flash + UICR for Nordic nRF52832 on Hybrid).
@@ -116,7 +116,7 @@ The PFU firmware update sequence over USB Raw HID has been fully analyzed and ve
 
 You can flash prepared `.hfb` containers (both Classic and Hybrid) directly from your browser without installing any tools or Python drivers.
 
-1. Download or open [hhkb.html](../../tools/hhkb.html) in Chrome or Edge (WebHID is required).
+1. Download or open [hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) in Chrome or Edge (WebHID is required).
 2. Connect your keyboard over USB. If DMK is already installed, first [return to Bank 1 using SW6](backup-restore.md#sw6-recovery). Ensure SW6 is returned to OFF before writing.
 3. Open the **Flash keyboard** tab and select your `.hfb` container (prebuilt Classic `.hfb` or locally patched Hybrid `.hfb`).
 4. Click **Connect and flash** and grant permission to access the PFU USB interface in the browser prompt.

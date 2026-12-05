@@ -28,7 +28,7 @@ def container(model, app=None, version=None):
 
 class HtmlPatcherTest(unittest.TestCase):
     def run_js(self, body, **values):
-        script = (ROOT / 'keyboards/hhkb_pro/tools/hhkb.html').read_text().split('<script>')[1].split('</script>')[0]
+        script = (ROOT / 'keyboards/hhkb_pro/tools/hhkb-flasher-patcher.html').read_text().split('<script>')[1].split('</script>')[0]
         harness = r'''
 const vm=require('vm'),elements={};
 function element(id) {

@@ -151,7 +151,7 @@ Model ID (6), version (4), trailing 0xFF (6)
 
 **Versioning:** DMK outputs `A0.50` (ANSI: `0A 00 05 00`) or `A2.50` (JIS: `0A 02 05 00`). The original input templates remain A0.48 and A2.49.
 
-**Packaging:** `hhkb.html` and `patch_hybrid_hfb.py` replace the STM32 image locally, update the version and both CRCs, and preserve all Nordic update data. Patched containers are not distributed because they retain proprietary firmware.
+**Packaging:** `hhkb-flasher-patcher.html` and `patch_hybrid_hfb.py` replace the STM32 image locally, update the version and both CRCs, and preserve all Nordic update data. Patched containers are not distributed because they retain proprietary firmware.
 
 > [!NOTE]
 > The PFU-compatible version in the HFB container (A4.50, A8.50, A9.50, A0.50, A2.50) is used exclusively by the PFU bootloader to validate the update file. The DMK CalVer/git version embedded in the STM32 application and displayed in VIA/DIA is independent of the container's version field.
@@ -212,9 +212,9 @@ arm-none-eabi-objdump -h build/hhkb-pro-script/dmk_hhkb_pro_stm32l072
 Ready-to-flash containers and binaries are available in [GitHub Releases](https://github.com/aroum/dmk/releases) and CI build artifacts:
 
 - **Classic models:** ready-made `.hfb` containers (`AHHX01`, `AHHS01`, `AHKS01`) that can be flashed directly.
-- **Hybrid models:** open-source STM32 binaries (`dmk_hhkb_pro_stm32l072.bin` for ANSI and JIS) alongside the [HTML patcher](../../tools/hhkb.html) and `via.json`.
+- **Hybrid models:** open-source STM32 binaries (`dmk_hhkb_pro_stm32l072.bin` for ANSI and JIS) alongside the [HTML patcher](../../tools/hhkb-flasher-patcher.html) and `via.json`.
 
-Hybrid CI publishes STM32 binaries for ANSI and JIS. Download the matching binary and the standalone [HTML patcher](../../tools/hhkb.html). Open the page locally, choose your official HFB and DMK binary, then click Patch and download. The result retains the factory radio firmware. The former empty-radio HFB step is commented out.
+Hybrid CI publishes STM32 binaries for ANSI and JIS. Download the matching binary and the standalone [HTML patcher](../../tools/hhkb-flasher-patcher.html). Open the page locally, choose your official HFB and DMK binary, then click Patch and download. The result retains the factory radio firmware. The former empty-radio HFB step is commented out.
 
 The [Build Firmware workflow](../../../../.github/workflows/build_test.yml) runs on pushes and pull requests targeting `main`/`master`. You can also start it through **Actions → Build Firmware → Run workflow**. After a successful run, download the appropriate archive under **Artifacts**:
 
@@ -256,7 +256,7 @@ As a result, a standalone "clean" HFB cannot be accepted by the stock bootloader
 
 ### The Proven Working Solution: Local Vendor Image Patching
 
-To satisfy the Bank 1 update validator without redistributing vendor binaries, DMK provides the local patching utilities (the standalone [HTML patcher](../../tools/hhkb.html) or `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`):
+To satisfy the Bank 1 update validator without redistributing vendor binaries, DMK provides the local patching utilities (the standalone [HTML patcher](../../tools/hhkb-flasher-patcher.html) or `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`):
 
 1. The user downloads the official update file directly from [PFU's official download center](https://happyhackingkb.com/download/) (`HHKB800_FW_A048.hfb` for ANSI or `HHKB820_FW_JP_A249.hfb` for JIS).
 2. The patcher replaces **only the first 64 KB STM32 payload** with the freshly compiled or downloaded DMK binary, preserves the authentic factory nRF payload untouched, and recalculates the outer container CRCs.
@@ -266,7 +266,7 @@ To satisfy the Bank 1 update validator without redistributing vendor binaries, D
 
 ### Hybrid: local HTML patching and browser flashing
 
-Download [hhkb.html](../../tools/hhkb.html) and open it in Chrome or Edge. Patching works offline. The Flash keyboard tab uses WebHID with an explicit device permission prompt. Some browsers require serving the page on localhost. Select the PFU interface again after the recovery reboot. Keep SW6 OFF. Transfer errors appear in the log and stop the update.
+Download [hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) and open it in Chrome or Edge. Patching works offline. The Flash keyboard tab uses WebHID with an explicit device permission prompt. Some browsers require serving the page on localhost. Select the PFU interface again after the recovery reboot. Keep SW6 OFF. Transfer errors appear in the log and stop the update.
 
 For **Hybrid and Hybrid Type-S**, this single HTML file lets you prepare the update without installing Python:
 

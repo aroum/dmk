@@ -245,7 +245,7 @@ jobs:
           # Blank-radio HFB generation is disabled after radio validation failures.
           # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
           cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
-          cp keyboards/hhkb_pro/tools/hhkb.html build/hhkb-hybrid-release/
+          cp keyboards/hhkb_pro/tools/hhkb-flasher-patcher.html build/hhkb-hybrid-release/
           cp keyboards/hhkb_pro/via.json build/hhkb-hybrid-release/
 
       - name: Upload Hybrid STM32 binary
