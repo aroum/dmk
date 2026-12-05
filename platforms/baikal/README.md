@@ -1,10 +1,10 @@
 # Baikal BE-U1000 Platform
 
-Support for Baikal Electronics **BE-U1000** (RISC-V 32-bit RV32IMC core) microcontroller in DMK Firmware.
+Support for Baikal Electronics **BE-U1000** (RISC-V 32-bit RV32IMAC_Zicsr core) microcontroller in DMK Firmware.
 
 ## Features
 
-- **Architecture**: RISC-V RV32IMC @ up to 100 MHz.
+- **Architecture**: RISC-V RV32IMAC (`rv32imac_zicsr`) @ 200 MHz (`PLL`/`CCLK` = 200 MHz, `PCLK` = 100 MHz, `HCLK` = 50 MHz).
 - **Memory**: 256 KB Flash (16 KB for the bootloader, 240 KB for the application); 32 KiB SRAM and 160 KiB TCM shared by cores 0 and 1. Core 2 has another 10 KiB of TCM.
 - **USB Controller**: Integrated USB 2.0 High Speed (480 Mbps) PHY powered by unified TinyUSB stack.
 - **High Speed USB Polling**: Supports up to **8 kHz (125 µs polling interval)** via `-d HIGH_SPEED_USB`.
