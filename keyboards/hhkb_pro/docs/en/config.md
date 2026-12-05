@@ -20,10 +20,27 @@ Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cm
 
 - `HHKB_SOF_LOCK=1` (default) synchronizes scanning to USB frames. Use `=0` to build without SOF synchronization.
 - `HHKB_SOF_MARGIN_US=150` (default) sets the USB frame timing margin in microseconds.
-- `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change.
+- `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change. Use `=0` to rebuild the entire cache in one scan.
 - `HHKB_SCAN_DIAGNOSTICS` compiles scan timing counters and is defined by default in `config.h`. It is checked by presence, so `=0` also includes the counters. Diagnostic output is controlled separately in VIA/DIA. To omit these counters, remove the default definition from `config.h` and omit the build flag.
 - `HHKB_SCAN_PHASE_PROFILE=1` enables per-phase timing at R2 C0. Combine it with scan diagnostics and turn on Polling Rate Diagnostics in VIA/DIA to emit `[SCAN_PHASE]`. It defaults to off.
 - `HHKB_SCAN_1KHZ` was removed. VIA/DIA selects the USB scan rate on timer-based builds.
+
+The following experimental flags default to off. Pass `=1` to enable a flag and `=0` to disable it.
+
+- `HHKB_SCAN_EARLY_DISCHARGE=1` starts discharging the next USB scan position as soon as the current row is released, within the same column.
+- `HHKB_SCAN_USB_FAST=1` skips timer reads used only by AUTOFF when scanning with AUTOFF disabled. Split mode already includes this optimization.
+- `HHKB_SCAN_ROW_ORDER=1` visits only populated JIS rows in their original order. It has no effect on ANSI.
+- `HHKB_SCAN_MODE_SPLIT=1` compiles separate acquisition loops for normal ADC operation and AUTOFF.
+- `HHKB_SCAN_JIS_PACKED=1` uses a packed row sequence and `-Os` for the JIS scanner. It takes precedence over `HHKB_SCAN_ROW_ORDER` and has no effect on ANSI.
+- `HHKB_SCAN_SLOT_PROFILE=1` measures R2 → R3 in C0. Set `=2` to measure the last row of C0 → R0 of C1. For `[SLOT]` output, enable scan diagnostics and Polling Rate Diagnostics in VIA/DIA.
+
+The [998 Hz Mode A capture](https://github.com/aroum/dmk/issues/38#issuecomment-7430914071) used commit `a86620e5`, Arm GNU 15.3.Rel2 and these build flags:
+
+```text
+HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_PFU_CHANNEL=0,HHKB_SCAN_MODE_SPLIT=0
+```
+
+The USB target was 1000 Hz, Rapid Trigger and SOF Lock were off, and Polling Rate Diagnostics was on. The keyboard was idle. Median scan time was 891 µs.
 
 ### Recovery and USB
 
