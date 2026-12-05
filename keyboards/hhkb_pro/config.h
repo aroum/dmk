@@ -69,11 +69,11 @@
 #define HHKB_SCAN_DIAGNOSTICS 1
 #endif
 
-// Hybrid JIS defaults. Command-line definitions can override each flag.
-#if defined(HHKB_HYBRID) && defined(HHKB_JIS)
-#ifndef HHKB_SCAN_JIS_PACKED
+// JIS scan defaults. Command-line definitions can override each flag.
+#if defined(HHKB_JIS) && !defined(HHKB_SCAN_JIS_PACKED)
 #define HHKB_SCAN_JIS_PACKED 1
 #endif
+#if defined(HHKB_HYBRID) && defined(HHKB_JIS)
 #ifndef HHKB_SCAN_ROW_ORDER
 #define HHKB_SCAN_ROW_ORDER 1
 #endif

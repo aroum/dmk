@@ -24,7 +24,7 @@ Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cm
 - `HHKB_SOF_MARGIN_US=150` (default) sets the USB frame timing margin in microseconds.
 - `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change. Use `=0` to rebuild the entire cache in one scan.
 
-Hybrid JIS also enables the flags below. Pass `=0` to override an individual default. `HHKB_HYBRID,HHKB_JIS` selects the model, and `HHKB_PFU_CHANNEL=1` is already the Hybrid default.
+Classic JIS and Hybrid JIS enable packed scanning. Hybrid JIS also enables row-order and USB fast flags. Pass `=0` to override an individual default. `HHKB_HYBRID,HHKB_JIS` selects the model, and `HHKB_PFU_CHANNEL=1` is already the Hybrid default.
 
 - `HHKB_SCAN_JIS_PACKED=1` uses a packed row sequence and `-Os` for the JIS scanner. It takes precedence over `HHKB_SCAN_ROW_ORDER` and has no effect on ANSI.
 - `HHKB_SCAN_ROW_ORDER=1` visits only populated JIS rows in their original order. It has no effect on ANSI.
@@ -60,6 +60,8 @@ Estimated 32 MHz cycles per warm USB scan at idle, using Arm GNU 15.3.Rel2 and t
 Both the hardware capture and the cycle comparison used the build defaults `HHKB_SOF_LOCK=1`, `HHKB_SOF_MARGIN_US=150`, and `HHKB_RT_REBUILD_KEYS_PER_SCAN=2`. SOF Lock was disabled at runtime for the hardware capture. The emulator measures the scanner directly and excludes USB scheduling and threshold-cache rebuilds.
 
 With PFU enabled, 19 of 24 combinations fit Bank 2. For the shortest idle scan with RT off, set `HHKB_SCAN_JIS_PACKED=0,HHKB_SCAN_USB_FAST=0` and keep `HHKB_SCAN_ROW_ORDER=1` (23,320 estimated cycles). With RT on, keep packed scanning and set `HHKB_SCAN_USB_FAST=0` (23,025 cycles at rest, 28,142 at high ADC input). Keep `HHKB_SCAN_MODE_SPLIT` and `HHKB_SCAN_EARLY_DISCHARGE` off for both profiles.
+
+On Classic Type-S JIS, packed scanning saves 919 modeled cycles with RT off and 1,247 with RT on at idle, and saves 436 bytes of flash. Row order alone saves 1,331 cycles with RT off but costs 116 bytes of flash. With RT on, packed scanning is faster. On Classic and Hybrid ANSI, USB fast adds roughly 300 cycles with RT off and 411–458 with RT on. Measurements use the same warm USB scan model, with runtime diagnostic output off.
 
 The [998 Hz Mode A capture](https://github.com/aroum/dmk/issues/38#issuecomment-7430914071) used commit `a86620e5`, Arm GNU 15.3.Rel2 and these build flags:
 

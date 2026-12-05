@@ -57,7 +57,7 @@ Compiling yourself is optional: [GitHub Actions](#github-actions) publishes `dmk
 
 After obtaining the BIN, download the matching original PFU firmware yourself and create an HFB using the [HTML patcher and installation instructions](install.md#hybrid-local-patching). Local packaging is required even for a CI binary. See below for the Python alternative. Building or packaging alone does not flash the keyboard.
 
-Hybrid JIS enables `HHKB_SCAN_JIS_PACKED`, `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST` by default. See [Scan timing and diagnostics](config.md#scan-timing-and-diagnostics) for overrides and cycle measurements.
+Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan timing and diagnostics](config.md#scan-timing-and-diagnostics) for overrides and cycle measurements.
 
 ## VIA/DIA and Vial layout generation
 
