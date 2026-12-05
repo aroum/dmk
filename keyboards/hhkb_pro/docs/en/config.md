@@ -18,21 +18,48 @@ Pass comma-separated definitions with `./build_all.sh -b hhkb_pro -d ...` or `cm
 
 ### Scan timing and diagnostics
 
+#### Defaults
+
 - `HHKB_SOF_LOCK=1` (default) synchronizes scanning to USB frames. Use `=0` to build without SOF synchronization.
 - `HHKB_SOF_MARGIN_US=150` (default) sets the USB frame timing margin in microseconds.
 - `HHKB_RT_REBUILD_KEYS_PER_SCAN=2` (default) limits how many Rapid Trigger threshold cache entries are rebuilt per scan after relevant settings change. Use `=0` to rebuild the entire cache in one scan.
+
+Hybrid JIS also enables the flags below. Pass `=0` to override an individual default. `HHKB_HYBRID,HHKB_JIS` selects the model, and `HHKB_PFU_CHANNEL=1` is already the Hybrid default.
+
+- `HHKB_SCAN_JIS_PACKED=1` uses a packed row sequence and `-Os` for the JIS scanner. It takes precedence over `HHKB_SCAN_ROW_ORDER` and has no effect on ANSI.
+- `HHKB_SCAN_ROW_ORDER=1` visits only populated JIS rows in their original order. It has no effect on ANSI.
+- `HHKB_SCAN_USB_FAST=1` skips timer reads used only by AUTOFF when scanning with AUTOFF disabled. Split mode already includes this optimization.
+
+#### Debug
+
 - `HHKB_SCAN_DIAGNOSTICS` compiles scan timing counters and is defined by default in `config.h`. It is checked by presence, so `=0` also includes the counters. Diagnostic output is controlled separately in VIA/DIA. To omit these counters, remove the default definition from `config.h` and omit the build flag.
 - `HHKB_SCAN_PHASE_PROFILE=1` enables per-phase timing at R2 C0. Combine it with scan diagnostics and turn on Polling Rate Diagnostics in VIA/DIA to emit `[SCAN_PHASE]`. It defaults to off.
+- `HHKB_SCAN_SLOT_PROFILE=1` measures R2 → R3 in C0. Set `=2` to measure the last row of C0 → R0 of C1. For `[SLOT]` output, enable scan diagnostics and Polling Rate Diagnostics in VIA/DIA.
+
+#### Other flags
+
+- `HHKB_SCAN_MODE_SPLIT=1` (off by default) compiles separate acquisition loops for normal ADC operation and AUTOFF.
+- `HHKB_SCAN_EARLY_DISCHARGE=1` (off by default) starts discharging the next USB scan position as soon as the current row is released, within the same column.
 - `HHKB_SCAN_1KHZ` was removed. VIA/DIA selects the USB scan rate on timer-based builds.
 
-The following experimental flags default to off. Pass `=1` to enable a flag and `=0` to disable it.
+#### Hybrid JIS cycle comparison
 
-- `HHKB_SCAN_EARLY_DISCHARGE=1` starts discharging the next USB scan position as soon as the current row is released, within the same column.
-- `HHKB_SCAN_USB_FAST=1` skips timer reads used only by AUTOFF when scanning with AUTOFF disabled. Split mode already includes this optimization.
-- `HHKB_SCAN_ROW_ORDER=1` visits only populated JIS rows in their original order. It has no effect on ANSI.
-- `HHKB_SCAN_MODE_SPLIT=1` compiles separate acquisition loops for normal ADC operation and AUTOFF.
-- `HHKB_SCAN_JIS_PACKED=1` uses a packed row sequence and `-Os` for the JIS scanner. It takes precedence over `HHKB_SCAN_ROW_ORDER` and has no effect on ANSI.
-- `HHKB_SCAN_SLOT_PROFILE=1` measures R2 → R3 in C0. Set `=2` to measure the last row of C0 → R0 of C1. For `[SLOT]` output, enable scan diagnostics and Polling Rate Diagnostics in VIA/DIA.
+Estimated 32 MHz cycles per warm USB scan at idle, using Arm GNU 15.3.Rel2 and the median of nine scans. Each flag was measured individually against an unoptimized baseline with scan diagnostics on and PFU off. The final row compares the current defaults with all three optimization flags disabled and PFU on. Negative values mean fewer cycles.
+
+| Build | Δ cycles, RT off | Δ cycles, RT on |
+| --- | ---: | ---: |
+| `HHKB_SCAN_EARLY_DISCHARGE=1` | +259 | +421 |
+| `HHKB_SCAN_USB_FAST=1` | +164 | +160 |
+| `HHKB_SCAN_ROW_ORDER=1` | −1 253 | −1 171 |
+| `HHKB_SCAN_MODE_SPLIT=1` | +163 | +110 |
+| `HHKB_SCAN_JIS_PACKED=1` | −930 | −1 282 |
+| `HHKB_SCAN_SLOT_PROFILE=1` | +1 199 | +1 461 |
+| `HHKB_SCAN_SLOT_PROFILE=2` | +1 478 | +1 750 |
+| Hybrid JIS defaults | −805 | −1 173 |
+
+Both the hardware capture and the cycle comparison used the build defaults `HHKB_SOF_LOCK=1`, `HHKB_SOF_MARGIN_US=150`, and `HHKB_RT_REBUILD_KEYS_PER_SCAN=2`. SOF Lock was disabled at runtime for the hardware capture. The emulator measures the scanner directly and excludes USB scheduling and threshold-cache rebuilds.
+
+With PFU enabled, 19 of 24 combinations fit Bank 2. For the shortest idle scan with RT off, set `HHKB_SCAN_JIS_PACKED=0,HHKB_SCAN_USB_FAST=0` and keep `HHKB_SCAN_ROW_ORDER=1` (23,320 estimated cycles). With RT on, keep packed scanning and set `HHKB_SCAN_USB_FAST=0` (23,025 cycles at rest, 28,142 at high ADC input). Keep `HHKB_SCAN_MODE_SPLIT` and `HHKB_SCAN_EARLY_DISCHARGE` off for both profiles.
 
 The [998 Hz Mode A capture](https://github.com/aroum/dmk/issues/38#issuecomment-7430914071) used commit `a86620e5`, Arm GNU 15.3.Rel2 and these build flags:
 

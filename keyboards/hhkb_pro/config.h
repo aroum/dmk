@@ -69,6 +69,19 @@
 #define HHKB_SCAN_DIAGNOSTICS 1
 #endif
 
+// Hybrid JIS defaults. Command-line definitions can override each flag.
+#if defined(HHKB_HYBRID) && defined(HHKB_JIS)
+#ifndef HHKB_SCAN_JIS_PACKED
+#define HHKB_SCAN_JIS_PACKED 1
+#endif
+#ifndef HHKB_SCAN_ROW_ORDER
+#define HHKB_SCAN_ROW_ORDER 1
+#endif
+#ifndef HHKB_SCAN_USB_FAST
+#define HHKB_SCAN_USB_FAST 1
+#endif
+#endif
+
 /* --- Matrix Geometry --- */
 #ifdef HHKB_JIS
 #define MATRIX_ROWS 5
