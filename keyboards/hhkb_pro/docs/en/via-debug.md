@@ -24,7 +24,7 @@ The active curve applies to actuation, classic hysteresis and Rapid Trigger. Req
 
 ## Load the custom definition
 
-In [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html), choose **Design → Load JSON**, select the HHKB `via.json`, and use **Connect keyboard**. Open **Console** to view diagnostic messages.
+In [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html), choose **Design → Load JSON**, select the HHKB `via.json`, and use **Connect keyboard**. Open **Console** to view diagnostic messages.
 
 1. Open the [VIA web application](https://www.usevia.app/).
 2. Open **Settings** and enable **Show Design tab**.
@@ -69,7 +69,7 @@ If the error persists, open `chrome://device-log`, try connecting through VIA/DI
 
 ## VIA/DIA vs Vial
 
-Vial uses `vial.json` and supports runtime keymap editing. It does not support custom UI controls, so it cannot configure the actuation point, calibration, scan rate, LEDs, or Rapid Trigger. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) for these settings.
+Vial uses `vial.json` and supports runtime keymap editing. It does not support custom UI controls, so it cannot configure the actuation point, calibration, scan rate, LEDs, or Rapid Trigger. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) for these settings.
 
 ## Select a system
 
@@ -324,7 +324,7 @@ The dev fixes preserve readable legacy EEPROM records; no factory reset is requi
 
 ### Reset DMK data or return to stock Bank 1
 
-In the [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html), open **HHKB Settings** → **Debug**:
+In the [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html), open **HHKB Settings** → **Debug**:
 
 Set SW6 to OFF and enable **Arm reset / stock recovery**. Choose one of the following actions.
 

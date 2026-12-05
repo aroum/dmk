@@ -8,7 +8,12 @@
 
 A lightweight, modern, and highly modular keyboard firmware designed for cross-platform MCU compatibility.
 
-**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [DIA](docs/en/dia.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md) • [Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/editor/wizard.html)
+**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [DIA](docs/en/dia.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md)
+
+## Tools
+
+- **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** configures a connected DMK keyboard over VIA or Vial. For analog keyboards it adds live key travel, guided per-key calibration, and clearer actuation and Rapid Trigger controls.
+- **[Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)** designs keyboard layouts and generates DMK firmware configuration files and VIA/DIA definitions.
 
 ## Features
 

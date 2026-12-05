@@ -24,7 +24,7 @@ uv run tools/ec_curve_visualizer.py
 
 ## Загрузка пользовательского определения
 
-В [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) откройте **Design → Load JSON**, выберите файл `via.json` для HHKB и подключите клавиатуру через **Connect keyboard**. Для просмотра диагностических сообщений откройте **Console**.
+В [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) откройте **Design → Load JSON**, выберите файл `via.json` для HHKB и подключите клавиатуру через **Connect keyboard**. Для просмотра диагностических сообщений откройте **Console**.
 
 1. Откройте [веб-версию VIA](https://www.usevia.app/).
 2. Перейдите в **Settings** и включите **Show Design tab**.
@@ -69,7 +69,7 @@ sudo udevadm control --reload-rules
 
 ## VIA/DIA и Vial
 
-Vial использует `vial.json` и умеет изменять раскладку во время работы. Пользовательские контролы в нём недоступны, поэтому через Vial нельзя настроить точку срабатывания, калибровку, частоту сканирования, LED или Rapid Trigger. Для этих настроек используйте [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
+Vial использует `vial.json` и умеет изменять раскладку во время работы. Пользовательские контролы в нём недоступны, поэтому через Vial нельзя настроить точку срабатывания, калибровку, частоту сканирования, LED или Rapid Trigger. Для этих настроек используйте [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 
 ## Выбор системы
 
@@ -319,7 +319,7 @@ uv run --with unicorn --with pyelftools keyboards/hhkb_pro/tools/scan_emu.py tim
 
 ### Сброс данных DMK и возврат в стоковый Bank 1
 
-В [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) перейдите в меню **HHKB Settings** → **Debug**:
+В [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) перейдите в меню **HHKB Settings** → **Debug**:
 
 Установите SW6 в OFF, включите **Arm reset / stock recovery** и выберите действие.
 

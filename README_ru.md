@@ -8,7 +8,12 @@
 
 Легковесная, современная и высокомодульная прошивка для клавиатур, разработанная для кроссплатформенной совместимости с микроконтроллерами.
 
-**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [DIA](docs/ru/dia.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md) • [Конфигуратор](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/editor/wizard.html)
+**Документация:** [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [Коды клавиш](docs/ru/keycodes.md) • [Раскладка](docs/ru/keymap.md) • [Пины](docs/ru/pins.md) • [Vial](docs/ru/vial.md) • [DIA](docs/ru/dia.md) • [Модули](docs/ru/modules.md) • [MIDI](docs/ru/midi.md)
+
+## Инструменты
+
+- **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** настраивает подключённую клавиатуру DMK по протоколам VIA и Vial. Для аналоговых клавиатур доступны ход клавиш в реальном времени, пошаговая калибровка, настройки точки срабатывания и Rapid Trigger.
+- **[Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)** помогает проектировать раскладку и генерирует файлы конфигурации прошивки DMK и определения VIA/DIA.
 
 ## Возможности
 

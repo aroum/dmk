@@ -1,6 +1,6 @@
 # DIA
 
-**DIA** (`tools/dia.html`) is a standalone, zero-dependency WebHID configurator for all DMK-powered keyboards (digital/mechanical and analog).
+**[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** (`tools/dia.html`) is a standalone, zero-dependency WebHID configurator for all DMK-powered keyboards (digital/mechanical and analog).
 
 ## Design Goals
 

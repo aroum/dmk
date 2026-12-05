@@ -157,7 +157,7 @@ JIS опрашивает 69 реальных позиций вместо 60 на
 - **Столбцы:** два аналоговых мультиплексора 74HC4051. `PC6` выбирает U1 (столбцы 0–7), `PB15` — U2 (столбцы 8–14); выводы `PB12`, `PB13`, `PB14` задают адрес канала.
 - **Аналоговый тракт:** `PC14` — питание сенсоров, `PC7` — разрешение ОУ, `PC8` — аппаратный сброс емкости C57, `PA1` — аналоговый вход АЦП (`ADC_IN1`).
 - **DIP-переключатели:** `PA3`–`PA7` и `PC4`, активный низкий уровень.
-- **Светодиоды (LED):** `PA8` и `PA9` (Classic и Hybrid). [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) независимо назначает Off, Debug heartbeat, Caps Lock, Fn layer или DF(2); по умолчанию PA8 показывает Caps Lock, PA9 — Fn layer.
+- **Светодиоды (LED):** `PA8` и `PA9` (Classic и Hybrid). [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) независимо назначает Off, Debug heartbeat, Caps Lock, Fn layer или DF(2); по умолчанию PA8 показывает Caps Lock, PA9 — Fn layer.
 
 ## Заводские данные и калибровка
 

@@ -157,7 +157,7 @@ At 1000 Hz the SOF controller estimates scan-and-publication time, adds `HHKB_SO
 - **Columns:** Two 74HC4051 analog multiplexers. `PC6` selects U1 (columns 0–7), `PB15` selects U2 (columns 8–14); `PB12`, `PB13`, `PB14` drive channel addresses.
 - **Analog frontend:** `PC14` sensor power, `PC7` op-amp enable, `PC8` C57 capacitor discharge, `PA1` ADC input (`ADC_IN1`).
 - **DIP switches:** `PA3`–`PA7` and `PC4`, active low.
-- **LEDs:** `PA8` and `PA9` (Classic and Hybrid). [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) independently; by default PA8 indicates Caps Lock, PA9 indicates Fn layer.
+- **LEDs:** `PA8` and `PA9` (Classic and Hybrid). [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) independently; by default PA8 indicates Caps Lock, PA9 indicates Fn layer.
 
 ## Factory Data and Calibration
 

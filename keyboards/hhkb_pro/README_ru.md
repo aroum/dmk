@@ -21,9 +21,9 @@
 
 ## Возможности
 
-- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) или Vial для изменения раскладки без перепрошивки.
+- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) или Vial для изменения раскладки без перепрошивки.
 - Частота опроса матрицы: 50, 125, 250, 500 или 1000 Гц. Заводская прошивка опрашивает матрицу примерно с частотой 50 Гц. При 50–500 Гц можно включить аппаратный ×4 oversampling АЦП для повышения точности и снижения шума.
-- Заводские пороги либо индивидуальная калибровка клавиш через [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
+- Заводские пороги либо индивидуальная калибровка клавиш через [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 - Точка срабатывания и гистерезис классического режима.
 - Rapid Trigger с отдельными чувствительностями нажатия и отпускания.
 - Аппаратный oversampling ADC для повышения точности и снижения шума.
@@ -54,7 +54,7 @@ CPU 32 МГц и поддерживаемые частоты сканирова�
 
 ### Hybrid — питание от батареек
 
-При питании по USB частота опроса матрицы по-прежнему настраивается в [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) до **1000 Гц**. На батареях используется стоковый период матрицы около **11 мс — примерно 91–92 Гц**. Это частота сканирования клавиш, а не частота Bluetooth-отчётов: её определяют штатный Nordic и параметры соединения.
+При питании по USB частота опроса матрицы по-прежнему настраивается в [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) до **1000 Гц**. На батареях используется стоковый период матрицы около **11 мс — примерно 91–92 Гц**. Это частота сканирования клавиш, а не частота Bluetooth-отчётов: её определяют штатный Nordic и параметры соединения.
 
 Bluetooth, 3,0 В, замеры одного экземпляра. Цель DMK — стоковое потребление от батареек. Стоковая прошивка выключается, а отдельного сна с пробуждением матрицей, как в DMK, у неё нет.
 
@@ -82,13 +82,13 @@ Bluetooth, 3,0 В, замеры одного экземпляра. Цель DMK 
 
 В VIA/DIA доступны **HHKB Settings** с настройками частоты сканирования, калибровки, Rapid Trigger и светодиодов. Меню **Debug** показывает версию прошивки. См. [как загрузить описание HHKB](docs/ru/via-debug.md).
 
-Vial поддерживает изменение раскладки через `vial.json`, но не поддерживает пользовательские контролы. Для калибровки, частоты, LED, Rapid Trigger и чтения версии используйте [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
+Vial поддерживает изменение раскладки через `vial.json`, но не поддерживает пользовательские контролы. Для калибровки, частоты, LED, Rapid Trigger и чтения версии используйте [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 
 ## DIP-переключатели
 
-DMK читает все шесть DIP-переключателей. SW6 пока используется для аварийного перехода к заводскому обновителю Bank 1. Остальным DIP намеренно не назначено фиксированное переключение раскладок: пользователь может изменить раскладку в [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) или Vial.
+DMK читает все шесть DIP-переключателей. SW6 пока используется для аварийного перехода к заводскому обновителю Bank 1. Остальным DIP намеренно не назначено фиксированное переключение раскладок: пользователь может изменить раскладку в [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) или Vial.
 
-В дальнейшем функции DIP можно назначать через выпадающие списки [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
+В дальнейшем функции DIP можно назначать через выпадающие списки [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 
 ## Другие модели HHKB
 
@@ -106,7 +106,7 @@ Realforce R3 и более новые модели используют похо
 
 ## Текущий статус
 
-Прошивка активно развивается. Основная работа сейчас — проверка на железе, документация и настройка [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html).
+Прошивка активно развивается. Основная работа сейчас — проверка на железе, документация и настройка [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 
 ## Благодарности
 
