@@ -1529,8 +1529,8 @@ function renderSettings() {
       const sendVal = async (value) => {
         const device = state.viaDev;
         try {
-          await writeControl(item, value);
-          if (c.type === "button") simulateButtonCommand(ctrlId);
+          if (c.type === "button") await runButtonCommand(item, value);
+          else await writeControl(item, value);
           if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
         }
         catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
@@ -3413,13 +3413,21 @@ function calibrationCommand(name) {
   }
   return null;
 }
+async function runButtonCommand(item, value) {
+  const start = item.id === "id_hhkb_cal_start";
+  const finish = item.id === "id_hhkb_cal_finish";
+  const diagnostics = (start || finish) && controls().find(({id}) => id === "id_hhkb_debug_cal");
+  if (start && diagnostics) await writeControl(diagnostics, 1);
+  await writeControl(item, value);
+  simulateButtonCommand(item.id);
+  if (finish && diagnostics) await writeControl(diagnostics, 0);
+}
 for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
   $(button).onclick = async () => {
     const command = calibrationCommand(action);
     if (!command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
     try {
-      await writeControl(command.item, command.value);
-      simulateButtonCommand(command.item.id);
+      await runButtonCommand(command.item, command.value);
     }
     catch (error) { $("calStatus").textContent = error.message; }
   };
