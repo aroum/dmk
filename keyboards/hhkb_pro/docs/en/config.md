@@ -71,6 +71,19 @@ HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_PFU_CHANNEL=0,HHKB_SCAN_MODE_S
 
 The USB target was 1000 Hz, Rapid Trigger and SOF Lock were off, and Polling Rate Diagnostics was on. The keyboard was idle. Median scan time was 891 µs.
 
+#### USB scan timing by model
+
+These Build Firmware configurations include VIA, the PFU channel, WASD SOCD, Rapid Trigger and SOF Lock. Rapid Trigger was on for the estimates below. Runtime diagnostic output was off. The emulator measures the median of nine warm idle scans with Arm GNU 15.3.Rel2 at 32 MHz.
+
+| Model | Cycles | Time, µs | Raw scan ceiling, Hz |
+| --- | ---: | ---: | ---: |
+| Classic ANSI | 20 213 | 631.66 | 1 583 |
+| Classic Type-S JIS | 22 966 | 717.67 | 1 393 |
+| Hybrid ANSI | 20 255 | 632.95 | 1 580 |
+| Hybrid JIS | 23 112 | 722.25 | 1 385 |
+
+The raw ceiling is the reciprocal of scan time. The firmware schedules USB scans at up to 1,000 Hz. SOF Lock aligns the timer with USB frames outside raw matrix acquisition. It can affect the observed cadence and deadline misses. The emulated scan times exclude that scheduling work. Enable Rapid Trigger and SOCD as needed in VIA/DIA.
+
 ### Recovery and USB
 
 - `HHKB_SW6_REBOOT_TO_BANK1=1` (default) uses SW6 at boot to invalidate the DMK image and enter the stock updater. Keep SW6 off for normal use. Set `=0` for stock-style power-saving control. See [Backup & restore](backup-restore.md).
