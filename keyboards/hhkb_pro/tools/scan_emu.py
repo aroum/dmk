@@ -169,7 +169,9 @@ def main():
     p.add_argument('--model',choices=['legacy','timing'],default='timing');p.add_argument('--bin')
     p.add_argument('--rt',choices=['on','off'],default='on');p.add_argument('--offset',type=int,default=3)
     p.add_argument('--rate',action='store_true');p.add_argument('--include-pending',action='store_true')
-    p.add_argument('--warmup',type=int,default=42);p.add_argument('--scans',type=int,default=9)
+    p.add_argument('--warmup', type=int, default=60,
+                   help='scans before measurement to let the threshold cache fill (default: 60)')
+    p.add_argument('--scans',type=int,default=9)
     p.add_argument('--actuation',type=int,help='permille, e.g. 750 = 30 VIA units')
     p.add_argument('--eeprom');p.add_argument('--adc-samples',help='CSV: one ADC value per slot, in scan order')
     p.add_argument('--trace');p.add_argument('--cpi-ram',type=float,default=1.3);p.add_argument('--cpi-flash',type=float,default=2.)
