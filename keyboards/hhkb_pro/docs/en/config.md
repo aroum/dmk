@@ -167,12 +167,20 @@ Factory classic-mode thresholds are read from the keyboard's EEPROM at startup. 
 
 | Switch | What ON does at boot |
 | ------ | -------------------- |
-| SW1 | Enables Paranoid Mode. DMK exposes keyboard HID and disables VIA/Vial, the debug console and the PFU update channel. |
+| SW1 | Enables Paranoid Mode. DMK exposes the main input HID interface and disables VIA/Vial, the debug console and the PFU update channel. |
 | SW2–SW4 | No fixed actions in DMK. |
 | SW5 | Clears recognized DMK EEPROM settings when SW6 is also ON. SW5 alone performs no erase. |
 | SW6 | Invalidates Bank 2 and enters the PFU Bank 1 updater. With SW5 OFF, DMK settings are preserved. |
 
 To select base/Fn layer pairs, use VIA/DIA `DF(0)` and `DF(2)` keycodes. Fn + Tab toggles Caps Lock. See [Backup and restore](backup-restore.md#sw6-recovery).
+
+### Paranoid Mode
+
+Paranoid Mode limits which USB interfaces DMK exposes to the host. Set **SW1 to ON** before powering on the keyboard. DMK reads SW1 once at boot.
+
+The main HID interface still sends normal input, including keyboard and any media or mouse reports already supported by the build. DMK removes the VIA/Vial Raw HID interface, the debug console and its PFU update channel from the USB configuration and skips their background servicing. Your saved keymap and settings remain in use. While the mode is active, VIA, Vial and DIA cannot configure the keyboard over USB.
+
+To restore configuration and update access, set **SW1 to OFF** and restart the keyboard. On a battery-powered Hybrid, unplug USB and also remove the batteries to ensure a full power cycle. The physical SW6 route to the stock Bank 1 updater remains available with SW5 OFF.
 
 ## Hybrid Only: Transport, Profiles, and Power
 
