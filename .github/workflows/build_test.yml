@@ -23,6 +23,9 @@ on:
         type: boolean
         default: false
 
+env:
+  HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1
+
 jobs:
   build-keyboards:
     if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
@@ -130,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.hhkb_scan_diagnostics && '[{"variant":"classic","defines":"HHKB_CLASSIC"}]' || '[{"variant":"classic","defines":"HHKB_CLASSIC"},{"variant":"type-s","defines":"HHKB_CLASSIC_TYPE_S"},{"variant":"type-s-jis","defines":"HHKB_CLASSIC_TYPE_S,HHKB_JIS"}]') }}
+        include: ${{ fromJSON(inputs.hhkb_scan_diagnostics && '[{"variant":"classic","defines":"HHKB_CLASSIC"}]' || '[{"variant":"classic","defines":"HHKB_CLASSIC"},{"variant":"type-s","defines":"HHKB_CLASSIC_TYPE_S"},{"variant":"type-s-jis","defines":"HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1"}]') }}
 
     steps:
       - name: Checkout Code
@@ -152,7 +155,7 @@ jobs:
       - name: Build HFB
         run: |
           chmod +x build_all.sh
-          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "${{ matrix.defines }}${{ inputs.hhkb_scan_diagnostics && ',HHKB_SCAN_DIAGNOSTICS=1' || '' }}" -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "${{ matrix.defines }},$HHKB_COMMON_DEFINES" -c
 
       - name: Compare scan code against baseline
         if: ${{ inputs.hhkb_scan_compare && inputs.hhkb_scan_diagnostics }}
@@ -174,7 +177,7 @@ jobs:
             done
           done
           git checkout --detach "${{ github.sha }}"
-          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1 -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,$HHKB_COMMON_DEFINES" -c
           cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072 /tmp/hhkb-scan-compare/current-jis.elf
           for version in current current-jis; do
             for rt in off on; do
@@ -184,7 +187,7 @@ jobs:
               done
             done
           done
-          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_CLASSIC,HHKB_SCAN_DIAGNOSTICS=1 -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "HHKB_CLASSIC,$HHKB_COMMON_DEFINES" -c
 
       - name: Upload scan comparison
         if: ${{ inputs.hhkb_scan_compare && inputs.hhkb_scan_diagnostics }}
@@ -216,7 +219,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.hhkb_jis_phase_profile && '[{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_SCAN_PHASE_PROFILE=1"}]' || '[{"layout":"ansi","defines":"HHKB_HYBRID"},{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS"}]') }}
+        include: ${{ fromJSON(inputs.hhkb_jis_phase_profile && '[{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1,HHKB_SCAN_PHASE_PROFILE=1"}]' || '[{"layout":"ansi","defines":"HHKB_HYBRID"},{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -237,7 +240,7 @@ jobs:
           HHKB_DEFINES: ${{ matrix.defines }}
           HHKB_LAYOUT: ${{ matrix.layout }}
         run: |
-          ./build_all.sh -b hhkb_pro -d "$HHKB_DEFINES" -c
+          ./build_all.sh -b hhkb_pro -d "$HHKB_DEFINES,$HHKB_COMMON_DEFINES" -c
           mkdir -p build/hhkb-hybrid-release
           # Blank-radio HFB generation is disabled after radio validation failures.
           # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
