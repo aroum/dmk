@@ -165,7 +165,14 @@ Factory classic-mode thresholds are read from the keyboard's EEPROM at startup. 
 
 ## DIP Switches
 
-SW1 enables Paranoid Mode at boot. SW5 requests a DMK settings reset only with SW6 ON. SW6 enters Bank 1 recovery. SW2–SW4 have no hardcoded actions in DMK. To select base/Fn layer pairs, use VIA/DIA DF(0) and DF(2) keycodes. Fn + Tab toggles Caps Lock.
+| Switch | What ON does at boot |
+| ------ | -------------------- |
+| SW1 | Enables Paranoid Mode. DMK exposes keyboard HID and disables VIA/Vial, the debug console and the PFU update channel. |
+| SW2–SW4 | No fixed actions in DMK. |
+| SW5 | Clears recognized DMK EEPROM settings when SW6 is also ON. SW5 alone performs no erase. |
+| SW6 | Invalidates Bank 2 and enters the PFU Bank 1 updater. With SW5 OFF, DMK settings are preserved. |
+
+To select base/Fn layer pairs, use VIA/DIA `DF(0)` and `DF(2)` keycodes. Fn + Tab toggles Caps Lock. See [Backup and restore](backup-restore.md#sw6-recovery).
 
 ## Hybrid Only: Transport, Profiles, and Power
 
