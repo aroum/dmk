@@ -27,7 +27,7 @@ See the detailed [Supported Models Guide](docs/en/models.md) for part numbers, c
 - Adjustable actuation point and classic release hysteresis.
 - Rapid Trigger, including independent press and release sensitivity.
 - Optional hardware ADC oversampling to reduce measurement noise.
-- Two configurable LEDs; [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or DF(2) to PA8 and PA9.
+- Two configurable LEDs; [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or Default layer 2 (`DF(2)`) to PA8 and PA9.
 - Mod-Tap and Layer-Tap, with configurable tapping term, permissive hold, tap preference, and quick tap.
 - Two base/Fn layer pairs, selectable with the DF(0) and DF(2) keycodes in VIA/DIA.
 
@@ -70,7 +70,7 @@ Bluetooth, 3.0 V, measured on one keyboard. DMK aims to match stock battery cons
 
 Stock has no Fn-layer LED indication: its 3.4 mA measurement belongs in the LED-off row. The extra DMK Fn-layer current with the LED on was confirmed to come from that indicator. The tester measured 1.68 mA at 10 Hz and confirmed reconnection on the first key press.
 
-With **Wake with matrix** off, inactivity or a sleep action enters OFF directly. With it on, sleep powers down sensors and LEDs between matrix probes at a configurable **1–10 Hz** (default 1 Hz). A detected key wakes the keyboard; holding a key briefly helps at low probe rates. **Power off after sleep** sets the battery sleep-to-OFF timeout (default 3 min; 0 never). Both controls are hidden when matrix wake is off. The tester confirmed that the timer reduces current to 0.21 mA after OFF. See [Hybrid power settings](docs/en/via-debug.md#via-settings-unique-to-hybrid).
+With **Wake with matrix** off, inactivity or a sleep action enters OFF directly. With it on, sleep powers down sensors and LEDs between matrix probes at a configurable **1–10 Hz** (default 1 Hz). A detected key wakes the keyboard; holding a key briefly helps at low probe rates. **Power off after sleep** sets the battery sleep-to-OFF timeout (default 3 min; 0 never). Both controls are hidden when matrix wake is off. The tester confirmed that the timer reduces current to 0.21 mA after OFF. See [Hybrid power settings](docs/en/via-debug.md#viadia-settings-unique-to-hybrid).
 
 ## Installation and recovery
 

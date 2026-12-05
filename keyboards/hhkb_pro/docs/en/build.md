@@ -45,7 +45,7 @@ For Hybrid keyboards, DMK builds a raw STM32 binary image with SPI communication
 ./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_JIS -c
 ```
 
-After building, patch the raw STM32 image into the official vendor firmware container using `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (see [Patching Official Hybrid Firmware](#hybrid-only-local-build-and-factory-image-patch)).
+After building, patch the raw STM32 image into the official vendor firmware container using `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (see [Patching Official Hybrid Firmware](#patch-hybrid-firmware-python-cli)).
 
 `DEFAULT_MCU` in the keyboard configuration selects STM32L072, so the build command does not require an MCU argument. The output directory contains an `.hfb` PFU container (for Classic models) and a raw Bank 2 `.bin`; compiling does not flash the keyboard.
 
@@ -53,9 +53,9 @@ After building, patch the raw STM32 image into the official vendor firmware cont
 
 The commands above compile only the open STM32 image: `build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin`. Use `HHKB_HYBRID` for ANSI/Type-S, or `HHKB_HYBRID,HHKB_JIS` for JIS/Type-S JIS. Hybrid Type-S needs no separate flag. Build variants sequentially because they share an output directory.
 
-Compiling yourself is optional: [GitHub Actions](#github-actions) publishes `dmk-hhkb-hybrid-ansi-stm32` and `dmk-hhkb-hybrid-jis-stm32` with matching `.bin` files, the HTML patcher and `via.json`. Patched Hybrid HFB images are not distributed because they contain proprietary Nordic code.
+Compiling yourself is optional: [GitHub Actions](#github-actions-and-prebuilt-releases) publishes `dmk-hhkb-hybrid-ansi-stm32` and `dmk-hhkb-hybrid-jis-stm32` with matching `.bin` files, the HTML patcher and `via.json`. Patched Hybrid HFB images are not distributed because they contain proprietary Nordic code.
 
-After obtaining the BIN, download the matching original PFU firmware yourself and create an HFB using the [HTML patcher and installation instructions](install.md#hybrid-local-patching). Local packaging is required even for a CI binary. See below for the Python alternative. Building or packaging alone does not flash the keyboard.
+After obtaining the BIN, download the matching original PFU firmware yourself and create an HFB using the [HTML patcher and installation instructions](#hybrid-local-patching). Local packaging is required even for a CI binary. See below for the Python alternative. Building or packaging alone does not flash the keyboard.
 
 Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan timing and diagnostics](config.md#scan-timing-and-diagnostics) for overrides and cycle measurements.
 
@@ -220,6 +220,7 @@ The [Build Firmware workflow](../../../../.github/workflows/build_test.yml) runs
 
 - `dmk-hhkb-classic-classic-via.hfb` — standard Classic, model `AHHX01`, HFB version A4.50.
 - `dmk-hhkb-classic-type-s-via.hfb` — Classic Type-S, model `AHHS01`, HFB version A8.50.
+- `dmk-hhkb-classic-type-s-jis-via.hfb` — Classic Type-S JIS, model `AHJX01`, HFB version A2.50.
 
 Each archive contains the model-specific `.hfb` and [via.json](../../via.json) for loading the custom menu through the [VIA web app](https://www.usevia.app/) Design tab. Select the archive that matches your keyboard. The Type-S build has been compiler-checked; physical board verification so far covers the standard Classic.
 

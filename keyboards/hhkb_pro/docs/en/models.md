@@ -69,7 +69,7 @@ The following 7 models represent the physical 60-key ANSI (US Layout) revisions 
     Contrary to previous assumptions, the official ANSI and JIS firmware builds are distinct and purpose-built by the manufacturer.
 - **Core Hardware Architecture:** The `PD-KB421` series shares the exact same core controller architecture as the ANSI models (STMicroelectronics STM32L072, identical analog sensing frontend, dual-bank bootloader, and USB flasher protocol).
 - **Matrix Routing Difference:** The Japanese layout features **69 physical keys** (incorporating arrow cluster, dedicated Kana/Henkan keys, and split spacebar row). Because of the higher key count, the analog multiplexer addressing (U1/U2) and row strobe lines differ from the standard 60-key ANSI matrix (15 columns × 4 rows).
-- **Current Status:** DMK includes compilation support with `HHKB_JIS`, with dedicated layout maps `via_classic_jis.json` and `via_hybrid_jis.json`. Firmwares build cleanly; physical hardware verification is in progress.
+- **Current Status:** DMK includes compilation support with `HHKB_JIS`, using the unified [via.json](../../via.json) layout definition. Firmwares build cleanly; physical hardware verification is in progress.
 
 ### Call for Hardware Testers & Volunteers
 
@@ -77,7 +77,7 @@ If you own a `PD-KB421` model, you can assist in verification:
 
 1. **EEPROM Calibration Dump:** Read factory baseline/threshold data at `0x08081000–0x080813FF` to extract factory EC calibration values for the JIS layout.
 2. **Matrix Pin Tracing:** Run a diagnostic build with HID Console logging enabled to verify switch-to-coordinate mapping.
-3. **VIA/DIA Verification:** Assist in testing key assignments and layers via `via_classic_jis.json`.
+3. **VIA/DIA Verification:** Assist in testing key assignments and layers via `via.json`.
 
 Interested volunteers can open an issue or reach out via GitHub Discussions.
 
@@ -90,7 +90,7 @@ The HHKB HYBRID family shares the same core controller architecture as the Class
 **Status:** Standard ANSI Hybrid firmware is **verified on physical hardware** using the local patching script over official PFU firmware. Clean builds directly from CI cannot be accepted by the stock bootloader due to nRF validation failure in Bank 1.
 **Target Platform:** Dual-chip Architecture (STMicroelectronics STM32 + Taiyo Yuden EYSHCNZWZ / Nordic nRF52832)
 
-The [local build and patch procedure](build.md#hybrid-only-local-build-and-factory-image-patch) replaces the STM32 application in an original PFU update. That preserves proprietary nRF code, so only the build instructions and source are distributable. Flashing via Python patching script has been tested and works on real hardware.
+The [local build and patch procedure](build.md#hybrid-local-build) replaces the STM32 application in an original PFU update. That preserves proprietary nRF code, so only the build instructions and source are distributable. Flashing via Python patching script has been tested and works on real hardware.
 
 ### Bluetooth Polling Rate Considerations
 
@@ -98,7 +98,7 @@ Over USB, the keyboard supports polling rates up to 1000 Hz. Over Bluetooth, how
 
 - In practice, BLE report rates hover around **~50 Hz** (20 ms interval).
 - Changing polling rate in the VIA/DIA configurator while running wirelessly over Bluetooth provides no real benefit and should be locked in firmware to prevent invalid timing assumptions during wireless transmission.
-- For instructions on capturing report intervals and PacketLogger traces, see [Debug and HID Console](via-debug.md#bluetooth-hid-report-intervals-on-macos-hybrid).
+- For instructions on capturing report intervals and PacketLogger traces, see [Bluetooth HID report intervals on macOS](config.md#bluetooth-hid-report-intervals-on-macos-hybrid).
 
 ### Battery Sensing and Level Indication Mechanism (Hybrid)
 

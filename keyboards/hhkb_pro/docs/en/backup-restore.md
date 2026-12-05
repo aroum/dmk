@@ -154,9 +154,9 @@ With `HHKB_SW6_REBOOT_TO_BANK1=1`, starting DMK with SW6 ON invalidates Bank 2 a
 
 After this transition, Bank 1 can install the latest matching stock firmware from the [official HHKB download centre](https://happyhackingkb.com/download/) through Keymap Tool or `hhkb_flasher.py`. Select the correct Classic or Classic Type-S HFB. Keep SW6 OFF during normal use.
 
-### SW5 + SW6: erase DMK settings and enter Bank 1 (dev)
+### SW5 + SW6: erase DMK settings and enter Bank 1
 
-This combination is implemented in the **dev** branch. For a normal update that keeps DMK settings, use **SW5 OFF + SW6 ON**. With **SW5 ON + SW6 ON**, startup first clears recognized DMK EEPROM records, then performs the usual Bank 1 recovery. Both switches must remain ON through the debounce interval; SW5 alone never erases anything.
+For a normal update that keeps DMK settings, use **SW5 OFF + SW6 ON**. With **SW5 ON + SW6 ON**, startup first clears recognized DMK EEPROM records, then performs the usual Bank 1 recovery. Both switches must remain ON through the debounce interval; SW5 alone never erases anything.
 
 At startup:
 
@@ -205,12 +205,12 @@ All three methods have trade-offs and significantly narrow down the target audie
 
 Testing on physical hardware has revealed the following behavior:
 
-- When attempting to flash a "clean" DMK build generated with an empty/test nRF section (such as via `patch_hybrid_hfb.py --make-stm32-only`):
+- When attempting to flash a "clean" DMK build generated with an empty/test nRF section (such as via `patch_hybrid_hfb.py --stm32-only`):
   1. The Nordic nRF52832 bootloader inspects the staging area (header, CRC16, and MD5).
   2. Upon detecting an invalid CRC or MD5 mismatch, the nRF rejects the update, clears the staging area, and **safely retains its current stock firmware**.
   3. However, once the Nordic rejects the update, **STM32 Bank 1 also rejects its own update** and refuses to transfer execution to Bank 2 (it does not set the boot flag `0x08080360 = 1`). Consequently, clean standalone CI-built images cannot boot via the stock updater.
 
-In theory, one could generate a clean firmware image that the nRF would accept. That would yield a fully working USB keyboard, but the Bluetooth module would become useless until stock PFU firmware is reflashed. A potential multi-stage bypass concept is documented in the [Installation Guide](install.md#theoretical-multi-stage-workaround).
+In theory, one could generate a clean firmware image that the nRF would accept. That would yield a fully working USB keyboard, but the Bluetooth module would become useless until stock PFU firmware is reflashed. A potential multi-stage bypass concept is documented in the [Build Guide](build.md#theoretical-alternative-multi-stage-workaround-without-patching).
 
 ## Backup & Restore: STM32L072RBT6 (Classic & Hybrid)
 

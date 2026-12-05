@@ -2,7 +2,7 @@
 
 ### Hybrid battery and Bluetooth LEDs
 
-In the **Bluetooth** menu, enable the orange battery display, then click **Show battery now** or assign **BT Battery** to a key. One, two, three, or four flashes indicate 0%, 5%, 15%, or above 15%, respectively. The 100% value means all three factory low-battery thresholds are inactive; it is not a precise charge measurement. Separate toggles enable an orange low-battery warning (one flash every 30 seconds at 15%; two every 15 seconds at 5% or 0%), blue blinking while pairing (2 Hz pending, 4 Hz advertising), and 1–4 blue flashes when a profile is selected or connected. These settings are saved in EEPROM.
+In the **LED** menu, enable **Show battery level on orange LED**, then in **Power** click **Show battery now** or assign **BT Battery** to a key. One, two, three, or four flashes indicate 0%, 5%, 15%, or above 15%, respectively. The 100% value means all three factory low-battery thresholds are inactive; it is not a precise charge measurement. Separate toggles in **LED** enable an orange low-battery warning (one flash every 30 seconds at 15%; two every 15 seconds at 5% or 0%), blue blinking while pairing (2 Hz pending, 4 Hz advertising), and 1–4 blue flashes when a profile is selected or connected. These settings are saved in EEPROM.
 
 **PC5 short press** (0–0.5 seconds) can show the connected profile (default), show battery level, sleep, select the next Bluetooth profile, or switch the last Bluetooth profile/USB. **PC5 long press** (2 seconds) can turn power off (default), sleep, or pair the last profile. With matrix wake disabled, sleep requests enter OFF directly. With it enabled, sleep requests Nordic idle and probes the matrix at 1–10 Hz; PC5 release after 0.1–2 seconds wakes, or a 2-second hold performs the configured long action directly. The Power off after sleep timer enters ordinary OFF: Nordic idle handshake, then STM32 STOP without holding PD2 high. PC5 hold of at least about 1 second followed by release resumes without STM32 reset; a 10-second hold cancels wake. USB insertion wakes ordinary OFF by reset. Only critical-battery STOP masks PC5 and requires USB to wake by reset. These two STOP paths must not be confused. When USB is absent, selecting USB is deferred until cable connection.
 
@@ -77,18 +77,26 @@ Assign **DF(0)** or **DF(2)** from VIA/Vial Layers (Any: `0x5240` / `0x5242`). D
 
 ## HHKB Settings Menu Reference
 
-The custom settings interface consists of 6 submenus:
+The custom settings interface in `via.json` consists of 9 submenus (`Scan Rate`, `Behavior`, `Calibration`, `Rapid Trigger`, `LED`, `Power`, `Bluetooth`, `SOCD`, `Debug`):
 
-### 1. Scan Rate & Timing
+### 1. Scan Rate
 
 - **Target scan rate:** Matrix polling frequency — 50, 125, 250, 500, or 1000 Hz when operating over USB.
   > [!NOTE]
   > **Bluetooth Polling Rate Limitation (Hybrid):** Over Bluetooth LE, HID report throughput is bounded by the negotiated Connection Interval (typically ~50 Hz / 20 ms). Adjusting Target scan rate in VIA/DIA is intended for USB operation and should be locked out in firmware while connected over Bluetooth.
 - **ADC oversampling (4x):** Hardware ADC 4x averaging toggle. Active at 50–500 Hz; automatically bypassed (1x) at 1000 Hz. Saved in EEPROM and automatically restored when the rate drops back to 500 Hz or lower.
-- **Tapping term:** Hold-Tap and Layer-Tap timeout — 50 to 500 ms in 10 ms increments (default 220 ms).
-- **Permissive hold:** Instant hold resolution when a second key is tapped and released within the tapping term.
-- **Tap preferred:** Favors the tap action over the modifier/layer when rolling keys during fast typing.
-- **Quick tap:** Quick double-tap hold interval (0–500 ms in 10 ms steps; 0 disables, default 150 ms).
+- **Battery ADC oversampling 4x (Hybrid):** Independent 4x averaging toggle for battery-powered operation.
+
+### 2. Behavior
+
+- **Tap-Hold:**
+  - **Tapping term:** Hold-Tap and Layer-Tap timeout — 50 to 500 ms in 10 ms increments (default 220 ms).
+  - **Permissive hold:** Instant hold resolution when a second key is tapped and released within the tapping term.
+  - **Tap preferred:** Favors the tap action over the modifier/layer when rolling keys during fast typing.
+  - **Quick tap:** Quick double-tap hold interval (0–500 ms in 10 ms steps; 0 disables, default 150 ms).
+- **Grave Escape:**
+  - **Ignore modifier in reports:** Suppresses `None`, `Alt`, `Ctrl`, or `GUI` in the outgoing report for Grave Escape.
+  - **Always Escape with Alt / Ctrl / GUI / Shift:** Four per-modifier toggles.
 
 ### 2. Calibration and 5-Point PCHIP Travel Curve
 
@@ -125,7 +133,6 @@ uv run tools/ec_curve_visualizer.py
 - **Smoothing:** Curve smoothing factor (0.0 to 1.0).
 - **Curve status:** RAM lookup table status (`Active`, `Disabled`, `Points need 2% spacing`, `Curve too steep (max 4x)`).
 - **Use custom calibration:** Selects between PFU factory calibration constants and user calibration.
-- **Calibration status:** Displays calibration progress.
 - **Start calibration:** Begins baseline capacitance capture (16 matrix scan cycles).
 
 From **Start calibration** until **Finish and save**, physical keys remain visible in **Key Tester → Test Matrix**, but their presses are not sent as typing or keymap actions to USB or Bluetooth. Release all keys before starting and before finishing. Normal input resumes after Finish and save.
@@ -135,17 +142,18 @@ From **Start calibration** until **Finish and save**, physical keys remain visib
 
 Outside an explicit calibration session, baseline and peak remain fixed: runtime ADC spikes do not expand the saved range. Recalibrate after changing domes, silencing rings or key travel.
 
-- **Actuation point:** Actuation depth (0.1–4.0 mm in 0.1 mm steps).
-- **Release hysteresis:** Classic mode release buffer (0.1–4.0 mm in 0.1 mm steps; hidden when Rapid Trigger is enabled).
+- **Actuation point:** Actuation depth (0.1–4.5 mm in 0.1 mm steps).
+- **Release hysteresis:** Classic mode release buffer (0.1–4.5 mm in 0.1 mm steps; hidden when Rapid Trigger is enabled).
 - **Rapid Trigger safety clamp:** Before a custom calibration is saved, effective RT press/release sensitivity is clamped to at least 0.4 mm (100 ‰) to prevent resting-noise oscillation.
-- **Settings EEPROM:** Compressed storage status: `Pending`, `Saving (compressed)`, `Saved (compressed)`, `Occupied: not saved`, `Full: not saved`, or a write error. See [compressed EEPROM storage](#compressed-eeprom-storage).
+- _(Note: firmware also tracks `Calibration status` and `Settings EEPROM` internally, though those read-only status rows are not exposed in the current `via.json`.)_
 
 ### 3. Rapid Trigger
 
 - **Rapid Trigger:** Toggles continuous dynamic keystroke tracking without requiring keys to return to the top.
-- **RT press sensitivity:** Travel distance downward to re-actuate after release (0.1–4.0 mm in 0.1 mm steps).
-- **RT release sensitivity:** Travel distance upward from lowest point to de-actuate (0.1–4.0 mm in 0.1 mm steps).
+- **RT press sensitivity:** Travel distance downward to re-actuate after release (0.1–4.5 mm in 0.1 mm steps).
+- **RT release sensitivity:** Travel distance upward from lowest point to de-actuate (0.1–4.5 mm in 0.1 mm steps).
 - **Top dead zone:** Upper dead zone (0.0–0.6 mm in 0.1 mm steps) where returning resets keystroke and disarms RT.
+- **Bottom dead zone:** Lower dead zone (0.0–1.0 mm in 0.1 mm steps, default 0.5 mm) where relaxing pressure near bottom-out keeps the key held.
 
 ### 4. LED Indicators
 
@@ -154,12 +162,12 @@ Outside an explicit calibration session, baseline and peak remain fixed: runtime
   - `1`: Debug heartbeat (1 Hz blink)
   - `2`: Caps Lock indicator
   - `3`: Fn layer activity indicator
-  - `4`: DF(2) indicator
+  - `4`: Default layer 2 (`DF(2)`) indicator
 - **Orange LED (PA9):** Identical 5 modes for the orange LED.
 
 ### 5. Power
 
-- **Power Mode:** Deep power-saving toggle when no USB host is present (charger-only, unmounted, or suspended):
+- **Power Saving Mode:** Deep power-saving toggle when no USB host is present (charger-only, unmounted, or suspended):
   - When disconnected from USB host, turns off all LEDs and completely cuts power to the Topre capacitive sensor board (`PC14` and `PC7` pulled LOW) while suspending matrix scanning.
   - When a USB host connects, sensor power is restored and normal scanning resumes automatically.
 
@@ -237,9 +245,9 @@ The **HHKB Settings** → **Debug** submenu provides granular toggles for diagno
     - `DN` / `UP` — Binary actuation state (`DN` = pressed, `UP` = released).
   - **Quiet Threshold Filtering:** To avoid flooding the console and USB buffers, intermediate travel updates are sent only when the raw ADC signal changes by more than **±40 units**, or instantly upon any transition (`DN` $\leftrightarrow$ `UP`).
 
-- **Calibration Diagnostics:** Live step-by-step progress logging for key calibration. Outputs baseline capture completion, real-time peak updates per key (`[CAL] Key C3 R2 peak updated: 2650 -> 2890`), a visual progress bar `[====>    ] X% (N/60)`, and ready-to-save notification.
+- **Calibration Diagnostics:** Live step-by-step progress logging for key calibration. Outputs baseline capture completion, real-time peak updates per key (`[CAL] R%u C%u peak: %u -> %u`), a visual progress bar `[CAL] [====================] 100% 60/60 R%u C%u peak=%u base=%u`, and ready-to-save notification.
 
-- **Polling Rate Diagnostics:** Periodic telemetry logging actual matrix scan and USB loop frequencies (e.g. `[RATE] matrix=1000 Hz (target: 1000 Hz), usb_loop=500 Hz`).
+- **Polling Rate Diagnostics:** Periodic telemetry logging actual matrix scan and USB loop frequencies (e.g. `[RATE] matrix=1000 Hz, usb_loop=500 Hz`).
   > [!NOTE]
   > **Matrix Scan Rate (`matrix`) vs USB Task Loop (`usb_loop`):**
   >
@@ -247,10 +255,11 @@ The **HHKB Settings** → **Debug** submenu provides granular toggles for diagno
   > - `usb_loop`: USB service-task iterations, not the USB HID polling rate. An idle HHKB waits for notifications with a one-second heartbeat; pending EEPROM work uses shorter waits. Input queues and USB events wake the task immediately. The HID endpoint still advertises a 1 ms interval (`bInterval=1`).
 
 - **VIA Telemetry Diagnostics:** Diagnostic logging of incoming and outgoing VIA v3 protocol packets (`[VIA_DIAG] rx=... tx_sub=...`).
+- **EEPROM Write Diagnostics:** Logs compressed EEPROM snapshot writes and verification details.
 
 ### Detailed scan timing (ANSI and JIS)
 
-In **Actions → Build Firmware → Run workflow**, select the `dev` branch and enable **hhkb_scan_diagnostics**. This builds only HHKB variants with `HHKB_SCAN_DIAGNOSTICS=1`; artifact names end in `scan-debug`. Classic artifacts contain ready HFB containers. Hybrid artifacts contain STM32 binaries for local patching with the included HTML tool. To start logging, enable the corresponding diagnostic channel in VIA/DIA.
+In **Actions → Build Firmware → Run workflow**, enable **hhkb_scan_diagnostics**. This builds the Classic ANSI (`classic`) variant with `HHKB_SCAN_DIAGNOSTICS=1` (Hybrid builds are skipped in that mode; note that `HHKB_SCAN_DIAGNOSTICS=1` is already enabled by default in `config.h`); artifact names end in `scan-debug` and contain the ready HFB container. To start logging, enable the corresponding diagnostic channel in VIA/DIA.
 
 For a local Hybrid JIS timing probe, build with `./build_all.sh -b hhkb_pro --mcu stm32l072 -d HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_SCAN_PHASE_PROFILE=1 -c`. With Polling Rate Diagnostics enabled, `[SCAN_PHASE]` reports the latest USB sample at R2 C0 (R1 C0 is unpopulated on JIS). The phase sample is snapshotted with the scan diagnostics and printed after the console queue drains, so both lines fit without enlarging the buffer. Divide `process_ticks` and `adc_ticks` by `ticks_per_us` to get microseconds. The former includes elapsed time since discharge began, before the deliberate wait. Subtract the 2 µs discharge budget to estimate any overrun. The latter covers the ADC start write through the completed read. The probe adds timer reads and samples one position, so compare overall throughput using regular builds.
 
@@ -269,11 +278,11 @@ The scanner caches exact raw ADC press/release thresholds in classic mode, compu
 
 In VIA/DIA → Any, assign `KC_GESC` or `0x7C16` to a key. DMK configures the output separately for each modifier. With no modifiers, the key sends Escape. With Alt, Ctrl, GUI or Shift held, that modifier's toggle selects Grave when off and Escape when on. Modifiers are preserved, so Shift + Grave normally produces `~` on a US layout, and Ctrl/Alt/GUI + Grave are sent as shortcuts. The OS layout and application settings determine the resulting character or action.
 
-The separate **HHKB Settings → Grave Escape** tab has four toggles, **Always Escape with Alt / Ctrl / GUI / Shift**. All default off. Each toggle applies to both sides of the modifier. When multiple modifiers are held, Escape takes priority if any active modifier's toggle is on. For example, with Ctrl off and Shift on, Ctrl + GESC sends Ctrl + Grave, while Ctrl + Shift + GESC sends Ctrl + Shift + Escape.
+Under **HHKB Settings → Behavior → Grave Escape**, there are four toggles (**Always Escape with Alt / Ctrl / GUI / Shift**, all default off) plus **Ignore modifier in reports** (`None`, `Alt`, `Ctrl`, `GUI`). Each toggle applies to both sides of the modifier. When multiple modifiers are held, Escape takes priority if any active modifier's toggle is on. For example, with Ctrl off and Shift on, Ctrl + GESC sends Ctrl + Grave, while Ctrl + Shift + GESC sends Ctrl + Shift + Escape.
 
-Physical modifiers, held HT modifiers, One-Shot modifiers and active `MK(...)` modifiers are considered. Choose the output on press and release that same output even if modifiers or settings change while held. Multiple GESC bindings share one held action until all are released. The overrides persist in EEPROM without increasing the record size or erasing existing calibration/keymaps. Reload the updated `via.json` to see the tab. The behavior is supplied by the HHKB module on Classic/Hybrid, ANSI/JIS, over USB or Hybrid Bluetooth.
+Physical modifiers, held HT modifiers, One-Shot modifiers and active `MK(...)` modifiers are considered. Choose the output on press and release that same output even if modifiers or settings change while held. Multiple GESC bindings share one held action until all are released. The overrides persist in EEPROM without increasing the record size or erasing existing calibration/keymaps. Reload the updated `via.json` to see the controls. The behavior is supplied by the HHKB module on Classic/Hybrid, ANSI/JIS, over USB or Hybrid Bluetooth.
 
-### Calibration and bottom-out pressure fixes (dev)
+### Calibration and bottom-out pressure fixes
 
 Calibration accepts resting baselines from 20 to 2000 ADC counts, including switches below 100 counts. Finish validates the same baseline and peak bounds used at load time; an invalid capture leaves that key's previous range unchanged. The ADC peak must be at most 4095 and exceed baseline by more than 150 counts. The EEPROM format is unchanged.
 
@@ -300,7 +309,7 @@ Enable **Debug → USB Report Diagnostics** for one `[USB]` line per second whil
 
 ### Session-only USB phase control
 
-USB SOF phase lock is enabled by default through `HHKB_SOF_LOCK=1`. Switch it under Scan Rate for this session. EC console output shows the latest changed sample when USB can send it. See the [Classic ANSI measurements and JIS timing headroom](config.md#usb-sof-measurements-on-classic-ansi). VIA/DIA debug controls, including USB diagnostics, remain available.
+USB SOF phase lock is enabled by default through `HHKB_SOF_LOCK=1`. Switch it under Debug for this session. EC console output shows the latest changed sample when USB can send it. See the [Classic ANSI measurements and JIS timing headroom](config.md#usb-sof-measurements-on-classic-ansi). VIA/DIA debug controls, including USB diagnostics, remain available.
 
 For comparisons, use a scan-diagnostic build and **Debug → Polling Rate Diagnostics**. `[SCAN] actual` is matrix throughput, `work_max` is worst scan/publication duration, `miss` counts missed scan deadlines, and `q_full` counts failed matrix-queue submissions. The `usb`/`usb_loop` value is USB task-loop frequency, not USB polling/report rate. `[LAT] lock=0` means phase lock is disabled or not acquired; its age/error estimates still require USB-trace validation. `[VIA_DIAG] tx_fail` concerns VIA/DIA responses, not keyboard reports. These counters do not measure lost USB packets or prove end-to-end delivery; use a USB trace for bus-level failures. Keep console settings identical in A/B runs and discard the initial reacquisition interval.
 
@@ -316,11 +325,11 @@ uv run --with unicorn --with pyelftools keyboards/hhkb_pro/tools/scan_emu.py tim
 
 Install `arm-none-eabi-nm` on PATH. The emulator estimates peripheral timing and instruction cost; use it for relative comparisons, not hardware timing guarantees. Calibration buffering and per-key RT profiles from the fork are not included.
 
-### Hold-Tap configuration compatibility (dev)
+### Hold-Tap configuration compatibility
 
 DMK uses one `HT(hold, tap)` action internally; VIA/Vial Mod-Tap and Layer-Tap are converted to this format. Legacy source forms `HT(1, K_A)`, `HT(FN1, K_A)` and `HT(MOD_LSHIFT, K_A)` remain supported. New configs can use explicit `HT(MO(1), K_A)` or `HT(K_RSFT, K_RGUI)`. Use `KEY(...)` for custom HID aliases or numeric HID usages. See [Universal Hold-Tap](../../../../docs/en/keycodes.md#universal-hold-tap) for supported actions and encoding limits.
 
-The dev fixes preserve readable legacy EEPROM records; no factory reset is required. Reassign keys that were already saved incorrectly. VIA cannot represent every native HT pair: ordinary key/key and tap-layer pairs read as unassigned, so configure those in source. These dev changes are not part of release `2026.11.22`.
+These fixes preserve readable legacy EEPROM records; no factory reset is required. Reassign keys that were already saved incorrectly. VIA cannot represent every native HT pair: ordinary key/key and tap-layer pairs read as unassigned, so configure those in source.
 
 ### Reset DMK data or return to stock Bank 1
 
@@ -335,7 +344,7 @@ To clear settings and then return to stock, click **Erase DMK EEPROM and restart
 
 EEPROM cleanup uses the SW5+SW6 routine and preserves factory PFU calibration. Previously overwritten PFU bytes require a same-board backup or the stock Keymap Tool recovery described in [backup and restore](backup-restore.md). Keep power connected until the operation completes. Reload the updated `via.json`: the old combined control is rejected, and Bottom dead zone now uses a separate command ID.
 
-**Reset status** describes the current session's last command. `Ready` means no action is queued, `Armed` means the buttons are enabled, `Resetting DMK...` or `Returning to Bank 1...` means an action is queued, and `Restarting...` means its pre-reboot work succeeded. `Set SW6 to OFF` blocks the request, and `Reset failed; retry` reports an EEPROM cleanup failure. USB disconnects during reboot, so the final status may disappear before VIA/DIA displays it. Verify the resulting PFU or DMK USB device after reconnecting. EEPROM save status is shown separately under **Settings EEPROM**.
+_(Note: in the current `via.json`, `Reset status` and `Settings EEPROM` read-only status rows are not exposed.)_ **Reset status** describes the firmware's internal state for the last command (`Ready`, `Armed`, `Resetting DMK...`, `Returning to Bank 1...`, `Restarting...`, `Set SW6 to OFF`, `Reset failed; retry`). USB disconnects during reboot, so the final status may disappear before VIA/DIA displays it. Verify the resulting PFU or DMK USB device after reconnecting.
 
 ## Hybrid only: Bluetooth controls and keycodes
 
@@ -369,7 +378,7 @@ Assign these after loading [via.json](../../via.json) in VIA/DIA:
 
 ### VIA/DIA settings unique to Hybrid
 
-In the [VIA web app](https://www.usevia.app/), open **Settings → Show Design tab → Design → Load Draft Definition** and choose [via.json](../../via.json). The **HHKB Settings → Bluetooth** submenu appears only in a Hybrid build. Vial supports keymap editing but cannot display custom controls.
+In the [VIA web app](https://www.usevia.app/), open **Settings → Show Design tab → Design → Load Draft Definition** and choose [via.json](../../via.json). Note that **HHKB Settings → Bluetooth** controls are intended for Hybrid builds only (the submenu itself is visible in `via.json` without a `showIf` guard). Vial supports keymap editing but cannot display custom controls.
 
 - Battery matrix rate is fixed at an 11 ms target period (about 90.9 Hz); there is no battery scan-rate control.
 - **Battery ADC oversampling 4x:** independent battery-mode toggle, off by default and saved in EEPROM. USB-powered operation uses the separate ADC oversampling setting, even when sending reports over Bluetooth. Older EEPROM records default this new setting to off.
@@ -407,12 +416,13 @@ PB9, PB8, and PB7 provide the 0%, 5%, and 15% battery thresholds. DMK samples th
 2. Open **HHKB Settings** → **Debug** submenu.
 3. Toggle the desired logging flags:
    - **Analog Matrix Diagnostics** — prints state transition events (press/release) with matrix coordinates `(col, row)`, raw ADC count (`raw`), normalized value (`norm` from 0 to 1000 permille), and current key status.
-   - **Calibration Diagnostics** — real-time progress bar and calibration stream: baseline capture, peak registration per key (`[CAL] Key C3 R2 peak updated: 2650 -> 2890`), completion percentage `[====>    ] X% (N/60)` for ANSI or `(N/69)` for JIS, and save readiness notifications.
+   - **Calibration Diagnostics** — real-time progress bar and calibration stream: baseline capture, peak registration per key (`[CAL] R%u C%u peak: %u -> %u`), completion percentage `[CAL] [====================] 100% 60/60 R%u C%u peak=%u base=%u` (or `/69` for JIS), and save readiness notifications.
 
      > [!NOTE]
      > Switching between the **Configure** tab and **HID Console** does not interrupt or reset calibration — the state remains active in MCU RAM until _Finish and save_ is clicked. Console monitoring provides uninterrupted real-time visibility without having to manually refresh the status counter in the calibration menu.
-   - **Polling Rate Diagnostics** — outputs periodic reports of the actual matrix scan rate and USB task frequency (e.g. `[RATE] Matrix: 1000 Hz, USB: 500 Hz`).
+   - **Polling Rate Diagnostics** — outputs periodic reports of the actual matrix scan rate and USB task frequency (e.g. `[RATE] matrix=1000 Hz, usb_loop=500 Hz`).
    - **VIA Telemetry Diagnostics** — prints incoming VIA/Vial requests, commands, and parameter modifications.
+   - **EEPROM Write Diagnostics** — prints compressed EEPROM snapshot write/verify telemetry.
 
 > [!TIP]
 > You can save logs to a text file or clear the output area directly using the buttons in the upper-right corner of the **HID Console** tab in VIA.
@@ -441,7 +451,7 @@ USB soft-OFF keeps USB enumerated and VIA/DIA accessible, stops the matrix/senso
 
 ## Compressed EEPROM storage
 
-The development firmware uses one atomic snapshot for all four keymap layers, eight combos, the full macro buffer, calibration, travel curve parameters and VIA/DIA settings. This applies to Classic and Hybrid, ANSI and JIS, including Type-S. Hybrid-only settings remain exclusive to Hybrid.
+DMK uses one atomic snapshot for all four keymap layers, eight combos, the full macro buffer, calibration, travel curve parameters and VIA/DIA settings. This applies to Classic and Hybrid, ANSI and JIS, including Type-S. Hybrid-only settings remain exclusive to Hybrid.
 
 Storage occupies **1,772 bytes**: two 880-byte slots and a 12-byte ownership/reset header. Each slot has a 20-byte header and up to 860 compressed payload bytes. Calibration stores each real key's baseline and peak as a lossless pair of 12-bit ADC values (216 bytes for ANSI settings including calibration; 243 for JIS). Empty matrix positions are omitted. Keymaps retain all 32 bits of every DMK keycode; byte-plane ordering and a bounded-window lossless codec compress repeated bytes. No keycodes, macro capacity or ADC precision are discarded. Compression runs only on save/load; scanning uses the existing RAM arrays.
 
