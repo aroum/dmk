@@ -24,6 +24,31 @@
 static USB_HID_KeyboardReport_TypeDef current_report;
 static uint8_t s_real_mods = 0;
 static uint8_t s_weak_mods = 0;
+#ifdef HHKB_GRAVE_ESCAPE
+static uint8_t s_suppressed_mods;
+#endif
+// Only reported 6KRO slots need ownership counts.
+static uint8_t s_key_refs[KEY_REPORT_SIZE];
+
+static uint8_t s_real_refs[8], s_weak_refs[8];
+static void update_mods(uint8_t *state, uint8_t refs[8], uint8_t mask, bool pressed) {
+    for (unsigned i = 0; i < 8; ++i)
+        if (mask & (1U << i)) {
+            if (pressed) {
+                if (refs[i] != UINT8_MAX)
+                    ++refs[i];
+            } else if (refs[i])
+                --refs[i];
+            if (refs[i])
+                *state |= 1U << i;
+            else
+                *state &= ~(1U << i);
+        }
+}
+
+uint8_t usb_get_effective_modifiers(void) {
+    return s_real_mods | s_weak_mods;
+}
 
 #ifdef MATRIX_REPORT_BATCH
 static bool add_key_to_report(uint8_t keycode);
@@ -32,9 +57,11 @@ static uint32_t s_batched_usages[8];
 static bool s_batch_pending;
 
 void usb_flush_batched_keys(void) {
-    if (!s_batch_pending) return;
+    if (!s_batch_pending)
+        return;
     s_batch_pending = false;
-    for (unsigned i = 0; i < 8; ++i) s_batched_usages[i] = 0;
+    for (unsigned i = 0; i < 8; ++i)
+        s_batched_usages[i] = 0;
     USB_HID_SendReport(&current_report);
 }
 
@@ -46,7 +73,8 @@ void usb_process_batched_key(uint16_t keycode, bool pressed) {
     }
     uint32_t *seen = &s_batched_usages[keycode / 32];
     uint32_t bit = UINT32_C(1) << (keycode % 32);
-    if (*seen & bit) usb_flush_batched_keys();
+    if (*seen & bit)
+        usb_flush_batched_keys();
     bool changed = pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
     if (changed) {
         *seen |= bit;
@@ -57,6 +85,9 @@ void usb_process_batched_key(uint16_t keycode, bool pressed) {
 
 static bool sync_report_modifiers(void) {
     uint8_t combined = s_real_mods | s_weak_mods;
+#ifdef HHKB_GRAVE_ESCAPE
+    combined &= ~s_suppressed_mods;
+#endif
     if (current_report.Modifier != combined) {
         current_report.Modifier = combined;
         return true;
@@ -64,10 +95,31 @@ static bool sync_report_modifiers(void) {
     return false;
 }
 
+#ifdef HHKB_GRAVE_ESCAPE
+// Suppression changes reports, never the physical/One-Shot ownership counters.
+void usb_press_key_suppressed(uint8_t keycode, uint8_t mask) {
+#ifdef MATRIX_REPORT_BATCH
+    usb_flush_batched_keys();
+#endif
+    s_suppressed_mods = mask;
+    usb_process_key(keycode, true);
+}
+void usb_set_suppressed_modifiers(uint8_t mask) {
+#ifdef MATRIX_REPORT_BATCH
+    usb_flush_batched_keys();
+#endif
+    s_suppressed_mods = mask;
+    if (sync_report_modifiers())
+        USB_HID_SendReport(&current_report);
+}
+#endif
+
 static bool add_key_to_report(uint8_t keycode) {
     int empty_idx = -1;
     for (int i = 0; i < KEY_REPORT_SIZE; i++) {
         if (current_report.Keycodes[i] == keycode) {
+            if (s_key_refs[i] != UINT8_MAX)
+                ++s_key_refs[i];
             return false;
         }
         if (empty_idx < 0 && current_report.Keycodes[i] == 0) {
@@ -76,6 +128,7 @@ static bool add_key_to_report(uint8_t keycode) {
     }
     if (empty_idx >= 0) {
         current_report.Keycodes[empty_idx] = keycode;
+        s_key_refs[empty_idx] = 1;
         return true;
     }
     return false;
@@ -84,6 +137,11 @@ static bool add_key_to_report(uint8_t keycode) {
 static bool del_key_from_report(uint8_t keycode) {
     for (int i = 0; i < KEY_REPORT_SIZE; i++) {
         if (current_report.Keycodes[i] == keycode) {
+            if (s_key_refs[i] > 1) {
+                --s_key_refs[i];
+                return false;
+            }
+            s_key_refs[i] = 0;
             current_report.Keycodes[i] = 0;
             return true;
         }
@@ -97,13 +155,19 @@ static bool del_key_from_report(uint8_t keycode) {
 void usb_init(void) {
     USB_HID_Init();
 
+    for (unsigned i = 0; i < 8; ++i)
+        s_real_refs[i] = s_weak_refs[i] = 0;
     s_real_mods = 0;
     s_weak_mods = 0;
+#ifdef HHKB_GRAVE_ESCAPE
+    s_suppressed_mods = 0;
+#endif
     current_report.ReportID = 1;
     current_report.Modifier = 0;
     current_report.Reserved = 0;
     for (int i = 0; i < KEY_REPORT_SIZE; i++) {
         current_report.Keycodes[i] = 0;
+        s_key_refs[i] = 0;
     }
 }
 
@@ -127,16 +191,16 @@ void usb_process_key(uint16_t keycode, bool pressed) {
 
     if (keycode >= 0xE0 && keycode <= 0xE7) {
         uint8_t mod_bit = (uint8_t)(1U << (keycode - 0xE0));
-        if (pressed) {
-            s_real_mods |= mod_bit;
-        } else {
-            s_real_mods &= ~mod_bit;
-        }
+        update_mods(&s_real_mods, s_real_refs, mod_bit, pressed);
         report_changed = sync_report_modifiers();
     } else if (keycode != 0) {
         report_changed = pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
     }
 
+#ifdef HHKB_GRAVE_ESCAPE
+    // Commit a newly selected suppression mask together with the key itself.
+    report_changed |= sync_report_modifiers();
+#endif
     // Only send over USB if report payload changed (saves bus bandwidth)
     if (report_changed) {
         USB_HID_SendReport(&current_report);
@@ -153,11 +217,7 @@ void usb_process_modifiers(uint8_t mod_mask, bool pressed) {
     if (mod_mask == 0) {
         return;
     }
-    if (pressed) {
-        s_real_mods |= mod_mask;
-    } else {
-        s_real_mods &= ~mod_mask;
-    }
+    update_mods(&s_real_mods, s_real_refs, mod_mask, pressed);
     if (sync_report_modifiers()) {
         USB_HID_SendReport(&current_report);
     }
@@ -170,11 +230,7 @@ void usb_process_key_with_modifiers(uint8_t mod_mask, uint8_t keycode, bool pres
 #ifdef MATRIX_REPORT_BATCH
     usb_flush_batched_keys();
 #endif
-    if (pressed) {
-        s_weak_mods |= mod_mask;
-    } else {
-        s_weak_mods &= ~mod_mask;
-    }
+    update_mods(&s_weak_mods, s_weak_refs, mod_mask, pressed);
     bool mod_changed = sync_report_modifiers();
     bool key_changed = false;
     if (keycode != 0) {
@@ -221,3 +277,7 @@ void usb_send_midi_pitchbend(uint8_t chan, int16_t val) {
     midi_write(packet);
 }
 #endif
+
+__attribute__((weak)) bool keyboard_paranoid_mode(void) {
+    return false;
+}

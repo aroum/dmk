@@ -4,9 +4,9 @@
 #include "hal_gpio.h"
 #include "queue.h"
 #include "semphr.h"
-#include <string.h>
 #include "task.h"
 #include "task_internal.h"
+#include <string.h>
 
 #if defined(NUM_ROWS_SPLIT) && defined(NUM_COLS_SPLIT)
 
@@ -50,7 +50,8 @@ void split_transport_send_packet(const split_packet_t *packet) {
         nrf_uarte_event_clear(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_RXTO);
         nrf_uarte_task_trigger(SPLIT_UART_INSTANCE, NRF_UARTE_TASK_STOPRX);
         unsigned timeout = 1000;
-        while (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_RXTO) && timeout--) hal_sleep_us(1);
+        while (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_RXTO) && timeout--)
+            hal_sleep_us(1);
         if (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_RXTO)) {
             nrf_uarte_disable(SPLIT_UART_INSTANCE);
             nrf_uarte_enable(SPLIT_UART_INSTANCE);
@@ -64,7 +65,8 @@ void split_transport_send_packet(const split_packet_t *packet) {
     nrf_uarte_tx_buffer_set(SPLIT_UART_INSTANCE, (const uint8_t *)packet, sizeof(*packet));
     nrf_uarte_task_trigger(SPLIT_UART_INSTANCE, NRF_UARTE_TASK_STARTTX);
     unsigned timeout = 100;
-    while (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_ENDTX) && timeout--) vTaskDelay(1);
+    while (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_ENDTX) && timeout--)
+        vTaskDelay(1);
     if (!nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_ENDTX)) {
         // Do not return while EasyDMA may still read the caller's stack.
         nrf_uarte_disable(SPLIT_UART_INSTANCE);
@@ -72,9 +74,11 @@ void split_transport_send_packet(const split_packet_t *packet) {
         shared_wire = true; // re-arm receive after resetting the peripheral
     }
     nrf_uarte_event_clear(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_ENDTX);
-    if (shared_wire) split_uart_start_rx();
+    if (shared_wire)
+        split_uart_start_rx();
     xSemaphoreGive(s_uart_lock);
-    if (!is_master()) vTaskDelay(pdMS_TO_TICKS(12));
+    if (!is_master())
+        vTaskDelay(pdMS_TO_TICKS(12));
 }
 
 void split_transport_reply_packet(const split_packet_t *packet) {
@@ -86,7 +90,8 @@ static size_t split_uart_poll_rx(uint8_t *frame, TickType_t now) {
     xSemaphoreTake(s_uart_lock, portMAX_DELAY);
     if (nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_ENDRX)) {
         count = nrf_uarte_rx_amount_get(SPLIT_UART_INSTANCE);
-        if (count > sizeof(s_rx_buffer)) count = sizeof(s_rx_buffer);
+        if (count > sizeof(s_rx_buffer))
+            count = sizeof(s_rx_buffer);
         memcpy(frame, s_rx_buffer, count);
         split_uart_start_rx();
     } else {
@@ -105,7 +110,8 @@ static size_t split_uart_poll_rx(uint8_t *frame, TickType_t now) {
                 hal_sleep_us(1);
             if (nrf_uarte_event_check(SPLIT_UART_INSTANCE, NRF_UARTE_EVENT_RXTO)) {
                 count = nrf_uarte_rx_amount_get(SPLIT_UART_INSTANCE);
-                if (count > sizeof(s_rx_buffer)) count = sizeof(s_rx_buffer);
+                if (count > sizeof(s_rx_buffer))
+                    count = sizeof(s_rx_buffer);
                 memcpy(frame, s_rx_buffer, count);
             } else {
                 nrf_uarte_disable(SPLIT_UART_INSTANCE);
@@ -119,7 +125,9 @@ static size_t split_uart_poll_rx(uint8_t *frame, TickType_t now) {
 }
 
 #ifdef DMK_SPLIT_TEST
-size_t split_test_uart_poll_rx(uint8_t *frame, TickType_t now) { return split_uart_poll_rx(frame, now); }
+size_t split_test_uart_poll_rx(uint8_t *frame, TickType_t now) {
+    return split_uart_poll_rx(frame, now);
+}
 #endif
 
 void split_task(void *pvParameters) {
@@ -127,8 +135,10 @@ void split_task(void *pvParameters) {
     for (;;) {
         uint8_t frame[sizeof(s_rx_buffer)];
         size_t count = split_uart_poll_rx(frame, xTaskGetTickCount());
-        for (size_t i = 0; i < count; ++i) split_process_received_byte(frame[i]);
-        if (!count) vTaskDelay(pdMS_TO_TICKS(1));
+        for (size_t i = 0; i < count; ++i)
+            split_process_received_byte(frame[i]);
+        if (!count)
+            vTaskDelay(pdMS_TO_TICKS(1));
     }
 }
 

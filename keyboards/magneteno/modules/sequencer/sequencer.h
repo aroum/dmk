@@ -10,13 +10,13 @@
 #define SEQ_PAGES 4
 
 // Parameter Lock flags (bitmask)
-#define PLOCK_FLAG_NONE        0x00
-#define PLOCK_FLAG_CUTOFF      0x01
-#define PLOCK_FLAG_RESONANCE   0x02
-#define PLOCK_FLAG_DECAY       0x04
-#define PLOCK_FLAG_WAVETABLE   0x08
-#define PLOCK_FLAG_DRIVE       0x10
-#define PLOCK_FLAG_FX_SEND     0x20
+#define PLOCK_FLAG_NONE 0x00
+#define PLOCK_FLAG_CUTOFF 0x01
+#define PLOCK_FLAG_RESONANCE 0x02
+#define PLOCK_FLAG_DECAY 0x04
+#define PLOCK_FLAG_WAVETABLE 0x08
+#define PLOCK_FLAG_DRIVE 0x10
+#define PLOCK_FLAG_FX_SEND 0x20
 
 typedef struct {
     uint8_t flags;         // Bitmask of active parameter locks
@@ -29,38 +29,38 @@ typedef struct {
 } SeqPLock;
 
 typedef struct {
-    uint8_t note;          // MIDI Note (0..127, 0 = rest if not enabled)
-    uint8_t velocity;      // Strike velocity (1..127)
-    uint8_t probability;   // 0..100% trigger chance
-    bool enabled;          // Step active flag (false = muted / rest)
+    uint8_t note;        // MIDI Note (0..127, 0 = rest if not enabled)
+    uint8_t velocity;    // Strike velocity (1..127)
+    uint8_t probability; // 0..100% trigger chance
+    bool enabled;        // Step active flag (false = muted / rest)
 } SeqNote;
 
 typedef struct {
     SeqNote note;
-    bool stop_flag;        // Loop boundary: if true, pattern resets to step 0
-    uint8_t gate_length;   // Gate duration: 1..127 (fraction of 16th note)
-    SeqPLock plock;        // Parameter lock overrides for this step
+    bool stop_flag;      // Loop boundary: if true, pattern resets to step 0
+    uint8_t gate_length; // Gate duration: 1..127 (fraction of 16th note)
+    SeqPLock plock;      // Parameter lock overrides for this step
 } SeqStep;
 
 typedef struct {
     SeqStep steps[SEQ_MAX_STEPS];
-    uint8_t track_idx;     // 0..7
-    bool is_muted;         // Track-level mute
-    bool is_audio_loop;    // true = rendered to PSRAM audio loop; false = live synth voice
-    uint8_t loop_length;   // Pattern length (1..32, default 32 or set by stop_flag)
+    uint8_t track_idx;   // 0..7
+    bool is_muted;       // Track-level mute
+    bool is_audio_loop;  // true = rendered to PSRAM audio loop; false = live synth voice
+    uint8_t loop_length; // Pattern length (1..32, default 32 or set by stop_flag)
 } TrackSequence;
 
 typedef struct {
     TrackSequence tracks[SEQ_MAX_TRACKS];
-    uint8_t active_track;  // Currently selected track (0..7)
-    uint8_t current_step;  // Playhead step (0..31)
-    uint8_t current_page;  // Visible page (0..3: steps 1-8, 9-16, 17-24, 25-32)
-    bool is_playing;       // Transport running state
-    bool is_recording;     // Record mode toggle
-    bool step_edit_mode;   // True when editing a specific step (Combo 9 + [1..8])
-    uint8_t edit_step;     // Index of step being edited (0..31)
-    uint8_t bpm;           // Master tempo (40..240, default 120)
-    uint32_t last_tick_us; // High-precision microsecond timestamp for clock divider
+    uint8_t active_track;      // Currently selected track (0..7)
+    uint8_t current_step;      // Playhead step (0..31)
+    uint8_t current_page;      // Visible page (0..3: steps 1-8, 9-16, 17-24, 25-32)
+    bool is_playing;           // Transport running state
+    bool is_recording;         // Record mode toggle
+    bool step_edit_mode;       // True when editing a specific step (Combo 9 + [1..8])
+    uint8_t edit_step;         // Index of step being edited (0..31)
+    uint8_t bpm;               // Master tempo (40..240, default 120)
+    uint32_t last_tick_us;     // High-precision microsecond timestamp for clock divider
     uint32_t step_interval_us; // Microseconds per 16th note step
 } SequencerState;
 

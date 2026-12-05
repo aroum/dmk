@@ -37,7 +37,8 @@ function(build_keyboard KEYBOARD_NAME)
     endif()
     
     if(NOT EXISTS "${ACTUAL_KEYBOARD_DIR}/config.h" AND EXISTS "${ACTUAL_KEYBOARD_DIR}/keyboards")
-        file(GLOB SUB_KBD_DIRS "${ACTUAL_KEYBOARD_DIR}/keyboards/*")
+        dmk_literal_glob_path(_kbd_root_glob "${ACTUAL_KEYBOARD_DIR}")
+        file(GLOB SUB_KBD_DIRS "${_kbd_root_glob}/keyboards/*")
         foreach(SUB_DIR ${SUB_KBD_DIRS})
             if(IS_DIRECTORY "${SUB_DIR}" AND EXISTS "${SUB_DIR}/config.h")
                 set(ACTUAL_KEYBOARD_DIR "${SUB_DIR}")
@@ -47,19 +48,21 @@ function(build_keyboard KEYBOARD_NAME)
         endforeach()
     endif()
 
-    if(NOT EXISTS "${ACTUAL_KEYBOARD_DIR}")
+    if(NOT EXISTS "${ACTUAL_KEYBOARD_DIR}/config.h")
         message(FATAL_ERROR "Keyboard configuration not found in ${ACTUAL_KEYBOARD_DIR}")
     endif()
     
+    dmk_literal_glob_path(KBD_GLOB_DIR "${ACTUAL_KEYBOARD_DIR}")
     set(SUFFIX "")
-    if(DEFINE AND NOT (KBD_BASE STREQUAL "hhkb" AND MCU STREQUAL "stm32l072"))
+    if(DEFINE AND NOT DMK_PLATFORM_UNSUFFIXED_TARGET)
         string(TOLOWER "${DEFINE}" DEFINE_LOWER)
         if(DEFINE_LOWER MATCHES "left")
             set(SUFFIX "_left")
         elseif(DEFINE_LOWER MATCHES "right")
             set(SUFFIX "_right")
         else()
-            string(REGEX REPLACE "[^a-zA-Z0-9_]" "" CLEAN_DEF "${DEFINE_LOWER}")
+            string(REPLACE "," "-" CLEAN_DEF "${DEFINE_LOWER}")
+            string(REGEX REPLACE "[^a-zA-Z0-9_-]" "" CLEAN_DEF "${CLEAN_DEF}")
             if(NOT CLEAN_DEF STREQUAL "")
                 set(SUFFIX "_${CLEAN_DEF}")
             endif()
@@ -107,13 +110,12 @@ function(build_keyboard KEYBOARD_NAME)
             set(IS_VIA_V3 ON)
         endif()
 
-        set(LAYOUT_VARIANT "")
-        set(VIAL_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/vial${LAYOUT_VARIANT}.json")
-        set(VIA_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/via${LAYOUT_VARIANT}.json")
+        set(VIAL_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/vial.json")
+        set(VIA_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/via.json")
         set(VIAL_GEN_H_FILE "${CMAKE_CURRENT_BINARY_DIR}/vial_generated.h")
         set(LAYOUT_JSON_GENERATED OFF)
 
-        if(KBD_BASE STREQUAL "hhkb")
+        if(KBD_BASE STREQUAL "hhkb_pro")
             # Keep VIA's curated geometry as the source of truth for both clients.
             # Strip its menus for the embedded definition to conserve firmware space.
             if(NOT EXISTS "${VIA_JSON_CANDIDATE}")
@@ -124,58 +126,39 @@ function(build_keyboard KEYBOARD_NAME)
             set(LAYOUT_JSON_GENERATED ON)
             add_custom_command(
                 OUTPUT "${CHOSEN_LAYOUT_JSON}"
-                COMMAND uv run python3 "${DMK_ROOT}/tools/hhkb/generate_vial.py"
+                COMMAND uv run python3 "${ACTUAL_KEYBOARD_DIR}/tools/generate_vial.py"
                     "${VIA_JSON_CANDIDATE}" "${CHOSEN_LAYOUT_JSON}"
-                DEPENDS "${VIA_JSON_CANDIDATE}" "${DMK_ROOT}/tools/hhkb/generate_vial.py"
+                DEPENDS "${VIA_JSON_CANDIDATE}" "${ACTUAL_KEYBOARD_DIR}/tools/generate_vial.py"
                 COMMENT "Generating compact HHKB Vial definition from via.json"
                 VERBATIM
             )
-        elseif(IS_VIA_V3)
-            # Prefer via.json, fallback to vial.json
-            if(EXISTS "${VIA_JSON_CANDIDATE}")
-                set(CHOSEN_LAYOUT_JSON "${VIA_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "via${LAYOUT_VARIANT}.json")
-                message(STATUS "Using existing ${LAYOUT_JSON_NAME} for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
-            elseif(EXISTS "${VIAL_JSON_CANDIDATE}")
-                set(CHOSEN_LAYOUT_JSON "${VIAL_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "vial${LAYOUT_VARIANT}.json")
-                message(STATUS "Using existing vial.json (fallback for VIA v3) for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
-            else()
-                set(CHOSEN_LAYOUT_JSON "${VIA_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "via${LAYOUT_VARIANT}.json")
-                message(STATUS "Generating via.json for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}...")
-                set(GEN_EXTRA_DEFS "")
-                if(DEFINE)
-                    string(REPLACE "," ";" DEFINE_LIST "${DEFINE}")
-                    foreach(DEF ${DEFINE_LIST})
-                        string(STRIP "${DEF}" STRIPPED_DEF)
-                        if(NOT STRIPPED_DEF STREQUAL "")
-                            list(APPEND GEN_EXTRA_DEFS "-D${STRIPPED_DEF}")
-                        endif()
-                    endforeach()
-                endif()
-                execute_process(
-                    COMMAND uv run python3 "${DMK_ROOT}/tools/vial/generate_json.py" "${ACTUAL_KEYBOARD_DIR}/config.h" "${CHOSEN_LAYOUT_JSON}" ${GEN_EXTRA_DEFS}
-                    RESULT_VARIABLE GEN_EXEC_RESULT
-                )
-                if(NOT GEN_EXEC_RESULT EQUAL 0)
-                    message(FATAL_ERROR "Failed to execute via.json generator")
-                endif()
-            endif()
         else()
-            # Prefer vial.json, fallback to via.json
-            if(EXISTS "${VIAL_JSON_CANDIDATE}")
-                set(CHOSEN_LAYOUT_JSON "${VIAL_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "vial${LAYOUT_VARIANT}.json")
-                message(STATUS "Using existing ${LAYOUT_JSON_NAME} for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
-            elseif(EXISTS "${VIA_JSON_CANDIDATE}")
-                set(CHOSEN_LAYOUT_JSON "${VIA_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "via${LAYOUT_VARIANT}.json")
-                message(STATUS "Using existing via.json (fallback for Vial) for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
+            if(IS_VIA_V3)
+                set(_PRIMARY_JSON "${VIA_JSON_CANDIDATE}")
+                set(_PRIMARY_NAME "via.json")
+                set(_FALLBACK_JSON "${VIAL_JSON_CANDIDATE}")
+                set(_FALLBACK_NAME "vial.json")
+                set(_MODE_LABEL "VIA v3")
             else()
-                set(CHOSEN_LAYOUT_JSON "${VIAL_JSON_CANDIDATE}")
-                set(LAYOUT_JSON_NAME "vial${LAYOUT_VARIANT}.json")
-                message(STATUS "Generating vial.json for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}...")
+                set(_PRIMARY_JSON "${VIAL_JSON_CANDIDATE}")
+                set(_PRIMARY_NAME "vial.json")
+                set(_FALLBACK_JSON "${VIA_JSON_CANDIDATE}")
+                set(_FALLBACK_NAME "via.json")
+                set(_MODE_LABEL "Vial")
+            endif()
+
+            if(EXISTS "${_PRIMARY_JSON}")
+                set(CHOSEN_LAYOUT_JSON "${_PRIMARY_JSON}")
+                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
+                message(STATUS "Using existing ${LAYOUT_JSON_NAME} for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
+            elseif(EXISTS "${_FALLBACK_JSON}")
+                set(CHOSEN_LAYOUT_JSON "${_FALLBACK_JSON}")
+                set(LAYOUT_JSON_NAME "${_FALLBACK_NAME}")
+                message(STATUS "Using existing ${LAYOUT_JSON_NAME} (fallback for ${_MODE_LABEL}) for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
+            else()
+                set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/${_PRIMARY_NAME}")
+                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
+                message(STATUS "Generating ${_PRIMARY_NAME} for ${KBD_BASE} in ${CMAKE_CURRENT_BINARY_DIR}...")
                 set(GEN_EXTRA_DEFS "")
                 if(DEFINE)
                     string(REPLACE "," ";" DEFINE_LIST "${DEFINE}")
@@ -191,7 +174,7 @@ function(build_keyboard KEYBOARD_NAME)
                     RESULT_VARIABLE GEN_EXEC_RESULT
                 )
                 if(NOT GEN_EXEC_RESULT EQUAL 0)
-                    message(FATAL_ERROR "Failed to execute vial.json generator")
+                    message(FATAL_ERROR "Failed to execute ${_PRIMARY_NAME} generator")
                 endif()
             endif()
         endif()
@@ -208,12 +191,13 @@ function(build_keyboard KEYBOARD_NAME)
         endif()
     endif()
 
-    # Auto-discover keyboard-specific modules (e.g. keyboards/<kbd>/modules/*)
+    # Platform packages are loaded before project() and provide their own source list.
+    # Auto-discover ordinary keyboard modules here.
     set(ALL_ACTIVE_MODULES "")
     if(EXISTS "${ACTUAL_KEYBOARD_DIR}/modules")
-        file(GLOB KBD_MODULE_DIRS LIST_DIRECTORIES true "${ACTUAL_KEYBOARD_DIR}/modules/*")
+        file(GLOB KBD_MODULE_DIRS LIST_DIRECTORIES true "${KBD_GLOB_DIR}/modules/*")
         foreach(MOD_DIR ${KBD_MODULE_DIRS})
-            if(IS_DIRECTORY "${MOD_DIR}")
+            if(IS_DIRECTORY "${MOD_DIR}" AND NOT EXISTS "${MOD_DIR}/platform.cmake")
                 list(APPEND ALL_ACTIVE_MODULES "${MOD_DIR}")
             endif()
         endforeach()
@@ -243,7 +227,7 @@ function(build_keyboard KEYBOARD_NAME)
     endif()
 
     # Collect any local keyboard-specific sources (e.g. matrix_magneteno.c)
-    file(GLOB KEYBOARD_LOCAL_SRC "${ACTUAL_KEYBOARD_DIR}/*.c")
+    file(GLOB KEYBOARD_LOCAL_SRC "${KBD_GLOB_DIR}/*.c")
     # Exclude host-only test files (test_*.c) from the firmware build
     list(FILTER KEYBOARD_LOCAL_SRC EXCLUDE REGEX ".*/test_[^/]*\\.c$")
 
@@ -364,7 +348,8 @@ function(build_keyboard KEYBOARD_NAME)
     # Scan keyboard local sources and modules for HAL bus driver usage
     set(ALL_FILES_TO_SCAN ${KEYBOARD_LOCAL_SRC})
     foreach(MOD_PATH ${ALL_ACTIVE_MODULES})
-        file(GLOB_RECURSE MOD_SRCS "${MOD_PATH}/*.[ch]" "${MOD_PATH}/*.cpp")
+        dmk_literal_glob_path(_mod_glob "${MOD_PATH}")
+        file(GLOB_RECURSE MOD_SRCS "${_mod_glob}/*.[ch]" "${_mod_glob}/*.cpp")
         list(APPEND ALL_FILES_TO_SCAN ${MOD_SRCS})
     endforeach()
     foreach(F ${ALL_FILES_TO_SCAN})
@@ -413,18 +398,19 @@ function(build_keyboard KEYBOARD_NAME)
         endif()
     endif()
 
+    dmk_platform_resolve_sources(DMK_FIRMWARE_SRC
+        ${DMK_CORE_SRC} ${PLATFORM_SRC} ${PLATFORM_EXTRA_SRC})
+
     target_sources(${TARGET_NAME} PRIVATE
-        ${DMK_CORE_SRC}
-        ${PLATFORM_SRC}
-        ${PLATFORM_EXTRA_SRC}
+        ${DMK_FIRMWARE_SRC}
         ${VIAL_SRC}
         ${KEYBOARD_LOCAL_SRC}
     )
 
     if(ALL_ACTIVE_MODULES)
-        list(REMOVE_DUPLICATES ALL_ACTIVE_MODULES)
         foreach(ABS_MODULE_PATH ${ALL_ACTIVE_MODULES})
             if(EXISTS "${ABS_MODULE_PATH}")
+                dmk_literal_glob_path(_abs_module_glob "${ABS_MODULE_PATH}")
                 message(STATUS "Loading module: ${ABS_MODULE_PATH}")
                 target_include_directories(${TARGET_NAME} PRIVATE "${ABS_MODULE_PATH}")
                 if(EXISTS "${ABS_MODULE_PATH}/include")
@@ -434,7 +420,7 @@ function(build_keyboard KEYBOARD_NAME)
                     include("${ABS_MODULE_PATH}/module.cmake")
                 else()
                     # Auto-add any .c source files if module.cmake is omitted
-                    file(GLOB MOD_C_FILES "${ABS_MODULE_PATH}/*.c")
+                    file(GLOB MOD_C_FILES "${_abs_module_glob}/*.c")
                     if(MOD_C_FILES)
                         target_sources(${TARGET_NAME} PRIVATE ${MOD_C_FILES})
                     endif()
@@ -442,7 +428,7 @@ function(build_keyboard KEYBOARD_NAME)
 
                 # Automatically compile any .pio assembly files found in the module
                 if(COMMAND pico_generate_pio_header)
-                    file(GLOB_RECURSE MODULE_PIO_FILES "${ABS_MODULE_PATH}/*.pio")
+                    file(GLOB_RECURSE MODULE_PIO_FILES "${_abs_module_glob}/*.pio")
                     foreach(PIO_FILE ${MODULE_PIO_FILES})
                         message(STATUS "Generating PIO header for module: ${PIO_FILE}")
                         pico_generate_pio_header(${TARGET_NAME} "${PIO_FILE}")
@@ -456,7 +442,7 @@ function(build_keyboard KEYBOARD_NAME)
 
     # Automatically compile any .pio assembly files found in keyboard directory
     if(COMMAND pico_generate_pio_header)
-        file(GLOB KEYBOARD_PIO_FILES "${ACTUAL_KEYBOARD_DIR}/*.pio")
+        file(GLOB KEYBOARD_PIO_FILES "${KBD_GLOB_DIR}/*.pio")
         foreach(PIO_FILE ${KEYBOARD_PIO_FILES})
             message(STATUS "Generating PIO header for keyboard: ${PIO_FILE}")
             pico_generate_pio_header(${TARGET_NAME} "${PIO_FILE}")
@@ -495,6 +481,11 @@ function(build_keyboard KEYBOARD_NAME)
         target_compile_definitions(${TARGET_NAME} PRIVATE ${PLATFORM_DEFS})
     endif()
     
+    # Feature-aware customization from an external platform package.
+    if(COMMAND platform_configure_target)
+        platform_configure_target(${TARGET_NAME})
+    endif()
+
     # Platform-specific binary generation
     if(COMMAND platform_post_build)
         platform_post_build(${TARGET_NAME})

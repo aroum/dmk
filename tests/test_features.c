@@ -13,7 +13,7 @@ void keyboard_send_key(uint16_t key, bool pressed) {
     assert(key == K_A);
     if (pressed) ++key_down; else ++key_up;
 }
-void keyboard_send_modifiers(uint8_t mask, bool pressed) {
+void keyboard_send_modifier_mask(uint8_t mask, bool pressed) {
     assert(mask == 1);
     if (pressed) ++mod_down; else ++mod_up;
 }
@@ -22,6 +22,7 @@ const Macro keyboard_macros[] = {{steps, 3, MACRO_NO_LAYER}};
 const uint8_t keyboard_macros_count = 1;
 
 int main(void) {
+    assert(!oneshot_should_consume(HT(K_RCTL,K_APP)));
     oneshot_init();
     assert(oneshot_process_event(OS_LAYER(2), true));
     assert(layer_state == 4);

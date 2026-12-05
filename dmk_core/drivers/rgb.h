@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Standard QMK RGBLIGHT mode definitions
+// Standard RGBLIGHT mode definitions
 #define RGBLIGHT_MODE_STATIC_LIGHT 1
 #define RGBLIGHT_MODE_BREATHING 2
 #define RGBLIGHT_MODE_RAINBOW_MOOD 6
@@ -118,7 +118,9 @@ static inline void rgb_set_pixel_raw(uint32_t index, uint32_t color) {
     (void)index;
     (void)color;
 }
-static inline void rgb_clear_pixel_raw(uint32_t index) { (void)index; }
+static inline void rgb_clear_pixel_raw(uint32_t index) {
+    (void)index;
+}
 static inline void rgb_show(void) {}
 
 static inline void rgb_get_config(uint8_t *dest) {

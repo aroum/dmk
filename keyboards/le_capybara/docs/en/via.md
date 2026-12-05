@@ -70,6 +70,7 @@ Reconnect the USB cable and reload the VIA page.
 ## Layout Options
 
 Under the **LAYOUT** tab in VIA:
+
 - **Classique (Default):** 4-key ergonomic thumb cluster with rotary encoder in the center.
 - **36-Key Split:** 6-key split thumb cluster layout (3 thumb keys per half).
 
@@ -80,6 +81,7 @@ Under the **LAYOUT** tab in VIA:
 The custom settings interface consists of 6 submenus:
 
 ### 1. Scan Rate & Timing
+
 - **Target scan rate:** Operating matrix scan rate (50, 125, 250, 500, or 1000 Hz).
 - **ADC oversampling (4x):** Four-times hardware ADC conversion averaging at 50–500 Hz. Automatically drops to 1x at 1000 Hz; automatically restored when rate is lowered.
 - **Tapping term:** Mod-Tap and Layer-Tap hold timeout (50–500 ms in 10 ms steps, default 220 ms).
@@ -88,7 +90,9 @@ The custom settings interface consists of 6 submenus:
 - **Quick tap:** Quick double-tap hold interval (0–500 ms, 0 disables).
 
 ### 2. Calibration and 5-Point PCHIP Travel Curve
+
 Electro-capacitive switches have an inherently non-linear capacitance curve. DMK converts raw ADC values into physical travel depth using **5-point monotonic piecewise cubic Hermite interpolating polynomials (PCHIP)**:
+
 - **5 Anchor Nodes:**
   1. $0.0\text{ mm}$ $\rightarrow$ $0\%$ ADC signal (released key at rest, baseline).
   2. $1.0\text{ mm}$ $\rightarrow$ **ADC at 1 mm (%)** (range 2–94%).
@@ -107,11 +111,13 @@ Electro-capacitive switches have an inherently non-linear capacitance curve. DMK
     This prevents actuation thresholds from ever being set beyond physical bottom-out.
 
 To visualize and tune the curve interactively via `uv`:
+
 ```bash
 uv run tools/ec_curve_visualizer.py
 ```
 
 **Calibration Controls:**
+
 - **Use travel curve:** Enables non-linear ADC travel curve transformation.
 - **ADC at 1 mm (%), ADC at 2 mm (%), ADC at 3 mm (%):** Normalized curve anchor points (2–94%, 4–96%, 6–98%).
 - **Maximum travel:** Total physical switch travel (3.1–4.5 mm in 0.1 mm increments).
@@ -127,12 +133,14 @@ uv run tools/ec_curve_visualizer.py
 - **Settings EEPROM:** User settings storage availability status (`Writable` / `Occupied`).
 
 ### 3. Rapid Trigger (Dynamic Keystroke)
+
 - **Enable Rapid Trigger:** Toggles continuous dynamic tracking.
 - **Press Sensitivity:** Distance the switch must travel downward from any point to re-trigger (0.1–4.0 mm, default 0.4 mm).
 - **Release Sensitivity:** Distance the switch must travel upward from any point to reset (0.1–4.0 mm, default 0.4 mm).
 - **Top Dead Zone:** Upper dead zone protecting against unintentional actuations near key rest position (0.0–0.6 mm, default 0.2 mm).
 
 ### 4. RGB & Status Indicators (RGB / Indicators)
+
 - **Front Indicator 1:** Mode for the first front indicator LED:
   - `0`: Off
   - `1`: Debug heartbeat (1 Hz blink)
@@ -142,16 +150,32 @@ uv run tools/ec_curve_visualizer.py
 - **Front Indicator 2:** Mode for the second front indicator LED (same 5 options).
 
 ### 5. Power Saving
+
 - **Power Saving Mode:** Deep power-saving toggle when no USB host is detected (power-only connection or USB suspend):
   - When disconnected from USB host, turns off all RGB/LED indicators, disables matrix multiplexers (EN0 `PA8` and EN1 `PC14` driven HIGH), and suspends matrix scanning.
   - When a USB host is detected, matrix scanning and lighting resume automatically.
 
+### WASD SOCD
+
+Open **Le Capybara Settings → SOCD** in VIA or DIA. SOCD is off by default, and all four keys behave as usual. When enabled, the firmware resolves **A/D** and **W/S** independently using keycodes from the active keymap.
+
+| Mode                    | When both directions on one axis are held       |
+| ----------------------- | ----------------------------------------------- |
+| **Last Input Priority** | The most recently pressed direction is active.  |
+| **Absolute Priority**   | The selected direction for that axis is active. |
+| **Neutral**             | Both directions are released.                   |
+
+When only one key in a pair remains held, it becomes active again. **Switch delay** ranges from **0 to 31 ms** in 1 ms steps. At 0 ms, the switch is immediate. A positive setting releases the old direction immediately and waits before activating the new one. The first isolated press is immediate. Releasing a pending direction cancels its press.
+
+> **Warning.** Some games and tournaments prohibit hardware-assisted directional input. Using SOCD can lead to removal from a match or an account ban. The effect of the delay on the risk of penalties is unknown. [Valve's input automation policy for official CS2 servers](https://store.steampowered.com/news/app/730/view/6500469346429600836)
+
 ### 6. Debug & Diagnostics
+
 - **Firmware Version:** Displays the compiled DMK firmware build version (`DMK_FW_VERSION`).
-- **EC Matrix Stream:** Real-time stream of keystroke events and travel samples `[EC]` to the HID Console.
+- **Analog Matrix Stream:** Real-time stream of keystroke events and travel samples `[ANALOG]` to the HID Console.
   - **Message Format:**
     ```text
-    [EC] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
+    [ANALOG] R<row> C<col> : raw=<raw> base=<base> peak=<peak> travel=<norm/10>% <DN|UP>
     ```
   - **Field Explanations:**
     - `R<row> C<col>` — Matrix coordinates for row and column.
@@ -171,12 +195,14 @@ uv run tools/ec_curve_visualizer.py
 ### Reset all DMK settings (Factory reset)
 
 In the [VIA web app](https://www.usevia.app/), open **Capybara Settings** → **Debug**:
+
 1. Enable the safety switch **Arm settings reset**.
 2. Click the button **Erase all DMK settings** that appears.
 3. Observe the operational state in **Reset status** (`Ready` → `Armed` → `Resetting...`).
 
 **How reset works and what it erases:**
-- **Accidental trigger protection:** The erase button is hidden and disarmed until the *Arm settings reset* toggle is engaged.
+
+- **Accidental trigger protection:** The erase button is hidden and disarmed until the _Arm settings reset_ toggle is engaged.
 - **EEPROM configuration & calibration erase:** Firmware clears the emulation Flash sector on STM32F072 (Page 62 at `0x0801F000`), wiping custom baseline/peak capacitance calibrations, travel curve lookup tables, actuation point, Rapid Trigger sensitivities, scan rate, debug flags, and RGB indicator modes.
 - **Dynamic VIA/Vial keymap reset:** All dynamic keymap layers, macros, combos, and key overrides are erased, reverting the keyboard to its default compiled-in ROM keymap.
 - **Automatic reboot:** Once memory sectors are cleared, the microcontroller automatically executes a software system reset (`platform_system_reset()`) and boots up cleanly with default parameters.

@@ -8,18 +8,22 @@
 
 A lightweight, modern, and highly modular keyboard firmware designed for cross-platform MCU compatibility.
 
-**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md) • [Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation:** [Build](docs/en/build.md) • [Config](docs/en/config.md) • [Keycodes](docs/en/keycodes.md) • [Keymap](docs/en/keymap.md) • [Pins](docs/en/pins.md) • [Vial](docs/en/vial.md) • [DIA](docs/en/dia.md) • [Modules](docs/en/modules.md) • [MIDI](docs/en/midi.md)
+
+## Tools
+
+- **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** configures a connected DMK keyboard over VIA or Vial. For analog keyboards it adds live key travel, guided per-key calibration, and clearer actuation and Rapid Trigger controls.
+- **[Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)** designs keyboard layouts and generates DMK firmware configuration files and VIA/DIA definitions.
 
 ## Features
 
 ### Hardware & Platform Support
 
 - **Cross-MCU Architecture**: Single unified core codebase supporting multiple microcontrollers:
-  - **Milandr** (K1986BE92FI)
+  - **Milandr K1986BE92FI**
   - **Raspberry Pi RP2040 / RP2350**
   - **Nordic Semiconductor nRF52840**
-  - **Baikal** (BE-U1000)
-  - **STM32L072**
+  - **Baikal BE-U1000**
 - **External Modules & Extensions**: Flexible peripheral and driver architecture via CMake `-DDMK_MODULES` and lifecycle hooks (`hooks.h`) without modifying core code.
 - **Split Keyboard Support**: Hardware and software (bit-bang/UART) split communication between halves.
 - **6KRO (6-Key Roll Over)**: Reliable USB HID reporting allowing up to 6 concurrent keypresses plus modifiers.
@@ -32,6 +36,7 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 | **Nested Layers**         | `K_TRNS`, `0..15`                 | Up to 16 active stacked layers with transparent fallback resolution                                  |
 | **Momentary Switch**      | `MO(layer)`, `L_0..L_15`          | Activates a layer while held down                                                                    |
 | **Layer Toggle**          | `TG(layer)`                       | Toggles a layer state on or off                                                                      |
+| **Default Layer**         | `DF(layer)`                       | Sets the persistent base/default layer                                                               |
 | **One-Shot (Sticky)**     | `OS(K_LSFT)`, `OS(layer)`         | Activates a modifier or layer for the next single keypress                                           |
 | **Hold-Tap**              | `HT(hold, tap)`                   | Sends one keycode on quick tap and another (or layer/mod) on hold                                    |
 | **Modified Key**          | `MK(mod, key)`                    | Sends a keycode combined with a modifier mask (e.g., `Shift + D`)                                    |
@@ -40,6 +45,8 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 | **Layer & Language Sync** | `M(index)` + `TG(layer)`          | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
 | **Mouse Keys**            | `MS_UP`, `MS_BTN1`..              | Full mouse cursor movement, button clicks, and scrolling from keys or modules                        |
 | **DirectInput Gamepad**   | `GP_A`, `GP_UP`, `GP_BTN`         | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules                         |
+| **USB MIDI**              | `MIDI_C4`, `MIDI_CH(ch)`          | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching                             |
+| **Rotary Encoders**       | `ENCODER_MAP`                     | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions                   |
 | **Vial & VIA Support**    | `#define VIAL` / `#define VIA_V3` | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12)                 |
 
 ---
@@ -54,13 +61,17 @@ Thanks to this approach, support for new microcontrollers can be added very quic
 
 Below is a comparison of the codebase size of DMK and other firmwares. Measured in source lines of code (SLOC) — only `.c`, `.h`, `.cpp`, `.rs` files are included; documentation, configs, third-party libraries, and auto-generated files are excluded.
 
-| Project                                                | Language | SLOC   | Relative to DMK |
-| :----------------------------------------------------- | :------- | :----- | :-------------- |
-| **DMK** (~7.7K core + ~1.7K platforms)                 | C        | ~9.3K  | 1×              |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)        | C        | ~24.5K | 2.6×            |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core) | C        | ~33K   | 3.5×            |
-| [RMK](https://github.com/HaoboGu/rmk)                  | Rust     | ~54K   | 5.8×            |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)  | C        | ~76K   | 8.2×            |
+The DMK row counts `dmk_core` and the built-in `platforms` with `python3 tools/count_sloc.py`. Keyboard modules are outside this count. Ratios use the existing approximate counts for the other projects.
+
+| Project                                                    | Language | SLOC   | Relative to DMK | Modularity |
+| :--------------------------------------------------------- | :------- | :----- | :-------------- | :--------- |
+| **DMK** (10,990 core + 1,833 platforms)                    | C        | 12,823 | 1× (100%)       | ✓          |
+| [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python   | ~7.6K  | 0.6× (59%)      | ✓          |
+| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust     | ~10.8K | 0.8× (85%)      | ✗          |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C        | ~24.5K | 1.9× (191%)     | ✓          |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C        | ~33K   | 2.6× (257%)     | ✗          |
+| [RMK](https://github.com/HaoboGu/rmk)                      | Rust     | ~54K   | 4.2× (421%)     | ✗          |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C        | ~76K   | 5.9× (593%)     | ✓          |
 
 ---
 
@@ -84,35 +95,3 @@ Full BLE support is explicitly out of scope:
 - **Focus on Unique MCUs**: DMK targets platforms lacking keyboard firmwares (Milandr, Baikal). For nRF52 BLE, solutions like ZMK or RMK already exist.
 
 If wireless capability is needed, it can be offloaded to an external Bluetooth module over UART without complicating the core.
-
----
-
-## Build System
-
-Build target firmware cleanly using the provided `./build_all.sh` helper script.
-
-### Usage
-
-```bash
-./build_all.sh [OPTIONS]
-```
-
-### Build Commands Examples
-
-- **Clean build Corne (RP2040)**:
-
-  ```bash
-  ./build_all.sh -b corne --mcu rp2040 -c
-  ```
-
-- **Clean build Kabarga (nRF52840)**:
-
-  ```bash
-  ./build_all.sh -b kabarga --mcu nrf52840 -c
-  ```
-
-- **Clean build Pncateho (nRF52840)**:
-
-  ```bash
-  ./build_all.sh -b pncateho --mcu nrf52840 -c
-  ```

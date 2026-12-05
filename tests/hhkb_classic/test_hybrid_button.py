@@ -1,5 +1,6 @@
 """Exercise production PC5 handling without MCU hardware."""
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -8,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def function(source, signature):
-    start = source.index(signature)
+    pattern = r'\s+'.join(re.escape(part) for part in signature.split())
+    match = re.search(pattern, source)
+    if match is None:
+        raise ValueError(f'C signature not found: {signature}')
+    start = match.start()
     pos = source.index('{', start) + 1
     depth = 1
     while depth:
@@ -19,7 +24,7 @@ def function(source, signature):
 
 class HybridButtonTest(unittest.TestCase):
     def test_wake_press_keeps_long_action_and_suppresses_only_short_action(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         harness = r'''
 #include <stdbool.h>
 #include <stdint.h>
@@ -73,7 +78,7 @@ int main(void) {
             subprocess.run([str(binary)],check=True)
 
     def test_shutdown_handshake_timeout_ack_and_usb_abort(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         harness = r'''
 #include <stdbool.h>
 #include <stdint.h>
@@ -140,7 +145,7 @@ int main(void){
             subprocess.run([str(binary)],check=True)
 
     def test_stock_resume_clears_stale_output_and_reselects_profile(self):
-        source = (ROOT / 'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source = (ROOT / 'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         harness = r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -189,7 +194,7 @@ int main(void) {
             subprocess.run([str(binary)],check=True)
 
     def test_off_ten_second_guard(self):
-        source=(ROOT/'keyboards/hhkb/modules/hybrid/hybrid_stop.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/hybrid/hybrid_stop.c').read_text()
         code='#include <stdint.h>\n#include <stdbool.h>\n#include <assert.h>\n'
         code+=function(source,'static unsigned off_press_action(')
         code+=r'''
@@ -209,7 +214,7 @@ int main(void){
             subprocess.run([str(binary)],check=True)
 
     def test_power_settings_round_trip_and_legacy(self):
-        source=(ROOT/'keyboards/hhkb/modules/ec/ec_settings.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()
         code='#include <stdint.h>\n#include <stdbool.h>\n#include <assert.h>\n'
         code+=function(source,'static uint8_t bt_power_encode(')
         code+=function(source,'static bool bt_power_decode(')

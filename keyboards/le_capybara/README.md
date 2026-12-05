@@ -33,18 +33,18 @@ Alternative high-performance electro-capacitive (EC-compatible) firmware for the
 
 ## Hardware Specifications
 
-| Component | Specification |
-| :--- | :--- |
-| **MCU** | STMicroelectronics STM32F072C8T6 (ARM Cortex-M0, 48 MHz) |
-| **Flash / RAM** | 128 KB Flash / 16 KB SRAM |
-| **Switch Technology** | Electro-Capacitive (Conical Spring EC-style) |
-| **Key Count** | 37–40 keys (depending on thumb cluster layout) + Encoder |
-| **ADC Channel** | 12-bit ADC on PA2 |
-| **Discharge Pin** | PA1 (Drain / Discharge) |
-| **Mux Select Pins** | PA3, PA4, PA5 (74HC4051 8:1 Multiplexer) |
-| **Strobe Pins** | PB0, PB1, PB2, PB10, PB11 |
-| **Rotary Encoder** | PB4 (A), PB5 (B), PB3 (Switch) |
-| **Bootloader** | Built-in ST System ROM DFU Bootloader (`0x1FFFC800`) |
+| Component             | Specification                                            |
+| :-------------------- | :------------------------------------------------------- |
+| **MCU**               | STMicroelectronics STM32F072C8T6 (ARM Cortex-M0, 48 MHz) |
+| **Flash / RAM**       | 128 KB Flash / 16 KB SRAM                                |
+| **Switch Technology** | Electro-Capacitive (Conical Spring EC-style)             |
+| **Key Count**         | 37–40 keys (depending on thumb cluster layout) + Encoder |
+| **ADC Channel**       | 12-bit ADC on PA2                                        |
+| **Discharge Pin**     | PA1 (Drain / Discharge)                                  |
+| **Mux Select Pins**   | PA3, PA4, PA5 (74HC4051 8:1 Multiplexer)                 |
+| **Strobe Pins**       | PB0, PB1, PB2, PB10, PB11                                |
+| **Rotary Encoder**    | PB4 (A), PB5 (B), PB3 (Switch)                           |
+| **Bootloader**        | Built-in ST System ROM DFU Bootloader (`0x1FFFC800`)     |
 
 ---
 

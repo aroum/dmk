@@ -32,6 +32,13 @@ void usb_flush_batched_keys(void);
  * @param mod_mask 8-bit modifier mask (MOD_LCTRL, etc.)
  * @param pressed True on press, false on release
  */
+// Current physical/HT/One-Shot modifiers combined with MK weak modifiers.
+uint8_t usb_get_effective_modifiers(void);
+#ifdef HHKB_GRAVE_ESCAPE
+void usb_set_suppressed_modifiers(uint8_t mask);
+void usb_press_key_suppressed(uint8_t keycode, uint8_t mask);
+#endif
+
 void usb_process_modifiers(uint8_t mod_mask, bool pressed);
 
 /**
@@ -41,6 +48,10 @@ void usb_process_modifiers(uint8_t mod_mask, bool pressed);
  * @param pressed True on press, false on release
  */
 void usb_process_key_with_modifiers(uint8_t mod_mask, uint8_t keycode, bool pressed);
+
+bool usb_remote_wakeup_enabled(void);
+void keyboard_usb_resume_cb(void);
+bool keyboard_paranoid_mode(void);
 
 #ifdef __cplusplus
 }

@@ -40,21 +40,22 @@
  * See http://www.freertos.org/a00110.html
  *----------------------------------------------------------*/
 
+#if __has_include("dmk_platform_freertos.h")
+#include "dmk_platform_freertos.h"
+#endif
+
 /* Scheduler Related */
 #define configUSE_PREEMPTION 1
 #define configENABLE_MPU 0
-#if defined(MCU_stm32l072) && defined(HHKB_HYBRID)
-#define configUSE_TICKLESS_IDLE 1
-#else
+#ifndef configUSE_TICKLESS_IDLE
 #define configUSE_TICKLESS_IDLE 0
 #endif
 #define configUSE_IDLE_HOOK 1
 #define configUSE_TICK_HOOK 0
 #define configTICK_RATE_HZ ((TickType_t)1000)
 #define configMAX_PRIORITIES 4
+#ifndef configMINIMAL_STACK_SIZE
 #define configMINIMAL_STACK_SIZE (configSTACK_DEPTH_TYPE)128
-#ifndef configTICK_TYPE_WIDTH_IN_BITS
-#define configTICK_TYPE_WIDTH_IN_BITS TICK_TYPE_WIDTH_32_BITS
 #endif
 
 /* CPU clock speed – platform specific */
@@ -76,28 +77,24 @@
 #define configISR_STACK_SIZE_WORDS (1024)
 #endif
 #define configUSE_NEWLIB_REENTRANT 1
-#elif defined(MCU_stm32l072)
-#define configCPU_CLOCK_HZ (32000000UL)
-#define vPortSVCHandler SVC_Handler
-#define xPortPendSVHandler PendSV_Handler
-#define xPortSysTickHandler SysTick_Handler
-#elif defined(MCU_stm32f072)
-#define configCPU_CLOCK_HZ (48000000UL)
-#define vPortSVCHandler SVC_Handler
-#define xPortPendSVHandler PendSV_Handler
-#define xPortSysTickHandler SysTick_Handler
 #endif
 
 #define configIDLE_SHOULD_YIELD 1
 
 /* Synchronization Related */
+#ifndef configUSE_MUTEXES
 #define configUSE_MUTEXES 1
+#endif
+#ifndef configUSE_RECURSIVE_MUTEXES
 #define configUSE_RECURSIVE_MUTEXES 1
+#endif
 #define configUSE_APPLICATION_TASK_TAG 0
 #define configUSE_COUNTING_SEMAPHORES 0
 #define configQUEUE_REGISTRY_SIZE 8
 #define configUSE_QUEUE_SETS 0
+#ifndef configUSE_TIME_SLICING
 #define configUSE_TIME_SLICING 1
+#endif
 #ifndef configUSE_NEWLIB_REENTRANT
 #define configUSE_NEWLIB_REENTRANT 0
 #endif
@@ -110,19 +107,15 @@
 
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION 1
+#ifndef configSUPPORT_DYNAMIC_ALLOCATION
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
+#endif
 /* Dynamic module tasks need room for their stacks and FreeRTOS metadata.
  * Override at build time for boards with different RAM budgets. */
 #ifndef configTOTAL_HEAP_SIZE
 #if defined(MCU_baikal)
 // The FreeRTOS heap resides in shared TCM. Increase this budget if needed.
 #define configTOTAL_HEAP_SIZE (3 * 1024)
-#elif defined(MCU_stm32f072)
-// STM32F072 has 16 KiB SRAM; static task & queue allocation used across all core modules
-#define configTOTAL_HEAP_SIZE (1536)
-#elif defined(MCU_stm32l072)
-// STM32L072 has 20 KiB SRAM; static allocation covers all core tasks & queues
-#define configTOTAL_HEAP_SIZE (2 * 1024)
 #else
 #define configTOTAL_HEAP_SIZE (8 * 1024)
 #endif
@@ -166,17 +159,6 @@
 /* nrfx clock driver IRQ priority – must be below FreeRTOS max syscall priority */
 #define NRFX_CLOCK_CONFIG_IRQ_PRIORITY 6
 
-/* FreeRTOS trace macros not used by this port – define as empty */
-#ifndef traceISR_ENTER
-#define traceISR_ENTER()
-#endif
-#ifndef traceISR_EXIT
-#define traceISR_EXIT()
-#endif
-#ifndef traceISR_EXIT_TO_SCHEDULER
-#define traceISR_EXIT_TO_SCHEDULER()
-#endif
-
 /* Map FreeRTOS handlers to standard CMSIS vector table names */
 #define vPortSVCHandler SVC_Handler
 #define xPortPendSVHandler PendSV_Handler
@@ -202,16 +184,6 @@
 #define configKERNEL_INTERRUPT_PRIORITY (15 << (8 - __NVIC_PRIO_BITS))
 #define configMAX_SYSCALL_INTERRUPT_PRIORITY (5 << (8 - __NVIC_PRIO_BITS))
 #define configMAX_API_CALL_INTERRUPT_PRIORITY (5 << (8 - __NVIC_PRIO_BITS))
-
-#ifndef traceISR_ENTER
-#define traceISR_ENTER()
-#endif
-#ifndef traceISR_EXIT
-#define traceISR_EXIT()
-#endif
-#ifndef traceISR_EXIT_TO_SCHEDULER
-#define traceISR_EXIT_TO_SCHEDULER()
-#endif
 #else
 /*
 #define configKERNEL_INTERRUPT_PRIORITY         [dependent of processor]
@@ -280,7 +252,9 @@
 
 /* Set the following definitions to 1 to include the API function, or zero
 to exclude the API function. */
+#ifndef INCLUDE_vTaskPrioritySet
 #define INCLUDE_vTaskPrioritySet 0
+#endif
 #define INCLUDE_uxTaskPriorityGet 0
 #define INCLUDE_vTaskDelete 0
 #define INCLUDE_vTaskSuspend 1

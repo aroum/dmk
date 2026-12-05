@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 class TicklessClockTest(unittest.TestCase):
     def test_battery_usb_round_trip(self):
-        source = (ROOT / 'platforms/stm32l072/freertos_port/port.c').read_text()
+        source = (ROOT / 'keyboards/modules/stm32_common/freertos_port/port.c').read_text()
         start = source.index('void vPortUpdateSysTickClock(')
         body = source.index('{', start)
         depth = 1

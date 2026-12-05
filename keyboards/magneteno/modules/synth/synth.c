@@ -328,10 +328,8 @@ static void subscriber_midi_send(const uint8_t *msg, uint8_t len) {
     }
 }
 
-DMK_HOOK_SUBSCRIBER(synth_hooks,
-    .early_init = subscriber_early_init,
-    .midi_receive = subscriber_midi_receive,
-    .midi_send = subscriber_midi_send);
+DMK_HOOK_SUBSCRIBER(synth_hooks, .early_init = subscriber_early_init, .midi_receive = subscriber_midi_receive,
+                    .midi_send = subscriber_midi_send);
 
 #else
 // Stubs for non-RP architectures

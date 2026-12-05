@@ -45,9 +45,13 @@ bool mouse_has_active(void);
 
 void mouse_move(int8_t dx, int8_t dy);
 void mouse_scroll(int8_t wheel, int8_t pan);
-void mouse_button_press(uint8_t button_mask);
-void mouse_button_release(uint8_t button_mask);
 void mouse_button_set(uint8_t button_mask, bool pressed);
+static inline void mouse_button_press(uint8_t button_mask) {
+    mouse_button_set(button_mask, true);
+}
+static inline void mouse_button_release(uint8_t button_mask) {
+    mouse_button_set(button_mask, false);
+}
 void mouse_report(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pan);
 uint8_t mouse_get_buttons(void);
 

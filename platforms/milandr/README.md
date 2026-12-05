@@ -7,6 +7,7 @@ Support for 32-bit ARM Cortex-M4 microcontroller **K1986BE92FI** (MDR32F9Q2I) by
 The platform supports two bootloader modes: **UF2 Mass Storage** (default for USB flashing) and **USB DFU**.
 
 ### 1. UF2 Bootloader (Recommended)
+
 - **Repository**: [K1986BE92FI-uf2-bootloader](https://github.com/aroum/K1986BE92FI-uf2-bootloader)
 - **Drive volume label**: `K1986VE92FI`
 - **Memory Layout**: 16 KB offset (`0x08004000`), 112 KB Flash available for application.
@@ -22,6 +23,7 @@ The platform supports two bootloader modes: **UF2 Mass Storage** (default for US
   2. Drag and drop `build/dmk_corne_milandr.uf2` onto the `K1986VE92FI` drive (or let `-u` copy it automatically).
 
 ### 2. DFU Bootloader
+
 - **Repository**: [K1986BE92FI-dfu-bootloader](https://github.com/aroum/K1986BE92FI-dfu-bootloader)
 - **Memory Layout**: 4 KB offset (`0x08001000`), 124 KB Flash available for application.
 - **Flashing via USB DFU**:
@@ -34,3 +36,9 @@ The platform supports two bootloader modes: **UF2 Mass Storage** (default for US
      ```bash
      dfu-util -a 0 -d 1209:be92 -D build/dmk_<keyboard>_milandr.bin
      ```
+
+## WS2812 RGB transport
+
+SSP1/SSP2 sends the encoded frame through hardware DMA (TX channel 4/6). The RGB task waits one RTOS tick at a time with interrupts enabled, then waits for the SSP shifter to finish and holds LOW for 350 µs. USB and matrix interrupts can run throughout transmission. The shared primary/alternate DMA control table consumes 1 KiB RAM plus linker alignment; the encoded frame remains 768 bytes for up to 64 LEDs.
+
+A stalled DMA transfer is aborted after approximately 20 ms of waiting; `ws2812_dma_timeouts` is available through SWD. Driver sequencing and timeout paths have host tests, and the firmware builds, but waveform timing and USB responsiveness under RGB load still need hardware verification.

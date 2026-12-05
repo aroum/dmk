@@ -8,7 +8,7 @@ from .test_hybrid_button import ROOT, function
 
 class HybridConsumerTest(unittest.TestCase):
     def test_all_consumer_usages_fifo_overflow_release_and_routing(self):
-        source=(ROOT/'keyboards/hhkb/modules/hybrid/hybrid.c').read_text()
+        source=(ROOT/'keyboards/hhkb_pro/modules/hybrid/hybrid.c').read_text()
         usb=(ROOT/'dmk_core/drivers/app_usb_tinyusb.c').read_text()
         mapping=source[source.index('static const uint16_t consumer_usages'):source.index('static uint8_t queue_read;')]
         code=r'''

@@ -52,7 +52,9 @@ static inline TickType_t led_check_timeouts(TickType_t now) {
 }
 static inline void led_on(void) {}
 static inline void led_off(void) {}
-static inline void led_set_output_mask(uint8_t mask) { (void)mask; }
+static inline void led_set_output_mask(uint8_t mask) {
+    (void)mask;
+}
 static inline void led_set_hid_state(uint8_t state) {
     (void)state;
 }

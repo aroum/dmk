@@ -8,8 +8,8 @@ from unittest.mock import patch
 import tempfile
 
 sys.modules.setdefault('hid', types.ModuleType('hid'))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/hhkb'))
-spec = importlib.util.spec_from_file_location('hhkb_flasher', Path(__file__).resolve().parents[2] / 'tools/hhkb/hhkb_flasher.py')
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'keyboards/hhkb_pro/tools'))
+spec = importlib.util.spec_from_file_location('hhkb_flasher', Path(__file__).resolve().parents[2] / 'keyboards/hhkb_pro/tools/hhkb_flasher.py')
 flasher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(flasher)
 
@@ -88,6 +88,35 @@ class FlasherValidationTest(unittest.TestCase):
         self.assertEqual(events, [10, 'enumerate'])
         self.assertIs(dev.handle, new_handle)
         self.assertEqual(dev.dev_info['path'], b'old')
+
+    def test_reconnect_from_dmk_channel_looks_for_bank1_only(self):
+        old_handle = types.SimpleNamespace(close=lambda: None)
+        new_handle = types.SimpleNamespace(open_path=lambda path: None,
+                                           set_nonblocking=lambda value: None)
+        dev = flasher.HHKBDevice.__new__(flasher.HHKBDevice)
+        dev.dev_info = {'vendor_id': flasher.DMK_VID, 'product_id': flasher.DMK_PID, 'path': b'dmk'}
+        dev.handle = old_handle
+        calls = []
+        def find_after_reset(product_id, include_dmk=True):
+            calls.append((product_id, include_dmk))
+            return {'vendor_id': flasher.PFU_VID, 'product_id': 0x22, 'path': b'bank1'}
+
+        with patch.object(flasher.time, 'sleep'), \
+             patch.object(flasher, 'find_hhkb_device', side_effect=find_after_reset), \
+             patch.object(flasher.hid, 'device', return_value=new_handle, create=True):
+            dev.reconnect()
+        self.assertEqual(calls, [(None, False)])  # any PFU product id, never DMK's own interface again
+        self.assertEqual(dev.dev_info['path'], b'bank1')
+
+    def test_find_includes_dmk_pfu_channel(self):
+        dmk = {'vendor_id': flasher.DMK_VID, 'product_id': flasher.DMK_PID, 'usage_page': 0xFF00, 'usage': 1,
+               'interface_number': 3, 'path': b'dmk'}
+        via = dict(dmk, usage_page=0xFF60, usage=0x61, path=b'via')
+        def enumerate_(vid=0, pid=0):
+            return [] if vid == flasher.PFU_VID else [via, dmk]
+        with patch.object(flasher.hid, 'enumerate', side_effect=enumerate_, create=True):
+            self.assertEqual(flasher.find_hhkb_device()['path'], b'dmk')
+            self.assertIsNone(flasher.find_hhkb_device(None, include_dmk=False))
 
     def test_firmware_transfer_matches_pfu_packet_format(self):
         image = flasher.wrap_binary_to_hfb(bytes(range(256)) * 256)
@@ -177,5 +206,102 @@ class FlasherValidationTest(unittest.TestCase):
                  patch.object(flasher, 'HHKBDevice', Keyboard), patch.object(sys, 'argv', args):
                 with self.assertRaisesRegex(ValueError, 'CRC'): flasher.main()
             self.assertFalse(Keyboard.started)
+
+    def test_cli_refuses_raw_hybrid_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "hybrid.bin"
+            image.write_bytes(self.good[4:12])
+            with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+                 patch.object(flasher, "HHKBDevice") as device, \
+                 patch.object(sys, "argv", ["hhkb_flasher.py", str(image)]):
+                keyboard = device.return_value.__enter__.return_value
+                keyboard.get_info.return_value = dict(
+                    type_number="PD-KB800B", version="B4.16", raw_version="", bank2_broken=False
+                )
+                with self.assertRaisesRegex(ValueError, "Hybrid requires a complete model-matched HFB"):
+                    flasher.main()
+                keyboard.flash_firmware.assert_not_called()
+
+    def test_cli_info_does_not_open_firmware_or_write(self):
+        with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+             patch.object(flasher, "HHKBDevice") as device, \
+             patch.object(sys, "argv", ["hhkb_flasher.py", "--info", "missing.hfb"]):
+            keyboard = device.return_value.__enter__.return_value
+            keyboard.get_info.return_value = dict(
+                type_number="PD-KB401B", version="A4.29", raw_version="", bank2_broken=False
+            )
+            flasher.main()
+            keyboard.get_info.assert_called_once()
+            keyboard.flash_firmware.assert_not_called()
+
+    def test_cli_wraps_classic_binary_and_verifies_dmk_after_transfer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "classic.bin"
+            raw = self.good[4:12] + b"DMKHHKB1|test"
+            image.write_bytes(raw)
+            with patch.object(flasher, "find_hhkb_device", return_value={"product_id": 32}), \
+                 patch.object(flasher, "HHKBDevice") as device, \
+                 patch.object(flasher, "verify_dmk_after_flash", return_value=({}, 12)) as verify, \
+                 patch.object(sys, "argv", ["hhkb_flasher.py", str(image)]):
+                keyboard = device.return_value.__enter__.return_value
+                keyboard.get_info.return_value = dict(
+                    type_number="PD-KB401B", version="A4.29", raw_version="", bank2_broken=False
+                )
+                keyboard.flash_firmware.return_value = True
+                flasher.main()
+                container = keyboard.flash_firmware.call_args.args[0]
+                self.assertEqual(container[4:4 + len(raw)], raw)
+                self.assertEqual(flasher.validate_container(container, "AHHX01"), "AHHX01")
+                device.return_value.__exit__.assert_called_once()
+                verify.assert_called_once_with()
+
+    def test_via_transition_requires_flag(self):
+        via = {'product_string': 'HHKB Professional', 'path': b'via'}
+        with patch.object(sys, 'argv', ['flasher', 'image.hfb']), \
+             patch.object(flasher, 'find_hhkb_device', return_value=None), \
+             patch.object(flasher, 'find_dmk_via_device', return_value=via), \
+             patch.object(flasher, 'enter_via_recovery') as transition:
+            with self.assertRaisesRegex(SystemExit, '--via-bank1'):
+                flasher.main()
+            transition.assert_not_called()
+
+    def test_via_recovery_sequence(self):
+        writes = []
+        def reply(size, timeout_ms):
+            packet = bytearray(writes[-1][1:])
+            if packet[:3] == bytes((8, 0, 37)):
+                packet[3] = 1
+            return packet
+        handle = types.SimpleNamespace(open_path=lambda _: None, close=lambda: None,
+                                       set_nonblocking=lambda _: None, read=reply,
+                                       write=lambda data: (writes.append(data), len(data))[1])
+        with patch.object(flasher.hid, 'device', return_value=handle, create=True), \
+             patch.object(flasher, 'find_hhkb_device', return_value={'path': b'bank1'}) as find:
+            self.assertEqual(flasher.enter_via_recovery({'path': b'via'}), {'path': b'bank1'})
+            find.assert_called_once_with(include_dmk=False)
+        self.assertEqual([tuple(p[1:5]) for p in writes],
+                         [(8,0,64,0), (7,0,37,1), (8,0,37,0), (7,0,64,1)])
+
+    def test_verify_dmk_after_flash_checks_vid_pid_and_via(self):
+        written = []
+        closed = []
+        handle = types.SimpleNamespace(
+            open_path=lambda path: None,
+            set_nonblocking=lambda value: None,
+            write=lambda data: (written.append(bytes(data)), len(data))[1],
+            read=lambda size, timeout_ms=2000: b'\x01\x00\x0c' + b'\x00' * (size - 3),
+            close=lambda: closed.append(True),
+        )
+        dmk_dev = {'path': b'dmk-via', 'usage_page': 0xFF60, 'usage': 0x61}
+        with patch.object(flasher.hid, 'enumerate', side_effect=[[], [dmk_dev]], create=True), \
+             patch.object(flasher.hid, 'device', return_value=handle, create=True), \
+             patch.object(flasher.time, 'sleep'), \
+             patch.object(flasher.time, 'monotonic', side_effect=[0.0, 0.1, 0.2]):
+            dev_info, proto = flasher.verify_dmk_after_flash(timeout_sec=5.0)
+        self.assertEqual(dev_info, dmk_dev)
+        self.assertEqual(proto, 0x000C)
+        self.assertEqual(written[0][:2], b'\x00\x01')
+        self.assertEqual(len(written[0]), 33)
+        self.assertEqual(closed, [True])
 
 if __name__ == '__main__': unittest.main()

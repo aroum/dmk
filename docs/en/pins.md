@@ -1,12 +1,12 @@
-🌐 **Language / Язык:** [English](pins.md) | [Русский](../ru/pins.md)
+**Language / Язык:** [English](pins.md) | [Русский](../ru/pins.md)
 
-📖 **Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
 # Pins
 
-## Milandr (K1986BE92FI)
+## Milandr K1986BE92FI
 
 - Port A: PA0-PA15
 - Port B: PB0-PB15
@@ -37,18 +37,19 @@
 - Port C: PC0-PC15
 
 ### Baikal BE-U1000 PIO Interface Architecture
+
 The Baikal BE-U1000 microcontroller incorporates an independent auxiliary 32-bit RISC-V core: **CloudBEAR BM-310 (Core 2)**, clocked at up to 100 MHz with 10 KB dedicated TCM memory (`TCMA` 2 KB + `TCMB` 8 KB).
 
-* **Purpose**: Software-defined implementation of custom external digital interfaces (Programmable Input/Output, PIO).
-* **Hardware Register**: Core 2 accesses its fast dedicated 16-bit register `CORE2_PIO` (`IN`, `EN`, `OU`) for single-cycle pin manipulation.
-* **Pin Routing Constraints**: The 16 lines `PIO[0]`..`PIO[15]` are hardware-mapped via the chip's internal crossbar **strictly to Port PC** (`PC[0]` through `PC[15]` as Alternate Function `AF 1`).
-* **Port PA & PB Limitation**: Pins on **Port PA** and **Port PB** do not have physical connectivity to the Core 2 PIO peripheral. Any protocols implemented via the Core 2 PIO coprocessor must use pins on Port PC.
+- **Purpose**: Software-defined implementation of custom external digital interfaces (Programmable Input/Output, PIO).
+- **Hardware Register**: Core 2 accesses its fast dedicated 16-bit register `CORE2_PIO` (`IN`, `EN`, `OU`) for single-cycle pin manipulation.
+- **Pin Routing Constraints**: The 16 lines `PIO[0]`..`PIO[15]` are hardware-mapped via the chip's internal crossbar **strictly to Port PC** (`PC[0]` through `PC[15]` as Alternate Function `AF 1`).
+- **Port PA & PB Limitation**: Pins on **Port PA** and **Port PB** do not have physical connectivity to the Core 2 PIO peripheral. Any protocols implemented via the Core 2 PIO coprocessor must use pins on Port PC.
 
 ## RGB LED Pin Assignments
 
 Depending on the microcontroller platform, the pins allowed for WS2812 RGB data output are constrained by the hardware peripheral used:
 
-- **Milandr (K1986BE92FI)**: RGB uses the SSP (SPI) hardware blocks. You **must** connect the RGB data line to one of these specific hardware TXD pins:
+- **Milandr K1986BE92FI**: RGB uses the SSP (SPI) hardware blocks. You **must** connect the RGB data line to one of these specific hardware TXD pins:
   - **SSP1**: `PA15` or `PF0`
   - **SSP2**: `PD3` or `PD15`
 - **Raspberry Pi (RP2040/RP2350)**: RGB uses hardware PIO (Programmable I/O) state machines. You can configure **any** GPIO pin (`GPIO0`-`GPIO29` / `GPIO0`-`GPIO47`) for the RGB connection.
@@ -77,10 +78,9 @@ For split keyboards, the communication line (`SERIAL_PIN`) works over a single-w
      - **nRF52840**: **Supports single-pin operation**. Thanks to the fully routable pin configuration (GPIO crossbar), both the TXD and RXD signals of the UARTE peripheral can be assigned to the **same physical GPIO pin** (e.g., `P0_06`). The pin must be set to open-drain mode with a pull-up resistor.
      - **Raspberry Pi (RP2040/RP2350)**: **Supports single-pin operation**. Uses Programmable I/O (PIO) state machines to dynamically switch the direction of a single GPIO pin between input and output on the fly.
      - **Baikal (be-u1000)**: Single-wire split is supported via **Software Bit-Bang (`SOFT`)** on any free GPIO pin. For hardware UART (`HW_FULL_DUPLEX`), two physical pins (`SPLIT_TX_PIN` and `SPLIT_RX_PIN`) are used, as Baikal's hardware UART does not feature a single-wire half-duplex transceiver mode.
-     - **STM32**: **Supports single-pin operation**. The built-in USART has a native Single-wire mode (enabled via the `USART_CR3_HDSEL` bit in QMK/ChibiOS), which internally routes the receiver channel to the TX pin. Only the TX pin is connected externally.
 
    - **Tied TX/RX Configurations**:
-     - **Milandr (K1986BE92FI)**: **Requires physically connecting two pins**. The hardware UART block (ARM PL011) does not support a native single-wire mode, and the GPIO multiplexer does not allow mapping both TX and RX to the same physical pin. To use hardware UART, you **must physically connect the TX and RX pins together on the PCB** and run that single node to the split communication line. The TX pin must be set to open-drain with a pull-up resistor.
+     - **Milandr K1986BE92FI**: **Requires physically connecting two pins**. The hardware UART block (ARM PL011) does not support a native single-wire mode, and the GPIO multiplexer does not allow mapping both TX and RX to the same physical pin. To use hardware UART, you **must physically connect the TX and RX pins together on the PCB** and run that single node to the split communication line. The TX pin must be set to open-drain with a pull-up resistor.
      - **Available Hardware Pin Pairs on Milandr**:
        - **UART1**: TX `PC3` + RX `PC4` (Main) or TX `PB5` + RX `PB6` (Alternate)
        - **UART2**: TX `PF1` + RX `PF0` (Override) or TX `PD1` + RX `PD0` (Alternate)

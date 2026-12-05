@@ -34,10 +34,12 @@ static size_t s_recorded_keys_count = 0;
 
 static mod_event_record_t s_recorded_mods[MAX_RECORDS];
 static size_t s_recorded_mods_count = 0;
+static unsigned s_raw_mod_calls;
 
 void mock_reset_records(void) {
     s_recorded_keys_count = 0;
     s_recorded_mods_count = 0;
+    s_raw_mod_calls = 0;
     g_mock_ticks = 0;
 }
 
@@ -53,6 +55,11 @@ void keyboard_send_modifiers(uint8_t mod_mask, bool pressed) {
     }
 }
 
+void keyboard_send_modifier_mask(uint8_t mask, bool pressed) {
+    ++s_raw_mod_calls;
+    keyboard_send_modifiers(mask, pressed);
+}
+
 void oneshot_send_lazy_mods(void) {}
 void oneshot_on_tap_key(void) {}
 void hook_layer_change(uint8_t layer) { (void)layer; }
@@ -64,6 +71,75 @@ void hook_key_sent(uint16_t keycode, bool pressed) { (void)keycode; (void)presse
 #include "keys.h"
 #include "hold_tap.h"
 #include "hold_tap.c"
+
+
+static void test_unified_hold_tap_actions(void) {
+    for(unsigned h=0;h<256;++h)for(unsigned t=0;t<256;++t){
+        uint32_t hold,tap;uint8_t ms;
+        assert(ht_decode(HT(KEY(h),t),&hold,&tap,&ms));assert(hold==h && tap==t && !ms);
+    }
+    const uint32_t actions[]={K_A,K_RSFT,MO(0),MO(15),TG(2),MK(0xff,K_NULL)};
+    for(unsigned h=0;h<6;++h)for(unsigned t=0;t<6;++t)for(unsigned n=0;n<256;++n){
+        uint32_t hold,tap;uint8_t ms;
+        uint32_t hold_action=actions[h]<=0xff?KEY(actions[h]):actions[h];
+        assert(ht_decode(HT_T(hold_action,actions[t],n),&hold,&tap,&ms));
+        assert(hold==actions[h] && tap==actions[t] && ms==n);
+    }
+    assert(HT(K_VOLU,K_A)==K_NULL);
+    mock_reset_records();hold_tap_init();layers_init();
+    uint32_t key=HT(K_A,K_B); // HID usage 4 must never mean layer 4.
+    hold_tap_process_event(0,0,key,true);g_mock_ticks=250;hold_tap_check_timeouts(g_mock_ticks);
+    assert(s_recorded_keys_count==1 && s_recorded_keys[0].keycode==K_A && s_recorded_keys[0].pressed);
+    assert(layers_get_state()==1);hold_tap_process_event(0,0,key,false);
+    assert(s_recorded_keys_count==2 && !s_recorded_keys[1].pressed);
+    mock_reset_records();hold_tap_init();layers_init();
+    key=HT(K_A,TG(1));
+    hold_tap_process_event(0,0,key,true);g_mock_ticks=20;hold_tap_process_event(0,0,key,false);
+    assert(layers_get_active()==1 && s_recorded_keys_count==0);
+    mock_reset_records();hold_tap_init();layers_init();
+    key=HT(MO(1),TG(2));hold_tap_process_event(0,0,key,true);
+    g_mock_ticks=250;hold_tap_check_timeouts(g_mock_ticks);assert(layers_get_active()==1);
+    hold_tap_process_event(0,0,key,false);assert(layers_get_active()==0);
+    mock_reset_records();hold_tap_init();
+    hold_tap_process_event(0,0,key,true);g_mock_ticks=20;hold_tap_process_event(0,0,key,false);
+    assert(layers_get_active()==2);
+    mock_reset_records();hold_tap_init();
+    key=HT(K_A,K_B);hold_tap_process_event(0,0,key,true);g_mock_ticks=20;
+    hold_tap_process_event(0,0,HT(K_C,K_D),false);
+    assert(s_recorded_keys_count==2 && s_recorded_keys[0].keycode==K_B && s_recorded_keys[1].keycode==K_B);
+    // Both prior EEPROM formats decode into the same generic actions.
+    const uint32_t legacy[]={0x04001065,0x40001065};
+    for(unsigned i=0;i<2;++i){
+        mock_reset_records();hold_tap_init();
+        hold_tap_process_event(0,0,legacy[i],true);g_mock_ticks=250;hold_tap_check_timeouts(g_mock_ticks);
+        assert(s_raw_mod_calls==1 && s_recorded_mods[0].mod_mask==MOD_RCTRL);
+        hold_tap_process_event(0,0,legacy[i],false);assert(s_raw_mod_calls==2);
+    }
+}
+static void test_explicit_modifier_taps(void) {
+    mock_reset_records();hold_tap_init();
+    uint32_t timed=HT_T(MK(MOD_RCTRL,K_NULL),K_APP,80);
+    hold_tap_process_event(0,0,timed,true);
+    g_mock_ticks=79;hold_tap_check_timeouts(g_mock_ticks);assert(!s_raw_mod_calls);
+    g_mock_ticks=80;hold_tap_check_timeouts(g_mock_ticks);assert(s_raw_mod_calls==1);
+    hold_tap_process_event(0,0,timed,false);assert(s_raw_mod_calls==2);
+    const uint8_t masks[] = {1,2,4,8,16,32,64,128,0xe0,0xe7,0xf0,0xff};
+    for (unsigned i=0;i<sizeof(masks);++i) {
+        mock_reset_records();hold_tap_init();layers_init();
+        uint8_t tap=masks[i]==MOD_RSHIFT?K_RGUI:K_APP;
+        uint32_t key=HT(MK(masks[i],K_NULL),tap);
+        assert(hold_tap_process_event(0,0,key,true));
+        g_mock_ticks=1000;hold_tap_check_timeouts(g_mock_ticks);
+        assert(s_raw_mod_calls==1 && s_recorded_mods_count==1 && s_recorded_mods[0].mod_mask==masks[i] && s_recorded_mods[0].pressed);
+        assert(layers_get_state()==1);
+        hold_tap_process_event(0,0,key,false);
+        assert(s_raw_mod_calls==2 && s_recorded_mods_count==2 && s_recorded_mods[1].mod_mask==masks[i] && !s_recorded_mods[1].pressed);
+        mock_reset_records();hold_tap_init();
+        hold_tap_process_event(0,0,key,true);g_mock_ticks=20;hold_tap_process_event(0,0,key,false);
+        assert(s_recorded_mods_count==0 && s_recorded_keys_count==2);
+        assert(s_recorded_keys[0].keycode==tap && s_recorded_keys[0].pressed && !s_recorded_keys[1].pressed);
+    }
+}
 
 static void test_hold_tap_tap_before_timeout(void) {
     mock_reset_records();
@@ -112,18 +188,18 @@ static void test_hold_tap_hold_after_timeout(void) {
     (void)next_deadline;
 
     // Verify modifier activated (target >= 16 sent to keyboard_send_modifiers)
-    assert(s_recorded_mods_count == 1);
-    assert(s_recorded_mods[0].mod_mask == K_LCTL && s_recorded_mods[0].pressed == true);
-    assert(s_recorded_keys_count == 0);
+    assert(s_recorded_keys_count == 1);
+    assert(s_recorded_keys[0].keycode == K_LCTL && s_recorded_keys[0].pressed == true);
+    assert(s_recorded_mods_count == 0);
 
     // Release key at t=400
     g_mock_ticks = 400;
     hold_tap_process_event(0, 0, ht_key, false);
 
     // Verify modifier released
-    assert(s_recorded_mods_count == 2);
-    assert(s_recorded_mods[1].mod_mask == K_LCTL && s_recorded_mods[1].pressed == false);
-    assert(s_recorded_keys_count == 0);
+    assert(s_recorded_keys_count == 2);
+    assert(s_recorded_keys[1].keycode == K_LCTL && s_recorded_keys[1].pressed == false);
+    assert(s_recorded_mods_count == 0);
 
     printf("  ✔ test_hold_tap_hold_after_timeout passed\n");
 }
@@ -134,7 +210,7 @@ static void test_hold_tap_layer_tap(void) {
     layers_init();
 
     // Layer-Tap: Hold = Layer 1 (< 16), Tap = K_B
-    uint32_t lt_key = HT(1, K_B);
+    uint32_t lt_key = HT(MO(1), K_B);
 
     // Press key at t=100
     g_mock_ticks = 100;
@@ -176,14 +252,14 @@ static void test_hold_tap_custom_timeout(void) {
     // At t=185 (85ms elapsed > 80ms): should be HOLD
     g_mock_ticks = 185;
     hold_tap_check_timeouts(g_mock_ticks);
-    assert(s_recorded_mods_count == 1);
-    assert(s_recorded_mods[0].mod_mask == K_LSFT && s_recorded_mods[0].pressed == true);
+    assert(s_recorded_keys_count == 1);
+    assert(s_recorded_keys[0].keycode == K_LSFT && s_recorded_keys[0].pressed == true);
 
     // Release at t=200
     g_mock_ticks = 200;
     hold_tap_process_event(0, 1, ht_key, false);
-    assert(s_recorded_mods_count == 2);
-    assert(s_recorded_mods[1].mod_mask == K_LSFT && s_recorded_mods[1].pressed == false);
+    assert(s_recorded_keys_count == 2);
+    assert(s_recorded_keys[1].keycode == K_LSFT && s_recorded_keys[1].pressed == false);
 
     printf("  ✔ test_hold_tap_custom_timeout passed\n");
 }
@@ -255,6 +331,18 @@ static void test_layers_stack_and_fallthrough(void) {
     assert(layers_get_active() == 0);
     assert(layers_get_state() == 1); // Bit 0 active
 
+    // Two momentary owners; neither release can erase a persistent toggle.
+    layers_on(2); layers_on(2); layers_off(2);
+    assert(layers_get_active()==2);
+    layers_off(2);assert(layers_get_active()==0);
+    layers_toggle(2);layers_on(2);layers_off(2);
+    assert(layers_get_active()==2);
+    layers_toggle(2);assert(layers_get_active()==0);
+    layers_on(2);layers_toggle(2);layers_toggle(2);
+    assert(layers_get_active()==2);layers_off(2);assert(layers_get_active()==0);
+    layers_on(1);layers_set_state(1u<<2);layers_off(1);
+    assert(layers_get_state()==4);layers_set_state(1);
+
     // Layer 0 lookups
     assert(layers_lookup_key(0, 0) == K_A);
     assert(layers_lookup_key(0, 1) == K_B);
@@ -278,7 +366,10 @@ static void test_layers_stack_and_fallthrough(void) {
     assert(layers_get_active() == 1);
     assert(layers_lookup_key(0, 2) == K_3); // Restores Layer 1
 
-    // Toggle Layer 1 off
+    // Toggle latches layer 1 independently of the momentary owner.
+    layers_toggle(1);
+    layers_off(1);
+    assert(layers_get_active() == 1);
     layers_toggle(1);
     assert(layers_get_active() == 0);
     assert(layers_lookup_key(0, 0) == K_A); // Restores Layer 0
@@ -332,7 +423,9 @@ static void test_usb_hid_reports_and_zero_queue(void) {
     usb_process_key(K_A, true);
     assert(s_send_report_count == 2);
 
-    // Release K_A
+    // First owner releases; the second still holds A.
+    usb_process_key(K_A, false);
+    assert(s_send_report_count == 2 && s_last_sent_report.Keycodes[0] == K_A);
     usb_process_key(K_A, false);
     assert(s_send_report_count == 3);
     assert(s_last_sent_report.Keycodes[0] == 0);
@@ -397,7 +490,41 @@ static void test_usb_matrix_batch(void) {
 }
 #endif
 
+static void test_shared_key_owners(void) {
+    usb_init();
+    usb_process_key(K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, true);
+    usb_process_key_with_modifiers(MOD_RSHIFT, K_A, false);
+    assert(s_last_sent_report.Modifier == 0 && s_last_sent_report.Keycodes[0] == K_A);
+    usb_process_key(K_A, false);
+    assert(s_last_sent_report.Keycodes[0] == 0);
+    usb_process_key(K_A, false); // Unmatched release is harmless.
+    usb_process_key(K_B, true);
+    assert(s_last_sent_report.Keycodes[0] == K_B);
+    usb_init(); // Reset must clear all ownership.
+    usb_process_key(K_B, true);usb_process_key(K_B, false);
+    assert(s_last_sent_report.Keycodes[0] == 0);
+}
+
+static void test_6kro_slot_ownership(void) {
+    usb_init();
+    for (unsigned k=K_A;k<K_A+6;k++) usb_process_key(k,true);
+    usb_process_key(K_A,true); // Second owner, even when all slots are occupied.
+    usb_process_key(K_A,false);
+    assert(s_last_sent_report.Keycodes[0]==K_A);
+    usb_process_key(K_A,false);
+    assert(s_last_sent_report.Keycodes[0]==0);
+    usb_process_key(K_Z,true); // Reuse must start with one owner.
+    assert(s_last_sent_report.Keycodes[0]==K_Z);
+    usb_process_key(K_Z,false);assert(s_last_sent_report.Keycodes[0]==0);
+    usb_process_key(K_Z,false);assert(s_last_sent_report.Keycodes[0]==0);
+    for(unsigned k=K_B;k<K_A+6;k++)usb_process_key(k,false);
+    for(unsigned i=0;i<6;i++)assert(s_last_sent_report.Keycodes[i]==0);
+}
+
 int main(void) {
+    test_explicit_modifier_taps();
+    test_unified_hold_tap_actions();
     printf("\n=== Running DMK Host-Based C Core Unit Tests ===\n\n");
 
     printf("[1/3] Testing Hold-Tap subsystem...\n");
@@ -412,6 +539,8 @@ int main(void) {
 
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();
+    test_shared_key_owners();
+    test_6kro_slot_ownership();
 #ifdef MATRIX_REPORT_BATCH
     test_usb_matrix_batch();
 #endif

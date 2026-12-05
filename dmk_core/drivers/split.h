@@ -1,11 +1,10 @@
 #ifndef _SPLIT_H
 #define _SPLIT_H
 
-#include "compile.h"
 #include "config.h"
 #include "matrix.h"
-#include <stdint.h> // uint8_t
 #include <stddef.h>
+#include <stdint.h> // uint8_t
 
 #include <stdbool.h> // bool
 
@@ -94,12 +93,12 @@ static inline uint8_t split_packet_crc(const split_packet_t *pkt) {
 }
 
 static inline bool split_packet_valid(const split_packet_t *pkt) {
-    if (pkt->header != SPLIT_PACKET_HEADER || pkt->crc != split_packet_crc(pkt)) return false;
+    if (pkt->header != SPLIT_PACKET_HEADER || pkt->crc != split_packet_crc(pkt))
+        return false;
     if (pkt->row == SPLIT_CONTROL_ROW) {
         return pkt->col != SPLIT_CONTROL_LED_MASK || (pkt->green == 0 && pkt->blue == 0);
     }
-    return pkt->pressed <= 1 && pkt->green == 0 && pkt->blue == 0 &&
-           pkt->row < NUM_ROWS && pkt->col < NUM_COLS;
+    return pkt->pressed <= 1 && pkt->green == 0 && pkt->blue == 0 && pkt->row < NUM_ROWS && pkt->col < NUM_COLS;
 }
 
 static inline void split_make_packet(split_packet_t *pkt, const matrix_event_t *event) {
@@ -182,8 +181,13 @@ static inline bool is_master(void) {
 static inline void split_send_event(matrix_event_t *event) {
     (void)event;
 }
-static inline void split_set_remote_leds(uint8_t mask) { (void)mask; }
-static inline void split_set_remote_rgb(uint8_t index, uint32_t rgb) { (void)index; (void)rgb; }
+static inline void split_set_remote_leds(uint8_t mask) {
+    (void)mask;
+}
+static inline void split_set_remote_rgb(uint8_t index, uint32_t rgb) {
+    (void)index;
+    (void)rgb;
+}
 static inline void split_soft_init(void) {}
 static inline void split_soft_send_packet(const split_packet_t *packet) {
     (void)packet;

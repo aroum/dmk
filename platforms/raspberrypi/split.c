@@ -32,6 +32,10 @@
 
 #if (SPLIT_CONNECTION_TYPE != SOFT) // PIO Hardware Half-Duplex Mode (HW_HALF_DUPLEX / HW_FULL_DUPLEX)
 
+#if defined(configUSE_MUTEXES) && !configUSE_MUTEXES
+#error "PIO split requires FreeRTOS mutex support"
+#endif
+
 static PIO split_pio = pio0;
 static uint split_sm = 0;
 static uint tx_program_offset;
@@ -108,11 +112,13 @@ void split_transport_send_packet(const split_packet_t *packet) {
         pio_sm_put_blocking(split_pio, split_sm, (uint32_t)~pkt_ptr[i]);
     }
     // FIFO empty means the final byte has been pulled, not yet shifted out.
-    while (!pio_sm_is_tx_fifo_empty(split_pio, split_sm)) vTaskDelay(1);
+    while (!pio_sm_is_tx_fifo_empty(split_pio, split_sm))
+        vTaskDelay(1);
     sleep_us(20 * BIT_TIME_US);
     configure_split_role(true);
     xSemaphoreGive(s_pio_mutex);
-    if (!is_master()) vTaskDelay(pdMS_TO_TICKS(12));
+    if (!is_master())
+        vTaskDelay(pdMS_TO_TICKS(12));
 }
 
 void split_transport_reply_packet(const split_packet_t *packet) {
@@ -131,7 +137,9 @@ static bool split_pio_receive_one(uint8_t *byte) {
 }
 
 #ifdef DMK_SPLIT_TEST
-bool split_test_pio_receive_one(uint8_t *byte) { return split_pio_receive_one(byte); }
+bool split_test_pio_receive_one(uint8_t *byte) {
+    return split_pio_receive_one(byte);
+}
 #endif
 
 void split_task(void *pvParameters) {
@@ -139,8 +147,10 @@ void split_task(void *pvParameters) {
     for (;;) {
         uint8_t byte;
         // The parser can transmit a reply and therefore must run outside the mutex.
-        if (split_pio_receive_one(&byte)) split_process_received_byte(byte);
-        else vTaskDelay(pdMS_TO_TICKS(1));
+        if (split_pio_receive_one(&byte))
+            split_process_received_byte(byte);
+        else
+            vTaskDelay(pdMS_TO_TICKS(1));
     }
 }
 

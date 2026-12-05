@@ -3,14 +3,13 @@
 
 import os
 import re
-import sys
 import json
 import argparse
 
 
 def parse_config(config_path, extra_defs=None):
     if not os.path.exists(config_path):
-        return {}
+        return {}, ""
 
     with open(config_path, "r", encoding="utf-8", errors="ignore") as f:
         content = f.read()
@@ -95,39 +94,21 @@ def main():
     if "MIDI_USB" in defs or any(d == "MIDI_USB" or d.startswith("MIDI_USB=") for d in args.define):
         if not is_via_v3:
             root["vial"] = {"midi": "advanced"}
-        custom_keycodes = []
-        # INC keycodes (0x7E00 .. 0x7E0F)
-        for i in range(16):
-            custom_keycodes.append({
-                "name": f"MIDI_CC_{i}_INC",
-                "title": f"MIDI CC {i} Inc",
-                "shortName": f"CC{i}+",
-                "value": 0x7E00 + i,
-            })
-        # DEC keycodes (0x7E10 .. 0x7E1F)
-        for i in range(16):
-            custom_keycodes.append({
-                "name": f"MIDI_CC_{i}_DEC",
-                "title": f"MIDI CC {i} Dec",
-                "shortName": f"CC{i}-",
-                "value": 0x7E10 + i,
-            })
-        # VAL_127 keycodes (0x7E20 .. 0x7E2F)
-        for i in range(16):
-            custom_keycodes.append({
-                "name": f"MIDI_CC_{i}_VAL_127",
-                "title": f"MIDI CC {i} Val 127",
-                "shortName": f"CC{i}!",
-                "value": 0x7E20 + i,
-            })
-        # TOGGLE keycodes (0x7E30 .. 0x7E3F)
-        for i in range(16):
-            custom_keycodes.append({
-                "name": f"MIDI_CC_{i}_TOGGLE",
-                "title": f"MIDI CC {i} Toggle",
-                "shortName": f"CC{i}T",
-                "value": 0x7E30 + i,
-            })
+        custom_keycodes = [
+            {
+                "name": f"MIDI_CC_{i}_{suffix}",
+                "title": f"MIDI CC {i} {title}",
+                "shortName": f"CC{i}{short}",
+                "value": base + i,
+            }
+            for suffix, title, short, base in (
+                ("INC", "Inc", "+", 0x7E00),
+                ("DEC", "Dec", "-", 0x7E10),
+                ("VAL_127", "Val 127", "!", 0x7E20),
+                ("TOGGLE", "Toggle", "T", 0x7E30),
+            )
+            for i in range(16)
+        ]
         root["customKeycodes"] = custom_keycodes
 
     root["matrix"] = {

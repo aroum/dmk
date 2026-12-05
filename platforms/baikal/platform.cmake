@@ -3,7 +3,7 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_VERSION 1)
 set(CMAKE_SYSTEM_PROCESSOR riscv)
 
-find_program(RISCV_GCC_SYSTEM NAMES riscv32-none-elf-gcc riscv64-unknown-elf-gcc riscv64-elf-gcc riscv-none-elf-gcc)
+find_program(RISCV_GCC_SYSTEM NAMES riscv32-none-elf-gcc riscv32-unknown-elf-gcc riscv64-unknown-elf-gcc riscv64-elf-gcc riscv-none-elf-gcc)
 
 if(RISCV_GCC_SYSTEM)
     get_filename_component(TOOLCHAIN_BIN_DIR "${RISCV_GCC_SYSTEM}" DIRECTORY)
@@ -39,19 +39,9 @@ add_compile_definitions(
     RAM_ACCESS_OFFSET=0x00
 )
 
-# Default memory sizes (eFlash is 256KB total on BE-U1000)
-# Bootloader uses first 16KB (0xA0000000), App gets remaining 240KB (0xA0004000)
-option(BOOTLOADER "Build for TinyUF2 bootloader" ON)
-if(BOOTLOADER)
-    set(LINKER_SCRIPT "${PLATFORM_DIR}/linker_uf2.ld")
-    set(FLASH_SIZE "0x3C000") # 240 KB
-    set(FLASH_BASE_ADDR "0xA0004000")
-else()
-    set(LINKER_SCRIPT "${PLATFORM_DIR}/Middlewares/Third_Party/FreeRTOS/FreeRTOS/Demo/ThirdParty/Community-Supported-Demos/RISC-V_Baikal_SimpleDemo_GCC/linker.ld")
-    set(FLASH_SIZE "0x40000") # 256 KB
-    set(FLASH_BASE_ADDR "0xA0000000")
-endif()
-set(RAM_SIZE "0x30000") # 32 KiB SRAM + 160 KiB shared TCM
+# TinyUF2 bootloader uses the first 16 KB; application firmware runs from 0xA0004000.
+set(LINKER_SCRIPT "${PLATFORM_DIR}/linker_uf2.ld")
+set(FLASH_BASE_ADDR "0xA0004000")
 
 add_link_options(-march=rv32imac_zicsr -mabi=ilp32 -mcmodel=medlow -nostartfiles)
 add_link_options("-T${LINKER_SCRIPT}")
@@ -84,6 +74,10 @@ set(PLATFORM_SRC
     "${PLATFORM_DIR}/syscalls.c"
     "${PLATFORM_DIR}/ws2812.c"
     "${PLATFORM_DIR}/split.c"
+    "${PLATFORM_DIR}/vial_storage.c"
+    "${PLATFORM_DIR}/platform_hooks.c"
+    "${DMK_ROOT}/dmk_core/drivers/i2c_bitbang.c"
+    "${DMK_ROOT}/dmk_core/drivers/spi_bitbang.c"
     "${DMK_ROOT}/dmk_core/drivers/app_usb_tinyusb.c"
     "${DMK_ROOT}/dmk_core/drivers/usb_descriptors.c"
     "${BAIKAL_DIR}/Drivers/HAL/Src/bmcu_gpio.c"
@@ -102,13 +96,14 @@ set(PLATFORM_SRC
 
 # Platform libraries
 set(PLATFORM_LIBS "")
+set(DMK_PLATFORM_DRIVER_DIR "${PLATFORM_DIR}/dmk_drivers")
 
 # Platform-specific post-build command: generates hex, bin and uf2
 function(platform_post_build TARGET_NAME)
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hex
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_NAME}> ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
-        COMMAND uv run --project ${DMK_ROOT}/tools/uf2 python ${DMK_ROOT}/tools/uf2/uf2conv.py -c -b ${FLASH_BASE_ADDR} -f 0x6ecb67a8 -o ${CMAKE_BINARY_DIR}/${TARGET_NAME}.uf2 ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
+        COMMAND uv run python3 ${DMK_ROOT}/tools/uf2/uf2conv.py -c -b ${FLASH_BASE_ADDR} -f 0x6ecb67a8 -o ${CMAKE_BINARY_DIR}/${TARGET_NAME}.uf2 ${CMAKE_BINARY_DIR}/${TARGET_NAME}.bin
         COMMENT "Generating hex, bin and uf2 for Baikal BE-U1000"
     )
 endfunction()

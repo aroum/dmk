@@ -3,6 +3,7 @@
 
 #include "pin_defs.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /**
@@ -106,11 +107,12 @@ static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
 
 static inline void hal_gpio_put(pin_t gpio, bool value) {
     uint8_t idx = gpio / 16;
-    MDR_PORT_TypeDef *port = (idx == 0) ? MDR_PORTA :
-                             (idx == 1) ? MDR_PORTB :
-                             (idx == 2) ? MDR_PORTC :
-                             (idx == 3) ? MDR_PORTD :
-                             (idx == 4) ? MDR_PORTE : MDR_PORTF;
+    MDR_PORT_TypeDef *port = (idx == 0)   ? MDR_PORTA
+                             : (idx == 1) ? MDR_PORTB
+                             : (idx == 2) ? MDR_PORTC
+                             : (idx == 3) ? MDR_PORTD
+                             : (idx == 4) ? MDR_PORTE
+                                          : MDR_PORTF;
     uint16_t pin = (1 << (gpio & 0x0F));
     if (value)
         PORT_SetBits(port, pin);
@@ -120,11 +122,12 @@ static inline void hal_gpio_put(pin_t gpio, bool value) {
 
 static inline bool hal_gpio_get(pin_t gpio) {
     uint8_t idx = gpio / 16;
-    MDR_PORT_TypeDef *port = (idx == 0) ? MDR_PORTA :
-                             (idx == 1) ? MDR_PORTB :
-                             (idx == 2) ? MDR_PORTC :
-                             (idx == 3) ? MDR_PORTD :
-                             (idx == 4) ? MDR_PORTE : MDR_PORTF;
+    MDR_PORT_TypeDef *port = (idx == 0)   ? MDR_PORTA
+                             : (idx == 1) ? MDR_PORTB
+                             : (idx == 2) ? MDR_PORTC
+                             : (idx == 3) ? MDR_PORTD
+                             : (idx == 4) ? MDR_PORTE
+                                          : MDR_PORTF;
     uint16_t pin = (1 << (gpio & 0x0F));
     return PORT_ReadInputDataBit(port, pin) != RESET;
 }
@@ -146,64 +149,8 @@ static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
     return s;
 }
 
-#elif defined(MCU_stm32l072) || defined(MCU_stm32f072)
-#if defined(MCU_stm32l072)
-#include "stm32l0xx.h"
-#include "stm32l0xx_ll_gpio.h"
-#else
-#include "stm32f0xx.h"
-#include "stm32f0xx_ll_gpio.h"
-#endif
-
-static inline void hal_gpio_put(pin_t gpio, bool value) {
-    if (gpio == 0xFF) return;
-    uint8_t port_idx = gpio >> 4;
-#if defined(MCU_stm32l072)
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOH;
-#else
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOF;
-#endif
-    uint32_t pin_mask = 1U << (gpio & 0x0F);
-    if (value) {
-        port->BSRR = pin_mask;
-    } else {
-        port->BRR = pin_mask;
-    }
-}
-
-static inline bool hal_gpio_get(pin_t gpio) {
-    if (gpio == 0xFF) return false;
-    uint8_t port_idx = gpio >> 4;
-#if defined(MCU_stm32l072)
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOH;
-#else
-    GPIO_TypeDef *port = (port_idx == 0) ? GPIOA :
-                         (port_idx == 1) ? GPIOB :
-                         (port_idx == 2) ? GPIOC :
-                         (port_idx == 3) ? GPIOD :
-                         (port_idx == 4) ? GPIOE : GPIOF;
-#endif
-    return (port->IDR & (1U << (gpio & 0x0F))) != 0;
-}
-
-static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
-    hal_gpio_snapshot_t s = {0};
-    s.p0 = (uint32_t)GPIOA->IDR | ((uint32_t)GPIOB->IDR << 16);
-    s.p1 = (uint32_t)GPIOC->IDR | ((uint32_t)GPIOD->IDR << 16);
-    return s;
-}
+#elif __has_include("dmk_platform_gpio.h")
+#include "dmk_platform_gpio.h"
 
 #else
 hal_gpio_snapshot_t hal_gpio_snapshot(void);
@@ -252,6 +199,16 @@ void hal_gpio_pull_down(pin_t gpio);
  * @param gpio Hardware pin identifier
  */
 void hal_gpio_pull_up(pin_t gpio);
+
+#if defined(MCU_rp2040) || defined(MCU_rp2350) || defined(MCU_nrf52840) || defined(MCU_baikal)
+#define HAL_GPIO_LEVEL_IRQ_SUPPORTED 1
+
+// Configure a persistent pin group for one-shot level interrupts. The HAL
+// disarms the group before invoking the callback in interrupt context. The
+// callback returns true if the scheduler should run a woken task.
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, bool (*callback)(void));
+void hal_gpio_level_irq_enable(bool enabled);
+#endif
 
 /**
  * @brief Busy-wait delay in microseconds.

@@ -15,11 +15,16 @@
 
 #include <string.h>
 
+const uint8_t keyboard_layout[][2] = LAYOUT;
+
 // Current highest active layer index (0..15)
 uint8_t layer = 0;
 
 // Layer state bitmask (bit 0 is active by default for base layer)
 static uint16_t layer_state = 1;
+static uint16_t latched_state = 1;
+static uint16_t default_state, overlay_state, held_state;
+static uint8_t held_refs[16];
 
 // Flat key index lookup table: layout_map[row][col] = flat layout index or 0xFF (unmapped)
 static uint8_t layout_map[NUM_ROWS][NUM_COLS];
@@ -49,17 +54,17 @@ static inline uint8_t compute_active_layer(uint16_t state) {
  * @brief Initialize layer stack and pre-compute 2D row/col to flat key index mapping table.
  */
 void layers_init(void) {
-    typedef struct {
-        uint8_t r, c;
-    } RC;
-    static const RC layout[] = LAYOUT;
     memset(layout_map, 0xFF, sizeof(layout_map));
-    for (size_t i = 0; i < sizeof(layout) / sizeof(layout[0]); i++) {
-        if (layout[i].r < NUM_ROWS && layout[i].c < NUM_COLS) {
-            layout_map[layout[i].r][layout[i].c] = (uint8_t)i;
-        }
+    for (size_t i = 0; i < sizeof(keyboard_layout) / sizeof(keyboard_layout[0]); ++i) {
+        uint8_t r = keyboard_layout[i][0], c = keyboard_layout[i][1];
+        if (r < NUM_ROWS && c < NUM_COLS)
+            layout_map[r][c] = i;
     }
-    layer_state = 1;
+    layer_state = latched_state = 1;
+    default_state = 0;
+    overlay_state = 1;
+    held_state = 0;
+    memset(held_refs, 0, sizeof(held_refs));
     layer = 0;
 }
 
@@ -88,56 +93,74 @@ uint16_t layers_get_state(void) {
  * @brief Set the full layer bitmask state and recalculate the active layer index.
  * @param state New 16-bit layer bitmask.
  */
-void layers_set_state(uint16_t state) {
-    layer_state = state ? state : 1;
-    layer = compute_active_layer(layer_state);
+static void publish_layers(void) {
+    uint16_t state = latched_state | held_state;
+    overlay_state = state;
+    state |= default_state;
+    if (!state)
+        state = 1;
+    if (state == layer_state)
+        return;
+    layer_state = state;
+    layer = compute_active_layer(state);
     macros_run_layer_triggers(layer);
     hooks_dispatch_layer_change(layer);
 }
 
-/**
- * @brief Enable a specific layer in the active layer bitmask.
- * @param layer_idx Layer index (0..15).
- */
+uint16_t layers_get_latched_state(void) {
+    return latched_state;
+}
+
+// Absolute persistent state; momentary owners remain effective until released.
+void layers_set_state(uint16_t state) {
+    latched_state = state;
+    publish_layers();
+}
+
+// TO/DF integration inspired by bf39l, PR #26 (MIT); share publication and owners.
+uint16_t layers_get_default(void) {
+    return default_state;
+}
+void layers_set_default(uint8_t index) {
+    if (index >= 16)
+        return;
+    // Replace the old base bit, preserving TG and held MO/HT/One-Shot owners.
+    if (!default_state)
+        latched_state &= ~1U;
+    default_state = 1U << index;
+    publish_layers();
+}
+void layers_move(uint8_t index) {
+    if (index >= 16)
+        return;
+    latched_state = 1U << index;
+    publish_layers();
+}
+
 void layers_on(uint8_t layer_idx) {
-    if (layer_idx < 16) {
-        layer_state |= (1U << layer_idx);
-        layer = compute_active_layer(layer_state);
-        macros_run_layer_triggers(layer);
-        hooks_dispatch_layer_change(layer);
-    }
+    if (layer_idx >= 16)
+        return;
+    if (held_refs[layer_idx] != UINT8_MAX)
+        ++held_refs[layer_idx];
+    held_state |= 1U << layer_idx;
+    publish_layers();
 }
 
-/**
- * @brief Disable a specific layer in the active layer bitmask (base layer 0 fallback guaranteed).
- * @param layer_idx Layer index (0..15).
- */
 void layers_off(uint8_t layer_idx) {
-    if (layer_idx < 16) {
-        layer_state &= ~(1U << layer_idx);
-        if (layer_state == 0) {
-            layer_state = 1; // Default base layer always remains active
-        }
-        layer = compute_active_layer(layer_state);
-        macros_run_layer_triggers(layer);
-        hooks_dispatch_layer_change(layer);
-    }
+    if (layer_idx >= 16)
+        return;
+    if (held_refs[layer_idx])
+        --held_refs[layer_idx];
+    if (!held_refs[layer_idx])
+        held_state &= ~(1U << layer_idx);
+    publish_layers();
 }
 
-/**
- * @brief Toggle the state of a specific layer in the active bitmask.
- * @param layer_idx Layer index (0..15).
- */
 void layers_toggle(uint8_t layer_idx) {
-    if (layer_idx < 16) {
-        layer_state ^= (1U << layer_idx);
-        if (layer_state == 0) {
-            layer_state = 1;
-        }
-        layer = compute_active_layer(layer_state);
-        macros_run_layer_triggers(layer);
-        hooks_dispatch_layer_change(layer);
-    }
+    if (layer_idx >= 16)
+        return;
+    latched_state ^= 1U << layer_idx;
+    publish_layers();
 }
 
 /**
@@ -161,19 +184,16 @@ int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) {
  * @param col Matrix column.
  * @return Keycode defined on the layer, or 0 if out of bounds.
  */
+static uint32_t lookup_index(uint8_t layer_idx, unsigned ki) {
+#ifdef VIAL
+    return layer_idx < DYNAMIC_KEYMAP_MAX_LAYERS ? dynamic_keymap[layer_idx][ki] : 0;
+#else
+    return layer_idx < keymap_layers ? keymap[layer_idx][ki] : 0;
+#endif
+}
 uint32_t layers_lookup_key_on_layer(uint8_t layer_idx, uint8_t row, uint8_t col) {
     int16_t ki = keyboard_get_flat_key_index(row, col);
-    if (ki < 0 || ki >= (int16_t)NUM_KEYS) {
-        return 0;
-    }
-#ifdef VIAL
-    return dynamic_keymap[layer_idx][ki];
-#else
-    if (layer_idx < keymap_layers) {
-        return keymap[layer_idx][ki];
-    }
-    return 0;
-#endif
+    return ki >= 0 && ki < NUM_KEYS ? lookup_index(layer_idx, ki) : 0;
 }
 
 /**
@@ -184,27 +204,25 @@ uint32_t layers_lookup_key_on_layer(uint8_t layer_idx, uint8_t row, uint8_t col)
  * @return Resolved 32-bit keycode.
  */
 uint32_t layers_lookup_key(uint8_t row, uint8_t col) {
-    int16_t ki = keyboard_get_flat_key_index(row, col);
+    return layers_lookup_key_by_index(keyboard_get_flat_key_index(row, col));
+}
+
+uint32_t layers_lookup_key_by_index(int16_t ki) {
     if (ki < 0 || ki >= (int16_t)NUM_KEYS) {
         return 0;
     }
 
-    uint8_t top_layer = compute_active_layer(layer_state);
-    for (int l = top_layer; l >= 0; l--) {
-        if (!(layer_state & (1U << l))) {
+    uint16_t lookup_state = overlay_state ? overlay_state : (default_state ? default_state : 1U);
+    for (int l = compute_active_layer(lookup_state); l >= 0; l--) {
+        if (!(lookup_state & (1U << l))) {
             continue;
         }
-        uint32_t key = 0;
-#ifdef VIAL
-        key = dynamic_keymap[l][ki];
-#else
-        if ((size_t)l < keymap_layers) {
-            key = keymap[l][ki];
-        }
-#endif
+        uint32_t key = lookup_index(l, ki);
         if (key != 0 && key != K_TRNS) {
             return key;
         }
     }
+    if (default_state && lookup_state != default_state)
+        return lookup_index(compute_active_layer(default_state), ki);
     return 0;
 }

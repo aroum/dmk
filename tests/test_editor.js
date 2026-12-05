@@ -8,12 +8,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const WIZARD_HTML_PATH = path.join(ROOT_DIR, 'editor', 'wizard.html');
-const CODEGEN_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'codegen.js');
-const KEYCODES_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'keycodes.js');
-const PRESETS_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'presets.js');
-const I18N_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'i18n.js');
-const CONFIG_PARSER_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'config_parser.js');
+const WIZARD_HTML_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'wizard.html');
+const CODEGEN_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'codegen.js');
+const KEYCODES_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'keycodes.js');
+const PRESETS_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'presets.js');
+const I18N_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'i18n.js');
+const CONFIG_PARSER_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'config_parser.js');
 
 function createSandbox() {
     const domStore = new Map();
@@ -209,7 +209,7 @@ function createSandbox() {
     runFile(PRESETS_JS_PATH);
     runFile(CONFIG_PARSER_JS_PATH);
 
-    const WIZARD_APP_JS_PATH = path.join(ROOT_DIR, 'editor', 'js', 'wizard_app.js');
+    const WIZARD_APP_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'wizard_app.js');
     let wizardScriptContent = '';
     if (fs.existsSync(WIZARD_APP_JS_PATH)) {
         wizardScriptContent = fs.readFileSync(WIZARD_APP_JS_PATH, 'utf8');
@@ -314,13 +314,13 @@ test('Modal Keycode Builder & Modifiers', () => {
     assert.strictEqual(sandbox.buildFinalModalKeycode(), 'LC(LS(K_C))');
 
     sandbox.activeModalModifiers = ['HT_LSHIFT'];
-    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(MOD_LSHIFT, K_C)');
+    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(K_LSFT, K_C)');
 
     sandbox.activeModalModifiers = ['HT_LCTRL'];
-    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(MOD_LCTRL, K_C)');
+    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(K_LCTL, K_C)');
 
     sandbox.activeModalModifiers = ['HT_LGUI'];
-    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(MOD_LGUI, K_C)');
+    assert.strictEqual(sandbox.buildFinalModalKeycode(), 'HT(K_LGUI, K_C)');
 });
 
 test('Pin Validation & MCU Pin Formats', () => {

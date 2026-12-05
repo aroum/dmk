@@ -32,6 +32,8 @@ void keyboard_send_key(uint16_t keycode, bool pressed);
  * @param pressed True on press, false on release
  */
 void keyboard_send_modifiers(uint8_t mod_mask, bool pressed);
+// Unambiguous HID bitmask: unlike the legacy helper, 0xE0..0xE7 are not keycodes.
+void keyboard_send_modifier_mask(uint8_t mod_mask, bool pressed);
 
 /**
  * @brief Core event processor for resolving matrix coordinate into keycode action.
@@ -43,12 +45,16 @@ void keyboard_send_modifiers(uint8_t mod_mask, bool pressed);
 void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed);
 
 /**
- * @brief Record a resolved keycode for a pressed physical switch so release uses the same keycode even if layers change.
+ * @brief Record a resolved keycode for a pressed physical switch so release uses the same keycode even if layers
+ * change.
  * @param row Matrix row index
  * @param col Matrix col index
  * @param key Resolved 32-bit keycode
  */
 void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key);
+
+// Resolve the active layer and remember its keycode until release.
+uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col);
 
 /**
  * @brief Reset MCU and jump to platform bootloader.

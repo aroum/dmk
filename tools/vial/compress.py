@@ -28,9 +28,7 @@ def main():
     compressed_bytes = lzma.compress(json_bytes, format=lzma.FORMAT_ALONE)
 
     # Generate a stable 8-byte keyboard ID from the MD5 hash of the JSON content
-    m = hashlib.md5()
-    m.update(json_bytes)
-    keyboard_id = m.digest()[:8]
+    keyboard_id = hashlib.md5(json_bytes).digest()[:8]
 
     # Write C header file
     os.makedirs(os.path.dirname(output_path), exist_ok=True)

@@ -20,6 +20,8 @@ USB_FLASH=false
 KEYBOARD="corne"
 MCU=""
 MCU_EXPLICIT=false
+EXTERNAL_PLATFORM=""
+BUILD_OUTPUT_DIR=""
 PROBE="j-link"
 MEMORY=""
 NRF_PORT=""
@@ -112,16 +114,16 @@ fi
 show_memory_usage() {
     local elf="$1" mcu="$2" memory_override="$3"
 
-    command -v arm-none-eabi-size &>/dev/null || return
-    [[ -f "$elf" ]] || return
+    command -v arm-none-eabi-size &>/dev/null || return 0
+    [[ -f "$elf" ]] || return 0
 
     local size_line
-    size_line=$(arm-none-eabi-size "$elf" 2>/dev/null | tail -1)
+    size_line=$(arm-none-eabi-size "$elf" 2>/dev/null | tail -1) || return 0
     local text data bss
     text=$(echo "$size_line" | awk '{print $1}')
     data=$(echo "$size_line" | awk '{print $2}')
     bss=$(echo  "$size_line" | awk '{print $3}')
-    [[ -z "$text" || "$text" == "text" ]] && return
+    [[ -z "$text" || "$text" == "text" ]] && return 0
 
     local flash_used=$(( text + data ))
     local ram_used=$(( data + bss ))
@@ -175,7 +177,9 @@ show_help() {
         echo ""
         echo "Main parameters:"
         echo "  -b, --keyboard [NAME]    Keyboard selection (default: corne)"
-        echo "  --mcu [MCU]              MCU selection (milandr/rp2040/rp2350/nrf52840/baikal, default: from config.h or milandr)"
+        echo "  --build-dir [PATH]       Separate build directory / Отдельный каталог сборки"
+        echo "  --platform-dir [PATH]    External MCU platform package / Внешняя платформа MCU"
+        echo "  --mcu [MCU]              MCU identifier: built-in or external (default: config.h or milandr)"
         echo "  -d, --define [DEF]       Define custom macro during compilation (e.g. SPLIT_LEFT)"
         echo "  -m, --modules [MODS]     Include user modules (semicolon-separated paths)"
         echo "  --memory [SIZE]          Override flash size for usage table (e.g. 512KB, 2MB, 4MB, 16MB)"
@@ -200,7 +204,9 @@ show_help() {
         echo ""
         echo "Основные параметры:"
         echo "  -b, --keyboard [NAME]    Выбор клавиатуры (по умолчанию: corne)"
-        echo "  --mcu [MCU]              Выбор микроконтроллера (milandr/rp2040/rp2350/nrf52840/baikal, по умолчанию: из config.h или milandr)"
+        echo "  --build-dir [PATH]       Separate build directory / Отдельный каталог сборки"
+        echo "  --platform-dir [PATH]    External MCU platform package / Внешняя платформа MCU"
+        echo "  --mcu [MCU]              Идентификатор встроенного или внешнего MCU (по умолчанию: config.h или milandr)"
         echo "  -d, --define [DEF]       Определить пользовательский макрос при сборке (напр. SPLIT_LEFT)"
         echo "  -m, --modules [MODS]     Подключить модули (пути, разделенные точкой с запятой)"
         echo "  --memory [SIZE]          Переопределить размер flash в таблице памяти (напр. 512KB, 2MB, 4MB, 16MB)"
@@ -276,6 +282,17 @@ while [[ $# -gt 0 ]]; do
             KEYBOARD="$2"
             shift 2
             ;;
+        --build-dir)
+            [[ $# -ge 2 ]] || { echo "--build-dir requires a directory" >&2; exit 1; }
+            mkdir -p "$2"
+            BUILD_OUTPUT_DIR="$(cd "$2" && pwd)"
+            shift 2
+            ;;
+        --platform-dir)
+            [[ $# -ge 2 ]] || { echo "--platform-dir requires a directory" >&2; exit 1; }
+            EXTERNAL_PLATFORM="$(cd "$2" && pwd)"
+            shift 2
+            ;;
         --mcu)
             MCU="$2"
             MCU_EXPLICIT=true
@@ -335,6 +352,11 @@ else
     exit 1
 fi
 
+if [[ ! -f "$KEYBOARD_DIR/config.h" ]]; then
+    echo "Keyboard configuration not found: $KEYBOARD_DIR/config.h" >&2
+    exit 1
+fi
+
 # Определение целевого MCU (из config.h по умолчанию, либо переопределение через --mcu)
 if [[ "$MCU_EXPLICIT" == false && -f "${KEYBOARD_DIR}/config.h" ]]; then
     DETECTED_MCU=$(sed -nE "s/^[[:space:]]*#[[:space:]]*define[[:space:]]+(DEFAULT_MCU|MCU_DEFAULT|MCU)[[:space:]]+[\"']?([a-zA-Z0-9_]+)[\"']?.*/\2/p" "${KEYBOARD_DIR}/config.h" | head -n 1 | tr '[:upper:]' '[:lower:]' || true)
@@ -349,22 +371,23 @@ fi
 
 # Настройка целевого имени
 SUFFIX=""
-if [[ -n "$DEFINE" && "$KEYBOARD" != "hhkb" ]]; then
+if [[ -n "$DEFINE" && "$KBD_BASE" != "hhkb_pro" ]]; then
     DEFINE_LOWER=$(echo "$DEFINE" | tr '[:upper:]' '[:lower:]')
     if [[ "$DEFINE_LOWER" == *left* ]]; then
         SUFFIX="_left"
     elif [[ "$DEFINE_LOWER" == *right* ]]; then
         SUFFIX="_right"
     else
-        CLEAN_DEF=$(echo "$DEFINE_LOWER" | tr -cd 'a-z0-9_')
+        CLEAN_DEF=$(echo "$DEFINE_LOWER" | tr ',' '-' | tr -cd 'a-z0-9_-')
         [[ -n "$CLEAN_DEF" ]] && SUFFIX="_${CLEAN_DEF}"
     fi
 fi
 TARGET_NAME="dmk_${KBD_BASE}_${MCU}${SUFFIX}"
 BUILD_DIR="${SCRIPT_DIR}/build"
-if [[ "$KBD_BASE" == "hhkb" && "$MCU" == "stm32l072" ]]; then
-    BUILD_DIR="${SCRIPT_DIR}/build/hhkb-script"
+if [[ "$KBD_BASE" == "hhkb_pro" && "$MCU" == "stm32l072" ]]; then
+    BUILD_DIR="${SCRIPT_DIR}/build/hhkb-pro-script"
 fi
+[[ -n "$BUILD_OUTPUT_DIR" ]] && BUILD_DIR="$BUILD_OUTPUT_DIR"
 HRD_PROBE="${SCRIPT_DIR}/platforms/milandr/dep/probe/jlink4swd.cfg"
 
 if [[ "$CLEAN" == true ]]; then
@@ -381,13 +404,14 @@ CMAKE_ARGS=(-G "Unix Makefiles" -S "$SCRIPT_DIR" -B "$BUILD_DIR")
 CMAKE_ARGS+=(-DKEYBOARD="${KBD_BASE}")
 CMAKE_ARGS+=(-DKEYBOARD_DIR="${KEYBOARD_DIR}")
 CMAKE_ARGS+=(-DMCU="${MCU}")
+CMAKE_ARGS+=(-DDMK_PLATFORM_DIR="${EXTERNAL_PLATFORM}")
 CMAKE_ARGS+=(-DCMAKE_BUILD_TYPE="MinSizeRel")
 if [[ "$MCU" == "rp2350" ]]; then
     CMAKE_ARGS+=(-DPICO_PLATFORM=rp2350)
 fi
 [[ -n "$MEMORY" ]] && CMAKE_ARGS+=(-DMEMORY="${MEMORY}")
 [[ -n "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE="${DEFINE}")
-[[ "$KBD_BASE" == "hhkb" && -z "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE=)
+[[ "$KBD_BASE" == "hhkb_pro" && -z "$DEFINE" ]] && CMAKE_ARGS+=(-DDEFINE=)
 [[ -n "$MODULES" ]] && CMAKE_ARGS+=(-DDMK_MODULES="${MODULES}")
 if [[ "$MCU" == "milandr" ]]; then
     if [[ "$DFU_MODE" == true ]]; then
@@ -447,7 +471,9 @@ case "$MCU" in
         fi
         ;;
     *)
-        if [[ "$UF2" == true ]]; then
+        if [[ -f "$UF2_FILE" ]]; then
+            echo -e "${GREEN}${MSG_UF2_READY_CMAKE} ${UF2_FILE}${NC}"
+        elif [[ "$UF2" == true ]]; then
             echo -e "${YELLOW}${MSG_UF2_UNSUPPORTED} ${MCU}.${NC}"
         fi
         ;;
@@ -472,6 +498,23 @@ if [[ "$FLASH" == true ]]; then
         -c "program ${BIN_FILE} verify reset 0x08000000" -c "exit"
     echo -e "${GREEN}${MSG_FLASH_SUCCESS}${NC}"
 fi
+
+flash_uf2_drive() {
+    local label="$1"
+    shift
+    local mount_path
+    for mount_path in "$@"; do
+        if [[ -d "$mount_path" && -f "$UF2_FILE" ]]; then
+            echo "Found mounted ${label} drive: ${mount_path}. Copying UF2..."
+            if cp -X "$UF2_FILE" "$mount_path/" 2>/dev/null || cp "$UF2_FILE" "$mount_path/"; then
+                sync
+                FLASH_SUCCESS=true
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
 
 # Прошивка через USB
 if [[ "$USB_FLASH" == true ]]; then
@@ -504,7 +547,6 @@ if [[ "$USB_FLASH" == true ]]; then
             echo -e "${GREEN}${MSG_FLASH_SUCCESS}${NC}"
             ;;
         rp2040|rp2350)
-            SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE:-$0}")" && pwd)"
             PICOTOOL="${SCRIPT_DIR}/build/_deps/picotool/picotool"
             [[ -f "$PICOTOOL" ]] || PICOTOOL="picotool"
 
@@ -518,18 +560,8 @@ if [[ "$USB_FLASH" == true ]]; then
             echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
             
             FLASH_SUCCESS=false
-
-            # Check if volume is mounted (macOS / Linux: RPI-RP2 for RP2040, RP2350 for RP2350)
-            for MOUNT_PATH in "/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350"; do
-                if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                    echo "Found mounted BOOTSEL drive: $MOUNT_PATH. Copying UF2..."
-                    if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                        sync
-                        FLASH_SUCCESS=true
-                        break
-                    fi
-                fi
-            done
+            RP_MOUNTS=("/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350")
+            flash_uf2_drive "BOOTSEL" "${RP_MOUNTS[@]}"
 
             if [[ "$FLASH_SUCCESS" == false ]]; then
                 echo "${MSG_PICO_UPLOAD} $ELF_FILE..."
@@ -539,16 +571,7 @@ if [[ "$USB_FLASH" == true ]]; then
                     read -n 1 -s -r -p "${MSG_PICO_PRESS_KEY}"
                     echo -e "${MSG_PICO_CONT}"
 
-                    for MOUNT_PATH in "/Volumes/RPI-RP2" "/Volumes/RP2350" "/media/$USER/RPI-RP2" "/media/$USER/RP2350"; do
-                        if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                            cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                            sync
-                            FLASH_SUCCESS=true
-                            break
-                        fi
-                    done
-
-                    if [[ "$FLASH_SUCCESS" == false ]]; then
+                    if ! flash_uf2_drive "BOOTSEL" "${RP_MOUNTS[@]}"; then
                         "$PICOTOOL" load "$ELF_FILE" -x
                         [[ $? -eq 0 ]] && FLASH_SUCCESS=true
                     fi
@@ -585,31 +608,11 @@ if [[ "$USB_FLASH" == true ]]; then
             else
                 echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
                 FLASH_SUCCESS=false
-
-                # Check if volume is mounted (K1986VE92FI / UF2)
-                for MOUNT_PATH in "/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2"; do
-                    if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                        echo "Found mounted Milandr UF2 drive: $MOUNT_PATH. Copying UF2..."
-                        if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                            sync
-                            FLASH_SUCCESS=true
-                            break
-                        fi
-                    fi
-                done
-
-                if [[ "$FLASH_SUCCESS" == false ]]; then
+                MILANDR_MOUNTS=("/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2")
+                if ! flash_uf2_drive "Milandr UF2" "${MILANDR_MOUNTS[@]}"; then
                     echo -e "${YELLOW}${MSG_MILANDR_UF2_HINT}${NC}"
                     for i in {1..10}; do
-                        for MOUNT_PATH in "/Volumes/K1986VE92FI" "/Volumes/UF2" "/media/$USER/K1986VE92FI" "/media/$USER/UF2"; do
-                            if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                                echo "Found mounted Milandr UF2 drive: $MOUNT_PATH. Copying UF2..."
-                                cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                                sync
-                                FLASH_SUCCESS=true
-                                break 2
-                            fi
-                        done
+                        flash_uf2_drive "Milandr UF2" "${MILANDR_MOUNTS[@]}" && break
                         sleep 1
                     done
                 fi
@@ -625,32 +628,12 @@ if [[ "$USB_FLASH" == true ]]; then
         baikal)
             echo -e "${YELLOW}${MSG_FLASH_USB} (${TARGET_NAME})${NC}"
             FLASH_SUCCESS=false
-
-            # Check if volume is mounted (BAIKAL_LI / UF2 / EVU-LI)
-            for MOUNT_PATH in "/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2"; do
-                if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                    echo "Found mounted Baikal UF2 drive: $MOUNT_PATH. Copying UF2..."
-                    if cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"; then
-                        sync
-                        FLASH_SUCCESS=true
-                        break
-                    fi
-                fi
-            done
-
-            if [[ "$FLASH_SUCCESS" == false ]]; then
+            BAIKAL_MOUNTS=("/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2")
+            if ! flash_uf2_drive "Baikal UF2" "${BAIKAL_MOUNTS[@]}"; then
                 echo -e "${YELLOW}Waiting for Baikal UF2 drive (BAIKAL_LI / UF2)...${NC}"
                 echo -e "${YELLOW}Please double-reset the board to enter bootloader mode.${NC}"
                 for i in {1..10}; do
-                    for MOUNT_PATH in "/Volumes/BAIKAL_LI" "/Volumes/UF2" "/media/$USER/BAIKAL_LI" "/media/$USER/UF2"; do
-                        if [[ -d "$MOUNT_PATH" && -f "$UF2_FILE" ]]; then
-                            echo "Found mounted Baikal UF2 drive: $MOUNT_PATH. Copying UF2..."
-                            cp -X "$UF2_FILE" "$MOUNT_PATH/" 2>/dev/null || cp "$UF2_FILE" "$MOUNT_PATH/"
-                            sync
-                            FLASH_SUCCESS=true
-                            break 2
-                        fi
-                    done
+                    flash_uf2_drive "Baikal UF2" "${BAIKAL_MOUNTS[@]}" && break
                     sleep 1
                 done
             fi

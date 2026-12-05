@@ -1,23 +1,18 @@
 // FreeRTOS includes
+#include "hooks.h"
 #include "FreeRTOS.h" /* Must come first. */
 #include "task.h"     /* RTOS task related API prototypes. */
 #include <stdbool.h>
 #include <stdint.h>
-#include "hooks.h"
-#ifdef MCU_baikal
-#include "keyboard.h"
-#include "tusb.h"
-extern volatile bool usb_mounted;
-#endif
 
-
-void vApplicationIdleHook(void) {
+__attribute__((weak)) void platform_idle_hook(void) {
 #if defined(__ARM_ARCH) || defined(__arm__)
     __asm__ volatile("wfi");
-#elif defined(MCU_baikal) && defined(__riscv)
-    if (keyboard_power_saving_enabled() && (!usb_mounted || tud_suspended()))
-        __asm__ volatile("wfi");
 #endif
+}
+
+void vApplicationIdleHook(void) {
+    platform_idle_hook();
 }
 
 #if (configSUPPORT_STATIC_ALLOCATION == 1)
@@ -30,18 +25,6 @@ void vApplicationGetIdleTaskMemory(StaticTask_t **ppxIdleTaskTCBBuffer, StackTyp
     *ppxIdleTaskStackBuffer = uxIdleTaskStack;
     *pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
 }
-
-#if (configUSE_TIMERS == 1)
-void vApplicationGetTimerTaskMemory(StaticTask_t **ppxTimerTaskTCBBuffer, StackType_t **ppxTimerTaskStackBuffer,
-                                    uint32_t *pulTimerTaskStackSize) {
-    static StaticTask_t xTimerTaskTCB;
-    static StackType_t uxTimerTaskStack[configTIMER_TASK_STACK_DEPTH];
-
-    *ppxTimerTaskTCBBuffer = &xTimerTaskTCB;
-    *ppxTimerTaskStackBuffer = uxTimerTaskStack;
-    *pulTimerTaskStackSize = configTIMER_TASK_STACK_DEPTH;
-}
-#endif
 #endif
 
 // Default weak implementations for module hooks
@@ -124,29 +107,35 @@ extern const dmk_hook_subscriber_t __stop_dmk_hooks[];
 void hooks_dispatch_early_init(void) {
     hook_early_init();
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->early_init) h->early_init();
+        if (h->early_init)
+            h->early_init();
     }
 }
 
 void hooks_dispatch_layer_change(uint8_t layer) {
     hook_layer_change(layer);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->layer_change) h->layer_change(layer);
+        if (h->layer_change)
+            h->layer_change(layer);
     }
 }
 
 bool hooks_dispatch_matrix_change(uint8_t row, uint8_t col, bool pressed) {
-    if (hook_matrix_change(row, col, pressed)) return true;
+    if (hook_matrix_change(row, col, pressed))
+        return true;
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->matrix_change && h->matrix_change(row, col, pressed)) return true;
+        if (h->matrix_change && h->matrix_change(row, col, pressed))
+            return true;
     }
     return false;
 }
 
 bool hooks_dispatch_process_key(uint32_t key, bool pressed) {
-    if (hook_process_key(key, pressed)) return true;
+    if (hook_process_key(key, pressed))
+        return true;
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->process_key && h->process_key(key, pressed)) return true;
+        if (h->process_key && h->process_key(key, pressed))
+            return true;
     }
     return false;
 }
@@ -154,29 +143,35 @@ bool hooks_dispatch_process_key(uint32_t key, bool pressed) {
 void hooks_dispatch_key_sent(uint16_t key, bool pressed) {
     hook_key_sent(key, pressed);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->key_sent) h->key_sent(key, pressed);
+        if (h->key_sent)
+            h->key_sent(key, pressed);
     }
 }
 
 void hooks_dispatch_hid_led_change(uint8_t leds) {
     hook_hid_led_change(leds);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->hid_led_change) h->hid_led_change(leds);
+        if (h->hid_led_change)
+            h->hid_led_change(leds);
     }
 }
 
 bool hooks_dispatch_mouse_move(int8_t *x, int8_t *y) {
-    if (!hook_mouse_move(x, y)) return false;
+    if (!hook_mouse_move(x, y))
+        return false;
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->mouse_move && !h->mouse_move(x, y)) return false;
+        if (h->mouse_move && !h->mouse_move(x, y))
+            return false;
     }
     return true;
 }
 
 bool hooks_dispatch_mouse_scroll(int8_t *wheel, int8_t *pan) {
-    if (!hook_mouse_scroll(wheel, pan)) return false;
+    if (!hook_mouse_scroll(wheel, pan))
+        return false;
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->mouse_scroll && !h->mouse_scroll(wheel, pan)) return false;
+        if (h->mouse_scroll && !h->mouse_scroll(wheel, pan))
+            return false;
     }
     return true;
 }
@@ -184,14 +179,18 @@ bool hooks_dispatch_mouse_scroll(int8_t *wheel, int8_t *pan) {
 void hooks_dispatch_mouse_report(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, int8_t pan) {
     hook_mouse_report(buttons, x, y, wheel, pan);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->mouse_report) h->mouse_report(buttons, x, y, wheel, pan);
+        if (h->mouse_report)
+            h->mouse_report(buttons, x, y, wheel, pan);
     }
 }
 
-bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat, uint32_t *buttons) {
-    if (!hook_gamepad_report(x, y, z, rz, rx, ry, hat, buttons)) return false;
+bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat,
+                                   uint32_t *buttons) {
+    if (!hook_gamepad_report(x, y, z, rz, rx, ry, hat, buttons))
+        return false;
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->gamepad_report && !h->gamepad_report(x, y, z, rz, rx, ry, hat, buttons)) return false;
+        if (h->gamepad_report && !h->gamepad_report(x, y, z, rz, rx, ry, hat, buttons))
+            return false;
     }
     return true;
 }
@@ -199,13 +198,15 @@ bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, 
 void hooks_dispatch_midi_send(const uint8_t *msg, uint8_t len) {
     hook_midi_send(msg, len);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->midi_send) h->midi_send(msg, len);
+        if (h->midi_send)
+            h->midi_send(msg, len);
     }
 }
 
 void hooks_dispatch_midi_receive(const uint8_t *packet) {
     hook_midi_receive(packet);
     for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
-        if (h->midi_receive) h->midi_receive(packet);
+        if (h->midi_receive)
+            h->midi_receive(packet);
     }
 }

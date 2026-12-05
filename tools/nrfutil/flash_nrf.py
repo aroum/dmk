@@ -47,29 +47,16 @@ def find_serial_port():
 
 
 def _resolve_nrfutil_cmd():
-    """Resolve the adafruit-nrfutil command.
-
-    Prefers the CLI wrapper on PATH; falls back to Python module invocation.
-    Avoids using sys.executable directly in frozen/Nuitka builds.
-    """
+    """Resolve the adafruit-nrfutil command."""
     for name in ("adafruit-nrfutil", "nrfutil"):
         path = shutil.which(name)
         if path:
             return [path]
 
-    if os.name == "nt" and shutil.which("py"):
-        return ["py", "-m", "adafruit_nrfutil"]
-
-    for py in ("python", "python3", "python3.13", "python3.12", "python3.11"):
-        if shutil.which(py):
-            return [py, "-m", "adafruit_nrfutil"]
-
     if not getattr(sys, "_MEIPASS", False) and not getattr(sys, "frozen", False):
         return [sys.executable, "-m", "adafruit_nrfutil"]
 
-    raise RuntimeError(
-        "Cannot locate 'adafruit-nrfutil'. Install with: uv run --project tools/nrfutil pip install adafruit-nrfutil"
-    )
+    raise RuntimeError("Cannot locate 'adafruit-nrfutil'. Install with: uv sync")
 
 
 def flash_firmware(hex_file, port=None, baudrate=115200):
@@ -108,32 +95,21 @@ def flash_firmware(hex_file, port=None, baudrate=115200):
     with tempfile.TemporaryDirectory() as tmpdir:
         dfu_zip = os.path.join(tmpdir, "dfu_package.zip")
 
-        # Generate DFU package — first attempt without --sd-req
-        genpkg_cmd = base_cmd + [
-            "dfu", "genpkg",
-            "--dev-type", "0x0052",
-            "--application", hex_file,
-            dfu_zip,
-        ]
-        print(f"$ {' '.join(genpkg_cmd)}", flush=True)
-        res = subprocess.run(genpkg_cmd, capture_output=True, text=True)
-        print(res.stdout, end="")
-        if res.returncode != 0:
-            # Fallback: some bootloader versions require --sd-req 0x00
-            print(f"First attempt failed, retrying with --sd-req 0x00 ...", flush=True)
-            genpkg_cmd2 = base_cmd + [
-                "dfu", "genpkg",
-                "--dev-type", "0x0052",
-                "--application", hex_file,
-                "--sd-req", "0x00",
-                dfu_zip,
-            ]
-            print(f"$ {' '.join(genpkg_cmd2)}", flush=True)
-            res2 = subprocess.run(genpkg_cmd2, capture_output=True, text=True)
-            print(res2.stdout, end="")
-            if res2.returncode != 0:
-                print(f"Error: DFU package creation failed:\n{res.stderr}\n{res2.stderr}", file=sys.stderr)
-                sys.exit(1)
+        # Generate DFU package; retry with --sd-req 0x00 if required by the bootloader.
+        errors = []
+        for extra in ([], ["--sd-req", "0x00"]):
+            genpkg_cmd = base_cmd + ["dfu", "genpkg", "--dev-type", "0x0052", "--application", hex_file, *extra, dfu_zip]
+            print(f"$ {' '.join(genpkg_cmd)}", flush=True)
+            res = subprocess.run(genpkg_cmd, capture_output=True, text=True)
+            print(res.stdout, end="")
+            if res.returncode == 0:
+                break
+            errors.append(res.stderr)
+            if not extra:
+                print("First attempt failed, retrying with --sd-req 0x00 ...", flush=True)
+        else:
+            print(f"Error: DFU package creation failed:\n{chr(10).join(errors)}", file=sys.stderr)
+            sys.exit(1)
 
         # Flash DFU package over serial
         flash_cmd = base_cmd + [

@@ -3,6 +3,7 @@
 #include "keys.h"
 #include "layers.h"
 #include "task.h"
+#include "vial_settings.h"
 #include <string.h>
 
 #ifndef ONESHOT_TIMEOUT
@@ -19,33 +20,39 @@
 #endif
 
 static OneShotState os_trackers[MAX_OS_TRACKERS];
-extern void keyboard_send_modifiers(uint8_t mod_mask, bool pressed);
+extern void keyboard_send_modifier_mask(uint8_t mod_mask, bool pressed);
 
 void oneshot_init(void) {
     memset(os_trackers, 0, sizeof(os_trackers));
 }
 
 bool oneshot_should_consume(uint32_t key) {
+#ifdef HHKB_GRAVE_ESCAPE
+    // The HHKB module sends lazy mods and consumes them after releasing output.
+    if (key == 0x7c16u)
+        return false;
+#endif
     if (key == 0 || (key >= L_0 && key <= L_15) || (key >= 0xE0 && key <= 0xE7))
         return false;
     uint32_t pfx = key & 0xFF000000;
-    if (pfx == DMK_MO || pfx == DMK_TG || pfx == DMK_OS || pfx == DMK_HT)
+    if (pfx == DMK_MO || pfx == DMK_TG || pfx == DMK_TO || pfx == DMK_DF || pfx == DMK_OS || DMK_IS_HT(key))
         return false;
     return !(key == K_LYRUP || key == K_LYRDWN || key == K_NULL);
 }
 
 void oneshot_send_lazy_mods(void) {
     for (int i = 0; i < MAX_OS_TRACKERS; i++) {
-        if (os_trackers[i].active && os_trackers[i].is_mod && ONESHOT_LAZY) {
-            keyboard_send_modifiers(os_trackers[i].mod_mask, true);
+        if (os_trackers[i].active && os_trackers[i].is_mod && ONESHOT_LAZY && !os_trackers[i].mods_sent) {
+            keyboard_send_modifier_mask(os_trackers[i].mod_mask, true);
+            os_trackers[i].mods_sent = true;
         }
     }
 }
 
 static void deactivate_os(OneShotState *os) {
-    if (os->is_mod)
-        keyboard_send_modifiers(os->mod_mask, false);
-    else
+    if (os->is_mod && os->mods_sent)
+        keyboard_send_modifier_mask(os->mod_mask, false);
+    else if (!os->is_mod)
         layers_off(os->layer);
     memset(os, 0, sizeof(OneShotState));
 }
@@ -97,11 +104,13 @@ bool oneshot_has_active(void) {
 }
 
 TickType_t oneshot_check_timeouts(TickType_t now) {
-    if (!oneshot_has_active()) {
-        return portMAX_DELAY;
-    }
     TickType_t min_remaining = portMAX_DELAY;
-    const TickType_t timeout_ticks = pdMS_TO_TICKS(ONESHOT_TIMEOUT);
+    const uint16_t timeout_ms = VIAL_SETTINGS_VALUE(VIAL_QS_ONESHOT_TIMEOUT, ONESHOT_TIMEOUT);
+#ifdef DMK_VIAL_SETTINGS
+    if (!timeout_ms)
+        return portMAX_DELAY;
+#endif
+    const TickType_t timeout_ticks = pdMS_TO_TICKS(timeout_ms);
 
     for (int i = 0; i < MAX_OS_TRACKERS; i++) {
         if (os_trackers[i].active && os_trackers[i].pending_release) {
@@ -146,6 +155,8 @@ bool oneshot_process_event(uint32_t key, bool pressed) {
             }
         }
         if (idx != -1) {
+            if (os_trackers[idx].active || os_trackers[idx].pending_release)
+                deactivate_os(&os_trackers[idx]);
             os_trackers[idx] = (OneShotState){.activate_time = xTaskGetTickCount(),
                                               .active = true,
                                               .pending_release = false,
@@ -154,8 +165,10 @@ bool oneshot_process_event(uint32_t key, bool pressed) {
                                               .mod_mask = target,
                                               .layer = target};
             if (is_mod) {
-                if (!ONESHOT_LAZY)
-                    keyboard_send_modifiers(target, true);
+                if (!ONESHOT_LAZY) {
+                    keyboard_send_modifier_mask(target, true);
+                    os_trackers[idx].mods_sent = true;
+                }
             } else {
                 layers_on(target);
             }

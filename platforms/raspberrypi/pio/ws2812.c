@@ -2,9 +2,9 @@
 // supplied by Raspberry Pi (Trading) Ltd.
 // Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
 
-#include "hardware/pio.h"
-#include "hal_gpio.h"
 #include "WS2812.pio.h"
+#include "hal_gpio.h"
+#include "hardware/pio.h"
 #include <stdint.h>
 #include <string.h>
 

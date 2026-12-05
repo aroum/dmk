@@ -1,6 +1,6 @@
-🌐 **Language / Язык:** [English](vial.md) | [Русский](../ru/vial.md)
+**Language / Язык:** [English](vial.md) | [Русский](../ru/vial.md)
 
-📖 **Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
@@ -94,17 +94,25 @@ In VIA v3 mode, the keyboard firmware reports its exact build version dynamicall
      This allows you to store both layout definitions in the same keyboard folder and switch seamlessly via your configuration file.
 
 2. **Automatic Compression**:
-   The CMake build system automatically invokes a Python tool (`tools/vial/compress.py`) to compress the selected layout definition (`via.json` or `vial.json`) using LZMA (`FORMAT_ALONE` container format). This generates a C header `vial_generated.h` in the keyboard directory containing:
+   The CMake build system automatically invokes a Python tool (`tools/vial/compress.py`) to compress the selected layout definition (`via.json` or `vial.json`) using LZMA (`FORMAT_ALONE` container format). CMake writes any automatically generated JSON and the generated C header `vial_generated.h` to the build directory. The header contains:
    - `vial_keyboard_def[]`: The compressed JSON layout array.
    - `vial_keyboard_id[]`: A stable 8-byte ID hashed from the layout file.
 
 3. **Dynamic Keymap & EEPROM Storage**:
-   On startup, the firmware initializes the keymap and loads saved configurations from EEPROM if available.
+   On startup, the firmware initializes the keymap and loads saved settings from the platform’s persistent storage, when available.
    - All matrix key resolution logic reads from the writeable dynamic keymap.
    - Vial can instantly edit any keycode on-the-fly.
-   - Configuration changes (keymap, macros, and RGB settings) are saved persistently to EEPROM (currently supported on Milandr MCUs) when you trigger a save in the Vial GUI.
+   - Configuration changes (keymap, macros, and RGB settings) are saved by the platform’s storage implementation. Built-in implementations exist for Milandr, Baikal, nRF52840, RP2040 and RP2350. HHKB Pro and Le Capybara provide their own storage implementations.
 
 ---
+
+## Persistent settings on RP2040 / RP2350
+
+Vial/VIA settings use an append-only snapshot journal in two 8 KiB Flash banks. A snapshot contains the existing configuration data and a 256-byte header with generation and checksums. The header is written last, after reading back the payload. On boot DMK loads the newest valid snapshot; an interrupted save leaves the preceding committed snapshot available. Identical settings cause no Flash writes.
+
+Several snapshots can fit in a bank, depending on configuration size. Only when that bank fills does DMK erase the other bank and start there. Erase operations are still blocking, with interrupts disabled for one 4 KiB sector at a time; this is not an asynchronous Flash driver. Wear is spread across both banks, but save latency and erase frequency depend on snapshot size.
+
+The last **24 KiB** of Flash is reserved: the original Vial sector (last 4 KiB, read-only migration source), the Hall-calibration sector (unchanged), and the two journal banks (16 KiB). The linker rejects firmware overlapping this reservation, and the writer also checks the application boundary. Existing layouts migrate on the next save. Downgrading to older firmware reads its old snapshot and does not see later journal edits. Custom Flash owners must use the shared allocation map in [flash_storage.h](../../dmk_core/include/flash_storage.h). The current RP ports run one CPU core; enabling SMP requires cross-core Flash lockout first.
 
 ## RGB Lighting Integration
 
@@ -138,19 +146,19 @@ While the Vial interface shows a full list of QMK animations, `dmk` implements a
 
 Here is the current implementation status of various Vial / VIA features in `dmk`:
 
-| Vial / VIA Feature         | Status in dmk    | Description / Limitations                                                                                                                                                                    |
-| -------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dynamic Keymap**         | 🟢 Supported     | Configurable in real-time. Changes persist in EEPROM (currently supported on Milandr MCUs) when saved.                                                                                       |
-| **Layers**                 | 🟢 Supported     | Up to 16 independent layers are supported.                                                                                                                                                   |
-| **Matrix Tester**          | 🟢 Supported     | Works out of the box using the standard VIA/Vial protocol.                                                                                                                                   |
-| **RGB Lighting**           | 🟢 Supported     | Supports toggle, brightness, animation speed, and 8 standard QMK effects/animations.                                                                                                         |
-| **Security (Lock/Unlock)** | 🟡 Simplified    | Keymap locking features are bypassed (the keyboard is always unlocked).                                                                                                                      |
-| **Macros**                 | 🟢 Supported     | Dynamic Macro configuration (up to 16 macros, 2048 bytes buffer) supported via the Vial GUI.                                                                                                 |
-| **Mousekeys**              | 🟢 Supported     | Mouse buttons, 2D cursor motion (with smooth acceleration physics), and wheel scrolling (vertical & horizontal pan) assignable in Vial GUI (v6 protocol, `0xED01`–`0xED13` mapped to `dmk`). |
-| **Encoders**               | 🟢 Supported     | Rotary encoders (clockwise & counter-clockwise actions per layer) configurable in Vial GUI via `vial_get_encoder` and `vial_set_encoder` with EEPROM persistence.                            |
-| **Tap Dance**              | ❌ Not Supported | Dynamic Tap Dance configuration via the Vial GUI is disabled.                                                                                                                                |
-| **Combos**                 | 🟢 Supported     | Dynamic Combo (chording) configuration (up to 8 combos, up to 4 keys per combo) supported via the Vial GUI.                                                                                  |
-| **Key Overrides**          | ❌ Not Supported | Key override features are disabled.                                                                                                                                                          |
+| Vial / VIA Feature         | Status in dmk | Description / Limitations                                                                                                                                                                    |
+| -------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dynamic Keymap**         | Supported     | Configurable in real-time. Changes persist in EEPROM (currently supported on Milandr MCUs) when saved.                                                                                       |
+| **Layers**                 | Supported     | Up to 16 independent layers are supported.                                                                                                                                                   |
+| **Matrix Tester**          | Supported     | Works out of the box using the standard VIA/Vial protocol.                                                                                                                                   |
+| **RGB Lighting**           | Supported     | Supports toggle, brightness, animation speed, and 8 standard QMK effects/animations.                                                                                                         |
+| **Security (Lock/Unlock)** | Simplified    | Keymap locking features are bypassed (the keyboard is always unlocked).                                                                                                                      |
+| **Macros**                 | Supported     | Dynamic Macro configuration (up to 16 macros, 2048 bytes buffer) supported via the Vial GUI.                                                                                                 |
+| **Mousekeys**              | Supported     | Mouse buttons, 2D cursor motion (with smooth acceleration physics), and wheel scrolling (vertical & horizontal pan) assignable in Vial GUI (v6 protocol, `0xED01`–`0xED13` mapped to `dmk`). |
+| **Encoders**               | Supported     | Rotary encoders (clockwise & counter-clockwise actions per layer) configurable in Vial GUI via `vial_get_encoder` and `vial_set_encoder` with EEPROM persistence.                            |
+| **Tap Dance**              | Not Supported | Dynamic Tap Dance configuration via the Vial GUI is disabled.                                                                                                                                |
+| **Combos**                 | Supported     | Dynamic Combo (chording) configuration (up to 8 combos, up to 4 keys per combo) supported via the Vial GUI.                                                                                  |
+| **Key Overrides**          | Not Supported | Key override features are disabled.                                                                                                                                                          |
 
 ---
 
@@ -196,3 +204,17 @@ Physical rotary encoders are first-class citizens in `dmk` and can be remapped d
 2. Go to the [Vial Web Client](https://vial.rocks/) or download the desktop app.
 3. Click "Start Vial" and select the detected keyboard.
 4. Modify any key or adjust RGB settings in the GUI and check that it instantly registers on your keyboard!
+
+## Additional settings in Vial
+
+Add `#define VIAL_SETTINGS` to a Vial keyboard configuration or pass it at build time.
+
+```bash
+./build_all.sh -b kabarga --mcu nrf52840 -d MINI,VIAL_SETTINGS
+```
+
+Vial lists settings for enabled features. DMK supports Tapping Term,
+Permissive Hold, Quick Tap Term, combo term, One-Shot timeout, cursor and
+wheel settings, and Vial macro tap delay. Permissive Hold follows DMK's
+hold-on-interrupt policy. Settings persist with the keymap. Resetting these settings
+restores the build defaults and preserves the keymap.

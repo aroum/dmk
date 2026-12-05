@@ -82,36 +82,11 @@
 #define SPLIT_UART_PULLUP 1
 #endif
 
-void split_transport_send_packet(const split_packet_t *packet) {
-    const uint8_t *pkt_ptr = (const uint8_t *)packet;
-    for (size_t i = 0; i < sizeof(split_packet_t); i++) {
-        while (UART_GetFlagStatus(SPLIT_UART_PORT, UART_FLAG_TXFF) == SET) {
-            vTaskDelay(1);
-        }
-        UART_SendData(SPLIT_UART_PORT, pkt_ptr[i]);
-    }
-    // Hold the local sender until the master has had its reply slot.
-    if (!is_master()) vTaskDelay(pdMS_TO_TICKS(12));
-}
-
-
-void split_transport_reply_packet(const split_packet_t *packet) {
-    split_transport_send_packet(packet);
-}
-
-void split_task(void *pvParameters) {
-    (void)pvParameters;
-    while (1) {
-        {
-            if (UART_GetFlagStatus(SPLIT_UART_PORT, UART_FLAG_RXFE) == RESET) {
-                uint8_t byte = UART_ReceiveData(SPLIT_UART_PORT) & 0xFF;
-                split_process_received_byte(byte);
-            } else {
-                vTaskDelay(pdMS_TO_TICKS(1));
-            }
-        }
-    }
-}
+#define SPLIT_UART_TX_READY() (UART_GetFlagStatus(SPLIT_UART_PORT, UART_FLAG_TXFF) != SET)
+#define SPLIT_UART_WRITE(byte) (UART_SendData(SPLIT_UART_PORT, byte))
+#define SPLIT_UART_RX_READY() (UART_GetFlagStatus(SPLIT_UART_PORT, UART_FLAG_RXFE) == RESET)
+#define SPLIT_UART_READ() (UART_ReceiveData(SPLIT_UART_PORT) & 0xFF)
+#include "../split_uart_fifo.h"
 
 void split_init(void) {
     uint16_t tx_mask;

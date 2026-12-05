@@ -1,6 +1,6 @@
-🌐 **Language / Язык:** [English](keycodes.md) | [Русский](../ru/keycodes.md)
+**Language / Язык:** [English](keycodes.md) | [Русский](../ru/keycodes.md)
 
-📖 **Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
@@ -229,6 +229,16 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 | `L_0` ... `L_15`     | -                                                         | Raw Layer Momentary Switch (Layer 0 ... 15)                      | `0x0100` ... `0x010F` |
 | `K_FN0` ... `K_FN15` | -                                                         | Fn Keys (Bound to momentary layer switches `MO(0)` ... `MO(15)`) | Encoded Layer         |
 
+## Universal Hold-Tap
+
+DMK has one native `HT(hold, tap)` action. Either argument can be a basic HID key (including Ctrl/Shift/Alt/GUI), a modifier mask wrapped in `MK(mask, K_NULL)`, or an explicit layer action `MO(0..15)` / `TG(0..15)` / `L_0..L_15`. `HT_T(hold, tap, ms)` adds a per-key timeout of 1–255 ms; zero uses the global timeout. Keys are pressed/released normally, `MO` activates/releases a layer, and `TG` toggles a layer on activation. Thus a tap on `MO` activates and immediately releases the layer; use `TG` for a persistent change.
+
+Examples: `HT(K_A, K_B)`, `HT(K_RSFT, K_RGUI)`, `HT(MO(1), K_APP)`, `HT(K_A, TG(2))`, `HT(MO(1), TG(2))`, `HT(MK(MOD_RCTRL | MOD_RSHIFT, K_NULL), K_APP)`. Source compatibility is retained: `HT(1, key)` and `HT(FN, key)` still mean a layer hold (0–15), and `HT(MOD_LSHIFT, key)` still selects a modifier mask. Standard `K_*` / `HID_KEY_*` names are recognized before macro expansion, so `HT(K_A, K_B)` holds A, not layer 4. Prefer explicit `MO`/`TG` in new configs. For a numeric HID usage, custom key alias or value forwarded through another macro, use `KEY(...)`, for example `HT(KEY(4), K_B)` or `HT(KEY(MY_A), K_B)`. Untyped aliases/expressions retain the legacy interpretation (0–15: layer; other byte values: modifier mask, except HID modifier codes 0xE0–0xE7). `HT_T` uses the same rules. These source-spelling checks are folded by the supported GCC/Clang compilers; there is no runtime string parsing or extra action table. Media keys, macros and nonzero-key `MK` chords are outside this compact action format.
+
+Mod-Tap and Layer-Tap are VIA/Vial wire formats only. The adapter translates supported pairs to/from the single HT model; QMK cannot represent arbitrary key/key or tap-layer pairs, so VIA reads those as unassigned. Configure such pairs in source, and do not overwrite them through the restricted VIA controls. There is no native MT/LT split or extra pair table: each assignment remains 32 bits.
+
+Old EEPROM HT records and the short-lived dev modifier-tap records remain readable without erasing settings. Already corrupted or ambiguous old assignments need reassignment. Older firmware does not understand the new unified encoding, so downgrading requires restoring compatible assignments.
+
 ## MIDI Keycodes and Helper Macros
 
 > [!NOTE]
@@ -272,3 +282,11 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 | `GP_RX_LEFT` / `GP_RX_RIGHT`     | -                        | Right Analog Stick X: Left (-127) / Right (+127)       | `0x7228` / `0x7229`   |
 | `GP_RY_UP` / `GP_RY_DOWN`        | -                        | Right Analog Stick Y: Up (-127) / Down (+127)          | `0x722A` / `0x722B`   |
 | `GP_TRIGGER_L` / `GP_TRIGGER_R`  | `GP_LT` / `GP_RT`        | Analog triggers Left Trigger (Rx) / Right Trigger (Ry) | `0x722C` / `0x722D`   |
+
+Mixed left/right modifier masks work internally, but VIA cannot represent them: these assignments read as unassigned instead of changing sides. Configure them in source and do not overwrite them through VIA. `OS(MOD_...)` recognizes modifier spelling; numeric layer syntax remains compatible. Prefer explicit `OS_MOD(mask)` and `OS_LAYER(layer)`.
+
+Momentary layers (`MO`, HT and One-Shot) retain separate hold counts from persistent `TG`/`layers_set_state` bits. Releasing one owner leaves other holds and toggles active. Ordinary 6KRO keys also remain pressed until their last owner releases. Use `layers_get_latched_state()` when editing persistent state without latching temporary holds. Repository configs use explicit `HT(MO(layer), tap)`; bare numeric hold layers remain supported as legacy syntax.
+
+### Default and target layers
+
+`DF(n)` selects the default layer for this session. `TO(n)` replaces latched overlays with layer n. Both preserve held MO/HT/One-Shot owners. Transparent overlay keys fall through to the default layer. Valid indices are 0–15; these actions do not save EEPROM and do not consume pending One-Shot modifiers. VIA/Vial use standard DF/TO encodings. TT is unsupported. Inspired by bf39l’s [PR #26](https://github.com/aroum/dmk/pull/26), MIT.

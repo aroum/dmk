@@ -54,6 +54,7 @@ sudo udevadm trigger
 There are two primary methods to put the Le Capybara into DFU mode:
 
 ### 1. Hardware Method
+
 - Hold down the **BOOT0** button (or short the BOOT0 solder pads).
 - Connect the USB cable to your computer (or press the RESET button while holding BOOT0).
 - Release BOOT0 after connecting.
@@ -64,6 +65,7 @@ There are two primary methods to put the Le Capybara into DFU mode:
   ```
 
 ### 2. Software Method
+
 - If the keyboard is already running DMK firmware:
   - Press the dedicated bootloader keycode (e.g. `K_BOOT` / `QK_BOOT`) if assigned in your keymap.
   - Or click the **Reset into Bootloader** action from the VIA / Vial interface.

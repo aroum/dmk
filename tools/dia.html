@@ -1,0 +1,3937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIA — DMK Configurator</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101218;
+    --panel: #171b24;
+    --panel-2: #222836;
+    --border: #323b50;
+    --text: #eff2fb;
+    --muted: #aeb8cb;
+    --accent: #b0c5ff;
+    --accent-text: #101a35;
+    --accent-2: #c7d6ff;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    margin: 0;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .badge.on { color: var(--accent-2); border-color: rgba(45, 212, 191, 0.35); }
+  .badge.live { color: var(--ok); border-color: rgba(34, 197, 94, 0.4); }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button, .btn {
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="file"] { display: none; }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 14px;
+    color: var(--muted);
+  }
+  nav.tabs button.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  nav.tabs button[hidden] { display: none; }
+
+  .kbd-stage {
+    border-radius: 10px;
+    padding: 14px 18px 22px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .kbd-stage-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .layer-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    user-select: none;
+  }
+  .layer-label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.78);
+    margin-right: 6px;
+  }
+  .layer-btn {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .layer-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .layer-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+  .stage-selectors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .via-select:focus { outline: 2px solid rgba(255, 255, 255, 0.45); }
+  .kbd-stage .kbd-wrap {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+  }
+  .via-bottom {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    min-height: 230px;
+  }
+  .via-cats {
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-right: 1px solid var(--border);
+  }
+  .via-cat-btn {
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #9b9b9b;
+    cursor: pointer;
+  }
+  .via-cat-btn:hover { color: #e6e4e1; }
+  .via-cat-btn.active { border-radius: 999px; }
+  .via-keys-pane {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .via-keys-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-content: flex-start;
+  }
+  .via-key-btn {
+    min-width: 48px;
+    height: 44px;
+    padding: 4px 8px;
+    background: #363636;
+    border: 1px solid #181818;
+    border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 0 #141414;
+    color: #eceae6;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .via-key-btn:hover {
+    border-color: var(--accent);
+    background: #424242;
+  }
+  .via-basic-kbd {
+    position: relative;
+    flex-shrink: 0;
+    margin: 2px auto;
+    user-select: none;
+  }
+  .via-key-btn.palette-key {
+    position: absolute;
+    min-width: 0;
+    padding: 2px;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.05;
+    font-size: 11px;
+  }
+  .via-key-btn.palette-key.special {
+    background: var(--panel-2);
+  }
+  .via-key-btn.palette-key .sub-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  @media (max-width: 700px) {
+    .via-bottom { grid-template-columns: 1fr; }
+    .via-cats { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  main {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .tab-panel[hidden] { display: none; }
+  #startChoice {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+  }
+  #startChoice[hidden] { display: none; }
+  #startChoice:not([hidden]) + main { display: none; }
+  #startChoice .toolbar {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  .ctrl-row:last-child { border-bottom: none; }
+  .ctrl-label { flex: 1; }
+  .ctrl-label small { display: block; color: var(--muted); font-size: 11px; }
+  .ctrl-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-input input[type="number"], .ctrl-input input[type="text"], .ctrl-input select {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font: inherit;
+  }
+  .ctrl-input input[type="number"], .ctrl-input input[type="text"] { width: 82px; text-align: right; }
+  .ctrl-input input[type="range"] { width: clamp(65px, 14vw, 160px); accent-color: var(--accent); }
+  .via-toggle {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .via-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .via-toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 5px;
+    transition: background 0.15s ease;
+  }
+  .via-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: #6e6e6e;
+    border-radius: 4px;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .via-toggle input:checked + .via-toggle-track {
+    background: var(--accent);
+  }
+  .via-toggle input:checked + .via-toggle-track .via-toggle-thumb {
+    transform: translateX(20px);
+    background: #2b2b2b;
+  }
+  .unit { color: var(--accent-2); font-size: 12px; flex: 0 0 3ch; white-space: nowrap; }
+
+  /* Keyboard Matrix Visualizer */
+  .kbd-wrap {
+    overflow: auto;
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .kbd {
+    position: relative;
+    height: 290px;
+    min-width: 780px;
+  }
+  .keycap {
+    position: absolute;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 6px;
+    font-size: 11px;
+    user-select: none;
+    transition: border-color 0.08s;
+  }
+  .keycap .fill {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 0%;
+    background: linear-gradient(180deg, rgba(79,140,255,0.55), rgba(45,212,191,0.75));
+    pointer-events: none;
+    transition: height 0.04s linear;
+  }
+  .keycap.cal-ok { border-color: var(--ok); }
+  .keycap.cal-ok .fill { background: rgba(34, 197, 94, 0.28); height: 100% !important; }
+  .keycap.cal-miss { border-color: var(--warn); }
+  .keycap span { position: relative; z-index: 1; }
+  .keycap .pct { color: var(--accent-2); font-size: 10px; align-self: flex-end; }
+
+  .statbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .statbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .console-actions {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  pre.console {
+    margin: 0;
+    padding: 12px;
+    height: 320px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  nav.tabs { overflow-x: auto; }
+  nav.tabs button { white-space: nowrap; }
+  .menu-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: 12px;
+  }
+  .menu-group > h2 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 19px; }
+  #tab-keymap > .card { margin-top: 16px; }
+  :focus-visible, .via-toggle input:focus-visible + .via-toggle-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  @media (max-width: 540px) {
+    main { padding: 12px; }
+    .ctrl-row { flex-wrap: wrap; }
+    .kbd-wrap { overflow: auto; }
+  }
+  .kbd, .kbd-stage .kbd {
+    --case-gap: 10px;
+    box-sizing: content-box;
+    min-width: 0;
+    min-height: 0;
+    flex: none;
+    padding: var(--case-gap);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  .kbd:empty { display: none; }
+  .kbd-wrap, .kbd-stage .kbd-wrap { background: var(--bg); overflow: auto; }
+  .kbd-wrap > .kbd { margin-inline: auto; }
+  .kbd-stage .kbd-wrap { display: flex; justify-content: center; }
+  .kbd-stage .keycap, .kbd-stage .keycap.mod, .kbd-stage .keycap.accent-cap {
+    background: var(--panel-2); color: var(--text); border-color: var(--border); box-shadow: none; font-weight: 600;
+  }
+  .kbd-stage .keycap.selected {
+    border-color: var(--accent); color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px;
+  }
+  .kbd .keycap { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+  .control-layout { margin-top: 0; }
+  .via-bottom, .via-cats, .via-key-btn { background: var(--panel); }
+  .via-key-btn { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+  .via-cat-btn.active { background: var(--panel-2); color: var(--accent); }
+  .control-layout { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); }
+  .control-nav { padding: 12px; }
+  .control-nav h3 { font-size: 13px; color: var(--muted); margin: 9px 0 4px; }
+  .control-nav button { display: block; width: 100%; text-align: left; margin: 3px 0; }
+  .control-page { padding: 12px; }
+  #holdTap { margin: 12px 0; }
+  #holdTap select { max-width: 240px; }
+  @media(max-width: 620px) { .control-layout { grid-template-columns: 1fr; } }
+  #tab-design .card { margin-top: 16px; }
+  .keycap.is-down { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
+  .keycap.was-down:not(.is-down) { border-color: var(--ok); }
+  #kbdTravel .keycap .fill { transition: height 70ms linear; }
+  #designStatus { display: block; white-space: pre-wrap; margin-top: 12px; }
+  #designStatus[data-error="true"] { color: #ffb1b6; }
+  :root[data-theme="graphite"] {
+    --bg: #151515; --panel: #202020; --panel-2: #2b2b2b; --border: #454545;
+    --text: #f8f6f4; --muted: #bdb8b5; --accent: #ffcfb2; --accent-2: #ffdfce; --accent-text: #26180f;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #f1f4fa; --panel: #fff; --panel-2: #e9eef8; --border: #adb9ce;
+    --text: #182234; --muted: #465670; --accent: #325bb3; --accent-2: #2d50a0; --accent-text: white;
+  }
+  .app-header { flex-wrap: nowrap; padding: 0 14px; gap: 10px; }
+  .app-header h1 { font-size: 17px; margin: 0; }
+  .app-header .tabs { min-width: 0; flex: 1; border: 0; padding: 0; }
+  .app-header .tabs button { padding: 12px 9px; }
+  .kbd-stage { background: var(--panel); }
+  .layer-label, .layer-btn, .via-cat-btn { color: var(--muted); }
+  select, .via-select, .ctrl-input select {
+    appearance: auto; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px; font: inherit;
+  }
+  .ctrl-row { border-color: var(--border); min-height: 44px; }
+  .via-toggle input:disabled + .via-toggle-track { opacity: .45; cursor: not-allowed; }
+  .via-toggle input:checked + .via-toggle-track { background: var(--accent); }
+  .via-toggle input:checked + .via-toggle-track .via-toggle-thumb { background: var(--accent-text); }
+  #consoleDevice { inline-size: clamp(175px, 25vw, 305px); }
+  #connectionStatus {
+    padding: 7px 12px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--danger);
+    font-weight: 600;
+  }
+  #connectionStatus[data-state="connected"] { color: var(--ok); }
+  #connectionStatus[data-state="demo"] { color: #c4a5ff; }
+  :root[data-theme="light"] #connectionStatus { color: #b91c1c; }
+  :root[data-theme="light"] #connectionStatus[data-state="connected"] { color: #166534; }
+  :root[data-theme="light"] #connectionStatus[data-state="demo"] { color: #6d28d9; }
+  #tab-keymap #viaCats { gap: 2px; padding: 8px 10px; }
+  #viaCats .via-cat-btn { padding-block: 4px; flex-shrink: 0; }
+  #txtMacro, .console, .statbar { background: var(--panel-2) !important; color: var(--text); }
+  [hidden] { display: none !important; }
+  #tab-keymap > .via-bottom { block-size: 375px; grid-template-rows: minmax(0, 1fr); }
+  #tab-keymap .via-cats, #tab-keymap .via-keys-pane { overflow-y: auto; min-height: 0; }
+  #macroEditor, #comboEditor { margin-top: 12px; }
+  #keycodeSearch {
+    width: min(245px, 100%); background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font: inherit;
+  }
+  #keycodeDialog, #anyKeycodeDialog, #modComboDialog {
+    min-width: min(335px, 90vw); color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  #keycodeDialog h2, #modComboDialog h2 { margin: 0 0 8px; font-size: 17px; }
+  #keycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
+  #keycodeDialog::backdrop, #modComboDialog::backdrop { background: #0008; }
+  .mod-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+  .mod-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+  @media (max-width: 700px) {
+    #tab-keymap > .via-bottom { grid-template-rows: auto minmax(0, 1fr); }
+  }
+  .control-nav details { min-width: 0; }
+  .control-nav summary { padding: 5px 0; color: var(--muted); font-weight: 600; cursor: pointer; }
+  .control-nav details > button { margin-left: 7px; width: calc(100% - 7px); }
+  .ctrl-input input[type="color"] {
+    appearance: none; width: 42px; height: 26px; padding: 2px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
+  }
+  .ctrl-input input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  .ctrl-input input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 4px; }
+  .ctrl-input input[type="color"]::-moz-color-swatch { border: 0; border-radius: 4px; }
+  @supports (appearance: base-select) {
+    select, select::picker(select) { appearance: base-select; }
+    .ctrl-input select, .via-select { appearance: base-select; }
+    select::picker(select) {
+      margin-block: 4px; max-height: 300px; padding: 4px;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 6px 18px #0005;
+    }
+    select option { padding: 6px 10px; border-radius: 5px; }
+    select option:checked, select option:hover { background: var(--panel-2); }
+    select::picker-icon { color: var(--muted); }
+  }
+  pre.console { overflow: auto; scrollbar-gutter: stable; }
+  #anyKeycodeDialog input { width: 220px; max-width: 55vw; padding: 7px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+  #anyKeycodeDialog::backdrop { background: #0008; }
+  .tester-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .tester-readout { min-width: 0; font-variant-numeric: tabular-nums; }
+  .tester-readout span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tester-actions { justify-content: end; flex-wrap: nowrap; }
+  #btnSimTravel, #btnToggleEcDiag { min-inline-size: 10.5rem; }
+  @media (max-width: 860px) {
+    .tester-bar { grid-template-columns: minmax(0, 1fr) auto; }
+    .tester-readout { grid-column: 1 / -1; grid-row: 2; }
+    .tester-actions { flex-wrap: wrap; }
+  }
+  #travelCurvePanel { margin-top: 12px; }
+  #travelCurveSwitch > .card { padding: 0; border: 0; }
+  #travelCurveGraph { margin-top: 12px; }
+  #travelCurvePanel canvas { display: block; width: 100%; max-width: 840px; margin: 0 auto 12px; }
+  #travelCurveStatus { display: block; margin-bottom: 12px; }
+  #travelCurveStatus[data-invalid="true"] { color: var(--warn); }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-legend {
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    height: 100%; min-width: 0; font-weight: 600; line-height: 1.05;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-legend > span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap.is-compact .key-legend { font-size: 10px; }
+  #kbdTravel.is-analog .keycap .key-legend { transition: visibility 0s linear 120ms; }
+  #kbdTravel.is-analog .keycap.is-down .key-legend { visibility: hidden; transition-delay: 0s; }
+  #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel .keycap .pct {
+    position: absolute; bottom: 7px; right: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  #kbdTravel .keycap .pct:empty { display: none; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>DIA</h1>
+<nav class="tabs" id="tabBar">
+  <button data-tab="keymap" class="active">Keymap</button>
+  <button data-tab="settings">Custom Controls</button>
+  <button data-tab="lighting">Lighting</button>
+  <button data-tab="backup">Save &amp; Load</button>
+  <button data-tab="travel">Key Tester</button>
+  <button data-tab="design">Design</button>
+  <button data-tab="cal" data-req="analog">Calibration</button>
+  <button data-tab="console">Console</button>
+  <button data-tab="preferences">Settings</button>
+</nav>
+<span id="connectionStatus" role="status" data-state="disconnected">Disconnected</span>
+</header>
+
+<dialog id="keycodeDialog">
+  <form method="dialog">
+    <h2 id="keycodeDialogTitle"></h2>
+    <label class="ctrl-row"><span id="keycodeOptionLabel"></span><select id="keycodeOption" required></select></label>
+    <div class="toolbar"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="apply">Assign</button></div>
+  </form>
+</dialog>
+<dialog id="anyKeycodeDialog">
+  <form id="anyKeycodeForm">
+    <label class="ctrl-row">Keycode <input id="anyKeycodeInput" placeholder="KC_A, LT(1,KC_A), 0x0004" required></label>
+    <div class="toolbar"><button id="anyKeycodeCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
+  </form>
+</dialog>
+<dialog id="modComboDialog">
+  <form id="modComboForm">
+    <h2>Modified key</h2>
+    <div class="mod-checks">
+      <label><input type="checkbox" id="modCtrl"> Ctrl</label>
+      <label><input type="checkbox" id="modShift"> Shift</label>
+      <label><input type="checkbox" id="modAlt"> Alt</label>
+      <label><input type="checkbox" id="modGui"> GUI</label>
+      <label><input type="checkbox" id="modRight"> Right</label>
+    </div>
+    <label class="ctrl-row">Key <select id="modComboKey"></select></label>
+    <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
+  </form>
+</dialog>
+<section id="startChoice" aria-labelledby="startChoiceTitle">
+  <div>
+    <h2 id="startChoiceTitle">Connect a keyboard or try the demo</h2>
+    <div class="toolbar">
+      <button id="startConnect" class="primary">Connect keyboard</button>
+      <button id="startDemo">Try demo</button>
+    </div>
+  </div>
+</section>
+<main>
+  <section id="tab-keymap" class="tab-panel">
+    <div class="kbd-stage">
+      <div class="kbd-stage-top">
+        <div class="layer-bar" id="layerBar"></div>
+        <div class="stage-selectors">
+          <select id="selDisplayLayout" class="via-select" title="Display keyboard language layout">
+            <option value="en-us">ENGLISH (US)</option>
+            <option value="en-uk">ENGLISH (UK)</option>
+            <option value="ru">RUSSIAN (ЙЦУКЕН)</option>
+            <option value="de">GERMAN (QWERTZ)</option>
+          </select>
+          <select id="selBoardProfile" class="via-select" title="Active keyboard / demo profile"></select>
+          <span id="layoutOptionsBar"></span>
+        </div>
+      </div>
+      <div class="kbd-wrap"><div class="kbd" id="kbdKeymap"></div></div>
+    </div>
+
+    <div class="via-bottom">
+      <div class="via-cats" id="viaCats"></div>
+      <div class="via-keys-pane">
+        <div class="toolbar" style="justify-content: space-between;">
+          <span id="selectedKeyInfo" style="color: var(--accent); font-size: 12px; font-weight: 600;">Click any key to edit</span>
+          <div class="toolbar">
+            <input id="keycodeSearch" type="search" aria-label="Search all keycodes" placeholder="Search all keycodes">
+          </div>
+        </div>
+        <div id="holdTap" hidden>
+          <div class="toolbar">
+            <label>Hold <select id="htHold"></select></label>
+            <label>Tap <select id="htTap"></select></label>
+            <button id="htApply">Apply Hold / Tap</button>
+          </div>
+        </div>
+        <div id="keycodePalette" class="via-keys-grid"></div>
+    <div class="card" id="comboEditor" hidden>
+      <div class="toolbar">
+        <label>Combo <select id="comboSlot" disabled></select></label>
+        <button id="comboRead">Read from keyboard</button>
+        <button id="comboSave" class="primary" disabled>Save combo</button>
+        <button id="comboClear" disabled>Clear combo</button>
+      </div>
+      <div id="comboFields"></div>
+      <output id="comboStatus" aria-live="polite"></output>
+    </div>
+    <div class="card" id="macroEditor" hidden>
+      <h2>Macros</h2>
+      <div class="toolbar" style="margin-bottom: 10px;">
+        <label>Macro #<select id="selMacro"></select></label>
+        <button id="btnReadMacros" disabled>Read from Keyboard</button>
+        <button id="btnWriteMacros" class="primary" disabled>Save Macros</button>
+      </div>
+      <textarea id="txtMacro" rows="4" style="width: 100%; background: #0c0e12; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font: 13px ui-monospace, monospace;" placeholder="Text or {KC_LCTL,KC_C}"></textarea>
+    </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section id="tab-lighting" class="tab-panel" hidden><div class="grid" id="lightingGrid"></div></section>
+  <section id="tab-backup" class="tab-panel" hidden>
+    <div class="card">
+      <div class="ctrl-row"><span>Save all keyboard settings</span><button id="exportBackup">Save</button></div>
+      <div class="ctrl-row"><span>Load all keyboard settings</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
+      <div class="ctrl-row"><span>Reset all keyboard settings</span><button id="resetBackup">Reset</button></div>
+      <div class="ctrl-row"><span>Enter bootloader</span><button id="bootloaderBackup">Bootloader</button></div>
+      <output id="backupStatus" aria-live="polite"></output>
+    </div>
+  </section>
+  <section id="tab-settings" class="tab-panel" hidden>
+    <div class="grid" id="settingsGrid"></div>
+  </section>
+
+
+  <section id="tab-preferences" class="tab-panel" hidden>
+    <div class="card">
+      <label class="ctrl-row">Theme<select id="themeSelect"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="light">Light</option></select></label>
+      <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
+        <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
+      </div></div>
+    </div>
+  </section>
+  <section id="tab-design" class="tab-panel" hidden>
+    <div class="kbd-wrap"><div class="kbd" id="kbdDesign"></div></div>
+    <div class="card">
+      <div class="ctrl-row"><span>Load Draft Definition</span><label class="btn">Load JSON<input id="fileVia" type="file" accept=".json,application/json"></label></div>
+      <label class="ctrl-row">Use V2 definitions (preview)<span class="via-toggle"><input id="designV2" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <label class="ctrl-row">Shown Keyboard Definition<select id="designDefinition"></select></label>
+      <label class="ctrl-row">Show Matrix<span class="via-toggle"><input id="designMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <div class="ctrl-row"><span>Draft Definitions</span><span id="designCount"></span></div>
+      <div id="designDrafts"></div>
+      <output id="designStatus" role="status" aria-live="polite"></output>
+    </div>
+  </section>
+
+  <section id="tab-travel" class="tab-panel" tabindex="-1" hidden>
+    <div class="statbar tester-bar"><div class="toolbar tester-tools">
+      <button id="testerReset">Reset</button>
+      <label class="toolbar">Keyboard matrix<span class="via-toggle"><input id="testerMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      </div><div class="tester-readout"><span id="testerHost"></span>
+      <span id="travelInspector">Hover or press any key to inspect its travel.</span></div>
+      <div class="toolbar tester-actions">
+      <button id="btnSimTravel">Simulate Travel</button>
+      <button id="btnToggleEcDiag" disabled>Enable Analog Stream</button>
+      </div>
+    </div>
+    <div class="kbd-wrap"><div class="kbd" id="kbdTravel"></div></div>
+  </section>
+
+  <section id="tab-cal" class="tab-panel" hidden>
+    <div class="statbar">
+      <span id="calStatus">Calibration idle</span>
+      <button id="btnCalStart" disabled>Start</button>
+      <button id="btnCalFinish" disabled>Finish & Save</button>
+      <button id="btnSimCal">Simulate</button>
+    </div>
+    <div class="kbd-wrap"><div class="kbd" id="kbdCal"></div></div>
+    <div class="card" id="travelCurvePanel" hidden>
+      <h2>Travel curve</h2>
+      <div id="travelCurveSwitch"></div>
+      <div id="travelCurveGraph" hidden>
+        <canvas id="travelCurvePlot" width="840" height="370" role="img"
+          aria-label="Travel in millimetres versus normalized ADC signal in percent"></canvas>
+        <output id="travelCurveStatus" aria-live="polite"></output>
+        <div id="travelCurveControls"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-console" class="tab-panel" hidden>
+    <div class="statbar">
+      <label>Debug device <select id="consoleDevice"></select></label>
+      <button id="consoleChoose">Add device</button>
+      <div class="console-actions">
+        <button id="consoleStart">Start</button>
+        <button id="consoleSave">Save</button>
+        <button id="consoleCopy">Copy</button>
+        <button id="btnClearConsole">Clear</button>
+      </div>
+      <output id="consoleStatus" aria-live="polite"></output>
+    </div>
+    <pre class="console" id="consoleOut"></pre>
+  </section>
+</main>
+
+<!-- Snapshot of keyboards/hhkb_pro/via.json for offline file:// demos. -->
+<script type="application/json" id="kabargaVialDefinition">{"name":"Kabarga DMK","vendorId":"0xCafe","productId":"0x4010","lighting":"qmk_rgblight","matrix":{"rows":7,"cols":6},"layouts":{"labels":["5-Column (Mini)"],"keymap":[[{"y":0.13,"x":3,"c":"#f7f2ea"},"0,3",{"x":8.25},"3,2"],[{"y":-0.75,"x":2},"0,2",{"x":1},"0,4",{"x":6.25},"3,1",{"x":1},"3,3"],[{"y":-0.88,"x":5},"0,5",{"x":4.25},"3,0"],[{"y":-0.75,"x":1},"0,1",{"x":12.25},"3,4"],[{"y":-0.87,"c":"#909596"},"0,0\n\n\n0,0",{"x":14.25},"3,5\n\n\n0,0"],[{"y":-0.75,"x":3,"c":"#f7f2ea"},"1,3",{"x":8.25},"4,2"],[{"y":-0.75,"x":2},"1,2",{"x":1,"n":true},"1,4",{"x":6.25,"n":true},"4,1",{"x":1},"4,3"],[{"y":-0.88,"x":5},"1,5",{"x":4.25},"4,0"],[{"y":-0.75,"x":1},"1,1",{"x":12.25},"4,4"],[{"y":-0.87,"c":"#909596"},"1,0\n\n\n0,0",{"x":14.25},"4,5\n\n\n0,0"],[{"y":-0.75,"x":3,"c":"#f7f2ea"},"2,3",{"x":8.25},"5,2"],[{"y":-0.75,"x":2},"2,2",{"x":1},"2,4",{"x":6.25},"5,1",{"x":1},"5,3"],[{"y":-0.88,"x":5},"2,5",{"x":4.25},"5,0"],[{"y":-0.75,"x":1},"2,1",{"x":12.25},"5,4"],[{"y":-0.87,"c":"#909596"},"2,0\n\n\n0,0",{"x":14.25},"5,5\n\n\n0,0"],[{"y":-0.5,"x":4},"6,3",{"x":6.25},"6,2"],[{"y":-0.88,"x":5,"n":true},"6,4",{"x":4.25,"n":true},"6,1"],[{"y":-0.87,"x":6},"6,5",{"x":2.25},"6,0"]]}}</script>
+<script type="application/json" id="hhkbDemoDefinition">{"name":"HHKB Professional","vendorId":"0xCAFE","productId":"0x4014","customKeycodes":[{"name":"Reserved 0","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"Reserved 1","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"BT Select 1","title":"Select Bluetooth profile 1 (Hybrid)","shortName":"Select 1"},{"name":"BT Select 2","title":"Select Bluetooth profile 2 (Hybrid)","shortName":"Select 2"},{"name":"BT Select 3","title":"Select Bluetooth profile 3 (Hybrid)","shortName":"Select 3"},{"name":"BT Select 4","title":"Select Bluetooth profile 4 (Hybrid)","shortName":"Select 4"},{"name":"BT Pair 1","title":"Pair Bluetooth profile 1 (Hybrid)","shortName":"Pair 1"},{"name":"BT Pair 2","title":"Pair Bluetooth profile 2 (Hybrid)","shortName":"Pair 2"},{"name":"BT Pair 3","title":"Pair Bluetooth profile 3 (Hybrid)","shortName":"Pair 3"},{"name":"BT Pair 4","title":"Pair Bluetooth profile 4 (Hybrid)","shortName":"Pair 4"},{"name":"BT Battery","title":"Show battery level on the orange LED (Hybrid)","shortName":"Battery"},{"name":"BT Power","title":"Turn Hybrid off; hold PC5 to turn it on","shortName":"Power"},{"name":"BT Sleep","title":"Enter Hybrid sleep mode","shortName":"Sleep"},{"name":"BT Pair Last","title":"Pair the last Bluetooth profile","shortName":"Pair Last"},{"name":"BT Profile","title":"Flash the active Bluetooth profile number","shortName":"Profile"},{"name":"BT Next","title":"Select the next Bluetooth profile","shortName":"Next"},{"name":"BT / USB","title":"Switch between the last Bluetooth profile and USB","shortName":"BT / USB"}],"matrix":{"rows":5,"cols":15},"menus":[{"label":"HHKB Settings","content":[{"label":"Scan Rate","content":[{"label":"USB SOF phase lock (this session)","type":"toggle","content":["id_hhkb_sof_lock",0,61]},{"label":"Target scan rate","type":"dropdown","options":[["50 Hz",0],["125 Hz",1],["250 Hz",2],["500 Hz",3],["1000 Hz",4]],"content":["id_hhkb_scan_rate",0,13]},{"label":"At 1000 Hz ADC uses 1x;","type":"label","content":["4x resumes at 500 Hz or less."]},{"label":"ADC oversampling (4x)","type":"toggle","content":["id_hhkb_adc_oversampling",0,18]},{"label":"Battery ADC oversampling 4x","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_oversampling",0,54]}]},{"label":"Behavior","content":[{"label":"Tap-Hold","type":"label","content":["Dual-role key timing (Mod-Tap / Layer-Tap)."]},{"label":"Tapping term (10 ms units)","type":"range","options":[5,50],"content":["id_hhkb_tapping_term",0,14]},{"label":"Permissive hold","type":"toggle","content":["id_hhkb_permissive_hold",0,15]},{"label":"Tap preferred","type":"toggle","content":["id_hhkb_tap_preferred",0,16]},{"label":"Quick tap (10 ms units; 0 disables)","type":"range","options":[0,50],"content":["id_hhkb_quick_tap",0,17]},{"label":"Grave Escape","type":"label","content":["Assign KC_GESC in Keymap > Special > Any."]},{"label":"Ignore modifier in reports","type":"dropdown","options":[["None",0],["Alt",1],["Ctrl",2],["GUI",3]],"content":["id_hhkb_gesc_ignore",0,66]},{"label":"Always Escape with Alt","type":"toggle","content":["id_hhkb_gesc_alt",0,57]},{"label":"Always Escape with Ctrl","type":"toggle","content":["id_hhkb_gesc_ctrl",0,58]},{"label":"Always Escape with GUI","type":"toggle","content":["id_hhkb_gesc_gui",0,59]},{"label":"Always Escape with Shift","type":"toggle","content":["id_hhkb_gesc_shift",0,60]}]},{"label":"Calibration","content":[{"label":"Use travel curve","type":"toggle","content":["id_ec_curve_enabled",0,30]},{"label":"ADC at 1 mm (%)","type":"dropdown","options":[["2%",2],["3%",3],["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94]],"content":["id_ec_curve_31",0,31],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 2 mm (%)","type":"dropdown","options":[["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96]],"content":["id_ec_curve_32",0,32],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 3 mm (%)","type":"dropdown","options":[["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96],["97%",97],["98%",98]],"content":["id_ec_curve_33",0,33],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Maximum travel","type":"dropdown","options":[["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_ec_curve_depth",0,34],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Smoothing","type":"dropdown","options":[["0.0",0],["0.1",1],["0.2",2],["0.3",3],["0.4",4],["0.5",5],["0.6",6],["0.7",7],["0.8",8],["0.9",9],["1.0",10]],"content":["id_ec_curve_smooth",0,35],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Curve status","type":"label","content":["id_ec_curve_status",0,36],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"1. Prepare","type":"label","content":["Enable custom calibration and release all keys."]},{"label":"2. Measure","type":"label","content":["Press Start, then fully press the keys you want to calibrate."]},{"label":"3. Save","type":"label","content":["Press Finish. Disable custom calibration to use defaults."]},{"label":"Use custom calibration","type":"toggle","content":["id_hhkb_calibration",0,2]},{"label":"Live updates","type":"label","content":["Use HID Console for live progress."]},{"label":"Start calibration","type":"button","options":[1],"content":["id_hhkb_cal_start",0,7]},{"label":"Print status to HID Console","type":"button","options":[1],"content":["id_hhkb_cal_refresh",0,27]},{"label":"Finish and save","type":"button","options":[1],"content":["id_hhkb_cal_finish",0,8]},{"label":"Actuation point","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_actuation",0,1]},{"label":"Hysteresis","type":"label","content":["Classic mode: release travel below the actuation point."]},{"label":"With Rapid Trigger","type":"label","content":["Use RT release sensitivity instead of hysteresis."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release hysteresis","type":"dropdown","showIf":"{id_hhkb_rapid_trigger} == 0","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_classic_hysteresis",0,5]}]},{"label":"Rapid Trigger","content":[{"label":"Rapid Trigger","type":"label","content":["After the actuation point, release and re-press follow key movement without returning to the top."]},{"label":"Rapid Trigger","type":"toggle","content":["id_hhkb_rapid_trigger",0,3]},{"label":"Press sensitivity","type":"label","content":["Downward travel required to re-press after release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT press sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_press",0,4],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release sensitivity","type":"label","content":["Upward travel from the deepest point required to release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT release sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_rt_release",0,11],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Bottom dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10]],"content":["id_hhkb_bottom_dz",0,65],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"label","content":["Returning here releases the key and disarms Rapid Trigger."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6]],"content":["id_hhkb_reset",0,6],"showIf":"{id_hhkb_rapid_trigger} == 1"}],"showIf":"{id_firmware_version} == 2 || {id_firmware_version} == 4"},{"label":"LED","content":[{"label":"Blue LED (PA8)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_0",0,9]},{"label":"Orange LED (PA9)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_1",0,10]},{"label":"Show battery level on orange LED","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_led",0,46]},{"label":"Blink orange on low battery","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_low_battery_led",0,47]},{"label":"Blink blue while pairing","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_pairing_led",0,48]},{"label":"Blink blue for active profile","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_profile_led",0,49]}]},{"label":"Power","content":[{"label":"Power Saving Mode","type":"toggle","content":["id_hhkb_power_saving",0,29]},{"label":"Description","type":"label","content":["Powers down sensors, matrix scan, and LEDs when disconnected from USB host."]},{"label":"Sleep after inactivity (min, 0 disables)","type":"range","showIf":"{id_hhkb_hybrid} == 1","options":[0,60],"content":["id_hhkb_bt_sleep",0,40]},{"label":"Wake with matrix","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_matrix_wake",0,41]},{"label":"Power off after sleep (minutes)","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","type":"dropdown","options":[["Never",0],["1",1],["3",3],["5",5],["10",10],["20",20],["30",30],["40",40],["50",50],["60",60]],"content":["id_hhkb_bt_deep_minutes",0,55]},{"label":"Sleep matrix scan rate (Hz)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","options":[["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]],"content":["id_hhkb_bt_sleep_hz",0,56]},{"label":"Battery level (%)","type":"label","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_level",0,50]},{"label":"Show battery now","type":"button","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_show_battery",0,51]},{"label":"PC5 short press (0–0.5 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["No action",0],["Show connected profile",1],["Show battery level",2],["Sleep",3],["Next Bluetooth profile",4],["Last Bluetooth profile / USB",5]],"content":["id_hhkb_bt_button_short",0,52]},{"label":"PC5 long press (2 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["Power off (stock)",0],["Sleep",1],["Pair last Bluetooth profile",2]],"content":["id_hhkb_bt_button_long",0,53]}]},{"label":"Bluetooth","showIf":"{id_hhkb_hybrid} == 1","content":[{"label":"Hybrid support","type":"toggle","content":["id_hhkb_hybrid",0,44],"showIf":"{id_hhkb_hybrid} == 2"},{"label":"Select paired profile","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_slot",0,42]},{"label":"Start pairing (replaces selected profile)","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_pair",0,43]}]},{"label":"SOCD","content":[{"label":"SOCD","type":"toggle","content":["id_socd_enabled",0,68]},{"label":"SOCD mode","type":"dropdown","showIf":"{id_socd_enabled} == 1","options":[["Last Input Priority",0],["Absolute Priority",1],["Neutral",2]],"content":["id_socd_mode",0,69]},{"label":"Vertical priority (W / S)","type":"dropdown","showIf":"{id_socd_enabled} == 1 && {id_socd_mode} == 1","options":[["W over S",0],["S over W",1]],"content":["id_socd_vertical",0,70]},{"label":"Horizontal priority (A / D)","type":"dropdown","showIf":"{id_socd_enabled} == 1 && {id_socd_mode} == 1","options":[["A over D",0],["D over A",1]],"content":["id_socd_horizontal",0,71]},{"label":"Switch delay (ms)","type":"range","showIf":"{id_socd_enabled} == 1","options":[0,31],"content":["id_socd_delay",0,72]}]},{"label":"Debug","content":[{"label":"__dmk_meta","type":"dropdown","options":[["@board|sensing=analog",0],["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms",1],["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms",2],["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min",3],["@ctrl|id=id_ec_curve_31|ui=slider_num",4],["@ctrl|id=id_ec_curve_32|ui=slider_num",5],["@ctrl|id=id_ec_curve_33|ui=slider_num",6],["@ctrl|id=id_ec_curve_depth|ui=slider_num",7],["@ctrl|id=id_ec_curve_smooth|ui=slider_num",8],["@ctrl|id=id_hhkb_actuation|ui=slider_num",9],["@ctrl|id=id_hhkb_classic_hysteresis|ui=slider_num",10],["@ctrl|id=id_hhkb_press|ui=slider_num",11],["@ctrl|id=id_hhkb_rt_release|ui=slider_num",12],["@ctrl|id=id_hhkb_bottom_dz|ui=slider_num",13],["@ctrl|id=id_hhkb_reset|ui=slider_num",14],["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz",15],["@ctrl|id=id_socd_delay|unit=ms",16]],"content":["id_dia_metadata",255,255],"showIf":"{id_kbd_debug_analog} == 256"},{"label":"Firmware Version","type":"label","content":["id_hhkb_fw_version",0,28]},{"label":"Analog Matrix Diagnostics","type":"toggle","content":["id_kbd_debug_analog",0,19]},{"label":"USB Report Diagnostics","type":"toggle","content":["id_hhkb_debug_usb",0,62]},{"label":"VIA Telemetry Diagnostics","type":"toggle","content":["id_hhkb_debug_via",0,23]},{"label":"Polling Rate Diagnostics","type":"toggle","content":["id_hhkb_debug_rate",0,24]},{"label":"Calibration Diagnostics","type":"toggle","content":["id_hhkb_debug_cal",0,25]},{"label":"EEPROM Write Diagnostics","type":"toggle","content":["id_hhkb_debug_eeprom",0,67]},{"label":"Reset and recovery","type":"label","content":["Erase DMK settings or return to Bank 1."]},{"label":"Arm reset / stock recovery","type":"toggle","content":["id_dmk_reset_arm",0,37]},{"label":"Erase DMK EEPROM and restart","type":"button","options":[1],"content":["id_dmk_reset_execute",0,38],"showIf":"{id_dmk_reset_arm} == 1"},{"label":"Return to stock Bank 1","type":"button","options":[1],"content":["id_hhkb_recovery_execute",0,64],"showIf":"{id_dmk_reset_arm} == 1"}]}]}],"layouts":{"labels":[["Layout","ANSI","JIS"]],"keymap":[["1,0\nesc\n\n0,0","1,3\n!\n1\n0,0","1,1\n@\n2\n0,0","1,2\n#\n3\n0,0","1,4\n$\n4\n0,0","1,5\n%\n5\n0,0","1,6\n^\n6\n0,0","1,7\n&\n7\n0,0","1,11\n*\n8\n0,0","1,8\n(\n9\n0,0","1,9\n)\n0\n0,0","1,10\n_\n-\n0,0","1,12\n+\n=\n0,0","1,14\n|\n\\\n0,0","1,13\n~\n`\n0,0"],[{"w":1.5},"2,0\nTab\n\n0,0","2,3\nQ\n\n0,0","2,1\nW\n\n0,0","2,2\nE\n\n0,0","2,4\nR\n\n0,0","2,5\nT\n\n0,0","2,7\nY\n\n0,0","2,11\nU\n\n0,0","2,8\nI\n\n0,0","2,9\nO\n\n0,0","2,10\nP\n\n0,0","2,12\n{\n[\n0,0","2,14\n}\n]\n0,0",{"w":1.5},"2,13\nDelete\n\n0,0"],[{"w":1.75},"3,0\nCtrl\n\n0,0","3,3\nA\n\n0,0","3,1\nS\n\n0,0","3,2\nD\n\n0,0","0,5\nF\n\n0,0","2,6\nG\n\n0,0","3,7\nH\n\n0,0","3,11\nJ\n\n0,0","3,8\nK\n\n0,0","3,9\nL\n\n0,0","3,10\n:\n;\n0,0","3,12\n\"\n'\n0,0",{"w":2.25},"3,14\nReturn\n\n0,0"],[{"w":2.25},"0,0\nShift\n\n0,0","0,1\nZ\n\n0,0","0,2\nX\n\n0,0","3,4\nC\n\n0,0","3,5\nV\n\n0,0","3,6\nB\n\n0,0","0,7\nN\n\n0,0","0,11\nM\n\n0,0","0,8\n\u003c\n,\n0,0","0,9\n>\n.\n0,0","0,12\n?\n/\n0,0",{"w":1.75},"0,14\nShift\n\n0,0","3,13\nFn\n\n0,0"],[{"x":1.5,"w":1},"0,3\nOption\n\n0,0",{"w":1.5},"0,4\n⌘\n\n0,0",{"w":6},"0,6\nSpace\n\n0,0",{"w":1.5},"0,10\n⌘\n\n0,0",{"w":1},"0,13\nOption\n\n0,0"],[{"y":1},"4,0\nEsc\n\n0,1","4,3\n1\n\n0,1","4,2\n2\n\n0,1","4,4\n3\n\n0,1","4,5\n4\n\n0,1","4,6\n5\n\n0,1","4,7\n6\n\n0,1","4,11\n7\n\n0,1","4,8\n8\n\n0,1","4,9\n9\n\n0,1","4,10\n0\n\n0,1","4,12\n-\n\n0,1","4,14\n^\n\n0,1","4,13\n¥\n\n0,1","2,13\nBackspace\n\n0,1"],[{"w":1.5},"2,0\nTab\n\n0,1","2,3\nQ\n\n0,1","2,2\nW\n\n0,1","2,4\nE\n\n0,1","2,5\nR\n\n0,1","2,6\nT\n\n0,1","2,7\nY\n\n0,1","2,11\nU\n\n0,1","2,8\nI\n\n0,1","2,9\nO\n\n0,1","2,10\nP\n\n0,1","2,12\n@\n\n0,1","2,14\n[\n\n0,1",{"x":0.25,"w":1.25,"h":2,"x2":-0.25,"w2":1.5,"h2":1},"0,13\nEnter\n\n0,1"],[{"w":1.75},"0,0\nCtrl\n\n0,1","0,3\nA\n\n0,1","0,2\nS\n\n0,1","0,4\nD\n\n0,1","0,5\nF\n\n0,1","0,6\nG\n\n0,1","0,7\nH\n\n0,1","0,11\nJ\n\n0,1","0,8\nK\n\n0,1","0,9\nL\n\n0,1","0,10\n;\n\n0,1","0,12\n:\n\n0,1","0,14\n]\n\n0,1"],[{"w":2},"3,0\nShift\n\n0,1","3,3\nZ\n\n0,1","3,2\nX\n\n0,1","3,4\nC\n\n0,1","3,5\nV\n\n0,1","3,6\nB\n\n0,1","3,7\nN\n\n0,1","3,11\nM\n\n0,1","3,8\n,\n\n0,1","3,9\n.\n\n0,1","3,10\n/\n\n0,1","3,12\nRo\n\n0,1","3,14\n↑\n\n0,1","3,13\nShift\n\n0,1"],["4,1\nFn\n\n0,1",{"x":0.25},"1,1\n半/全\n\n0,1","1,3\nGUI\n\n0,1","0,1\nAlt\n\n0,1","3,1\nMuhenkan\n\n0,1",{"w":2.5},"1,6\nSpace\n\n0,1","1,11\nHenkan\n\n0,1","1,8\nKana\n\n0,1","1,9\nAlt\n\n0,1","1,10\nFn\n\n0,1",{"x":0.25},"1,12\n←\n\n0,1","1,14\n↓\n\n0,1","1,13\n→\n\n0,1"]]}}</script>
+<script>
+// --- VIA v3 & DMK Console WebHID Protocol (no external dependencies) ---
+const VIA_UP = 0xFF60, VIA_U = 0x61;
+const CON_UP = 0xFF31, CON_U = 0x74;
+const VIA_CMD = {
+  PROTO: 0x01,
+  GET_KEYBOARD_VALUE: 0x02,
+  GET_KEYCODE: 0x04,
+  SET_KEYCODE: 0x05,
+  SET_CUSTOM: 0x07,
+  GET_CUSTOM: 0x08,
+  SAVE_CUSTOM: 0x09,
+  EEPROM_RESET: 0x0A,
+  BOOTLOADER_JUMP: 0x0B,
+  MACRO_COUNT: 0x0C,
+  MACRO_SIZE: 0x0D,
+  MACRO_GET: 0x0E,
+  MACRO_SET: 0x0F,
+  LAYER_COUNT: 0x11
+};
+
+const BUILTIN_MENUS = {
+  qmk_backlight: {
+    label: "Backlight",
+    content: [{
+      label: "QMK Backlight",
+      content: [
+        { label: "Brightness", type: "range", options: [0, 255], content: ["id_qmk_backlight_brightness", 1, 1] },
+        { label: "Breathing", type: "toggle", content: ["id_qmk_backlight_effect", 1, 2] }
+      ]
+    }]
+  },
+  qmk_rgblight: {
+    label: "RGB Underglow",
+    content: [{
+      label: "QMK RGBLight",
+      content: [
+        { label: "Brightness", type: "range", options: [0, 255], content: ["id_qmk_rgblight_brightness", 2, 1] },
+        { label: "Effect", type: "range", options: [0, 45], content: ["id_qmk_rgblight_effect", 2, 2] },
+        { label: "Speed", type: "range", options: [0, 255], content: ["id_qmk_rgblight_effect_speed", 2, 3] },
+        { label: "Color", type: "color", content: ["id_qmk_rgblight_color", 2, 4] }
+      ]
+    }]
+  },
+  qmk_rgb_matrix: {
+    label: "RGB Matrix",
+    content: [{
+      label: "QMK RGB Matrix",
+      content: [
+        { label: "Brightness", type: "range", options: [0, 255], content: ["id_qmk_rgb_matrix_brightness", 3, 1] },
+        { label: "Effect", type: "range", options: [0, 45], content: ["id_qmk_rgb_matrix_effect", 3, 2] },
+        { label: "Speed", type: "range", options: [0, 255], content: ["id_qmk_rgb_matrix_effect_speed", 3, 3] },
+        { label: "Color", type: "color", content: ["id_qmk_rgb_matrix_color", 3, 4] }
+      ]
+    }]
+  }
+};
+
+const state = {
+  viaDev: null,
+  conDev: null,
+  viaIds: null,
+  def: null,
+  board: { sensing: "digital", caps: new Set() },
+  ctrlMeta: new Map(), // id -> { unit, scale, step, ui, req }
+  tabMeta: new Map(),  // tabId -> { req }
+  values: new Map(),   // id -> raw control value
+  labels: new Map(),   // id -> read-only VIA text
+  simTimer: null,
+  calDone: new Set(),
+  layoutOpt: 0,
+  displayLayout: "en-us",
+  activeCat: "BASIC",
+  demoMode: "analog",
+  layerCount: 4,
+  activeLayer: 0,
+  selectedKey: null, // { r, c }
+  keymap: new Map(), // "layer:r,c" -> uint16
+  macroCount: 16,
+  macros: Array(16).fill("")
+};
+
+const $ = (id) => document.getElementById(id);
+
+const consoleDevices = new Set();
+const consoleReaders = new WeakSet();
+const consoleLines = [];
+let consoleRunning = false;
+let demoConsoleActive = false;
+let demoCalibrationActive = false;
+function isDemoProfile() {
+  return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
+}
+function recordConsoleLine(line) {
+  consoleLines.push(line);
+  logConsole(line);
+}
+function emitDemoLine(line) {
+  if (!isDemoProfile()) return;
+  if (consoleRunning && demoConsoleActive) recordConsoleLine(line);
+  handleConsoleLine(line);
+}
+function printDemoCalibration() {
+  const missing = [...$("kbdCal").querySelectorAll(".keycap")]
+    .map((cap) => cap.dataset.rc).filter((rc) => !state.calDone.has(rc))
+    .map((rc) => "R" + rc.replace(",", " C"));
+  emitDemoLine(`[CAL] ${demoCalibrationActive ? "missing" : "unchanged"}: ${missing.join(" ") || "none"}`);
+}
+function simulateButtonCommand(id) {
+  if (!isDemoProfile()) return;
+  if (id === "id_hhkb_cal_refresh") {
+    if (!consoleRunning || !demoConsoleActive) {
+      demoConsoleActive = true;
+      consoleRunning = true;
+      renderConsoleDevices();
+      $("consoleStatus").textContent = "Recording demo";
+    }
+    printDemoCalibration();
+  } else if (id === "id_hhkb_cal_start") {
+    demoCalibrationActive = true;
+    state.calDone.clear();
+    renderKeyboard("kbdCal");
+    printDemoCalibration();
+  } else if (id === "id_hhkb_cal_finish") {
+    printDemoCalibration();
+    demoCalibrationActive = false;
+  } else if (id === "id_hhkb_bt_show_battery") {
+    emitDemoLine("[BAT] level=76% (demo)");
+  }
+}
+function logConsole(line) {
+  const pre = $("consoleOut");
+  const atBottom = pre.scrollHeight - pre.clientHeight - pre.scrollTop < 12;
+  pre.textContent += line + "\n";
+  if (atBottom) pre.scrollTop = pre.scrollHeight;
+}
+
+function findChannels(dev, up, usage) {
+  for (const c of dev.collections) {
+    if (c.usagePage === up && c.usage === usage && c.inputReports?.[0] && c.outputReports?.[0]) {
+      return { input: c.inputReports[0].reportId, output: c.outputReports[0].reportId };
+    }
+  }
+  return null;
+}
+
+let viaWait = null;
+let viaQueue = Promise.resolve();
+function viaCommand(bytes, timeout = 1500, active) {
+  const result = viaQueue.then(() => !active || active() ? exchangeVia(bytes, timeout) : null);
+  viaQueue = result.catch(() => {});
+  return result;
+}
+async function exchangeVia(bytes, timeout) {
+  if (!state.viaDev?.opened || !state.viaIds) throw Error("VIA device not connected");
+  if (bytes.length > 32) throw Error("VIA report is too long.");
+  const pkt = Uint8Array.from([...bytes, ...Array(32 - bytes.length).fill(0)]);
+  let timer;
+  const p = new Promise((resolve, reject) => {
+    viaWait = resolve;
+    timer = setTimeout(() => { viaWait = null; reject(Error("VIA timeout")); }, timeout);
+  });
+  try { return await Promise.all([state.viaDev.sendReport(state.viaIds.output, pkt), p]).then(([, reply]) => reply); }
+  finally { clearTimeout(timer); viaWait = null; }
+}
+
+async function syncDeviceState({ includeLayerCount = false, includeCombos = true } = {}) {
+  if (includeLayerCount) {
+    try {
+      const lc = await viaCommand([VIA_CMD.LAYER_COUNT]);
+      if (lc[1] > 0) state.layerCount = lc[1];
+    } catch (_) {}
+  }
+  await refreshKeymapLayer(state.activeLayer);
+  await refreshAllControls();
+  try { await loadMacros(); } catch (error) { logConsole(error.message); }
+  if (includeCombos) {
+    state.comboCount = null;
+    try {
+      const reply = await viaCommand([0xFE, 0x0D, 0], 450);
+      state.comboCount = reply[0] === 0 ? reply[1] : 0;
+    } catch (_) {}
+  }
+  renderAll();
+}
+
+async function connectWebHID() {
+  if (!navigator.hid) return alert("WebHID is unavailable in this browser.");
+  const viaList = await navigator.hid.requestDevice({
+    filters: [{ usagePage: VIA_UP, usage: VIA_U }]
+  });
+  if (!viaList.length) return;
+  const nextDevice = viaList[0];
+  if (nextDevice === state.viaDev && nextDevice.opened) return;
+  if (state.viaDev?.opened) await state.viaDev.close();
+  state.viaDev = nextDevice;
+  if (demoConsoleActive) {
+    demoConsoleActive = false;
+    consoleRunning = false;
+    $("consoleStatus").textContent = "Stopped";
+  }
+  if (!state.viaDev.opened) await state.viaDev.open();
+  state.viaIds = findChannels(state.viaDev, VIA_UP, VIA_U);
+  state.viaDev.addEventListener("inputreport", (e) => {
+    if (viaWait && e.currentTarget === state.viaDev && e.reportId === state.viaIds.input) {
+      const fn = viaWait; viaWait = null;
+      fn(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice());
+    }
+  });
+  const id = definitionId(nextDevice);
+  if (definitionId(state.def) !== id) useDefinition((savedDefinitions()[id]?.diaPreviewV2 ? null : savedDefinitions()[id]) || null);
+  if (state.def) rememberDefinition(state.def);
+  try {
+    const proto = await viaCommand([VIA_CMD.PROTO]);
+    const version = (proto[1] << 8) | proto[2];
+    state.vialProtocol = 0;
+    if (version === 9) {
+      const reply = await viaCommand([0xFE, 0x00]);
+      state.vialProtocol = new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
+      if (state.vialProtocol < 1 || state.vialProtocol > 6) throw Error("Unsupported Vial protocol.");
+      if (isKabarga(nextDevice)) {
+        useDefinition(JSON.parse($("kabargaVialDefinition").textContent));
+        await refreshKabargaLayout();
+      }
+    } else if (version < 11) {
+      throw Error("DIA requires VIA v3 or Vial firmware.");
+    }
+    logConsole(`[DIA] Connected ${nextDevice.productName} (${state.vialProtocol ? `Vial v${state.vialProtocol}` : `VIA v${version}`})`);
+  } catch (error) {
+    await nextDevice.close();
+    state.viaDev = null;
+    state.viaIds = null;
+    renderAll();
+    throw error;
+  }
+  renderConnection();
+
+  try { await refreshConsoleDevices(); }
+  catch (error) { $("consoleStatus").textContent = error.message; }
+
+  $("btnToggleEcDiag").disabled = !state.conDev?.opened;
+  $("btnReadMacros").disabled = false;
+  $("btnWriteMacros").disabled = false;
+  await syncDeviceState({ includeLayerCount: true, includeCombos: true });
+}
+
+// Hidden __dmk_meta dropdown options provide DIA-only tags. Keep the VIA IDs and
+// tuples intact: "@ctrl|id=id_time|scale=10|step=10|unit=ms".
+// Menu routing: "@menu|id=Per-LED Color|tab=lighting" (or tab=settings).
+// For definitions without metadata, id_time__dia_10_ms and "Time [10, ms]"
+// both mean one raw count is 10 ms, with one raw count per display step.
+function* diaMetadata(nodes) {
+  for (const node of nodes || []) {
+    if (node?.label === "__dmk_meta" && Array.isArray(node.options)) yield node.options;
+    if (Array.isArray(node?.content)) yield* diaMetadata(node.content);
+  }
+}
+
+function parseMetaFromDef(def) {
+  state.board = { sensing: "digital", caps: new Set() };
+  state.ctrlMeta.clear();
+  state.tabMeta.clear();
+  state.menuMeta = new Map();
+
+  for (const options of diaMetadata(def.menus)) {
+    for (const opt of options) {
+      const raw = Array.isArray(opt) ? String(opt[0]) : String(opt);
+      const [kind, ...pairs] = raw.split("|");
+      const kv = Object.fromEntries(pairs.map((p) => {
+        const i = p.indexOf("=");
+        return i > 0 ? [p.slice(0, i), p.slice(i + 1)] : [p, "1"];
+      }));
+      if (kind === "@board") {
+        state.board.sensing = kv.sensing === "analog" ? "analog" : "digital";
+        state.board.caps = new Set((kv.caps || "").split(",").filter(Boolean));
+      } else if (kind === "@ctrl" && kv.id) {
+        state.ctrlMeta.set(kv.id, {
+          unit: kv.unit || "",
+          scale: kv.scale ? Number(kv.scale) : 1,
+          step: kv.step ? Number(kv.step) : 1,
+          ui: kv.ui || "",
+          req: (kv.req || "").split(",").filter(Boolean)
+        });
+      } else if (kind === "@menu" && kv.id) {
+        state.menuMeta.set(kv.id, {tab: kv.tab, req: (kv.req || "").split(",").filter(Boolean)});
+      } else if (kind === "@tab" && kv.id) {
+        state.tabMeta.set(kv.id, { req: (kv.req || "").split(",").filter(Boolean) });
+      }
+    }
+  }
+}
+
+function hasCaps(reqList) {
+  if (!reqList || !reqList.length) return true;
+  return reqList.every((tag) => {
+    if (tag === "analog" || tag === "digital") return state.board.sensing === tag;
+    if (tag === "cal" || tag === "travel") return state.board.sensing === "analog";
+    if (tag === "scan_diag") return true;
+    return state.board.caps.has(tag);
+  });
+}
+
+function evalShowIf(expr) {
+  if (!expr) return true;
+  const compare = {
+    "==": (a, b) => a === b, "!=": (a, b) => a !== b,
+    ">=": (a, b) => a >= b, "<=": (a, b) => a <= b,
+    ">": (a, b) => a > b, "<": (a, b) => a < b,
+  };
+  return expr.split("||").some((branch) => branch.split("&&").every((term) => {
+    const match = term.trim().match(/^\{([^}]+)\}\s*(==|!=|>=|<=|>|<)\s*(-?\d+)$/);
+    return match && compare[match[2]](state.values.get(match[1]) ?? 0, Number(match[3]));
+  }));
+}
+
+// --- Rendering ---
+function renderConnection() {
+  const status = $("connectionStatus");
+  const connected = Boolean(state.viaDev?.opened);
+  const demo = !connected && isDemoProfile();
+  const showStart = !connected && !demo;
+  status.dataset.state = connected ? "connected" : demo ? "demo" : "disconnected";
+  status.textContent = connected ? "Connected" : demo ? "Demo" : "Disconnected";
+  status.title = connected ? state.viaDev.productName || "Keyboard connected" : "";
+  $("startChoice").hidden = !showStart;
+  $("tabBar").inert = showStart;
+}
+function renderTabAvailability() {
+  renderConnection();
+  const pages = controlPages();
+  document.querySelectorAll("#tabBar button").forEach((btn) => {
+    const required = [...(btn.dataset.req ? [btn.dataset.req] : []), ...(state.tabMeta.get(btn.dataset.tab)?.req || [])];
+    const tab = btn.dataset.tab;
+    const ok = hasCaps(required) && (tab !== "lighting" && tab !== "settings" || Boolean(pages[tab].length));
+    btn.hidden = !ok;
+    if (!ok && btn.classList.contains("active")) switchTab("preferences");
+  });
+}
+
+const controlTypes = new Set(["range", "toggle", "dropdown", "color", "button", "keycode", "label"]);
+function menus() {
+  return (state.def?.menus || []).flatMap((menu) => {
+    if (menu === "qmk_backlight_rgblight") return [BUILTIN_MENUS.qmk_backlight, BUILTIN_MENUS.qmk_rgblight];
+    return typeof menu === "string" ? [BUILTIN_MENUS[menu]].filter(Boolean) : [menu];
+  }).filter((menu) => menu?.label && menu.label !== "__dmk_meta");
+}
+function binding(control) {
+  const [id, ...address] = control.content || [];
+  if (!controlTypes.has(control.type) || control.label === "__dmk_meta" ||
+      typeof id !== "string" || address.length < 2 || address.length > 29 ||
+      !address.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) return null;
+  const wide = control.type === "keycode" || (Array.isArray(control.options) ? control.options : []).some((option) =>
+    (Array.isArray(option) ? option[1] : option) > 255);
+  return { id, address, wide, color: control.type === "color", text: control.type === "label" };
+}
+function controls(includeLabels = false) {
+  return menus().flatMap((menu) => (menu.content || []).flatMap((group) => group.content || []))
+    .filter((control) => control.type !== "button" && (includeLabels || control.type !== "label"))
+    .map(binding).filter(Boolean);
+}
+async function readControl({id, address, wide, color, text}) {
+  const reply = await viaCommand([VIA_CMD.GET_CUSTOM, ...address]);
+  const offset = 1 + address.length;
+  if (reply[0] !== VIA_CMD.GET_CUSTOM) throw Error(`Cannot read ${id}`);
+  if (text) {
+    const end = reply.indexOf(0, offset);
+    state.labels.set(id, new TextDecoder().decode(reply.subarray(offset, end < 0 ? reply.length : end)));
+    return;
+  }
+  state.values.set(id, color ? [reply[offset], reply[offset + 1]] :
+    wide ? (reply[offset] << 8) | reply[offset + 1] : reply[offset]);
+}
+async function writeControl({id, address, wide, color}, value) {
+  if (state.viaDev?.opened) {
+    const bytes = color ? value : wide ? [value >> 8, value & 255] : [value];
+    const reply = await viaCommand([VIA_CMD.SET_CUSTOM, ...address, ...bytes]);
+    if (reply[0] !== VIA_CMD.SET_CUSTOM) throw Error(`Cannot write ${id}`);
+  }
+  state.values.set(id, value);
+}
+async function refreshAllControls(strict = false) {
+  if (!state.viaDev?.opened) return;
+  if (JSON.stringify(state.def?.menus || []).includes("{id_firmware_version}")) {
+    state.values.delete("id_firmware_version");
+    try {
+      const reply = await viaCommand([0x02, 0x04]);
+      if (reply.length >= 6 && reply[0] === 0x02 && reply[1] === 0x04) {
+        state.values.set("id_firmware_version", reply[2] * 0x1000000 + reply[3] * 0x10000 + reply[4] * 0x100 + reply[5]);
+      }
+    } catch (error) { logConsole(`[ERR] Firmware version: ${error.message}`); }
+  }
+  state.labels.clear();
+  for (const item of controls(true)) {
+    try { await readControl(item); } catch (error) { if (strict && !item.text) throw error; }
+  }
+}
+
+function rangeMeta(control, id) {
+  const suffix = control.label.match(/\s*\[([\d.]+),\s*([^\]]*)\]$/);
+  const inline = id.match(/__dia_([\d.]+)_([a-zA-Z]+)$/);
+  const meta = state.ctrlMeta.get(id);
+  const usable = (value, fallback) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback;
+  const scale = usable(meta?.scale ?? inline?.[1] ?? suffix?.[1], 1);
+  const label = suffix ? control.label.slice(0, suffix.index) : meta?.unit
+    ? control.label.replace(/\s*\((?:[\d.]+\s+(?:ms|s|min) units|ms|min)(?:[;,]\s*0 disables)?\)$/, "")
+    : control.label;
+  return { label,
+    scale, step: usable(meta?.step, scale), unit: meta?.unit || inline?.[2] || suffix?.[2] || "" };
+}
+
+// DIA converts only explicitly tagged, evenly spaced numeric dropdowns.
+function numericDropdown(control) {
+  if (control.type !== "dropdown" || !Array.isArray(control.options) || control.options.length < 2) return null;
+  const options = control.options.map((option, index) => {
+    const [label, raw] = Array.isArray(option) ? option : [option, index];
+    const match = String(label).trim().match(/^([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*([^\d]*?)$/u);
+    if (!match || !Number.isInteger(raw) || raw < 0 || raw > 65535) return null;
+    return {value: Number(match[1].replace(",", ".")), raw, unit: match[2], decimals: match[1].split(/[.,]/)[1]?.length || 0};
+  });
+  if (options.some((option) => !option) || new Set(options.map(({raw}) => raw)).size !== options.length) return null;
+  const {value: min, unit} = options[0];
+  const step = Number((options[1].value - min).toPrecision(12));
+  if (!(step > 0) || options.some((option, index) =>
+      option.unit !== unit || Math.abs(option.value - (min + index * step)) > 1e-8 * step)) return null;
+  return {options, min, step, unit, decimals: Math.max(...options.map((option) => option.decimals))};
+}
+
+function isControlVisible(control) {
+  if (!control?.type || control.label === "__dmk_meta") return false;
+  const item = binding(control);
+  const meta = item && state.ctrlMeta.get(item.id);
+  return (item || control.type === "label") && (!meta || hasCaps(meta.req)) && evalShowIf(control.showIf);
+}
+function controlPages() {
+  const pages = { settings: [], lighting: [] };
+  const builtInLighting = new Set([BUILTIN_MENUS.qmk_backlight, BUILTIN_MENUS.qmk_rgblight, BUILTIN_MENUS.qmk_rgb_matrix]);
+  for (const top of menus()) {
+    const {tab, req} = state.menuMeta.get(top.label) || {};
+    if (!hasCaps(req)) continue;
+    const kind = tab === "lighting" || (!tab && (builtInLighting.has(top) || top.label === "RGB Global")) ? "lighting" : "settings";
+    if (!evalShowIf(top.showIf)) continue;
+    for (const sub of top.content || []) {
+      if (evalShowIf(sub.showIf) && sub.content?.some(isControlVisible)) {
+        pages[kind].push({top, sub});
+      }
+    }
+  }
+  return pages;
+}
+const curveDefaults = [15, 50, 80, 40, 10];
+const curveParameters = [
+  ["id_ec_curve_31", "ADC at 1 mm [1, %]", 2, 94],
+  ["id_ec_curve_32", "ADC at 2 mm [1, %]", 4, 96],
+  ["id_ec_curve_33", "ADC at 3 mm [1, %]", 6, 98],
+  ["id_ec_curve_depth", "Maximum travel [0.1, mm]", 31, 45],
+  ["id_ec_curve_smooth", "Smoothing [0.1, ]", 0, 10],
+];
+
+// Same sample grid, monotone interpolation and slope guard as ec_curve_visualizer.py.
+function buildTravelLut([p1, p2, p3, depth, smoothing]) {
+  const values = [p1, p2, p3, depth, smoothing];
+  if (curveParameters.some(([, , min, max], i) => !Number.isInteger(values[i]) || values[i] < min || values[i] > max)) {
+    throw Error("A calibration point, maximum travel or smoothing is out of range.");
+  }
+  const x = [0, p1 * 10, p2 * 10, p3 * 10, 1000];
+  const y = [0, 250, 500, 750, depth * 25];
+  const h = x.slice(1).map((right, i) => right - x[i]);
+  if (Math.min(...h) < 20) throw Error("ADC points must increase by at least 2 percentage points.");
+  const d = h.map((length, i) => (y[i + 1] - y[i]) / length);
+  const edge = (h0, h1, d0, d1) => Math.max(0, ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1));
+  const slope = [edge(h[0], h[1], d[0], d[1])];
+  for (let i = 1; i < 4; i++) {
+    const left = 2 * h[i] + h[i - 1], right = h[i] + 2 * h[i - 1];
+    slope.push((left + right) / (left / d[i - 1] + right / d[i]));
+  }
+  slope.push(edge(h[3], h[2], d[3], d[2]));
+  const lut = [];
+  let segment = 0;
+  for (let signal = 0; signal <= 1000; signal += 8) {
+    if (segment < 3 && signal >= x[segment + 1]) segment++;
+    const u = (signal - x[segment]) / h[segment];
+    const a = y[segment], b = y[segment + 1], delta = b - a;
+    const linear = a + u * delta;
+    const cubic = a + u * u * (3 - 2 * u) * delta + h[segment] * u * (1 - u) *
+      ((1 - u) * slope[segment] - u * slope[segment + 1]);
+    lut.push(Math.max(lut.at(-1) ?? 0, Math.floor(linear + smoothing / 10 * (cubic - linear) + 0.5)));
+  }
+  if (lut.some((value, i) => i >= 8 && value - lut[i - 1] > 32)) {
+    throw Error("Curve too steep above the reset zone (maximum 4×).");
+  }
+  return lut;
+}
+function renderTravelCurve() {
+  if ($("travelCurvePanel").hidden) return;
+  const graph = $("travelCurveGraph");
+  graph.hidden = !state.values.get("id_ec_curve_enabled");
+  if (graph.hidden) return;
+  const actual = Boolean(state.viaDev?.opened);
+  const values = curveParameters.map(([id], i) => state.values.get(id) ?? (actual ? undefined : curveDefaults[i]));
+  const status = $("travelCurveStatus"), canvas = $("travelCurvePlot"), ctx = canvas.getContext("2d");
+  const colors = getComputedStyle(canvas);
+  const color = (key) => colors.getPropertyValue("--" + key).trim();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const left = 75, top = 22, width = 735, height = 280;
+  const x = (mm) => left + width * mm / 4.6;
+  const y = (pct) => top + height * (1 - pct / 100);
+  const path = (points, stroke, weight = 1) => {
+    ctx.beginPath();
+    points.forEach(([mm, pct], i) => i ? ctx.lineTo(x(mm), y(pct)) : ctx.moveTo(x(mm), y(pct)));
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = weight;
+    ctx.stroke();
+  };
+  ctx.font = "14px system-ui";
+  ctx.fillStyle = color("muted");
+  ctx.textAlign = "center";
+  for (let mm = 0; mm <= 4.5; mm += 0.5) {
+    path([[mm, 0], [mm, 100]], color("border"));
+    ctx.fillText(String(mm), x(mm), y(0) + 21);
+  }
+  ctx.textAlign = "right";
+  for (let pct = 0; pct <= 100; pct += 20) {
+    path([[0, pct], [4.6, pct]], color("border"));
+    ctx.fillText(String(pct), left - 9, y(pct) + 4);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText("Travel (mm)", left + width / 2, 353);
+  ctx.save();
+  ctx.translate(19, top + height / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Normalized ADC signal (%)", 0, 0);
+  ctx.restore();
+
+  status.dataset.invalid = "false";
+  if (values.some((value) => value === undefined)) {
+    status.textContent = "Waiting for curve values from the keyboard.";
+    return;
+  }
+  const [p1, p2, p3, depth] = values;
+  let points;
+  try {
+    const lut = buildTravelLut(values);
+    points = lut.map((travel, i) => [travel / 250, i * 0.8]);
+    status.textContent = "Valid firmware lookup table";
+  } catch (error) {
+    points = [[0, 0], [4, 100]];
+    status.dataset.invalid = "true";
+    status.textContent = `${error.message} Standard response shown.`;
+  }
+  path(points, color("accent"), 3);
+  ctx.fillStyle = color("warn");
+  for (const [mm, pct] of [[0, 0], [1, p1], [2, p2], [3, p3], [depth / 10, 100]]) {
+    ctx.beginPath();
+    ctx.arc(x(mm), y(pct), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = "left";
+  ctx.fillStyle = color("accent");
+  ctx.fillText(status.dataset.invalid === "true" ? "Standard response" : "Firmware lookup table", x(2.65), y(13));
+  ctx.fillStyle = color("warn");
+  ctx.fillText("Calibration points", x(2.65), y(5));
+}
+
+function buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal) {
+  const box = document.createElement("div");
+  box.className = "ctrl-input";
+  const numeric = meta?.ui === "slider_num" ? numericDropdown(c) : null;
+  const {label, scale, step} = range;
+  const unit = numeric?.unit || range.unit;
+
+  if (c.type === "toggle") {
+    const lbl = document.createElement("label");
+    lbl.className = "via-toggle";
+    const inp = document.createElement("input");
+    inp.type = "checkbox";
+    inp.setAttribute("role", "switch");
+    const [off, on] = c.options || [0, 1];
+    inp.checked = rawVal === on;
+    inp.onchange = () => sendVal(inp.checked ? on : off);
+    inp.setAttribute("aria-label", label);
+    const track = document.createElement("span");
+    track.className = "via-toggle-track";
+    const thumb = document.createElement("span");
+    thumb.className = "via-toggle-thumb";
+    track.appendChild(thumb);
+    lbl.append(inp, track);
+    box.appendChild(lbl);
+  } else if (c.type === "dropdown" && !numeric && Array.isArray(c.options)) {
+    const sel = document.createElement("select");
+    c.options.forEach((opt, idx) => {
+      const [lbl, val] = Array.isArray(opt) ? opt : [String(opt), idx];
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = lbl;
+      if (Number(val) === Number(rawVal)) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.setAttribute("aria-label", label);
+    sel.onchange = () => sendVal(Number(sel.value));
+    box.appendChild(sel);
+  } else if (c.type === "range" || numeric) {
+    const [minR, maxR] = numeric ? [0, numeric.options.length - 1] : c.options || [0, 255];
+    const rawStep = numeric ? 1 : Math.max(1, Math.round(step / scale));
+    const displayStep = numeric?.step ?? Number((rawStep * scale).toPrecision(12));
+    const decimals = Math.min(12, Math.max(numeric?.decimals ?? 0,
+      (String(displayStep).split(".")[1] || "").length));
+    const display = (position) => (numeric ? numeric.options[position].value : position * scale).toFixed(decimals);
+    const position = numeric ? Math.max(0, numeric.options.findIndex(({raw}) => raw === rawVal)) : rawVal;
+    const send = (index) => sendVal(numeric ? numeric.options[index].raw : index);
+    const number = document.createElement("input");
+    number.type = "text";
+    number.inputMode = "decimal";
+    number.spellcheck = false;
+    number.min = display(minR);
+    number.max = display(maxR);
+    number.step = String(displayStep);
+    number.value = display(position);
+    number.setAttribute("aria-label", label + (unit ? ` (${unit})` : ""));
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = minR;
+    slider.max = maxR;
+    slider.step = rawStep;
+    slider.value = position;
+    slider.setAttribute("aria-label", label);
+    slider.oninput = () => { number.value = display(Number(slider.value)); };
+    slider.onchange = () => send(Number(slider.value));
+    number.onchange = () => {
+      const text = number.value.trim();
+      const entered = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
+      const index = Number.isFinite(entered) ? Math.min(maxR, Math.max(minR,
+        minR + Math.round((entered - Number(number.min)) / displayStep) * rawStep)) : Number(slider.value);
+      number.value = display(index);
+      slider.value = index;
+      send(index);
+    };
+    if (meta?.ui !== "number") box.append(slider);
+    box.append(number);
+    const suffix = document.createElement("span");
+    suffix.className = "unit";
+    suffix.textContent = unit;
+    box.append(suffix);
+  } else if (c.type === "label") {
+    box.textContent = item
+      ? (state.viaDev?.opened ? state.labels.get(ctrlId) || "—" : "—")
+      : (c.content || []).join(" ");
+  } else if (c.type === "color") {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.setAttribute("aria-label", label);
+    const [hue, saturation] = rawVal;
+    const rgb = [5, 3, 1].map((n) => {
+      const k = (n + hue / 256 * 6) % 6;
+      return Math.round(255 - saturation * Math.max(0, Math.min(k, 4 - k, 1)));
+    });
+    input.value = "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+    input.onchange = () => {
+      const [r, g, b] = input.value.slice(1).match(/../g).map((v) => parseInt(v, 16));
+      const max = Math.max(r, g, b), delta = max - Math.min(r, g, b);
+      const sector = delta ? max === r ? (g - b) / delta : max === g ? 2 + (b - r) / delta : 4 + (r - g) / delta : 0;
+      sendVal([Math.round((sector + 6) % 6 * 256 / 6) % 256, max ? Math.round(delta / max * 255) : 0]);
+    };
+    box.append(input);
+  } else if (c.type === "keycode") {
+    const input = document.createElement("input");
+    input.value = fmtKeycode(rawVal);
+    input.setAttribute("aria-label", label);
+    input.onchange = () => sendVal(parseKeycode(input.value));
+    box.append(input);
+  } else if (c.type === "button") {
+    const b = document.createElement("button");
+    b.textContent = c.label;
+    b.onclick = () => sendVal(c.options?.[0] ?? 1);
+    box.appendChild(b);
+  }
+  return box;
+}
+
+function renderSettings() {
+  for (const id of ["settingsGrid", "lightingGrid"]) $(id).replaceChildren();
+  const addSection = (grid, title, items) => {
+    const visible = items.filter(isControlVisible);
+    if (!visible.length) return;
+    const card = document.createElement("div");
+    card.className = "card";
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    if (title) card.append(heading);
+    let count = 0;
+    for (const c of visible) {
+      const item = binding(c);
+      const ctrlId = item?.id || "";
+      const meta = state.ctrlMeta.get(ctrlId);
+      count++;
+      const row = document.createElement("div");
+      row.className = "ctrl-row";
+      const range = rangeMeta(c, ctrlId);
+      const caption = document.createElement("div");
+      caption.className = "ctrl-label";
+      caption.textContent = range.label;
+      row.append(caption);
+      const firstOption = c.options?.[0];
+      const rawVal = state.values.get(ctrlId) ?? (c.type === "color" ? [0, 0] :
+        Array.isArray(firstOption) ? firstOption[1] : typeof firstOption === "number" ? firstOption : 0);
+      const sendVal = async (value) => {
+        const device = state.viaDev;
+        try {
+          if (c.type === "button") await runButtonCommand(item, value);
+          else await writeControl(item, value);
+          if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
+        }
+        catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
+        if (ctrlId.startsWith("id_ec_curve_")) renderTravelCurve();
+        if (menus().some((menu) => JSON.stringify(menu).includes("{" + ctrlId + "}"))) {
+          renderSettings();
+          renderTabAvailability();
+          renderKeymapPalette();
+        }
+      };
+
+      row.appendChild(buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal));
+      card.appendChild(row);
+    }
+    if (count > 0) grid.appendChild(card);
+  };
+
+  const curveControls = $("travelCurveControls");
+  const curveSwitch = $("travelCurveSwitch");
+  curveControls.replaceChildren();
+  curveSwitch.replaceChildren();
+  const curveMenu = menus().flatMap((menu) => menu.content || []).flatMap((group) => group.content || []);
+  const curveEnable = curveMenu.find((control) => control.content?.[0] === "id_ec_curve_enabled");
+  const curveFields = curveParameters.map(([id, label, min, max]) => {
+    const control = curveMenu.find((item) => item.content?.[0] === id);
+    if (!control) return null;
+    return {...control, label,
+      type: "range", options: [min, max]};
+  });
+  $("travelCurvePanel").hidden = state.board.sensing !== "analog" || !curveEnable || curveFields.some((field) => !field);
+  if (!$("travelCurvePanel").hidden) {
+    addSection(curveSwitch, "", [curveEnable]);
+    addSection(curveControls, "Curve settings", curveFields);
+    renderTravelCurve();
+  }
+  const pages = controlPages();
+  for (const [kind, items] of Object.entries(pages)) {
+    const grid = $(kind === "settings" ? "settingsGrid" : "lightingGrid");
+    if (!items.length) {
+      grid.textContent = kind === "lighting" ? "No dedicated lighting menus. Board-specific menus are in Custom Controls." : "No custom controls";
+      continue;
+    }
+    const layout = document.createElement("div");
+    layout.className = "control-layout via-bottom";
+    const nav = document.createElement("nav");
+    nav.className = "control-nav via-cats";
+    const content = document.createElement("div");
+    content.className = "control-page";
+    const selected = state.controlPage?.[kind];
+    const active = items.some(({top, sub}) => JSON.stringify([top.label, sub.label]) === selected)
+      ? selected : JSON.stringify([items[0].top.label, items[0].sub.label]);
+    let lastTop, menuGroup;
+    for (const {top, sub} of items) {
+      if (lastTop !== top) {
+        menuGroup = document.createElement("details");
+        const groupKey = `${kind}:${top.label}`;
+        const collapsed = state.collapsedMenus ||= new Set();
+        menuGroup.open = !collapsed.has(groupKey);
+        const heading = document.createElement("summary");
+        heading.textContent = top.label;
+        menuGroup.append(heading);
+        menuGroup.ontoggle = () => menuGroup.open ? collapsed.delete(groupKey) : collapsed.add(groupKey);
+        nav.append(menuGroup);
+        lastTop = top;
+      }
+      const key = JSON.stringify([top.label, sub.label]);
+      const button = document.createElement("button");
+      button.className = "via-cat-btn" + (key === active ? " active" : "");
+      button.textContent = sub.label;
+      button.setAttribute("aria-pressed", String(key === active));
+      button.onclick = () => {
+        (state.controlPage ||= {})[kind] = key;
+        renderSettings();
+      };
+      menuGroup.append(button);
+      if (key === active) {
+        addSection(content, sub.label, sub.content);
+        if (!content.children.length) content.textContent = "No controls available for the current settings.";
+      }
+    }
+    layout.append(nav, content);
+    grid.append(layout);
+  }
+}
+
+const testerPunctuation = {
+  "-": 0x2D, "=": 0x2E, "[": 0x2F, "]": 0x30, "\\": 0x31,
+  ";": 0x33, "'": 0x34, "`": 0x35, ",": 0x36, ".": 0x37, "/": 0x38,
+};
+function testerLegendKeycode(lines, modifierIndex = 0, hhkbVariant = "") {
+  const legend = lines[1]?.trim() || "";
+  if (hhkbVariant === "JIS") {
+    const jis = {"^": 0x2E, "¥": 0x89, "@": 0x2F, "[": 0x30,
+      ":": 0x34, "]": 0x32, "半/全": 0x35};
+    if (Object.hasOwn(jis, legend)) return jis[legend];
+  }
+  if (hhkbVariant === "ANSI" && legend === "Delete") return 0x2A;
+  const modifiers = {"CTRL": 0xE0, "SHIFT": 0xE1, "ALT": 0xE2, "OPTION": 0xE2,
+    "GUI": 0xE3, "⌘": 0xE3};
+  const modifier = modifiers[legend.toUpperCase()];
+  if (modifier != null) return modifier + (modifierIndex ? 4 : 0);
+  const aliases = {"↑": 0x52, "↓": 0x51, "←": 0x50, "→": 0x4F, RETURN: 0x28,
+    MUHENKAN: 0x8B, HENKAN: 0x8A, KANA: 0x88, "¥": 0x89};
+  if (Object.hasOwn(aliases, legend.toUpperCase())) return aliases[legend.toUpperCase()];
+  // KLE may put the shifted legend before the base legend.
+  const base = lines[2]?.trim() || legend;
+  const key = testerPunctuation[base] ?? parseKeycode(base);
+  return key >= 0x0200 && key <= 0x02FF ? key & 0xFF : key;
+}
+
+const shiftedKeyLegends = ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"];
+const punctuationKeyLegends = {
+  45: ["_", "-"], 46: ["+", "="], 47: ["{", "["], 48: ["}", "]"],
+  49: ["|", "\\"], 50: ["~", "#"], 51: [":", ";"], 52: ['"', "'"],
+  53: ["~", "`"], 54: ["<", ","], 55: [">", "."], 56: ["?", "/"],
+};
+function keycapLegends(lines, code, displayLayout, showMatrix) {
+  if (showMatrix) return [lines[0], ""];
+  if (code == null) return [lines[1] || lines[0], lines[2]?.trim() || ""];
+  const tap = code & 255;
+  if (code >= 0x4000 && code <= 0x4FFF)
+    return [`LT ${(code >> 8) & 15}`, fmtKeycode(tap)];
+  if (code >= 0x2000 && code <= 0x3FFF) {
+    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === ((code >> 8) & 31));
+    if (mod) return [`${mod}_T`, fmtKeycode(tap)];
+  }
+  if (!DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code]) {
+    if (code >= 30 && code <= 39) return [shiftedKeyLegends[code - 30], String((code - 29) % 10)];
+    if (punctuationKeyLegends[code]) return punctuationKeyLegends[code];
+  }
+  return [fmtKeycode(code), ""];
+}
+
+function isKabarga(device) {
+  return Number(device?.vendorId) === 0xCAFE && Number(device?.productId) === 0x4010;
+}
+
+async function refreshKabargaLayout() {
+  const reply = await viaCommand([VIA_CMD.GET_KEYBOARD_VALUE, 0x02]);
+  if (reply.length >= 6 && reply[0] === VIA_CMD.GET_KEYBOARD_VALUE && reply[1] === 0x02)
+    state.layoutOpt = reply[5] & 1;
+}
+
+function renderKeyboard(containerId, definition = state.def) {
+  const el = $(containerId);
+  el.innerHTML = "";
+  const rows = definition?.layouts?.keymap || [];
+  const U = 50, G = 4;
+  let y = 0, minX = Infinity, maxX = 0, maxY = 0;
+  const caps = [];
+  const modifierCounts = new Map();
+  const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
+  for (const row of rows) {
+    if (!Array.isArray(row)) continue;
+    const belongs = (item) => {
+      if (typeof item !== "string") return false;
+      const spec = item.split("\n")[3];
+      return !/^0,\d+$/.test(spec) || Number(spec.split(",")[1]) === state.layoutOpt;
+    };
+    if (!isKabarga(definition) && !row.some(belongs)) continue;
+    let x = 0, w = 1, h = 1;
+    for (const [index, item] of row.entries()) {
+      if (item && typeof item === "object") {
+        if (item.x) x += item.x;
+        // The first row of an alternate KLE layout can start with a gallery spacer.
+        if (item.y && (maxY || index)) y += item.y;
+        if (item.w) w = item.w;
+        if (item.h) h = item.h;
+        continue;
+      }
+      const lines = String(item).split("\n");
+      const rc = lines[0];
+      const optSpec = lines[3]; // e.g. "0,0" or "0,1" for ANSI vs JIS in HHKB via.json
+      if (optSpec) {
+        const [grp, val] = optSpec.split(",").map(Number);
+        if (grp === 0 && val !== state.layoutOpt) {
+          x += w; w = 1; h = 1;
+          continue;
+        }
+      }
+      const [r, c] = rc.split(",").map(Number);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x + w);
+      maxY = Math.max(maxY, y + h);
+      const cap = document.createElement("div");
+      cap.className = "keycap";
+      cap.dataset.rc = `${r},${c}`;
+      caps.push([cap, x]);
+      cap.style.top = `calc(var(--case-gap) + ${y * U}px)`;
+      cap.style.width = `${w * U - G}px`;
+      cap.style.height = `${h * U - G}px`;
+      let legend = lines[1] || rc, secondary = "";
+      if (containerId === "kbdDesign") legend = $("designMatrix").checked ? rc : (lines[1] || "");
+      if (containerId === "kbdTravel") {
+        const code = state.keymap.get(`${state.activeLayer}:${rc}`);
+        [legend, secondary] = keycapLegends(lines, code, state.displayLayout,
+          $("testerMatrix").checked && !$("testerMatrix").disabled);
+        const group = ({Option: "Alt", "⌘": "GUI"})[lines[1]] || lines[1];
+        const modifierIndex = modifierCounts.get(group) || 0;
+        modifierCounts.set(group, modifierIndex + 1);
+        cap.dataset.keycode = String(code ?? testerLegendKeycode(lines, modifierIndex, hhkbVariant));
+      }
+      if (containerId === "kbdKeymap") {
+        const code = state.keymap.get(`${state.activeLayer}:${r},${c}`);
+        [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
+        cap.style.cursor = "pointer";
+        if (code === 0x0029 || code === 0x0028) cap.classList.add("accent-cap");
+        else if (w > 1.25 || (code >= 0x00E0 && code <= 0x00E7) || (code >= 0x5200 && code <= 0x529F) || code === 0x002B || code === 0x0039) {
+          if (code !== 0x002C) cap.classList.add("mod");
+        }
+        if (state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
+          cap.classList.add("selected");
+        }
+        cap.onclick = () => {
+          state.selectedKey = { r, c };
+          const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
+          $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+          renderHoldTap(cur);
+          renderKeyboard("kbdKeymap");
+        };
+      }
+      cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
+      cap.children[1].children[0].textContent = legend;
+      const secondaryLabel = cap.children[1].children[1];
+      secondaryLabel.textContent = secondary;
+      secondaryLabel.hidden = !secondary;
+      if (secondary) cap.classList.add("has-secondary");
+      else if ([...legend].length === 1) cap.children[1].classList.add("key-short");
+      cap.onmouseenter = () => {
+        if (cap.dataset.info) $("travelInspector").textContent = cap.dataset.info;
+      };
+      el.appendChild(cap);
+      const primarySpan = cap.children[1].children[0];
+      const overflows = (s) => s.clientWidth > 0 ? s.scrollWidth > s.clientWidth : [...s.textContent].length >= 5 && w <= 1.25;
+      if (overflows(primarySpan) || (secondary && overflows(secondaryLabel))) {
+        cap.classList.add("is-compact");
+      }
+      x += w; w = 1; h = 1;
+    }
+    y += 1;
+  }
+  const originX = Number.isFinite(minX) ? minX : 0;
+  for (const [cap, cx] of caps) {
+    cap.style.left = `calc(var(--case-gap) + ${(cx - originX) * U}px)`;
+  }
+  el.style.width = `${Math.max(0, Math.ceil((maxX - originX) * U - G))}px`;
+  el.style.height = `${Math.max(0, Math.ceil(maxY * U - G))}px`;
+}
+
+// --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
+function handleConsoleLine(line) {
+  // [ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82%
+  const analog = line.match(/\[ANALOG\]\s+R(\d+)\s+C(\d+)\s*:\s*raw=(\d+)\s+base=(\d+)\s+peak=(\d+)\s+travel=(\d+)%(?:\s+(DN|UP))?/);
+  if (analog) {
+    const [, r, c, raw, base, peak, pct, action] = analog;
+    if (state.board.sensing !== "analog" || rawTravelActive() || $("tab-travel").hidden) return;
+    const cap = $(`kbdTravel`).querySelector(`.keycap[data-rc="${r},${c}"]`);
+    if (cap) {
+      cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
+      if (action) markTesterKey(cap, action === "DN");
+      cap.querySelector(".pct").textContent = Number(pct) > 0 ? `${pct}%` : "";
+      cap.dataset.info = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} travel=${pct}%${action ? action === "DN" ? " · Pressed" : " · Released" : ""}`;
+      $("travelInspector").textContent = cap.dataset.info;
+    }
+    return;
+  }
+  // [CAL] [KEY] 100% 1/60 R0 C3 peak=...
+  const calKey = line.match(/\[CAL\].*?R(\d+)\s+C(\d+)\s+peak\s*[:=]/);
+  if (calKey) {
+    const rc = `${calKey[1]},${calKey[2]}`;
+    state.calDone.add(rc);
+    const cap = $("kbdCal").querySelector(`.keycap[data-rc="${rc}"]`);
+    if (cap) { cap.classList.remove("cal-miss"); cap.classList.add("cal-ok"); }
+    $("calStatus").textContent = `Calibrated keys: ${state.calDone.size}`;
+  }
+  const calMiss = line.match(/\[CAL\]\s+(?:missing|unchanged):\s*(.+)$/);
+  if (calMiss) {
+    for (const m of calMiss[1].matchAll(/R(\d+)\s+C(\d+)/g)) {
+      const cap = $("kbdCal").querySelector(`.keycap[data-rc="${m[1]},${m[2]}"]`);
+      if (cap) cap.classList.add("cal-miss");
+    }
+  }
+}
+
+// VIA protocol 11/12 keycode numbers. Extended groups are limited to DMK handlers.
+const KEY_CATALOG = [
+  [0x7C02, "Debug", "DEBUG"],
+  [0x7013, "Toggle NKRO", "MAGIC_TOGGLE_NKRO"],
+  [0x7C1A, "Left Shift / (", "KC_LSPO"],
+  [0x7C1B, "Right Shift / )", "KC_RSPC"],
+  [0x7C18, "Left Ctrl / (", "KC_LCPO"],
+  [0x7C19, "Right Ctrl / )", "KC_RCPC"],
+  [0x7C1C, "Left Alt / (", "KC_LAPO"],
+  [0x7C1D, "Right Alt / )", "KC_RAPC"],
+  [0x7C1E, "Shift / Enter", "KC_SFTENT"],
+  [0x7480, "Audio On", "AU_ON"],
+  [0x7481, "Audio Off", "AU_OFF"],
+  [0x7482, "Audio Toggle", "AU_TOG"],
+  [0x7490, "Music On", "MU_ON"],
+  [0x7491, "Music Off", "MU_OFF"],
+  [0x7492, "Music Toggle", "MU_TOG"],
+  [0x7493, "Music Mode", "MU_MOD"],
+  [0x7017, "Swap Lctl Lgui", "MAGIC_SWAP_LCTL_LGUI"],
+  [0x7019, "Swap Rctl Rgui", "MAGIC_SWAP_RCTL_RGUI"],
+  [0x7018, "Unswap Lctl Lgui", "MAGIC_UNSWAP_LCTL_LGUI"],
+  [0x701A, "Unswap Rctl Rgui", "MAGIC_UNSWAP_RCTL_RGUI"],
+  [0x701B, "Swap Ctrl GUI", "MAGIC_SWAP_CTL_GUI"],
+  [0x701C, "Unswap Ctrl GUI", "MAGIC_UNSWAP_CTL_GUI"],
+  [0x701D, "Toggle Ctrl GUI", "MAGIC_TOGGLE_CTL_GUI"],
+  [0x7005, "Swap Lalt Lgui", "MAGIC_SWAP_LALT_LGUI"],
+  [0x7006, "Unswap Lalt Lgui", "MAGIC_UNSWAP_LALT_LGUI"],
+  [0x7007, "Swap Ralt Rgui", "MAGIC_SWAP_RALT_RGUI"],
+  [0x7008, "Unswap Ralt Rgui", "MAGIC_UNSWAP_RALT_RGUI"],
+  [0x7014, "Swap Alt GUI", "MAGIC_SWAP_ALT_GUI"],
+  [0x7015, "Unswap Alt GUI", "MAGIC_UNSWAP_ALT_GUI"],
+  [0x7016, "Toggle Alt GUI", "MAGIC_TOGGLE_ALT_GUI"],
+  [0x7009, "GUI On", "MAGIC_GUI_ON"],
+  [0x700A, "GUI Off", "MAGIC_GUI_OFF"],
+  [0x700B, "Toggle GUI", "MAGIC_TOGGLE_GUI"],
+  [0x701E, "Ee Hands Left", "MAGIC_EE_HANDS_LEFT"],
+  [0x701F, "Ee Hands Right", "MAGIC_EE_HANDS_RIGHT"],
+  [0x748A, "Clicky Toggle", "CLICKY_TOGGLE"],
+  [0x748B, "Clicky Enable", "CLICKY_ENABLE"],
+  [0x748C, "Clicky Disable", "CLICKY_DISABLE"],
+  [0x748D, "Clicky Up", "CLICKY_UP"],
+  [0x748E, "Clicky Down", "CLICKY_DOWN"],
+  [0x748F, "Clicky Reset", "CLICKY_RESET"],
+  [0x021E, "!", "KC_EXLM"],
+  [0x021F, "@", "KC_AT"],
+  [0x0220, "#", "KC_HASH"],
+  [0x0221, "$", "KC_DLR"],
+  [0x0222, "%", "KC_PERC"],
+  [0x0223, "^", "KC_CIRC"],
+  [0x0224, "&", "KC_AMPR"],
+  [0x0225, "*", "KC_ASTR"],
+  [0x0226, "(", "KC_LPRN"],
+  [0x0227, ")", "KC_RPRN"],
+  [0x022D, "_", "KC_UNDS"],
+  [0x022E, "+", "KC_PLUS"],
+  [0x022F, "{", "KC_LCBR"],
+  [0x0230, "}", "KC_RCBR"],
+  [0x0231, "|", "KC_PIPE"],
+  [0x0233, ":", "KC_COLN"],
+  [0x0234, "\"", "KC_DQUO"],
+  [0x0236, "<", "KC_LT"],
+  [0x0237, ">", "KC_GT"],
+  [0x0238, "?", "KC_QUES"],
+  [0x0235, "~", "KC_TILD"],
+  [0x0000, "No key", "KC_NO"],
+  [0x0001, "Transparent", "KC_TRNS"],
+  [0x0004, "A", "KC_A"],
+  [0x0005, "B", "KC_B"],
+  [0x0006, "C", "KC_C"],
+  [0x0007, "D", "KC_D"],
+  [0x0008, "E", "KC_E"],
+  [0x0009, "F", "KC_F"],
+  [0x000A, "G", "KC_G"],
+  [0x000B, "H", "KC_H"],
+  [0x000C, "I", "KC_I"],
+  [0x000D, "J", "KC_J"],
+  [0x000E, "K", "KC_K"],
+  [0x000F, "L", "KC_L"],
+  [0x0010, "M", "KC_M"],
+  [0x0011, "N", "KC_N"],
+  [0x0012, "O", "KC_O"],
+  [0x0013, "P", "KC_P"],
+  [0x0014, "Q", "KC_Q"],
+  [0x0015, "R", "KC_R"],
+  [0x0016, "S", "KC_S"],
+  [0x0017, "T", "KC_T"],
+  [0x0018, "U", "KC_U"],
+  [0x0019, "V", "KC_V"],
+  [0x001A, "W", "KC_W"],
+  [0x001B, "X", "KC_X"],
+  [0x001C, "Y", "KC_Y"],
+  [0x001D, "Z", "KC_Z"],
+  [0x001E, "! 1", "KC_1"],
+  [0x001F, "@ 2", "KC_2"],
+  [0x0020, "# 3", "KC_3"],
+  [0x0021, "$ 4", "KC_4"],
+  [0x0022, "% 5", "KC_5"],
+  [0x0023, "^ 6", "KC_6"],
+  [0x0024, "& 7", "KC_7"],
+  [0x0025, "* 8", "KC_8"],
+  [0x0026, "( 9", "KC_9"],
+  [0x0027, ") 0", "KC_0"],
+  [0x0028, "Enter", "KC_ENT"],
+  [0x0029, "Esc", "KC_ESC"],
+  [0x002A, "Backspace", "KC_BSPC"],
+  [0x002B, "Tab", "KC_TAB"],
+  [0x002C, "Space", "KC_SPC"],
+  [0x002D, "- _", "KC_MINS"],
+  [0x002E, "= +", "KC_EQL"],
+  [0x002F, "[ {", "KC_LBRC"],
+  [0x0030, "] }", "KC_RBRC"],
+  [0x0031, "\\\\ |", "KC_BSLS"],
+  [0x0032, "# ~", "KC_NUHS"],
+  [0x0033, "; :", "KC_SCLN"],
+  [0x0034, "' \"", "KC_QUOT"],
+  [0x0035, "` ~", "KC_GRV"],
+  [0x0036, ", <", "KC_COMM"],
+  [0x0037, ". >", "KC_DOT"],
+  [0x0038, "/ ?", "KC_SLSH"],
+  [0x0039, "Caps Lock", "KC_CAPS"],
+  [0x003A, "F1", "KC_F1"],
+  [0x003B, "F2", "KC_F2"],
+  [0x003C, "F3", "KC_F3"],
+  [0x003D, "F4", "KC_F4"],
+  [0x003E, "F5", "KC_F5"],
+  [0x003F, "F6", "KC_F6"],
+  [0x0040, "F7", "KC_F7"],
+  [0x0041, "F8", "KC_F8"],
+  [0x0042, "F9", "KC_F9"],
+  [0x0043, "F10", "KC_F10"],
+  [0x0044, "F11", "KC_F11"],
+  [0x0045, "F12", "KC_F12"],
+  [0x0046, "Print Screen", "KC_PSCR"],
+  [0x0047, "Scroll Lock", "KC_SLCK"],
+  [0x0048, "Pause", "KC_PAUS"],
+  [0x0049, "Insert", "KC_INS"],
+  [0x004A, "Home", "KC_HOME"],
+  [0x004B, "Page Up", "KC_PGUP"],
+  [0x004C, "Delete", "KC_DEL"],
+  [0x004D, "End", "KC_END"],
+  [0x004E, "Page Down", "KC_PGDN"],
+  [0x004F, "Right", "KC_RGHT"],
+  [0x0050, "Left", "KC_LEFT"],
+  [0x0051, "Down", "KC_DOWN"],
+  [0x0052, "Up", "KC_UP"],
+  [0x0053, "Num Lock", "KC_NLCK"],
+  [0x0054, "Num ÷", "KC_PSLS"],
+  [0x0055, "Num ×", "KC_PAST"],
+  [0x0056, "Num −", "KC_PMNS"],
+  [0x0057, "Num +", "KC_PPLS"],
+  [0x0058, "Num Enter", "KC_PENT"],
+  [0x0059, "Num 1", "KC_P1"],
+  [0x005A, "Num 2", "KC_P2"],
+  [0x005B, "Num 3", "KC_P3"],
+  [0x005C, "Num 4", "KC_P4"],
+  [0x005D, "Num 5", "KC_P5"],
+  [0x005E, "Num 6", "KC_P6"],
+  [0x005F, "Num 7", "KC_P7"],
+  [0x0060, "Num 8", "KC_P8"],
+  [0x0061, "Num 9", "KC_P9"],
+  [0x0062, "Num 0", "KC_P0"],
+  [0x0063, "Num .", "KC_PDOT"],
+  [0x0064, "NUBS", "KC_NUBS"],
+  [0x0065, "Menu", "KC_APP"],
+  [0x0066, "POWER", "KC_POWER"],
+  [0x0067, "Num =", "KC_PEQL"],
+  [0x0068, "F13", "KC_F13"],
+  [0x0069, "F14", "KC_F14"],
+  [0x006A, "F15", "KC_F15"],
+  [0x006B, "F16", "KC_F16"],
+  [0x006C, "F17", "KC_F17"],
+  [0x006D, "F18", "KC_F18"],
+  [0x006E, "F19", "KC_F19"],
+  [0x006F, "F20", "KC_F20"],
+  [0x0070, "F21", "KC_F21"],
+  [0x0071, "F22", "KC_F22"],
+  [0x0072, "F23", "KC_F23"],
+  [0x0073, "F24", "KC_F24"],
+  [0x0074, "EXECUTE", "KC_EXECUTE"],
+  [0x0075, "HELP", "KC_HELP"],
+  [0x0076, "MENU", "KC_MENU"],
+  [0x0077, "SELECT", "KC_SELECT"],
+  [0x0078, "STOP", "KC_STOP"],
+  [0x0079, "AGAIN", "KC_AGAIN"],
+  [0x007A, "UNDO", "KC_UNDO"],
+  [0x007B, "CUT", "KC_CUT"],
+  [0x007C, "COPY", "KC_COPY"],
+  [0x007D, "PASTE", "KC_PASTE"],
+  [0x007E, "FIND", "KC_FIND"],
+  [0x0082, "LCAP", "KC_LCAP"],
+  [0x0083, "LNUM", "KC_LNUM"],
+  [0x0084, "LSCR", "KC_LSCR"],
+  [0x0085, "Num ,", "KC_PCMM"],
+  [0x0086, "KP EQUAL AS400", "KC_KP_EQUAL_AS400"],
+  [0x0087, "RO", "KC_RO"],
+  [0x0088, "KANA", "KC_KANA"],
+  [0x0089, "JYEN", "KC_JYEN"],
+  [0x008A, "HENK", "KC_HENK"],
+  [0x008B, "MHEN", "KC_MHEN"],
+  [0x008C, "INT6", "KC_INT6"],
+  [0x008D, "INT7", "KC_INT7"],
+  [0x008E, "INT8", "KC_INT8"],
+  [0x008F, "INT9", "KC_INT9"],
+  [0x0090, "HAEN", "KC_HAEN"],
+  [0x0091, "HANJ", "KC_HANJ"],
+  [0x0092, "LANG3", "KC_LANG3"],
+  [0x0093, "LANG4", "KC_LANG4"],
+  [0x0094, "LANG5", "KC_LANG5"],
+  [0x0095, "LANG6", "KC_LANG6"],
+  [0x0096, "LANG7", "KC_LANG7"],
+  [0x0097, "LANG8", "KC_LANG8"],
+  [0x0098, "LANG9", "KC_LANG9"],
+  [0x0099, "ERAS", "KC_ERAS"],
+  [0x009A, "SYSREQ", "KC_SYSREQ"],
+  [0x009B, "CANCEL", "KC_CANCEL"],
+  [0x009C, "CLR", "KC_CLR KC_CLEAR"],
+  [0x009D, "PRIOR", "KC_PRIOR"],
+  [0x00A0, "OUT", "KC_OUT"],
+  [0x00A1, "OPER", "KC_OPER"],
+  [0x00A2, "CLEAR AGAIN", "KC_CLEAR_AGAIN"],
+  [0x00A3, "CRSEL", "KC_CRSEL"],
+  [0x00A4, "EXSEL", "KC_EXSEL"],
+  [0x00A5, "Power", "KC_PWR"],
+  [0x00A6, "Sleep", "KC_SLEP"],
+  [0x00A7, "Wake", "KC_WAKE"],
+  [0x00A8, "Mute", "KC_MUTE"],
+  [0x00A9, "Volume +", "KC_VOLU"],
+  [0x00AA, "Volume -", "KC_VOLD"],
+  [0x00AB, "Next Track", "KC_MNXT"],
+  [0x00AC, "Previous Track", "KC_MPRV"],
+  [0x00AD, "Stop", "KC_MSTP"],
+  [0x00AE, "Play / Pause", "KC_MPLY"],
+  [0x00AF, "Media Select", "KC_MSEL"],
+  [0x00B0, "Eject", "KC_EJCT"],
+  [0x00B1, "Mail", "KC_MAIL"],
+  [0x00B2, "Calculator", "KC_CALC"],
+  [0x00B3, "My Computer", "KC_MYCM"],
+  [0x00B4, "Web Search", "KC_WWW_SEARCH"],
+  [0x00B5, "Web Home", "KC_WWW_HOME"],
+  [0x00B6, "Web Back", "KC_WWW_BACK"],
+  [0x00B7, "Web Forward", "KC_WWW_FORWARD"],
+  [0x00B8, "Web Stop", "KC_WWW_STOP"],
+  [0x00B9, "Web Refresh", "KC_WWW_REFRESH"],
+  [0x00BA, "Web Favorites", "KC_WWW_FAVORITES"],
+  [0x00BB, "Fast Forward", "KC_MFFD"],
+  [0x00BC, "Rewind", "KC_MRWD"],
+  [0x00BD, "Brightness +", "KC_BRIU"],
+  [0x00BE, "Brightness -", "KC_BRID"],
+  [0x00C1, "MCTL", "KC_MCTL"],
+  [0x00C2, "LPAD", "KC_LPAD"],
+  [0x00CD, "Mouse UP", "KC_MS_UP"],
+  [0x00CE, "Mouse DOWN", "KC_MS_DOWN"],
+  [0x00CF, "Mouse LEFT", "KC_MS_LEFT"],
+  [0x00D0, "Mouse RIGHT", "KC_MS_RIGHT"],
+  [0x00D1, "Mouse BTN1", "KC_MS_BTN1"],
+  [0x00D2, "Mouse BTN2", "KC_MS_BTN2"],
+  [0x00D3, "Mouse BTN3", "KC_MS_BTN3"],
+  [0x00D4, "Mouse BTN4", "KC_MS_BTN4"],
+  [0x00D5, "Mouse BTN5", "KC_MS_BTN5"],
+  [0x00D6, "Mouse BTN6", "KC_MS_BTN6"],
+  [0x00D7, "Mouse BTN7", "KC_MS_BTN7"],
+  [0x00D8, "Mouse BTN8", "KC_MS_BTN8"],
+  [0x00D9, "Mouse WH UP", "KC_MS_WH_UP"],
+  [0x00DA, "Mouse WH DOWN", "KC_MS_WH_DOWN"],
+  [0x00DB, "Mouse WH LEFT", "KC_MS_WH_LEFT"],
+  [0x00DC, "Mouse WH RIGHT", "KC_MS_WH_RIGHT"],
+  [0x00DD, "Mouse ACCEL0", "KC_MS_ACCEL0"],
+  [0x00DE, "Mouse ACCEL1", "KC_MS_ACCEL1"],
+  [0x00DF, "Mouse ACCEL2", "KC_MS_ACCEL2"],
+  [0x00E0, "Left Ctrl", "KC_LCTL"],
+  [0x00E1, "Left Shift", "KC_LSFT"],
+  [0x00E2, "Left Alt", "KC_LALT"],
+  [0x00E3, "Left GUI", "KC_LGUI"],
+  [0x00E4, "Right Ctrl", "KC_RCTL"],
+  [0x00E5, "Right Shift", "KC_RSFT"],
+  [0x00E6, "Right Alt", "KC_RALT"],
+  [0x00E7, "Right GUI", "KC_RGUI"],
+  [0x7200, "GP A", "GP_A GP_BTN1"],
+  [0x7201, "GP B", "GP_B GP_BTN2"],
+  [0x7202, "GP X", "GP_X GP_BTN3"],
+  [0x7203, "GP Y", "GP_Y GP_BTN4"],
+  [0x7204, "GP LB", "GP_LB GP_BTN5"],
+  [0x7205, "GP RB", "GP_RB GP_BTN6"],
+  [0x7206, "GP Select", "GP_SELECT GP_BTN7"],
+  [0x7207, "GP Start", "GP_START GP_BTN8"],
+  [0x7208, "GP Home", "GP_HOME GP_BTN9"],
+  [0x7209, "GP L3", "GP_L3 GP_BTN10"],
+  [0x720A, "GP R3", "GP_R3 GP_BTN11"],
+  ...Array.from({length: 21}, (_, i) => [0x720B + i, `GP Btn ${i + 12}`, `GP_BTN${i + 12}`]),
+  [0x7220, "GP DPad Up", "GP_DPAD_UP"],
+  [0x7221, "GP DPad Down", "GP_DPAD_DOWN"],
+  [0x7222, "GP DPad Left", "GP_DPAD_LEFT"],
+  [0x7223, "GP DPad Right", "GP_DPAD_RIGHT"],
+  [0x7224, "GP LX Left", "GP_LX_L"],
+  [0x7225, "GP LX Right", "GP_LX_R"],
+  [0x7226, "GP LY Up", "GP_LY_U"],
+  [0x7227, "GP LY Down", "GP_LY_D"],
+  [0x7228, "GP RX Left", "GP_RX_L"],
+  [0x7229, "GP RX Right", "GP_RX_R"],
+  [0x722A, "GP RY Up", "GP_RY_U"],
+  [0x722B, "GP RY Down", "GP_RY_D"],
+  [0x722C, "GP LT", "GP_LT"],
+  [0x722D, "GP RT", "GP_RT"],
+  [0x7100, "MI ON", "MI_ON"],
+  [0x7101, "MI OFF", "MI_OFF"],
+  [0x7102, "MI TOG", "MI_TOG"],
+  [0x7110, "MI C", "MI_C"],
+  [0x7111, "MI Cs", "MI_Cs"],
+  [0x7112, "MI D", "MI_D"],
+  [0x7113, "MI Ds", "MI_Ds"],
+  [0x7114, "MI E", "MI_E"],
+  [0x7115, "MI F", "MI_F"],
+  [0x7116, "MI Fs", "MI_Fs"],
+  [0x7117, "MI G", "MI_G"],
+  [0x7118, "MI Gs", "MI_Gs"],
+  [0x7119, "MI A", "MI_A"],
+  [0x711A, "MI As", "MI_As"],
+  [0x711B, "MI B", "MI_B"],
+  [0x7120, "MI C 1", "MI_C_1"],
+  [0x7121, "MI Cs 1", "MI_Cs_1"],
+  [0x7122, "MI D 1", "MI_D_1"],
+  [0x7123, "MI Ds 1", "MI_Ds_1"],
+  [0x7124, "MI E 1", "MI_E_1"],
+  [0x7125, "MI F 1", "MI_F_1"],
+  [0x7126, "MI Fs 1", "MI_Fs_1"],
+  [0x7127, "MI G 1", "MI_G_1"],
+  [0x7128, "MI Gs 1", "MI_Gs_1"],
+  [0x7129, "MI A 1", "MI_A_1"],
+  [0x712A, "MI As 1", "MI_As_1"],
+  [0x712B, "MI B 1", "MI_B_1"],
+  [0x7130, "MI C 2", "MI_C_2"],
+  [0x7131, "MI Cs 2", "MI_Cs_2"],
+  [0x7132, "MI D 2", "MI_D_2"],
+  [0x7133, "MI Ds 2", "MI_Ds_2"],
+  [0x7134, "MI E 2", "MI_E_2"],
+  [0x7135, "MI F 2", "MI_F_2"],
+  [0x7136, "MI Fs 2", "MI_Fs_2"],
+  [0x7137, "MI G 2", "MI_G_2"],
+  [0x7138, "MI Gs 2", "MI_Gs_2"],
+  [0x7139, "MI A 2", "MI_A_2"],
+  [0x713A, "MI As 2", "MI_As_2"],
+  [0x713B, "MI B 2", "MI_B_2"],
+  [0x7140, "MI C 3", "MI_C_3"],
+  [0x7141, "MI Cs 3", "MI_Cs_3"],
+  [0x7142, "MI D 3", "MI_D_3"],
+  [0x7143, "MI Ds 3", "MI_Ds_3"],
+  [0x7144, "MI E 3", "MI_E_3"],
+  [0x7145, "MI F 3", "MI_F_3"],
+  [0x7146, "MI Fs 3", "MI_Fs_3"],
+  [0x7147, "MI G 3", "MI_G_3"],
+  [0x7148, "MI Gs 3", "MI_Gs_3"],
+  [0x7149, "MI A 3", "MI_A_3"],
+  [0x714A, "MI As 3", "MI_As_3"],
+  [0x714B, "MI B 3", "MI_B_3"],
+  [0x7150, "MI C 4", "MI_C_4"],
+  [0x7151, "MI Cs 4", "MI_Cs_4"],
+  [0x7152, "MI D 4", "MI_D_4"],
+  [0x7153, "MI Ds 4", "MI_Ds_4"],
+  [0x7154, "MI E 4", "MI_E_4"],
+  [0x7155, "MI F 4", "MI_F_4"],
+  [0x7156, "MI Fs 4", "MI_Fs_4"],
+  [0x7157, "MI G 4", "MI_G_4"],
+  [0x7158, "MI Gs 4", "MI_Gs_4"],
+  [0x7159, "MI A 4", "MI_A_4"],
+  [0x715A, "MI As 4", "MI_As_4"],
+  [0x715B, "MI B 4", "MI_B_4"],
+  [0x7160, "MI C 5", "MI_C_5"],
+  [0x7161, "MI Cs 5", "MI_Cs_5"],
+  [0x7162, "MI D 5", "MI_D_5"],
+  [0x7163, "MI Ds 5", "MI_Ds_5"],
+  [0x7164, "MI E 5", "MI_E_5"],
+  [0x7165, "MI F 5", "MI_F_5"],
+  [0x7166, "MI Fs 5", "MI_Fs_5"],
+  [0x7167, "MI G 5", "MI_G_5"],
+  [0x7168, "MI Gs 5", "MI_Gs_5"],
+  [0x7169, "MI A 5", "MI_A_5"],
+  [0x716A, "MI As 5", "MI_As_5"],
+  [0x716B, "MI B 5", "MI_B_5"],
+  [0x7170, "MI OCT N2", "MI_OCT_N2"],
+  [0x7171, "MI OCT N1", "MI_OCT_N1"],
+  [0x7172, "MI OCT 0", "MI_OCT_0"],
+  [0x7173, "MI OCT 1", "MI_OCT_1"],
+  [0x7174, "MI OCT 2", "MI_OCT_2"],
+  [0x7175, "MI OCT 3", "MI_OCT_3"],
+  [0x7176, "MI OCT 4", "MI_OCT_4"],
+  [0x7177, "MI OCT 5", "MI_OCT_5"],
+  [0x7178, "MI OCT 6", "MI_OCT_6"],
+  [0x7179, "MI OCT 7", "MI_OCT_7"],
+  [0x717A, "MI OCTD", "MI_OCTD"],
+  [0x717B, "MI OCTU", "MI_OCTU"],
+  [0x7180, "MI TRNS N6", "MI_TRNS_N6"],
+  [0x7181, "MI TRNS N5", "MI_TRNS_N5"],
+  [0x7182, "MI TRNS N4", "MI_TRNS_N4"],
+  [0x7183, "MI TRNS N3", "MI_TRNS_N3"],
+  [0x7184, "MI TRNS N2", "MI_TRNS_N2"],
+  [0x7185, "MI TRNS N1", "MI_TRNS_N1"],
+  [0x7186, "MI TRNS 0", "MI_TRNS_0"],
+  [0x7187, "MI TRNS 1", "MI_TRNS_1"],
+  [0x7188, "MI TRNS 2", "MI_TRNS_2"],
+  [0x7189, "MI TRNS 3", "MI_TRNS_3"],
+  [0x718A, "MI TRNS 4", "MI_TRNS_4"],
+  [0x718B, "MI TRNS 5", "MI_TRNS_5"],
+  [0x718C, "MI TRNS 6", "MI_TRNS_6"],
+  [0x718D, "MI TRNSD", "MI_TRNSD"],
+  [0x718E, "MI TRNSU", "MI_TRNSU"],
+  [0x7190, "MI VEL 0", "MI_VEL_0"],
+  [0x7191, "MI VEL 1", "MI_VEL_1"],
+  [0x7192, "MI VEL 2", "MI_VEL_2"],
+  [0x7193, "MI VEL 3", "MI_VEL_3"],
+  [0x7194, "MI VEL 4", "MI_VEL_4"],
+  [0x7195, "MI VEL 5", "MI_VEL_5"],
+  [0x7196, "MI VEL 6", "MI_VEL_6"],
+  [0x7197, "MI VEL 7", "MI_VEL_7"],
+  [0x7198, "MI VEL 8", "MI_VEL_8"],
+  [0x7199, "MI VEL 9", "MI_VEL_9"],
+  [0x719A, "MI VEL 10", "MI_VEL_10"],
+  [0x719B, "MI VELD", "MI_VELD"],
+  [0x719C, "MI VELU", "MI_VELU"],
+  [0x71A0, "MI CH1", "MI_CH1"],
+  [0x71A1, "MI CH2", "MI_CH2"],
+  [0x71A2, "MI CH3", "MI_CH3"],
+  [0x71A3, "MI CH4", "MI_CH4"],
+  [0x71A4, "MI CH5", "MI_CH5"],
+  [0x71A5, "MI CH6", "MI_CH6"],
+  [0x71A6, "MI CH7", "MI_CH7"],
+  [0x71A7, "MI CH8", "MI_CH8"],
+  [0x71A8, "MI CH9", "MI_CH9"],
+  [0x71A9, "MI CH10", "MI_CH10"],
+  [0x71AA, "MI CH11", "MI_CH11"],
+  [0x71AB, "MI CH12", "MI_CH12"],
+  [0x71AC, "MI CH13", "MI_CH13"],
+  [0x71AD, "MI CH14", "MI_CH14"],
+  [0x71AE, "MI CH15", "MI_CH15"],
+  [0x71AF, "MI CH16", "MI_CH16"],
+  [0x71B0, "MI CHD", "MI_CHD"],
+  [0x71B1, "MI CHU", "MI_CHU"],
+  [0x71C0, "MI ALLOFF", "MI_ALLOFF"],
+  [0x71C1, "MI SUST", "MI_SUST"],
+  [0x71C2, "MI PORT", "MI_PORT"],
+  [0x71C3, "MI SOST", "MI_SOST"],
+  [0x71C4, "MI SOFT", "MI_SOFT"],
+  [0x71C5, "MI LEG", "MI_LEG"],
+  [0x71C6, "MI MOD", "MI_MOD"],
+  [0x71C7, "MI MODSD", "MI_MODSD"],
+  [0x71C8, "MI MODSU", "MI_MODSU"],
+  [0x71C9, "MI BENDD", "MI_BENDD"],
+  [0x71CA, "MI BENDU", "MI_BENDU"],
+  [0x7820, "RGB TOG", "RGB_TOG"],
+  [0x7821, "RGB MOD", "RGB_MOD"],
+  [0x7822, "RGB RMOD", "RGB_RMOD"],
+  [0x7823, "RGB HUI", "RGB_HUI"],
+  [0x7824, "RGB HUD", "RGB_HUD"],
+  [0x7825, "RGB SAI", "RGB_SAI"],
+  [0x7826, "RGB SAD", "RGB_SAD"],
+  [0x7827, "RGB VAI", "RGB_VAI"],
+  [0x7828, "RGB VAD", "RGB_VAD"],
+  [0x7829, "RGB SPI", "RGB_SPI"],
+  [0x782A, "RGB SPD", "RGB_SPD"],
+  [0x782B, "RGB M P", "RGB_M_P"],
+  [0x7C00, "Bootloader", "RESET"],
+  [0x7C16, "Grave Escape", "KC_GESC"],
+];
+const KEY_NAMES = Object.fromEntries(KEY_CATALOG.map(([code, label]) => [code, label]));
+const KEY_SYMBOLS = Object.fromEntries(KEY_CATALOG.map(([code, , aliases]) => [code, aliases.split(" ")[0]]));
+const KEY_ALIASES = new Map();
+for (const [code, label, aliases] of KEY_CATALOG) {
+  for (const name of [label, ...aliases.split(" ")]) KEY_ALIASES.set(name.toUpperCase(), code);
+}
+for (const [name, code] of Object.entries({
+  KC_ENTER: 0x28, KC_ESCAPE: 0x29, KC_BACKSPACE: 0x2A, KC_SPACE: 0x2C,
+  KC_LCTRL: 0xE0, KC_LSHIFT: 0xE1, KC_RCTRL: 0xE4, KC_RSHIFT: 0xE5,
+  KC_TRNS: 1, XXXXXXX: 0, _______: 1, QK_BOOT: 0x7C00,
+})) KEY_ALIASES.set(name, code);
+
+const LAYER_CODES = { TO: 0x5200, MO: 0x5220, DF: 0x5240, TG: 0x5260, OSL: 0x5280 };
+const MOD_CODES = { LCTL: 1, LSFT: 2, LALT: 4, LGUI: 8, RCTL: 17, RSFT: 18, RALT: 20, RGUI: 24 };
+
+const DISPLAY_LAYOUT_OVERRIDES = {
+  "en-us": {},
+  "en-uk": { 0x0020: "3 £", 0x0034: "' @", 0x0031: "# ~" },
+  "ru": {
+    0x0004: "A Ф", 0x0005: "B И", 0x0006: "C С", 0x0007: "D В", 0x0008: "E У",
+    0x0009: "F А", 0x000A: "G П", 0x000B: "H Р", 0x000C: "I Ш", 0x000D: "J О",
+    0x000E: "K Л", 0x000F: "L Д", 0x0010: "M Ь", 0x0011: "N Т", 0x0012: "O Щ",
+    0x0013: "P З", 0x0014: "Q Й", 0x0015: "R К", 0x0016: "S Ы", 0x0017: "T Е",
+    0x0018: "U Г", 0x0019: "V М", 0x001A: "W Ц", 0x001B: "X Ч", 0x001C: "Y Н",
+    0x001D: "Z Я", 0x002F: "[ Х", 0x0030: "] Ъ", 0x0033: "; Ж", 0x0034: "' Э",
+    0x0036: ", Б", 0x0037: ". Ю", 0x0035: "` Ё"
+  },
+  "de": {
+    0x001C: "Z", 0x001D: "Y", 0x002F: "Ü", 0x0033: "Ö", 0x0034: "Ä", 0x002D: "ß"
+  }
+};
+
+function fmtKeycode(code) {
+  const ov = DISPLAY_LAYOUT_OVERRIDES[state.displayLayout];
+  if (ov && ov[code]) return ov[code];
+  if (code >= 0x4000 && code <= 0x4FFF) return `LT(${(code >> 8) & 15},${KEY_SYMBOLS[code & 255] || "0x" + (code & 255).toString(16)})`;
+  if (code >= 0x2000 && code <= 0x3FFF) {
+    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === ((code >> 8) & 31));
+    if (mod) return `MT(MOD_${mod},${KEY_SYMBOLS[code & 255] || "0x" + (code & 255).toString(16)})`;
+  }
+  if (code >= 0x7700 && code <= 0x771F) return `M${code - 0x7700}`;
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (code >= 0x52A0 && code <= 0x52BF) {
+    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === (code & 31));
+    if (mod) return `OSM(MOD_${mod})`;
+  }
+  if ((code & 0xFFE0) === 0x5200) return `TO(${code & 0x1F})`;
+  if ((code & 0xFFE0) === 0x5220) return `MO(${code & 0x1F})`;
+  if ((code & 0xFFE0) === 0x5240) return `DF(${code & 0x1F})`;
+  if ((code & 0xFFE0) === 0x5260) return `TG(${code & 0x1F})`;
+  if ((code & 0xFFE0) === 0x5280) return `OSL(${code & 0x1F})`;
+  const custom = state.def?.customKeycodes;
+  if (custom && code >= 0x7E00 && code < 0x7E00 + custom.length) {
+    return custom[code - 0x7E00].shortName || custom[code - 0x7E00].name;
+  }
+  return `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
+function parseKeycode(str) {
+  const s = str.trim().toUpperCase();
+  if (/^0X[0-9A-F]{1,4}$/.test(s)) return parseInt(s, 16);
+  const macro = s.match(/^M(\d+)$/);
+  if (macro && Number(macro[1]) < Math.min(32, state.macroCount)) return 0x7700 + Number(macro[1]);
+  const layer = s.match(/^(TO|MO|DF|TG|OSL)\((\d+)\)$/);
+  if (layer && Number(layer[2]) < 16) return LAYER_CODES[layer[1]] + Number(layer[2]);
+  const compound = s.match(/^(LT|MT|OSM|LCTL|LSFT|LALT|LGUI|RCTL|RSFT|RALT|RGUI)\((.*)\)$/);
+  if (compound) {
+    const [, kind, args] = compound;
+    if (args.split(",").length > 2) return null;
+    const [first, second] = args.split(",").map((arg) => arg.trim());
+    const mod = MOD_CODES[first.replace(/^MOD_/, "")];
+    if (kind === "OSM") return mod && second == null ? 0x52A0 + mod : null;
+    const key = parseKeycode(second ?? first);
+    if (key == null || key > 255) return null;
+    if (kind === "LT") return /^([0-9]|1[0-5])$/.test(first) && second ? 0x4000 | (Number(first) << 8) | key : null;
+    if (kind === "MT") return mod && second ? 0x2000 | (mod << 8) | key : null;
+    return second == null ? (MOD_CODES[kind] << 8) | key : null;
+  }
+  const custom = (state.def?.customKeycodes || []).findIndex((item) =>
+    [item.name, item.shortName].some((name) => name?.toUpperCase() === s));
+  if (custom >= 0) return 0x7E00 + custom;
+  return KEY_ALIASES.get(s) ?? KEY_ALIASES.get("KC_" + s) ?? null;
+}
+
+async function refreshKeymapLayer(layer) {
+  if (!state.viaDev?.opened || !state.def?.layouts?.keymap) return;
+  for (const row of state.def.layouts.keymap) {
+    for (const item of row) {
+      if (typeof item !== "string") continue;
+      const [r, c] = item.split("\n")[0].split(",").map(Number);
+      try {
+        const res = await viaCommand([VIA_CMD.GET_KEYCODE, layer, r, c]);
+        state.keymap.set(`${layer}:${r},${c}`, (res[4] << 8) | res[5]);
+      } catch (_) {}
+    }
+  }
+}
+
+function renderLayerBar() {
+  const layerBar = $("layerBar");
+  layerBar.replaceChildren();
+  const layerLabel = document.createElement("span");
+  layerLabel.className = "layer-label";
+  layerLabel.textContent = "LAYER";
+  layerBar.appendChild(layerLabel);
+  const rerenderLayers = () => {
+    renderLayerBar();
+    renderKeyboard("kbdKeymap");
+  };
+  for (let i = 0; i < state.layerCount; i++) {
+    const b = document.createElement("button");
+    b.className = "layer-btn" + (i === state.activeLayer ? " active" : "");
+    b.textContent = String(i);
+    b.onclick = async () => {
+      state.activeLayer = i;
+      await refreshKeymapLayer(state.activeLayer);
+      rerenderLayers();
+    };
+    layerBar.appendChild(b);
+  }
+  if (!state.viaDev?.opened) {
+    if (state.layerCount > 1) {
+      const minus = document.createElement("button");
+      minus.className = "layer-btn";
+      minus.id = "btnLayerRemove";
+      minus.title = "Remove layer";
+      minus.textContent = "−";
+      minus.onclick = () => {
+        if (state.layerCount <= 1) return;
+        state.layerCount -= 1;
+        if (state.activeLayer >= state.layerCount) state.activeLayer = state.layerCount - 1;
+        rerenderLayers();
+      };
+      layerBar.appendChild(minus);
+    }
+    if (state.layerCount < 16) {
+      const plus = document.createElement("button");
+      plus.className = "layer-btn";
+      plus.id = "btnLayerAdd";
+      plus.title = "Add layer";
+      plus.textContent = "+";
+      plus.onclick = () => {
+        if (state.layerCount >= 16) return;
+        state.layerCount += 1;
+        state.activeLayer = state.layerCount - 1;
+        rerenderLayers();
+      };
+      layerBar.appendChild(plus);
+    }
+  }
+}
+
+function renderStageSelectors() {
+  $("selDisplayLayout").value = state.displayLayout;
+
+  const selBoard = $("selBoardProfile");
+  selBoard.replaceChildren();
+  selBoard.disabled = Boolean(state.viaDev?.opened);
+  const profiles = [
+    ...($("demoEnabled").checked ? [["analog", "HHKB ANALOG (EC)"], ["digital", "HHKB MECHANICAL"]] : []),
+    ...Object.entries(savedDefinitions()).filter(([id, def]) => id !== definitionId(state.def) && !def.diaPreviewV2)
+      .map(([id, def]) => [id, def.name])
+  ];
+  if (state.def?.name && !profiles.some(([, n]) => n === state.def.name.toUpperCase())) {
+    profiles.unshift(["current", state.def.name.toUpperCase()]);
+  }
+  for (const [val, label] of profiles) {
+    const o = document.createElement("option");
+    o.value = val;
+    o.textContent = label;
+    if ((val === "current") || (val === state.demoMode && !profiles.some(([v]) => v === "current"))) {
+      o.selected = true;
+    }
+    selBoard.appendChild(o);
+  }
+
+  const optBar = $("layoutOptionsBar");
+  optBar.replaceChildren();
+  const labels = state.def?.layouts?.labels?.[0];
+  let options = null;
+  if (Array.isArray(labels) && labels.length > 1) {
+    options = labels.slice(1).map((lbl) => `${labels[0]}: ${lbl}`);
+  } else if (typeof labels === "string" && labels.trim()) {
+    options = [`Layout: Default`, `Layout: ${labels}`];
+  }
+  if (options) {
+    const sel = document.createElement("select");
+    sel.id = "selLayoutOption";
+    sel.className = "via-select";
+    sel.title = "Keyboard physical layout";
+    options.forEach((text, idx) => {
+      const o = document.createElement("option");
+      o.value = String(idx);
+      o.textContent = text;
+      if (idx === state.layoutOpt) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = async () => {
+      state.layoutOpt = Number(sel.value);
+      if (state.viaDev?.opened) {
+        try { await viaCommand([0x03, 0x02, 0, 0, 0, state.layoutOpt]); } catch (_) {}
+      }
+      renderAll();
+    };
+    optBar.appendChild(sel);
+  }
+}
+
+function renderMacroSelect() {
+  const selM = $("selMacro");
+  const previousMacro = selM.value;
+  selM.replaceChildren();
+  for (let i = 0; i < state.macroCount; i++) {
+    const o = document.createElement("option");
+    o.value = i;
+    o.textContent = `M${i}`;
+    selM.appendChild(o);
+  }
+  selM.value = previousMacro && Number(previousMacro) < state.macroCount ? previousMacro : "0";
+  $("txtMacro").value = state.macros[Number(selM.value)] || "";
+}
+
+function renderKeymapBar() {
+  renderLayerBar();
+  renderStageSelectors();
+  renderKeymapPalette();
+  renderHoldTap();
+  renderMacroSelect();
+}
+$("selDisplayLayout").onchange = () => {
+  state.displayLayout = $("selDisplayLayout").value;
+  renderKeyboard("kbdKeymap");
+  renderKeymapPalette();
+};
+$("selBoardProfile").onchange = () => {
+  const selBoard = $("selBoardProfile");
+  if (state.viaDev?.opened || selBoard.value === "current") return;
+  const saved = savedDefinitions()[selBoard.value];
+  if (saved) { useDefinition(saved); rememberDefinition(saved); renderAll(); }
+  else loadDemo(selBoard.value === "analog");
+};
+$("selMacro").onchange = () => { $("txtMacro").value = state.macros[Number($("selMacro").value)] || ""; };
+
+function paletteCategories() {
+  const range = (min, max) => (code) => code >= min && code <= max;
+  const basic = [0, 1, 0x29, ...KEY_CATALOG.map(([code]) => code).filter(range(4, 0x27)),
+    45, 46, 53, 47, 48, 49, 51, 52, 54, 55, 56, 0x67, 0x85,
+    ...Array.from({length: 12}, (_, i) => 0x3A + i),
+    0x46, 0x47, 0x48, 0x2B, 0x2A, 0x49, 0x4C, 0x4A, 0x4D, 0x4B, 0x4E, 0x53, 0x39, 0x28,
+    ...Array.from({length: 10}, (_, i) => 0x59 + i),
+    0x54, 0x55, 0x56, 0x57, 0x63, 0x58, 0xE1, 0xE5, 0xE0, 0xE4,
+    0xE3, 0xE7, 0xE2, 0xE6, 0x2C, 0x65, 0x50, 0x51, 0x52, 0x4F];
+  const media = range(0xA5, 0xBE), mouse = range(0xCD, 0xDF), gamepad = range(0x7200, 0x723F);
+  const lighting = range(0x7820, 0x782B), midi = range(0x7100, 0x71FF);
+  return {
+    BASIC: basic,
+    MODIFIERS: [],
+    MEDIA: KEY_CATALOG.map(([code]) => code).filter(media),
+    COMBOS: [],
+    MACRO: Array.from({length: Math.min(state.macroCount, 32)}, (_, i) => 0x7700 + i),
+    LAYERS: [],
+    OSM: [],
+    "HOLD / TAP": [],
+    SPECIAL: KEY_CATALOG.map(([code]) => code).filter((code) =>
+      !basic.includes(code) && !lighting(code) && !midi(code) && !gamepad(code)),
+    MOUSE: KEY_CATALOG.map(([code]) => code).filter(mouse),
+    GAMEPAD: KEY_CATALOG.map(([code]) => code).filter(gamepad),
+    LIGHTING: KEY_CATALOG.map(([code]) => code).filter(lighting),
+    MIDI: KEY_CATALOG.map(([code]) => code).filter(midi),
+    CUSTOM: (state.def?.customKeycodes || []).map((_, i) => 0x7E00 + i),
+  };
+}
+
+const layerLabels = {
+  TO: "Switch to layer", MO: "Momentary layer", DF: "Default layer",
+  TG: "Toggle layer", OSL: "One-shot layer",
+};
+const searchAliases = {
+  0x28: "return enter ввод", 0x29: "escape", 0x2A: "back space bs",
+  0xA8: "audio sound mute звук", 0xA9: "volume up louder vol+ громкость",
+  0xAA: "volume down quieter vol- громкость", 0xAE: "media play pause",
+  0x01: "transparent trns passthrough", 0x7C00: "reset bootloader boot",
+};
+function parameterChoices(kind) {
+  if (kind === "OSM") return Object.entries(MOD_CODES).map(([mod, mask]) => [`MOD_${mod}`, 0x52A0 + mask]);
+  return Array.from({length: Math.min(state.layerCount, 16)}, (_, layer) => [`Layer ${layer}`, LAYER_CODES[kind] + layer])
+    .filter(([, code]) => !dmkRejectsKeycode(code));
+}
+function openKeycodeDialog(kind) {
+  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  const choices = parameterChoices(kind);
+  if (!choices.length) return;
+  const dialog = $("keycodeDialog");
+  const target = state.selectedKey;
+  const layer = state.activeLayer;
+  $("keycodeDialogTitle").textContent = kind === "OSM" ? "OSM · One-shot modifier" : `${kind} · ${layerLabels[kind]}`;
+  $("keycodeOptionLabel").textContent = kind === "OSM" ? "Modifier" : "Layer";
+  const select = $("keycodeOption");
+  select.replaceChildren();
+  for (const [label, code] of choices) {
+    const option = document.createElement("option");
+    option.textContent = label;
+    option.value = String(code);
+    select.append(option);
+  }
+  dialog.returnValue = "";
+  dialog.onclose = () => {
+    if (dialog.returnValue === "apply" && state.selectedKey === target && state.activeLayer === layer) submitKeycode(Number(select.value));
+  };
+  dialog.showModal();
+}
+function openAnyKeycode() {
+  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  $("anyKeycodeInput").value = "";
+  $("anyKeycodeInput").setCustomValidity("");
+  $("anyKeycodeDialog").showModal();
+}
+$("anyKeycodeCancel").onclick = () => $("anyKeycodeDialog").close();
+$("anyKeycodeForm").onsubmit = (event) => {
+  event.preventDefault();
+  const input = $("anyKeycodeInput");
+  const code = parseKeycode(input.value);
+  if (code == null) {
+    input.setCustomValidity("Enter a valid keycode.");
+    input.reportValidity();
+    return;
+  }
+  $("anyKeycodeDialog").close();
+  submitKeycode(code);
+};
+$("anyKeycodeInput").oninput = (event) => event.target.setCustomValidity("");
+const modComboPresets = [
+  ["Mod + Key", 0x01], ["LC(...)", 0x01], ["LS(...)", 0x02], ["LA(...)", 0x04], ["LG(...)", 0x08],
+  ["RC(...)", 0x11], ["RS(...)", 0x12], ["RA(...)", 0x14], ["RG(...)", 0x18], ["MEH(...)", 0x07], ["HYPER(...)", 0x0F],
+];
+function buildModComboCode(mask, key) {
+  if (!(mask & 0x0F)) return key;
+  return ((mask & 0x1F) << 8) | (key & 0xFF);
+}
+function openModComboDialog(presetMask = 0x01) {
+  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  $("modCtrl").checked = Boolean(presetMask & 0x01);
+  $("modShift").checked = Boolean(presetMask & 0x02);
+  $("modAlt").checked = Boolean(presetMask & 0x04);
+  $("modGui").checked = Boolean(presetMask & 0x08);
+  $("modRight").checked = Boolean(presetMask & 0x10);
+  const select = $("modComboKey");
+  if (!select.options.length) {
+    for (const [code, label] of KEY_CATALOG) {
+      if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
+      const option = document.createElement("option");
+      option.value = String(code);
+      option.textContent = label;
+      select.append(option);
+    }
+  }
+  $("modComboDialog").showModal();
+}
+$("modComboCancel").onclick = () => $("modComboDialog").close();
+$("modComboForm").onsubmit = (event) => {
+  event.preventDefault();
+  const mask = ($("modCtrl").checked ? 0x01 : 0) | ($("modShift").checked ? 0x02 : 0) |
+    ($("modAlt").checked ? 0x04 : 0) | ($("modGui").checked ? 0x08 : 0) | ($("modRight").checked ? 0x10 : 0);
+  const key = Number($("modComboKey").value);
+  $("modComboDialog").close();
+  submitKeycode(buildModComboCode(mask, key));
+};
+
+function isDmkKeymap() {
+  return isDemoProfile() || Number(state.def?.vendorId) === 0xCAFE ||
+    state.viaDev?.vendorId === 0xCAFE || !diaMetadata(state.def?.menus).next().done;
+}
+function dmkRejectsKeycode(code) {
+  if (!isDmkKeymap() || code == null) return false;
+
+  // Mirror from_via_keycode in dmk_core/features/vial.c. Layer actions that
+  // mask the index to four bits must not silently wrap to another layer.
+  const layerMax = Math.min(state.layerCount, 16);
+  if (code <= 0xFF) {
+    // In DMK these unconverted VIA usages collide with internal macro IDs.
+    if ((code >= 0xC0 && code <= 0xCC) || (code >= 0xD6 && code <= 0xD8)) return true;
+    if ((code >= 0xCD && code <= 0xD5) || (code >= 0xD9 && code <= 0xDF)) return !keycodeFeature("mouse");
+    return false;
+  }
+  if (code <= 0x3FFF) {
+    const mods = (code >> 8) & 0x0F;
+    return !mods || (code & 0xFF) <= 1 || dmkRejectsKeycode(code & 0xFF);
+  }
+  if (code <= 0x4FFF) return ((code >> 8) & 15) >= layerMax ||
+    (code & 0xFF) <= 1 || dmkRejectsKeycode(code & 0xFF);
+  if (code >= 0x5200 && code <= 0x529F) return (code & 31) >= layerMax;
+  if (code >= 0x52A0 && code <= 0x52BF) return !(code & 15);
+  if (code >= 0x7700 && code <= 0x771F) return code - 0x7700 >= state.macroCount;
+  if (code === 0x7C00 || code === 0x5C00) return false;
+  if (code === 0x7C16) return !/HHKB/i.test(state.def?.name || state.viaDev?.productName || "");
+  if (code >= 0x7100 && code <= 0x71FF || code >= 0x7A00 && code <= 0x7AFF) return !keycodeFeature("midi");
+  if (code >= 0x7200 && code <= 0x723F) return !keycodeFeature("gamepad");
+  if (code >= 0x7820 && code <= 0x782B) return !keycodeFeature("lighting");
+  if (code >= 0x7E00 && code <= 0x7F3F) {
+    const custom = state.def?.customKeycodes?.[code - 0x7E00];
+    return custom ? /^reserved\b/i.test(custom.name || "") : !keycodeFeature("midi");
+  }
+  return true;
+}
+function keycodeFeature(feature) {
+  if (state.board.caps.has(feature)) return true;
+  const modules = Array.isArray(state.def?.keycodes) ? state.def.keycodes : [];
+  if (feature === "midi") return modules.some((id) => /midi/i.test(id));
+  if (feature === "mouse") return modules.some((id) => /mouse/i.test(id));
+  if (feature === "gamepad") return modules.some((id) => /gamepad/i.test(id));
+  return controlPages().lighting.length > 0 || modules.some((id) => /rgb|backlight|lighting/i.test(id));
+}
+function submitKeycode(code) {
+  if (dmkRejectsKeycode(code)) return alert("This keycode is unsupported by DMK.");
+  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  return assignSelectedKey(code).catch((error) => alert(error.message));
+}
+function searchScore(query, candidate) {
+  const split = (value) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const tokens = split(query);
+  const label = candidate.label.toLowerCase();
+  if (label === query.toLowerCase()) return 100;
+  const words = split(`${candidate.label} ${candidate.aliases || ""} ${candidate.category}`);
+  if (!tokens.length) return -1;
+  const scores = tokens.map((token) => {
+    if (words.includes(token)) return 12;
+    if (words.some((word) => word.startsWith(token))) return 8;
+    if (token.length >= 2 && words.some((word) => word.includes(token))) return 4;
+    if (token.length >= 4 && words.some((word) => {
+      if (word.length !== token.length) return false;
+      return [...token].filter((letter, index) => letter !== word[index]).length === 1 ||
+        [...token].some((letter, i) => i + 1 < token.length &&
+          token.slice(0, i) + token[i + 1] + letter + token.slice(i + 2) === word);
+    })) return 2;
+    return -1;
+  });
+  return scores.includes(-1) ? -1 : scores.reduce((sum, score) => sum + score, 0);
+}
+function renderBasicPaletteKeyboard(pal) {
+  const rows = [
+    [[0x29,"Esc"], {x:1}, [0x3A,"F1"], [0x3B,"F2"], [0x3C,"F3"], [0x3D,"F4"], {x:0.5}, [0x3E,"F5"], [0x3F,"F6"], [0x40,"F7"], [0x41,"F8"], {x:0.5}, [0x42,"F9"], [0x43,"F10"], [0x44,"F11"], [0x45,"F12"], {x:0.25}, [0x46,"PrtSc"], [0x47,"ScrLk"], [0x48,"Pause"], {x:0.25}, [0xB3,"Calc"], [0xA8,"Mute"], [0xAA,"Vol-"], [0xA9,"Vol+"]],
+    [{x:2}, [0x68,"F13"], [0x69,"F14"], [0x6A,"F15"], [0x6B,"F16"], {x:0.5}, [0x6C,"F17"], [0x6D,"F18"], [0x6E,"F19"], [0x6F,"F20"], {x:0.5}, [0x70,"F21"], [0x71,"F22"], [0x72,"F23"], [0x73,"F24"]],
+    [{y:0.5}, [0x35,"~\n`"], [0x1E,"!\n1"], [0x1F,"@\n2"], [0x20,"#\n3"], [0x21,"$\n4"], [0x22,"%\n5"], [0x23,"^\n6"], [0x24,"&\n7"], [0x25,"*\n8"], [0x26,"(\n9"], [0x27,")\n0"], [0x2D,"_\n-"], [0x2E,"+\n="], {w:2}, [0x2A,"Backspace"], {x:0.25}, [0x49,"Ins"], [0x4A,"Home"], [0x4B,"PgUp"], {x:0.25}, [0x53,"Num\nLock"], [0x54,"/"], [0x55,"*"], [0x56,"-"]],
+    [{w:1.5}, [0x2B,"Tab"], [0x14,"Q"], [0x1A,"W"], [0x08,"E"], [0x15,"R"], [0x17,"T"], [0x1C,"Y"], [0x18,"U"], [0x0C,"I"], [0x12,"O"], [0x13,"P"], [0x2F,"{\n["], [0x30,"}\n]"], {w:1.5}, [0x31,"|\n\\"], {x:0.25}, [0x4C,"Del"], [0x4D,"End"], [0x4E,"PgDn"], {x:0.25}, [0x5F,"7"], [0x60,"8"], [0x61,"9"], {h:2}, [0x57,"+"]],
+    [{w:1.75}, [0x39,"Caps Lock"], [0x04,"A"], [0x16,"S"], [0x07,"D"], [0x09,"F"], [0x0A,"G"], [0x0B,"H"], [0x0D,"J"], [0x0E,"K"], [0x0F,"L"], [0x33,":\n;"], [0x34,"\"\n'"], {w:2.25}, [0x28,"Enter"], {x:3.5}, [0x5C,"4"], [0x5D,"5"], [0x5E,"6"]],
+    [{w:2.25}, [0xE1,"Shift"], [0x1D,"Z"], [0x1B,"X"], [0x06,"C"], [0x19,"V"], [0x05,"B"], [0x11,"N"], [0x10,"M"], [0x36,"<\n,"], [0x37,">\n."], [0x38,"?\n/"], {w:2.75}, [0xE5,"Shift"], {x:1.25}, [0x52,"↑"], {x:1.25}, [0x59,"1"], [0x5A,"2"], [0x5B,"3"], {h:2}, [0x58,"↵"]],
+    [{w:1.25}, [0xE0,"Ctrl"], {w:1.25}, [0xE3,"Win"], {w:1.25}, [0xE2,"Alt"], {w:6.25}, [0x2C,"Space"], {w:1.25}, [0xE6,"Alt"], {w:1.25}, [0xE7,"Win"], {w:1.25}, [0x65,"Menu"], {w:1.25}, [0xE4,"Ctrl"], {x:0.25}, [0x50,"←"], [0x51,"↓"], [0x4F,"→"], {x:0.25,w:2}, [0x62,"0"], [0x63,"."]],
+  ];
+  const PITCH = 38, GAP = 4;
+  let y = 0, maxX = 0, maxY = 0;
+  const keys = [];
+  for (const row of rows) {
+    let x = 0, w = 1, h = 1;
+    for (const item of row) {
+      if (!Array.isArray(item)) {
+        if (item.x) x += item.x;
+        if (item.y) y += item.y;
+        if (item.w) w = item.w;
+        if (item.h) h = item.h;
+        continue;
+      }
+      const [code, label] = item;
+      keys.push({ code, label, x, y, w, h });
+      maxX = Math.max(maxX, x + w);
+      maxY = Math.max(maxY, y + h);
+      x += w; w = 1; h = 1;
+    }
+    y += 1;
+  }
+  const board = document.createElement("div");
+  board.className = "via-basic-kbd";
+  board.style.width = `${Math.ceil(maxX * PITCH - GAP)}px`;
+  board.style.height = `${Math.ceil(maxY * PITCH - GAP)}px`;
+  const mods = new Set([0x29, 0x2B, 0x39, 0x28, 0x2A, 0x2C, 0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0x53, 0x58]);
+  for (const k of keys) {
+    const btn = document.createElement("button");
+    btn.className = "via-key-btn palette-key" + (k.w > 1 || k.h > 1 || mods.has(k.code) ? " special" : "");
+    btn.style.left = `${Math.round(k.x * PITCH)}px`;
+    btn.style.top = `${Math.round(k.y * PITCH)}px`;
+    btn.style.width = `${Math.round(k.w * PITCH - GAP)}px`;
+    btn.style.height = `${Math.round(k.h * PITCH - GAP)}px`;
+    btn.title = fmtKeycode(k.code);
+    if (k.label.includes("\n")) {
+      const [top, bottom] = k.label.split("\n");
+      const sub = document.createElement("span");
+      sub.className = "sub-lbl";
+      sub.textContent = top;
+      const main = document.createElement("span");
+      main.textContent = bottom;
+      btn.append(sub, main);
+    } else {
+      btn.textContent = k.label;
+    }
+    btn.onclick = () => submitKeycode(k.code);
+    board.append(btn);
+  }
+  pal.append(board);
+}
+function renderKeymapPalette() {
+  const categories = paletteCategories();
+  if (state.def) {
+    if (!keycodeFeature("lighting")) delete categories.LIGHTING;
+    if (!keycodeFeature("midi")) delete categories.MIDI;
+    if (!keycodeFeature("mouse")) delete categories.MOUSE;
+    if (!keycodeFeature("gamepad")) delete categories.GAMEPAD;
+    if (!categories.CUSTOM.length) delete categories.CUSTOM;
+  }
+  for (const category of Object.keys(categories)) {
+    categories[category] = categories[category].filter((code) => !dmkRejectsKeycode(code));
+    if (["CUSTOM", "MOUSE", "GAMEPAD", "LIGHTING", "MIDI"].includes(category) && !categories[category].length) delete categories[category];
+  }
+  if (!state.macroCount) delete categories.MACRO;
+  if (state.viaDev?.opened && state.comboCount === 0) delete categories.COMBOS;
+  if (!(state.activeCat in categories)) state.activeCat = "BASIC";
+  const catsEl = $("viaCats");
+  const search = $("keycodeSearch");
+  const query = search.value?.trim() || "";
+  catsEl.replaceChildren();
+  for (const category of Object.keys(categories)) {
+    const button = document.createElement("button");
+    button.className = "via-cat-btn" + (!query && state.activeCat === category ? " active" : "");
+    button.textContent = category;
+    button.onclick = () => {
+      search.value = "";
+      state.activeCat = category;
+      renderKeymapPalette();
+    };
+    catsEl.append(button);
+  }
+
+  const pal = $("keycodePalette");
+  pal.replaceChildren();
+  $("macroEditor").hidden = Boolean(query) || state.activeCat !== "MACRO";
+  $("holdTap").hidden = Boolean(query) || state.activeCat !== "HOLD / TAP";
+  $("comboEditor").hidden = Boolean(query) || state.activeCat !== "COMBOS";
+  const codeEntry = (code, category) => ({
+    code, category, label: fmtKeycode(code),
+    aliases: [KEY_SYMBOLS[code], searchAliases[code], `0x${code.toString(16).padStart(4, "0")}`].filter(Boolean).join(" "),
+  });
+  const actionEntry = (kind) => ({
+    kind, label: kind, category: kind === "OSM" ? "OSM" : "LAYERS",
+    aliases: layerLabels[kind] || "one shot modifier ctrl shift alt gui",
+  });
+  let entries = (categories[state.activeCat] || []).map((code) => codeEntry(code, state.activeCat));
+  if (!query && state.activeCat === "BASIC") {
+    renderBasicPaletteKeyboard(pal);
+    return;
+  }
+  if (state.activeCat === "MODIFIERS") {
+    entries = [
+      ...modComboPresets.map(([label, mask]) => ({ label, category: "MODIFIERS", aliases: "mod combo ctrl shift alt gui", onClick: () => openModComboDialog(mask) })),
+      actionEntry("OSM"),
+      ...entries,
+    ];
+  }
+  if (state.activeCat === "LAYERS") entries = Object.keys(layerLabels).map(actionEntry);
+  if (state.activeCat === "OSM") entries = [actionEntry("OSM")];
+  if (query) {
+    const searchable = Object.entries(categories).flatMap(([category, codes]) => codes.map((code) => codeEntry(code, category)));
+    searchable.push(...Object.keys(layerLabels).map(actionEntry), actionEntry("OSM"));
+    const parsed = /^[a-z]+\s*\(|^0x[0-9a-f]+$/i.test(query) ? parseKeycode(query) : null;
+    entries = searchable.map((entry) => ({entry, score: searchScore(query, entry)}))
+      .filter(({score}) => score >= 0).sort((a, b) => b.score - a.score).map(({entry}) => entry);
+    if (parsed != null && !dmkRejectsKeycode(parsed)) entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
+  }
+  const assign = (entry) => entry.onClick ? entry.onClick() : (entry.kind ? openKeycodeDialog(entry.kind) : submitKeycode(entry.code));
+  for (const entry of entries) {
+    const button = document.createElement("button");
+    button.className = "via-key-btn";
+    button.textContent = entry.label;
+    button.title = `${entry.category} · ${entry.aliases}`;
+    button.onclick = () => assign(entry);
+    pal.append(button);
+  }
+  if (!query && state.activeCat === "SPECIAL") {
+    const button = document.createElement("button");
+    button.className = "via-key-btn";
+    button.textContent = "Any";
+    button.onclick = openAnyKeycode;
+    pal.append(button);
+  }
+  if (!entries.length && (query || !["HOLD / TAP", "COMBOS"].includes(state.activeCat))) pal.textContent = query ? "No matching keycodes." : "No keycodes in this category.";
+}
+$("keycodeSearch").oninput = renderKeymapPalette;
+$("keycodeSearch").onkeydown = (event) => {
+  const search = $("keycodeSearch");
+  if (event.key === "Enter" && search.value.trim()) {
+    const first = [...$("keycodePalette").children].find((button) => !button.disabled);
+    if (first) {
+      event.preventDefault();
+      first.click();
+    }
+  } else if (event.key === "Escape") {
+    search.value = "";
+    renderKeymapPalette();
+  }
+};
+
+// Vial dynamic entries over the same Raw HID interface used by VIA.
+const COMBO = {prefix: 0xFE, command: 0x0D, count: 0, read: 3, write: 4};
+let comboDevice;
+let comboSlotLoaded = -1;
+function comboButtons(enabled) {
+  $("comboSave").disabled = !enabled;
+  $("comboClear").disabled = !enabled;
+}
+function addComboOption(select, code, label) {
+  if ([...select.options].some((item) => Number(item.value) === code)) return;
+  const option = document.createElement("option");
+  option.value = String(code);
+  option.textContent = label;
+  select.append(option);
+}
+async function comboRequest(device, operation, ...args) {
+  if (!device?.opened || device !== state.viaDev) throw Error("Connect the keyboard first.");
+  const reply = await viaCommand([COMBO.prefix, COMBO.command, operation, ...args]);
+  if (device !== state.viaDev || reply[0] !== 0) throw Error("This firmware does not support the requested combo operation.");
+  return reply;
+}
+async function readComboSlot() {
+  const slot = Number($("comboSlot").value);
+  comboSlotLoaded = -1;
+  comboButtons(false);
+  const reply = await comboRequest(comboDevice, COMBO.read, slot);
+  if (slot !== Number($("comboSlot").value)) return;
+  const fields = $("comboFields");
+  fields.replaceChildren();
+  const codes = new Set([...KEY_CATALOG.map(([code]) => code), ...state.keymap.values(),
+    ...paletteCategories().MACRO, ...paletteCategories().CUSTOM]);
+  for (let index = 0; index < 5; index++) {
+    const code = reply[index * 2 + 1] | (reply[index * 2 + 2] << 8);
+    const row = document.createElement("label");
+    row.className = "ctrl-row";
+    row.textContent = index === 4 ? "Output" : `Trigger ${index + 1}`;
+    const select = document.createElement("select");
+    addComboOption(select, 0, index === 4 ? "Disabled" : "Unused");
+    for (const key of codes) if (key > 1 && !dmkRejectsKeycode(key)) addComboOption(select, key, fmtKeycode(key));
+    addComboOption(select, code, fmtKeycode(code));
+    select.value = String(code);
+    row.append(select);
+    fields.append(row);
+  }
+  comboSlotLoaded = slot;
+  comboButtons(true);
+  $("comboStatus").textContent = "";
+}
+async function comboAction(action) {
+  try { await action(); }
+  catch (error) { $("comboStatus").textContent = error.message; }
+}
+$("comboRead").onclick = () => comboAction(async () => {
+  comboDevice = state.viaDev;
+  comboSlotLoaded = -1;
+  comboButtons(false);
+  $("comboFields").replaceChildren();
+  const slot = $("comboSlot");
+  slot.replaceChildren();
+  slot.disabled = true;
+  const reply = await comboRequest(comboDevice, COMBO.count);
+  state.comboCount = reply[1];
+  if (!reply[1]) { renderKeymapPalette(); throw Error("This firmware reports no editable combo slots."); }
+  for (let index = 0; index < reply[1]; index++) addComboOption(slot, index, `Combo ${index + 1}`);
+  slot.disabled = false;
+  await readComboSlot();
+});
+$("comboSlot").onchange = () => comboAction(readComboSlot);
+async function saveCombo(clear) {
+  const slot = comboSlotLoaded;
+  if (slot < 0) return;
+  const values = clear ? Array(5).fill(0) : [...$("comboFields").querySelectorAll("select")].map((select) => Number(select.value));
+  const triggers = values.slice(0, 4).filter(Boolean);
+  if (!clear && (triggers.length < 2 || new Set(triggers).size !== triggers.length || !values[4])) {
+    throw Error("Choose at least two distinct triggers and an output.");
+  }
+  const payload = values.flatMap((code) => [code & 255, code >> 8]);
+  await comboRequest(comboDevice, COMBO.write, slot, ...payload);
+  await readComboSlot();
+  $("comboStatus").textContent = clear ? "Combo cleared." : "Combo saved.";
+}
+$("comboSave").onclick = () => comboAction(() => saveCombo(false));
+$("comboClear").onclick = () => comboAction(() => saveCombo(true));
+
+function renderHoldTap(code) {
+  const hold = $("htHold"), tap = $("htTap");
+  const oldHold = hold.value, oldTap = tap.value;
+  hold.replaceChildren();
+  tap.replaceChildren();
+  const add = (select, value, label) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    select.append(option);
+  };
+  add(hold, "", "Select hold");
+  add(tap, "", "Select tap");
+  for (let layer = 0; layer < Math.min(16, state.layerCount); layer++) add(hold, 0x4000 | (layer << 8), `Layer ${layer}`);
+  for (const [mod, mask] of Object.entries(MOD_CODES)) add(hold, 0x2000 | (mask << 8), mod);
+  for (const [value, label, aliases] of KEY_CATALOG) {
+    if (value > 1 && value <= 255 && !dmkRejectsKeycode(value)) add(tap, value, `${label} · ${aliases.split(" ")[0]}`);
+  }
+  const isHT = code >= 0x2000 && code <= 0x4FFF;
+  hold.value = isHT ? String(code & 0xFF00) : code === undefined ? oldHold || "" : "";
+  tap.value = isHT ? String(code & 255) : code === undefined ? oldTap || "" : "";
+  $("htApply").disabled = !state.selectedKey;
+}
+$("htApply").onclick = async () => {
+  const hold = $("htHold").value, tap = $("htTap").value;
+  if (!hold || !tap) return alert("Choose both a hold action and a tap key.");
+  try { await assignSelectedKey(Number(hold) | Number(tap)); }
+  catch (error) { alert(error.message); }
+};
+
+async function assignSelectedKey(code) {
+  if (!state.selectedKey || code == null) return;
+  if (dmkRejectsKeycode(code)) throw Error("This keycode is unsupported by DMK.");
+  const { r, c } = state.selectedKey;
+  const layer = state.activeLayer;
+  if (state.viaDev?.opened) {
+    await viaCommand([VIA_CMD.SET_KEYCODE, layer, r, c, (code >> 8) & 0xFF, code & 0xFF]);
+  }
+  state.keymap.set(`${layer}:${r},${c}`, code);
+  $("selectedKeyInfo").textContent = `R${r} C${c} (L${layer}) → ${fmtKeycode(code)}`;
+  renderKeyboard("kbdKeymap");
+}
+
+function renderAll() {
+  renderTabAvailability();
+  renderKeymapBar();
+  renderKeyboard("kbdKeymap");
+  renderSettings();
+  updateTester();
+  renderKeyboard("kbdTravel");
+  renderKeyboard("kbdCal");
+  renderDesign();
+}
+
+
+// VIA action records begin with 0x01; skip their operands when splitting the buffer.
+function splitMacros(bytes, count) {
+  const macros = [];
+  let start = 0;
+  for (let index = 0; index < bytes.length && macros.length < count; index++) {
+    if (bytes[index] === 0) {
+      macros.push(bytes.slice(start, index));
+      start = index + 1;
+    } else if (bytes[index] === 1) {
+      const action = bytes[++index];
+      index += action >= 4 ? 2 : 1;
+    }
+  }
+  return Array.from({length: count}, (_, i) => macros[i] || []);
+}
+function macroText(bytes) {
+  if (!bytes.includes(1)) return new TextDecoder().decode(Uint8Array.from(bytes));
+  return `{HEX:${bytes.map((byte) => byte.toString(16).padStart(2, "0")).join(" ")}}`;
+}
+function encodeMacro(text) {
+  const hex = text.match(/^\{HEX:([0-9a-f ]+)\}$/i);
+  if (hex) {
+    const tokens = hex[1].split(" ");
+    if (!tokens.every((token) => /^[0-9a-f]{2}$/i.test(token))) throw Error("Invalid macro hex bytes.");
+    return tokens.map((token) => parseInt(token, 16));
+  }
+  return text.split(/(\{[^}]+\})/).flatMap((part) => {
+    if (!part.startsWith("{")) return [...new TextEncoder().encode(part)];
+    const keys = part.slice(1, -1).split(",").map((key) => parseKeycode(key.trim()));
+    if (!keys.length || keys.some((key) => !key || key > 255)) throw Error(`Invalid macro chord ${part}.`);
+    return keys.length === 1 ? [1, 1, keys[0]] :
+      [...keys.flatMap((key) => [1, 2, key]), ...keys.reverse().flatMap((key) => [1, 3, key])];
+  });
+}
+async function loadMacros() {
+  const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
+  state.macroCount = count[1];
+  state.macros = splitMacros(await readMacroBytes(), count[1]).map(macroText);
+  renderKeymapBar();
+}
+$("btnReadMacros").onclick = () => loadMacros().catch((error) => alert(error.message));
+$("btnWriteMacros").onclick = async () => {
+  try {
+    const index = Number($("selMacro").value);
+    const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
+    const buffer = await readMacroBytes();
+    const slots = splitMacros(buffer, count[1]);
+    if (index >= slots.length) throw Error("Read macros from the keyboard first.");
+    slots[index] = encodeMacro($("txtMacro").value);
+    await writeMacroBytes(slots.flatMap((bytes) => [...bytes, 0]), buffer.length);
+    await loadMacros();
+  } catch (error) { alert(error.message); }
+};
+
+const definitionStorage = "dia-via-definitions-v1";
+function definitionId(definition) {
+  const vendor = Number(definition?.vendorId), product = Number(definition?.productId);
+  return vendor > 0 && product >= 0 ? `${vendor}:${product}` : "";
+}
+function savedDefinitions() {
+  try { return JSON.parse(localStorage.getItem(definitionStorage)) || {}; }
+  catch { return {}; }
+}
+function rememberDefinition(definition) {
+  const deviceId = definitionId(definition);
+  if (!deviceId) return;
+  const id = definition.diaPreviewV2 ? deviceId + ":v2" : deviceId;
+  try {
+    localStorage.setItem(definitionStorage, JSON.stringify({...savedDefinitions(), [id]: definition}));
+    if (!definition.diaPreviewV2) localStorage.setItem(definitionStorage + "-last", id);
+  } catch (error) { logConsole(`Cannot save definition: ${error.message}`); }
+}
+function resetEditorState() {
+  state.values.clear();
+  state.keymap.clear();
+  state.selectedKey = null;
+  state.activeLayer = 0;
+  state.layoutOpt = 0;
+}
+function useDefinition(definition) {
+  state.def = definition;
+  resetEditorState();
+  state.controlPage = {};
+  parseMetaFromDef(definition || {});
+}
+
+function backupIdentity() {
+  if (!state.def) throw Error("Load a keyboard definition first.");
+  return [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
+}
+async function saveControls() {
+  const channels = new Set(controls().map(({address}) => address[0]));
+  for (const channel of channels) await viaCommand([VIA_CMD.SAVE_CUSTOM, channel]);
+}
+async function macroBufferSize() {
+  const reply = await viaCommand([VIA_CMD.MACRO_SIZE]);
+  return (reply[1] << 8) | reply[2];
+}
+async function readMacroBytes() {
+  const size = await macroBufferSize();
+  const data = [];
+  for (let offset = 0; offset < size; offset += 28) {
+    const count = Math.min(28, size - offset);
+    const reply = await viaCommand([VIA_CMD.MACRO_GET, offset >> 8, offset & 255, count]);
+    data.push(...reply.slice(4, 4 + count));
+  }
+  return data;
+}
+async function writeMacroBytes(data, size) {
+  if (data.length > size) throw Error("Macros exceed the keyboard buffer.");
+  for (let offset = 0; offset < size; offset += 28) {
+    const count = Math.min(28, size - offset);
+    const chunk = Array.from({length: count}, (_, i) => data[offset + i] ?? 0);
+    const reply = await viaCommand([VIA_CMD.MACRO_SET, offset >> 8, offset & 255, count, ...chunk]);
+    if (reply[0] !== VIA_CMD.MACRO_SET) throw Error(`Unable to write macros at byte ${offset}.`);
+  }
+}
+function matrixKeys() {
+  const {rows, cols} = state.def?.matrix || {};
+  if (Number.isInteger(rows) && Number.isInteger(cols) && rows > 0 && cols > 0 && rows <= 255 && cols <= 255) {
+    return Array.from({length: rows * cols}, (_, i) => `${Math.floor(i / cols)},${i % cols}`);
+  }
+  return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string")
+    .map((item) => item.split("\n")[0]).filter((item) => /^\d+,\d+$/.test(item)))];
+}
+async function exportBackup() {
+  const device = backupIdentity();
+  let macroBytes;
+  if (state.viaDev?.opened) {
+    await refreshAllControls(true);
+    for (let layer = 0; layer < state.layerCount; layer++) {
+      for (const key of matrixKeys()) {
+        const [row, col] = key.split(",").map(Number);
+        const reply = await viaCommand([VIA_CMD.GET_KEYCODE, layer, row, col]);
+        state.keymap.set(`${layer}:${key}`, (reply[4] << 8) | reply[5]);
+      }
+    }
+    macroBytes = await readMacroBytes();
+  }
+  const payload = {format: "dia-backup", version: 1, device, layers: state.layerCount,
+    keymap: Object.fromEntries(state.keymap), controls: Object.fromEntries(state.values),
+    macros: state.macros, macroBytes};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "dia-backup.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function importBackup(data) {
+  if (data?.format !== "dia-backup" || data.version !== 1 ||
+      JSON.stringify(data.device) !== JSON.stringify(backupIdentity()) || data.layers !== state.layerCount) {
+    throw Error("Choose a DIA backup for this keyboard and layer count.");
+  }
+  const bytes = (values) => Array.isArray(values) && values.every((n) => integer(n, 255));
+  const integer = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+  const keys = new Set(matrixKeys());
+  const mapping = Object.entries(data.keymap || {}).map(([key, code]) => {
+    const [layer, position] = key.split(":");
+    if (!/^\d+$/.test(layer) || !integer(Number(layer), state.layerCount - 1) ||
+        !keys.has(position) || !integer(code, 65535)) throw Error(`Invalid keymap entry ${key}.`);
+    return {key, layer: Number(layer), position: position.split(",").map(Number), code};
+  });
+  const settings = controls().filter(({id}) => Object.hasOwn(data.controls || {}, id));
+  for (const {id, color, wide} of settings) {
+    const value = data.controls[id];
+    if (!(color ? bytes(value) && value.length === 2 : integer(value, wide ? 65535 : 255))) {
+      throw Error(`Invalid value for ${id}.`);
+    }
+  }
+  if (!Array.isArray(data.macros) || !data.macros.every((s) => typeof s === "string") ||
+      (data.macroBytes !== undefined && !bytes(data.macroBytes))) throw Error("Invalid macro data.");
+  const connected = state.viaDev?.opened;
+  if (connected && (mapping.length !== keys.size * state.layerCount || settings.length !== controls().length)) {
+    throw Error("The backup must include every layer and all settings for this definition.");
+  }
+  const size = connected ? await macroBufferSize() : 0;
+  if (connected && data.macroBytes?.length !== size) throw Error("A complete backup with the keyboard’s macro buffer is required.");
+  if (connected && !confirm(`Restore this backup to ${state.def.name}?`)) return "Restore cancelled.";
+  for (const {key, layer, position, code} of mapping) {
+    if (connected) {
+      const reply = await viaCommand([VIA_CMD.SET_KEYCODE, layer, ...position, code >> 8, code & 255]);
+      if (reply[0] !== VIA_CMD.SET_KEYCODE) throw Error(`Unable to restore key ${key}.`);
+    }
+    state.keymap.set(key, code);
+  }
+  for (const item of settings) await writeControl(item, data.controls[item.id]);
+  if (connected) {
+    await writeMacroBytes(data.macroBytes, size);
+    await saveControls();
+    await loadMacros();
+  } else {
+    state.macros = data.macros;
+    state.macroCount = data.macros.length;
+  }
+  renderAll();
+  return "Backup loaded.";
+}
+async function backupAction(action) {
+  const panel = $("tab-backup");
+  panel.inert = true;
+  $("backupStatus").textContent = "Working…";
+  try { $("backupStatus").textContent = await action() || "Backup exported."; }
+  catch (error) { $("backupStatus").textContent = error.message; }
+  finally { panel.inert = false; }
+}
+async function resetBackup() {
+  if (!state.viaDev) throw Error("Connect a keyboard first.");
+  await viaCommand([VIA_CMD.EEPROM_RESET]);
+  state.keymap.clear();
+  state.values.clear();
+  await syncDeviceState({ includeLayerCount: false, includeCombos: false });
+  return "Settings reset to defaults.";
+}
+async function bootloaderBackup() {
+  if (!state.viaDev) throw Error("Connect a keyboard first.");
+  try { await viaCommand([VIA_CMD.BOOTLOADER_JUMP], 300); }
+  catch (error) { if (error.message !== "VIA timeout") throw error; }
+  return "Entering bootloader…";
+}
+$("exportBackup").onclick = () => backupAction(exportBackup);
+$("resetBackup").onclick = () => backupAction(resetBackup);
+$("bootloaderBackup").onclick = () => backupAction(bootloaderBackup);
+$("importBackup").onchange = async (event) => {
+  const [file] = event.target.files;
+  if (file) await backupAction(async () => importBackup(JSON.parse(await file.text())));
+  event.target.value = "";
+};
+
+function switchTab(name) {
+  document.querySelectorAll("#tabBar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
+  updateTester();
+  if (name === "travel") $("tab-travel").focus();
+  if (name === "cal" || name === "settings") renderSettings();
+  if (name === "console") refreshConsoleDevices().catch((error) => { $("consoleStatus").textContent = error.message; });
+}
+
+$("tabBar").onclick = (e) => { if (e.target.dataset.tab) switchTab(e.target.dataset.tab); };
+function consoleInputIds(device) {
+  return (device.collections || []).filter((c) => c.usagePage === CON_UP && c.usage === CON_U)
+    .flatMap((c) => (c.inputReports || []).map((report) => report.reportId));
+}
+function renderConsoleDevices(preferred = state.conDev) {
+  const select = $("consoleDevice");
+  select.replaceChildren();
+  const devices = [...consoleDevices];
+  const demo = isDemoProfile();
+  if (demo) {
+    const option = document.createElement("option");
+    option.value = "demo";
+    option.textContent = state.def.name;
+    select.append(option);
+  }
+  for (const [index, device] of devices.entries()) {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `${device.productName || "HID Console"} · ${device.vendorId.toString(16)}:${device.productId.toString(16)}`;
+    select.append(option);
+  }
+  const index = devices.indexOf(preferred);
+  if (demo && (demoConsoleActive || index < 0)) select.value = "demo";
+  else if (index >= 0) select.value = String(index);
+  select.disabled = (!demo && !devices.length) || consoleRunning;
+  $("consoleStart").textContent = consoleRunning ? "Stop" : "Start";
+  $("consoleStart").disabled = !demo && !devices.length;
+  $("consoleChoose").disabled = consoleRunning;
+}
+async function refreshConsoleDevices() {
+  if (!navigator.hid) return renderConsoleDevices();
+  const known = await navigator.hid.getDevices();
+  for (const device of known) if (consoleInputIds(device).length) consoleDevices.add(device);
+  renderConsoleDevices(state.conDev || known.find((d) => d.vendorId === state.viaDev?.vendorId &&
+    d.productId === state.viaDev?.productId && consoleInputIds(d).length));
+}
+$("consoleChoose").onclick = async () => {
+  try {
+    if (!navigator.hid) throw Error("WebHID is unavailable in this browser.");
+    const devices = await navigator.hid.requestDevice({filters: [{usagePage: CON_UP, usage: CON_U}]});
+    for (const device of devices) if (consoleInputIds(device).length) consoleDevices.add(device);
+    renderConsoleDevices(devices.find((device) => consoleDevices.has(device)));
+  } catch (error) { $("consoleStatus").textContent = error.message; }
+};
+$("consoleStart").onclick = async () => {
+  if (consoleRunning) {
+    consoleRunning = false;
+    renderConsoleDevices();
+    $("consoleStatus").textContent = "Stopped";
+    return;
+  }
+  try {
+    if ($("consoleDevice").value === "demo" && isDemoProfile()) {
+      demoConsoleActive = true;
+      consoleRunning = true;
+      renderConsoleDevices();
+      $("consoleStatus").textContent = "Recording demo";
+      recordConsoleLine(`[DEMO] ${state.def.name} console started`);
+      return;
+    }
+    const device = [...consoleDevices][Number($("consoleDevice").value)];
+    if (!device) throw Error("Select a debug device.");
+    if (!device.opened) await device.open();
+    state.conDev = device;
+    demoConsoleActive = false;
+    consoleRunning = true;
+    if (!consoleReaders.has(device)) {
+      consoleReaders.add(device);
+      const reports = new Set(consoleInputIds(device));
+      const decoder = new TextDecoder();
+      let pending = "";
+      device.addEventListener("inputreport", (event) => {
+        if (device !== state.conDev || !reports.has(event.reportId)) { pending = ""; return; }
+        pending += decoder.decode(event.data, {stream: true}).replace(/\0+$/, "");
+        const lines = pending.split(/\r?\n/);
+        pending = lines.pop();
+        for (const line of lines) {
+          if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
+          if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
+        }
+      });
+    }
+    renderConsoleDevices();
+    updateTester();
+    $("consoleStatus").textContent = "Recording";
+  } catch (error) { $("consoleStatus").textContent = error.message; }
+};
+function exportedConsoleText() {
+  return consoleLines.length ? consoleLines.join("\r\n") + "\r\n" : "";
+}
+$("consoleSave").onclick = () => {
+  const url = URL.createObjectURL(new Blob([exportedConsoleText()], {type: "text/plain"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `dia-${new Date().toISOString().replace(/[:.]/g, "-")}.log`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$("consoleCopy").onclick = async () => {
+  try {
+    const text = exportedConsoleText();
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else {
+      const field = document.createElement("textarea");
+      field.value = text;
+      document.body.append(field);
+      field.select();
+      try { if (!document.execCommand("copy")) throw Error("Clipboard unavailable."); }
+      finally { field.remove(); }
+    }
+    $("consoleStatus").textContent = "Copied";
+  } catch (error) { $("consoleStatus").textContent = error.message; }
+};
+$("btnClearConsole").onclick = () => {
+  consoleLines.length = 0;
+  $("consoleOut").textContent = "";
+};
+navigator.hid?.addEventListener("disconnect", ({device}) => {
+  consoleDevices.delete(device);
+  if (device === comboDevice) {
+    comboDevice = null;
+    comboSlotLoaded = -1;
+    comboButtons(false);
+    $("comboSlot").disabled = true;
+    $("comboFields").replaceChildren();
+  }
+  if (device === state.viaDev) {
+    state.viaDev = null;
+    state.viaIds = null;
+    for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart", "btnCalFinish"]) $(id).disabled = true;
+    renderAll();
+  }
+  if (device === state.conDev) {
+    state.conDev = null;
+    consoleRunning = false;
+    $("consoleStatus").textContent = "Debug device disconnected";
+    updateTester();
+  }
+  renderConsoleDevices();
+});
+function testerStreamControl() {
+  return controls().find(({id}) => id === "id_kbd_debug_analog");
+}
+$("btnToggleEcDiag").onclick = async () => {
+  try {
+    const item = testerStreamControl();
+    if (!item) throw Error("The definition does not expose an analog stream control.");
+    const next = state.values.get(item.id) ? 0 : 1;
+    await writeControl(item, next);
+    updateTester();
+  } catch (error) { $("travelInspector").textContent = error.message; }
+};
+function calibrationCommand(name) {
+  const id = `id_hhkb_cal_${name}`;
+  for (const menu of menus()) for (const group of menu.content || []) {
+    const control = group.content?.find((item) => item.type === "button" && item.content?.[0] === id);
+    if (control) return {item: binding(control), value: control.options?.[0] ?? 1};
+  }
+  return null;
+}
+async function runButtonCommand(item, value) {
+  const start = item.id === "id_hhkb_cal_start";
+  const finish = item.id === "id_hhkb_cal_finish";
+  const diagnostics = (start || finish) && controls().find(({id}) => id === "id_hhkb_debug_cal");
+  if (start && diagnostics) await writeControl(diagnostics, 1);
+  await writeControl(item, value);
+  simulateButtonCommand(item.id);
+  if (finish && diagnostics) await writeControl(diagnostics, 0);
+}
+for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
+  $(button).onclick = async () => {
+    const command = calibrationCommand(action);
+    if (!command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
+    try {
+      await runButtonCommand(command.item, command.value);
+    }
+    catch (error) { $("calStatus").textContent = error.message; }
+  };
+}
+
+let designSelected = "";
+function validateDefinition(def, v2) {
+  const errors = [];
+  const object = (value) => value && typeof value === "object" && !Array.isArray(value);
+  const uint = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+  if (!object(def)) throw Error("The JSON root must be an object.");
+  if (typeof def.name !== "string" || !def.name.trim()) errors.push("name: expected a keyboard name.");
+  for (const key of ["vendorId", "productId"]) {
+    if (!(uint(def[key], 65535) || typeof def[key] === "string" && /^0x[0-9a-f]{1,4}$/i.test(def[key]))) {
+      errors.push(`${key}: expected a 16-bit USB ID, such as 0xCAFE.`);
+    }
+  }
+  const {rows, cols} = def.matrix || {};
+  if (!uint(rows, 255) || !rows || !uint(cols, 255) || !cols) errors.push("matrix: rows and cols must be positive integers.");
+  const keymap = def.layouts?.keymap;
+  if (!Array.isArray(keymap) || !keymap.length) errors.push("layouts.keymap: expected a non-empty KLE layout.");
+  else {
+    let keyCount = 0;
+    keymap.forEach((row, y) => {
+      if (object(row)) return; // KLE metadata.
+      if (!Array.isArray(row)) { errors.push(`layouts.keymap[${y}]: expected a row array.`); return; }
+      row.forEach((entry, x) => {
+        const path = `layouts.keymap[${y}][${x}]`;
+        if (object(entry)) {
+          if (["x", "y", "w", "h"].some((key) => key in entry && !Number.isFinite(entry[key]))) errors.push(`${path}: invalid geometry.`);
+          return;
+        }
+        const location = typeof entry === "string" && entry.match(/^(\d+),(\d+)(?:\n|$)/);
+        if (!location || Number(location[1]) >= rows || Number(location[2]) >= cols) errors.push(`${path}: key must be inside the matrix.`);
+        else keyCount++;
+      });
+    });
+    if (!keyCount) errors.push("layouts.keymap: no valid keys.");
+  }
+  if (!v2 && def.lighting != null && def.menus == null) errors.push("This looks like a V2 definition. Enable Use V2 definitions for preview.");
+  if (def.menus != null && !Array.isArray(def.menus)) errors.push("menus: expected an array.");
+  const ids = new Set();
+  if (Array.isArray(def.menus)) def.menus.forEach((menu, i) => {
+    if (typeof menu === "string" && menu) return;
+    const path = `menus[${i}]`;
+    if (!object(menu) || typeof menu.label !== "string" || !Array.isArray(menu.content)) {
+      errors.push(`${path}: expected label and submenu content.`); return;
+    }
+    menu.content.forEach((sub, j) => {
+      if (!object(sub) || typeof sub.label !== "string" || !Array.isArray(sub.content)) {
+        errors.push(`${path}.content[${j}]: expected label and controls.`); return;
+      }
+      sub.content.forEach((control, k) => {
+        const at = `${path}.content[${j}].content[${k}]`;
+        if (!object(control) || typeof control.label !== "string" || !Array.isArray(control.content)) {
+          errors.push(`${at}: expected label, type and content.`); return;
+        }
+        if (control.label === "__dmk_meta" || control.type === "label") return;
+        const item = binding(control);
+        if (!item) { errors.push(`${at}: invalid control type or VIA address.`); return; }
+        if (ids.has(item.id)) errors.push(`${at}: duplicate control ID ${item.id}.`);
+        ids.add(item.id);
+        if (control.type === "range" && (!Array.isArray(control.options) || control.options.length !== 2 ||
+            !control.options.every((n) => uint(n, 65535)) || control.options[0] > control.options[1])) {
+          errors.push(`${at}: range requires [minimum, maximum].`);
+        }
+      });
+    });
+  });
+  if (errors.length) throw Error(errors.join("\n"));
+}
+function renderDesign() {
+  const drafts = savedDefinitions();
+  const select = $("designDefinition");
+  const list = $("designDrafts");
+  select.replaceChildren();
+  list.replaceChildren();
+  const all = Object.entries(drafts);
+  const available = all.filter(([, definition]) => Boolean(definition.diaPreviewV2) === $("designV2").checked);
+  if (!available.some(([id]) => id === designSelected)) designSelected = available[0]?.[0] || "";
+  for (const [id, definition] of available) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = definition.name;
+    select.append(option);
+  }
+  select.value = designSelected;
+  select.disabled = !available.length;
+  $("designCount").textContent = String(all.length);
+  for (const [id, definition] of all) {
+    const row = document.createElement("div");
+    row.className = "ctrl-row";
+    const name = document.createElement("span");
+    name.textContent = `${definition.name} · ${definition.vendorId} / ${definition.productId}`;
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", `Remove ${definition.name}`);
+    remove.onclick = () => {
+      try {
+        const next = savedDefinitions();
+        delete next[id];
+        localStorage.setItem(definitionStorage, JSON.stringify(next));
+        renderDesign();
+      } catch (error) { designStatus(error.message, true); }
+    };
+    const metadata = [...diaMetadata(definition.menus)];
+    const analog = metadata.flat().some((option) => {
+      const tag = Array.isArray(option) ? option[0] : option;
+      return typeof tag === "string" && tag.startsWith("@board|") && tag.split("|").includes("sensing=analog");
+    });
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = metadata.length ? (analog ? "Analog" : "Digital") : "VIA";
+    name.append(" ", badge);
+    row.append(name, remove);
+    list.append(row);
+  }
+  renderKeyboard("kbdDesign", drafts[designSelected] || null);
+}
+function designStatus(message, error = false) {
+  $("designStatus").textContent = message;
+  $("designStatus").dataset.error = String(error);
+}
+$("designDefinition").onchange = (event) => { designSelected = event.target.value; renderDesign(); };
+$("designV2").onchange = renderDesign;
+$("designMatrix").onchange = renderDesign;
+$("fileVia").onchange = async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const definition = JSON.parse(await file.text());
+    const v2 = $("designV2").checked;
+    validateDefinition(definition, v2);
+    if (v2) definition.diaPreviewV2 = true;
+    else delete definition.diaPreviewV2;
+    rememberDefinition(definition);
+    designSelected = definitionId(definition) + (v2 ? ":v2" : "");
+    renderDesign();
+    const matches = !state.viaDev?.opened || definitionId(state.viaDev) === designSelected;
+    if (matches && !v2) {
+      useDefinition(definition);
+      await refreshKeymapLayer(state.activeLayer);
+      await refreshAllControls();
+      renderAll();
+    }
+    designStatus(`Loaded ${file.name}${v2 ? " for V2 preview" : ""}.`);
+  } catch (error) { designStatus(`${file.name}\n${error.message}`, true); }
+  finally { event.target.value = ""; }
+};
+
+const testerSeen = new Set();
+let testerTimer;
+let snapshotPolling = false;
+let snapshotDevice;
+let snapshotSupported;
+function rawTravelActive() {
+  return !$("tab-travel").hidden && !document.hidden && state.board.sensing === "analog" &&
+    state.viaDev?.opened && !(snapshotDevice === state.viaDev && snapshotSupported === false);
+}
+document.addEventListener("visibilitychange", updateTester);
+function markTesterKey(cap, down) {
+  cap.classList.toggle("is-down", down);
+  if (down) testerSeen.add(cap.dataset.rc);
+  cap.classList.toggle("was-down", testerSeen.has(cap.dataset.rc));
+}
+function updateTester() {
+  clearTimeout(testerTimer);
+  const analog = state.board.sensing === "analog";
+  $("kbdTravel").classList.toggle("is-analog", analog);
+  $("travelInspector").hidden = !analog;
+  $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
+    !state.def || Boolean(definitionId(state.def));
+  $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
+  $("btnCalFinish").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("finish")?.item;
+  $("btnSimCal").hidden = !analog || !$("demoEnabled").checked || Boolean(state.viaDev?.opened);
+  $("btnToggleEcDiag").hidden = !analog || (snapshotDevice === state.viaDev && snapshotSupported === true);
+  const stream = analog && testerStreamControl();
+  $("btnToggleEcDiag").disabled = !state.conDev?.opened || !stream || state.conDev.vendorId !== state.viaDev?.vendorId ||
+    state.conDev.productId !== state.viaDev?.productId;
+  $("btnToggleEcDiag").textContent = stream && state.values.get(stream.id) ? "Disable Analog Stream" : "Enable Analog Stream";
+  const demo = !$("btnSimTravel").hidden;
+  $("testerMatrix").disabled = !state.def?.matrix || (!state.viaDev?.opened && !demo);
+  if (rawTravelActive()) {
+    if (!snapshotPolling) testerTimer = setTimeout(pollAnalogSnapshot, 60);
+  } else if (!$("tab-travel").hidden && !document.hidden && $("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened) {
+    testerTimer = setTimeout(pollTesterMatrix, 60);
+  }
+}
+async function pollAnalogSnapshot() {
+  const device = state.viaDev;
+  const definition = state.def;
+  const active = () => device === state.viaDev && definition === state.def && rawTravelActive();
+  if (!active() || snapshotPolling) return;
+  snapshotPolling = true;
+  try {
+    const begin = await viaCommand([8, 0xAC, 1], 450, active);
+    if (!begin || !active()) return;
+    snapshotDevice = device;
+    snapshotSupported = begin[0] === 8 && begin[1] === 0xAC && begin[2] === 1 && begin[3] === 1;
+    if (!snapshotSupported) return;
+    const [rows, cols] = begin.subarray(4, 6);
+    if (!rows || !cols || rows * cols > 255) throw Error("Invalid analog matrix size.");
+    const values = new Uint8Array(rows * cols);
+    for (let offset = 0; offset < values.length; offset += 26) {
+      let ready = false;
+      for (let attempt = 0; attempt < 4 && active(); ++attempt) {
+        const page = await viaCommand([8, 0xAC, 2, offset], 450, active);
+        if (!page || !active()) return;
+        if (page[0] !== 8 || page[1] !== 0xAC || page[2] !== 2 || page[3] !== offset || page[4] !== 1)
+          throw Error("Invalid analog snapshot reply.");
+        if (page[5] === 1) {
+          values.set(page.subarray(6, 6 + Math.min(26, values.length - offset)), offset);
+          ready = true;
+          break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 12));
+      }
+      if (!ready) return;
+    }
+    if (!active()) return;
+    $("testerHost").textContent = "Analog snapshot";
+    for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+      const [row, col] = cap.dataset.rc.split(",").map(Number);
+      const value = row < rows && col < cols ? values[row * cols + col] : 0;
+      const percent = value & 0x7F;
+      const down = Boolean(value & 0x80);
+      markTesterKey(cap, down);
+      cap.querySelector(".fill").style.height = `${percent}%`;
+      cap.querySelector(".pct").textContent = percent ? `${percent}%` : "";
+      cap.dataset.info = `R${row} C${col} · travel=${percent}% · ${down ? "Pressed" : "Released"}`;
+    }
+  } catch (error) {
+    if (active()) {
+      snapshotDevice = device;
+      snapshotSupported = false;
+      $("testerHost").textContent = error.message;
+    }
+  } finally {
+    snapshotPolling = false;
+    updateTester();
+  }
+}
+
+async function pollTesterMatrix() {
+  const device = state.viaDev;
+  const definition = state.def;
+  if (!device?.opened || !definition?.matrix) return;
+  const {rows, cols} = definition.matrix;
+  const bytes = Math.ceil(cols / 8);
+  const vial = Boolean(state.vialProtocol);
+  const start = vial ? 2 : 3;
+  const perReport = Math.floor((vial ? 30 : 28) / bytes);
+  try {
+    if (!perReport) throw Error("Matrix exceeds a VIA report.");
+    for (let offset = 0; offset < rows; offset += perReport) {
+      if (offset && (vial || device.vendorId !== 0xCAFE)) throw Error("This keyboard does not expose a paged DMK matrix.");
+      const reply = await viaCommand(vial ? [2, 3] : [2, 3, offset]);
+      if (reply[0] !== 2 || reply[1] !== 3) throw Error("Keyboard matrix is unavailable.");
+      if (device !== state.viaDev || definition !== state.def || $("tab-travel").hidden || !$("testerMatrix").checked) return;
+      for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+        const [r, c] = cap.dataset.rc.split(",").map(Number);
+        if (r < offset || r >= offset + perReport) continue;
+        const index = start + (r - offset) * bytes + bytes - 1 - (c >> 3);
+        markTesterKey(cap, Boolean(reply[index] & (1 << (c & 7))));
+      }
+    }
+  } catch (error) {
+    $("testerMatrix").checked = false;
+    $("testerHost").textContent = error.message;
+  }
+  updateTester();
+}
+$("testerMatrix").onchange = () => {
+  updateTester();
+  renderKeyboard("kbdTravel");
+  $("tab-travel").focus();
+};
+$("testerReset").onclick = () => {
+  testerSeen.clear();
+  $("testerHost").textContent = "";
+  renderKeyboard("kbdTravel");
+};
+const testerHostDown = new Set();
+
+function testerMatchesHost(keycode, usage) {
+  if (keycode <= 0xFF) return keycode === usage;
+  // MT and LT report their tap usage. MT and modified keys can also report
+  // individual left/right modifiers instead of the encoded VIA keycode.
+  if (keycode < 0x5000 && (keycode & 0xFF) === usage) return true;
+  if (keycode >= 0x4000 || usage < 0xE0 || usage > 0xE7) return false;
+  const mods = (keycode >> 8) & 0x1F;
+  const right = usage >= 0xE4;
+  return Boolean(mods & 0x10) === right && Boolean(mods & (1 << (usage & 3)));
+}
+
+function handleTesterEvent(event) {
+  if ($("tab-travel").hidden || rawTravelActive() || ($("testerMatrix").checked && !$("testerMatrix").disabled && state.viaDev?.opened)) return;
+  if (state.simTimer || (state.board.sensing === "analog" && state.conDev?.opened)) return;
+  if (event.code !== "Tab" && !event.metaKey && !event.ctrlKey) event.preventDefault();
+  const jis = /HHKB/i.test(state.def?.name || "") && state.def?.layouts?.labels?.[0]?.[state.layoutOpt + 1] === "JIS";
+  const caps = [...$("kbdTravel").querySelectorAll(".keycap")];
+  let code = hostKeycode(event.code) ?? testerLegendKeycode(["", event.key || ""]);
+  if (jis && event.code === "Backslash" && !caps.some((cap) => testerMatchesHost(Number(cap.dataset.keycode), code))) code = 0x32;
+  const down = event.type === "keydown";
+  $("testerHost").textContent = `${event.code} · ${down ? "Pressed" : "Released"}`;
+  if (code == null) return;
+  if (down) testerHostDown.add(code);
+  else testerHostDown.delete(code);
+  for (const cap of caps) {
+    const keycode = Number(cap.dataset.keycode);
+    if (testerMatchesHost(keycode, code)) {
+      markTesterKey(cap, [...testerHostDown].some((usage) => testerMatchesHost(keycode, usage)));
+    }
+  }
+}
+function hostKeycode(code) {
+  if (/^Key[A-Z]$/.test(code)) return parseKeycode(code.slice(3));
+  if (/^Digit[0-9]$/.test(code)) return parseKeycode(code.slice(5));
+  if (/^Numpad[0-9]$/.test(code)) return parseKeycode("KC_P" + code.slice(6));
+  const aliases = {ControlLeft: "LCTL", ControlRight: "RCTL", ShiftLeft: "LSFT", ShiftRight: "RSFT",
+    AltLeft: "LALT", AltRight: "RALT", MetaLeft: "LGUI", MetaRight: "RGUI",
+    NumpadEnter: "PENT", NumpadAdd: "PPLS", NumpadSubtract: "PMNS", NumpadMultiply: "PAST",
+    NumpadDivide: "PSLS", NumpadDecimal: "PDOT", ArrowLeft: "LEFT", ArrowRight: "RGHT",
+    ArrowUp: "UP", ArrowDown: "DOWN", CapsLock: "CAPS",
+    NumLock: "NLCK", ScrollLock: "SLCK", PrintScreen: "PSCR", PageUp: "PGUP", PageDown: "PGDN",
+    Insert: "INS", Delete: "DEL", ContextMenu: "APP", IntlBackslash: "NUBS",
+    IntlRo: "RO", IntlYen: "JYEN", Convert: "HENK", NonConvert: "MHEN", KanaMode: "KANA",
+    Lang1: "HAEN", Lang2: "HANJ", Lang3: "LANG3", Lang4: "LANG4", Lang5: "LANG5",
+    NumpadComma: "PCMM", NumpadEqual: "PEQL"};
+  const punctuation = {Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
+    Backslash: "\\", Semicolon: ";", Quote: "'", Backquote: "`", Comma: ",", Period: ".", Slash: "/"};
+  return testerPunctuation[punctuation[code]] ?? parseKeycode(aliases[code] || code);
+}
+window.addEventListener("keydown", handleTesterEvent, true);
+window.addEventListener("keyup", handleTesterEvent, true);
+window.addEventListener("blur", () => {
+  testerHostDown.clear();
+  $("kbdTravel").querySelectorAll(".is-down").forEach((cap) => markTesterKey(cap, false));
+});
+
+// --- Built-in Demos (for testing DIA without hardware) ---
+function loadDemo(analog) {
+  if (state.viaDev?.opened || !$("demoEnabled").checked) return;
+  clearInterval(state.simTimer);
+  state.simTimer = null;
+  state.demoMode = analog ? "analog" : "digital";
+  demoCalibrationActive = false;
+  state.calDone.clear();
+  resetEditorState();
+  if (analog) {
+    const definition = JSON.parse($("hhkbDemoDefinition").textContent);
+    delete definition.vendorId;
+    delete definition.productId;
+    definition.name += " (Demo)";
+    state.def = definition;
+    state.values.set("id_firmware_version", 2);
+    state.values.set("id_ec_curve_enabled", 1);
+    curveParameters.forEach(([id], i) => state.values.set(id, curveDefaults[i]));
+    state.values.set("id_hhkb_actuation", 20);
+    state.values.set("id_hhkb_classic_hysteresis", 8);
+    state.values.set("id_hhkb_press", 4);
+    state.values.set("id_hhkb_rt_release", 4);
+    state.values.set("id_hhkb_tapping_term", 18);
+  } else {
+    const {layouts, matrix} = JSON.parse($("hhkbDemoDefinition").textContent);
+    state.def = {
+      name: "HHKB Mechanical (Demo)", layouts, matrix,
+      menus: [{label: "DMK Settings", content: [{label: "Timings", content: [
+        {label: "Tapping Term [10, ms]", type: "range", options: [5, 50],
+          content: ["id_hhkb_tapping_term", 0, 14]},
+      ]}]}],
+    };
+    state.values.set("id_hhkb_tapping_term", 18);
+  }
+  state.macroCount = 16;
+  state.layerCount = 4;
+  state.comboCount = null;
+  state.macros = Array(16).fill("");
+  $("btnSimTravel").textContent = analog ? "Simulate Travel" : "Simulate Keys";
+  parseMetaFromDef(state.def);
+  renderConsoleDevices();
+  renderAll();
+}
+
+$("startConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
+$("startDemo").onclick = () => {
+  $("demoEnabled").checked = true;
+  $("demoEnabled").onchange();
+  loadDemo(true);
+};
+$("btnDemoAnalog").onclick = () => loadDemo(true);
+$("btnDemoDigital").onclick = () => loadDemo(false);
+
+$("btnSimTravel").onclick = () => {
+  if (state.simTimer) {
+    clearInterval(state.simTimer);
+    state.simTimer = null;
+    $("btnSimTravel").textContent = state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys";
+    $("testerReset").click();
+    return;
+  }
+  $("btnSimTravel").textContent = "Stop Simulation";
+  $("testerHost").textContent = "";
+  if (state.board.sensing !== "analog") {
+    let index = 0;
+    state.simTimer = setInterval(() => {
+      const caps = [...$("kbdTravel").querySelectorAll(".keycap")];
+      if (!caps.length) return;
+      const current = caps[Math.floor(index / 2) % caps.length];
+      const pressed = index % 2 === 0;
+      for (const cap of caps) markTesterKey(cap, cap === current && pressed);
+      const location = `R${current.dataset.rc.replace(",", " C")}`;
+      $("testerHost").textContent = `${location} · ${pressed ? "Pressed" : "Released"}`;
+      emitDemoLine(`[KEY] ${location} ${pressed ? "DN" : "UP"}`);
+      index++;
+    }, 150);
+    return;
+  }
+  const keys = [...$("kbdTravel").querySelectorAll(".keycap")].slice(0, 5).map((cap) => cap.dataset.rc);
+  const down = new Map();
+  let t = 0;
+  state.simTimer = setInterval(() => {
+    t += 0.25;
+    keys.forEach((rc, i) => {
+      const [r, c] = rc.split(",");
+      const pct = Math.round((Math.sin(t + i) * 0.5 + 0.5) * 100);
+      const travel = pct * 0.45;
+      const actuation = state.values.get("id_hhkb_actuation") ?? 20;
+      const hysteresis = state.values.get("id_hhkb_classic_hysteresis") ?? 8;
+      const rapid = Boolean(state.values.get("id_hhkb_rapid_trigger"));
+      const key = down.get(rc) || {pressed: false, armed: false, extreme: travel};
+      if (!rapid || !key.armed || travel < actuation) {
+        key.pressed = travel >= (rapid || !key.pressed ? actuation : Math.max(0, actuation - hysteresis));
+        key.armed = rapid && key.pressed;
+        key.extreme = travel;
+      } else if (key.pressed) {
+        key.extreme = Math.max(key.extreme, travel);
+        if (key.extreme - travel >= (state.values.get("id_hhkb_rt_release") ?? 4)) {
+          key.pressed = false;
+          key.extreme = travel;
+        }
+      } else {
+        key.extreme = Math.min(key.extreme, travel);
+        if (travel - key.extreme >= (state.values.get("id_hhkb_press") ?? 4)) {
+          key.pressed = true;
+          key.extreme = travel;
+        }
+      }
+      down.set(rc, key);
+      const pressed = key.pressed;
+      emitDemoLine(`[ANALOG] R${r} C${c} : raw=${400 + pct * 10} base=400 peak=1400 travel=${pct}% ${pressed ? "DN" : "UP"}`);
+    });
+  }, 60);
+};
+
+$("btnSimCal").onclick = () => {
+  demoCalibrationActive = true;
+  const definition = state.def;
+  state.calDone.clear();
+  renderKeyboard("kbdCal");
+  const caps = [...$("kbdCal").querySelectorAll(".keycap")];
+  caps.forEach((cap, idx) => {
+    setTimeout(() => {
+      if (definition !== state.def || !demoCalibrationActive) return;
+      const [r, c] = cap.dataset.rc.split(",");
+      emitDemoLine(`[CAL] [KEY] 100% ${idx + 1}/${caps.length} R${r} C${c} peak=1420 base=410`);
+    }, idx * 25);
+  });
+};
+
+function preference(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem("dia-" + key);
+    localStorage.setItem("dia-" + key, value);
+  } catch {}
+}
+$("themeSelect").value = preference("theme") || "midnight";
+$("themeSelect").onchange = () => {
+  document.documentElement.dataset.theme = $("themeSelect").value;
+  preference("theme", $("themeSelect").value);
+  renderTravelCurve();
+};
+document.documentElement.dataset.theme = $("themeSelect").value;
+$("demoEnabled").checked = preference("demos") === "true";
+$("demoActions").hidden = !$("demoEnabled").checked;
+$("demoEnabled").onchange = () => {
+  const enabled = $("demoEnabled").checked;
+  preference("demos", String(enabled));
+  $("demoActions").hidden = !enabled;
+  if (!enabled) {
+    if (demoConsoleActive) { demoConsoleActive = false; consoleRunning = false; $("consoleStatus").textContent = "Stopped"; }
+    clearInterval(state.simTimer);
+    state.simTimer = null;
+    $("btnSimTravel").textContent = "Simulate Travel";
+    if (state.def && !definitionId(state.def) && !state.viaDev?.opened) useDefinition(null);
+  }
+  renderConsoleDevices();
+  renderAll();
+};
+renderConsoleDevices();
+let lastDefinition;
+try { lastDefinition = savedDefinitions()[localStorage.getItem(definitionStorage + "-last")]; } catch {}
+if (lastDefinition && !lastDefinition.diaPreviewV2) { useDefinition(lastDefinition); renderAll(); }
+else { useDefinition(null); renderAll(); }
+</script>
+</body>
+</html>

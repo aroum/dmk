@@ -2,8 +2,8 @@
 #include "hal_gpio.h"
 #include "hooks.h"
 #include "keyboard.h"
-#include "task.h"
 #include "pin_defs.h"
+#include "task.h"
 #include "tusb.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -48,6 +48,4 @@ void keyboard_platform_tick(TickType_t now) {
     }
 }
 
-DMK_HOOK_SUBSCRIBER(module_hooks,
-    .early_init = subscriber_early_init,
-    .layer_change = subscriber_layer_change);
+DMK_HOOK_SUBSCRIBER(module_hooks, .early_init = subscriber_early_init, .layer_change = subscriber_layer_change);

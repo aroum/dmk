@@ -1,7 +1,7 @@
 #include "magneteno_display.h"
 #include "FreeRTOS.h"
-#include "task.h"
 #include "config.h"
+#include "task.h"
 
 #include "../hall_calibration/include/hall_calibration.h"
 #include "../imu/magneteno_imu.h"
@@ -19,8 +19,8 @@
 #include <string.h>
 
 #define PIN_LCD_MOSI 11 // SPI1 TX
-#define PIN_LCD_SCK  10 // SPI1 SCK
-#define PIN_LCD_CS   9  // SPI1 CS (Active High for Sharp Memory LCD)
+#define PIN_LCD_SCK 10  // SPI1 SCK
+#define PIN_LCD_CS 9    // SPI1 CS (Active High for Sharp Memory LCD)
 #define LCD_SPI_INST spi1
 
 static u8g2_t g_u8g2;
@@ -28,27 +28,25 @@ static bool g_display_ready = false;
 static float g_wave_phase = 0.0f;
 
 // Note names lookup table
-static const char *s_note_names[12] = {
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
-};
+static const char *s_note_names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
 // u8g2 SPI byte callback for RP2350 hardware SPI1
 static uint8_t u8x8_byte_pico_hw_spi(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *arg_ptr) {
     (void)u8x8;
     switch (msg) {
-        case U8X8_MSG_BYTE_SEND:
-            spi_write_blocking(LCD_SPI_INST, (const uint8_t *)arg_ptr, arg_int);
-            break;
-        case U8X8_MSG_BYTE_START_TRANSFER:
-            gpio_put(PIN_LCD_CS, 1); // Active HIGH for Sharp Memory LCD
-            sleep_us(2);
-            break;
-        case U8X8_MSG_BYTE_END_TRANSFER:
-            sleep_us(2);
-            gpio_put(PIN_LCD_CS, 0);
-            break;
-        default:
-            return 0;
+    case U8X8_MSG_BYTE_SEND:
+        spi_write_blocking(LCD_SPI_INST, (const uint8_t *)arg_ptr, arg_int);
+        break;
+    case U8X8_MSG_BYTE_START_TRANSFER:
+        gpio_put(PIN_LCD_CS, 1); // Active HIGH for Sharp Memory LCD
+        sleep_us(2);
+        break;
+    case U8X8_MSG_BYTE_END_TRANSFER:
+        sleep_us(2);
+        gpio_put(PIN_LCD_CS, 0);
+        break;
+    default:
+        return 0;
     }
     return 1;
 }
@@ -58,17 +56,17 @@ static uint8_t u8x8_gpio_and_delay_pico(u8x8_t *u8x8, uint8_t msg, uint8_t arg_i
     (void)u8x8;
     (void)arg_ptr;
     switch (msg) {
-        case U8X8_MSG_DELAY_MILLI:
-            sleep_ms(arg_int);
-            break;
-        case U8X8_MSG_DELAY_10MICRO:
-            sleep_us(arg_int * 10);
-            break;
-        case U8X8_MSG_DELAY_NANO:
-            sleep_us(1);
-            break;
-        default:
-            return 0;
+    case U8X8_MSG_DELAY_MILLI:
+        sleep_ms(arg_int);
+        break;
+    case U8X8_MSG_DELAY_10MICRO:
+        sleep_us(arg_int * 10);
+        break;
+    case U8X8_MSG_DELAY_NANO:
+        sleep_us(1);
+        break;
+    default:
+        return 0;
     }
     return 1;
 }
@@ -85,12 +83,7 @@ void magneteno_display_init(void) {
     gpio_put(PIN_LCD_CS, 0);
 
     // 3. Initialize u8g2 for Sharp Memory LCD LS011B7DH03 (160x68)
-    u8g2_Setup_ls011b7dh03_160x68_f(
-        &g_u8g2,
-        U8G2_R0,
-        u8x8_byte_pico_hw_spi,
-        u8x8_gpio_and_delay_pico
-    );
+    u8g2_Setup_ls011b7dh03_160x68_f(&g_u8g2, U8G2_R0, u8x8_byte_pico_hw_spi, u8x8_gpio_and_delay_pico);
 
     u8g2_InitDisplay(&g_u8g2);
     u8g2_SetPowerSave(&g_u8g2, 0);
@@ -109,19 +102,44 @@ static void draw_status_bar(MagnetenoUIMode mode) {
         mode_str = "KBD (SYNTH OFF)";
     } else {
         switch (mode) {
-            case UI_MODE_PIANO: mode_str = "PIANO"; break;
-            case UI_MODE_SEQ: mode_str = "SEQ"; break;
-            case UI_MODE_MIXER: mode_str = "MIXER"; break;
-            case UI_MODE_LOOPER: mode_str = "LOOPER"; break;
-            case UI_MODE_MENU_MAIN: mode_str = "MENU"; break;
-            case UI_MODE_MENU_OSC: mode_str = "OSC"; break;
-            case UI_MODE_MENU_VCF: mode_str = "VCF"; break;
-            case UI_MODE_MENU_EG: mode_str = "EG"; break;
-            case UI_MODE_MENU_LFO: mode_str = "LFO"; break;
-            case UI_MODE_MENU_ADV: mode_str = "ADV"; break;
-            case UI_MODE_MENU_PRESETS: mode_str = "PRESETS"; break;
-            case UI_MODE_MENU_FX: mode_str = "FX"; break;
-            default: break;
+        case UI_MODE_PIANO:
+            mode_str = "PIANO";
+            break;
+        case UI_MODE_SEQ:
+            mode_str = "SEQ";
+            break;
+        case UI_MODE_MIXER:
+            mode_str = "MIXER";
+            break;
+        case UI_MODE_LOOPER:
+            mode_str = "LOOPER";
+            break;
+        case UI_MODE_MENU_MAIN:
+            mode_str = "MENU";
+            break;
+        case UI_MODE_MENU_OSC:
+            mode_str = "OSC";
+            break;
+        case UI_MODE_MENU_VCF:
+            mode_str = "VCF";
+            break;
+        case UI_MODE_MENU_EG:
+            mode_str = "EG";
+            break;
+        case UI_MODE_MENU_LFO:
+            mode_str = "LFO";
+            break;
+        case UI_MODE_MENU_ADV:
+            mode_str = "ADV";
+            break;
+        case UI_MODE_MENU_PRESETS:
+            mode_str = "PRESETS";
+            break;
+        case UI_MODE_MENU_FX:
+            mode_str = "FX";
+            break;
+        default:
+            break;
         }
     }
 
@@ -154,10 +172,12 @@ static void draw_10key_travel_bars(void) {
 
         uint32_t range = (cal->bottom_adc > cal->rest_adc) ? (cal->bottom_adc - cal->rest_adc) : 1000;
         int32_t offset = (int32_t)raw - (int32_t)cal->rest_adc;
-        if (offset < 0) offset = 0;
+        if (offset < 0)
+            offset = 0;
 
         int fill_h = (int)((offset * (h - 2)) / range);
-        if (fill_h > (h - 2)) fill_h = h - 2;
+        if (fill_h > (h - 2))
+            fill_h = h - 2;
 
         // Outer frame
         u8g2_DrawFrame(&g_u8g2, x, y, 11, h);
@@ -204,7 +224,8 @@ static void draw_bottom_section(MagnetenoUIMode mode) {
 
         // Live oscilloscope waveform on right side
         g_wave_phase += 0.25f;
-        if (g_wave_phase > 6.28f) g_wave_phase -= 6.28f;
+        if (g_wave_phase > 6.28f)
+            g_wave_phase -= 6.28f;
 
         for (int x = 0; x < 70; x++) {
             float amp = (active_note >= 0) ? 10.0f : 2.0f;
@@ -247,9 +268,8 @@ static void draw_bottom_section(MagnetenoUIMode mode) {
         // Status text at bottom
         u8g2_SetFont(&g_u8g2, u8g2_font_5x7_tr);
         char seq_info[48];
-        snprintf(seq_info, sizeof(seq_info), "Trk %d | P%d/4 | Step %d/32 | %s",
-                 g_seq_state.active_track + 1, page + 1, g_seq_state.current_step + 1,
-                 g_seq_state.is_playing ? "PLAY" : "STOP");
+        snprintf(seq_info, sizeof(seq_info), "Trk %d | P%d/4 | Step %d/32 | %s", g_seq_state.active_track + 1, page + 1,
+                 g_seq_state.current_step + 1, g_seq_state.is_playing ? "PLAY" : "STOP");
         u8g2_DrawStr(&g_u8g2, 4, 66, seq_info);
     } else {
         // Menu Mode: show parameter and value slider
@@ -265,7 +285,8 @@ static void draw_bottom_section(MagnetenoUIMode mode) {
 }
 
 void magneteno_display_update(MagnetenoUIMode mode) {
-    if (!g_display_ready) return;
+    if (!g_display_ready)
+        return;
 
     u8g2_ClearBuffer(&g_u8g2);
 

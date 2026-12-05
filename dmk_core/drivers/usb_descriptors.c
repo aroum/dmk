@@ -1,9 +1,11 @@
 #include "config.h"
+#include "dmk_fmt.h"
 #include "led.h"
 #include "tusb.h"
+#include "usb.h"
+#include "usb_report_diag.h"
 #include "vial.h"
 #include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "FreeRTOS.h"
@@ -62,7 +64,7 @@ uint8_t const desc_vial_report[] = {
 #endif
 
 #ifdef DEBUG_CONSOLE_ENABLE
-// QMK / VIA Debug Console descriptor (Usage Page 0xFF31, Usage 0x0074)
+// VIA Debug Console descriptor (Usage Page 0xFF31, Usage 0x0074)
 uint8_t const desc_console_report[] = {
     0x06, 0x31, 0xFF, // Usage Page (Vendor Defined 0xFF31)
     0x09, 0x74,       // Usage (Vendor Defined 0x0074)
@@ -85,8 +87,19 @@ enum {
 #ifdef DEBUG_CONSOLE_ENABLE
     ITF_NUM_CONSOLE,
 #endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    ITF_NUM_EXTRA_HID,
+#endif
     ITF_TOTAL
 };
+
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+#define EXTRA_HID_CONFIG_LEN DMK_USB_HID_EXTENSION_LEN
+#define EXTRA_HID_INTERFACES 1
+#else
+#define EXTRA_HID_CONFIG_LEN 0
+#define EXTRA_HID_INTERFACES 0
+#endif
 
 // Device descriptor
 tusb_desc_device_t const desc_device = {
@@ -123,24 +136,27 @@ tusb_desc_device_t const desc_device = {
 #endif
 
 #if defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL) && defined(MIDI_USB)
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN + TUD_MIDI_DESC_LEN)
-#define TOTAL_INTERFACES 5
+#define BASE_CONFIG_LEN                                                                                                \
+    (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN + TUD_MIDI_DESC_LEN)
+#define BASE_INTERFACES 5
 #elif defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL)
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN)
-#define TOTAL_INTERFACES 3
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN)
+#define BASE_INTERFACES 3
 #elif defined(VIAL) && defined(MIDI_USB)
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_MIDI_DESC_LEN)
-#define TOTAL_INTERFACES 4
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_MIDI_DESC_LEN)
+#define BASE_INTERFACES 4
 #elif defined(VIAL)
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
-#define TOTAL_INTERFACES 2
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN)
+#define BASE_INTERFACES 2
 #elif defined(MIDI_USB)
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_MIDI_DESC_LEN)
-#define TOTAL_INTERFACES 3
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_MIDI_DESC_LEN)
+#define BASE_INTERFACES 3
 #else
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN)
-#define TOTAL_INTERFACES 1
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN)
+#define BASE_INTERFACES 1
 #endif
+#define CONFIG_TOTAL_LEN (BASE_CONFIG_LEN + EXTRA_HID_CONFIG_LEN)
+#define TOTAL_INTERFACES (BASE_INTERFACES + EXTRA_HID_INTERFACES)
 
 #ifndef USB_REMOTE_WAKEUP_ENABLED
 #define USB_REMOTE_WAKEUP_ENABLED 1
@@ -155,12 +171,12 @@ tusb_desc_device_t const desc_device = {
 // Configuration descriptor
 uint8_t const desc_configuration[] = {
     // Configuration Descriptor
-    TUD_CONFIG_DESCRIPTOR(1,                      // Configuration number
-                          TOTAL_INTERFACES,       // Number of interfaces
-                          0,                      // Configuration string index
-                          CONFIG_TOTAL_LEN,       // Total length of data for this configuration
-                          USB_CONFIG_ATTRIBUTES,  // Attributes (bus-powered + optional remote wakeup)
-                          100),                   // Maximum power consumption in 2mA units (100 * 2mA = 200mA)
+    TUD_CONFIG_DESCRIPTOR(1,                     // Configuration number
+                          TOTAL_INTERFACES,      // Number of interfaces
+                          0,                     // Configuration string index
+                          CONFIG_TOTAL_LEN,      // Total length of data for this configuration
+                          USB_CONFIG_ATTRIBUTES, // Attributes (bus-powered + optional remote wakeup)
+                          100),                  // Maximum power consumption in 2mA units (100 * 2mA = 200mA)
 
 #ifndef HID_POLL_INTERVAL_MS
 #define HID_POLL_INTERVAL_MS 1
@@ -183,15 +199,16 @@ uint8_t const desc_configuration[] = {
 #endif
 
 #ifndef TUD_HID_INOUT_ASYM_DESCRIPTOR
-#define TUD_HID_INOUT_ASYM_DESCRIPTOR(_itfnum, _stridx, _boot_protocol, _report_desc_len, _epout, _epout_size, _epin, _epin_size, _ep_interval) \
-  /* Interface */\
-  9, TUSB_DESC_INTERFACE, _itfnum, 0, 2, TUSB_CLASS_HID, (uint8_t)((_boot_protocol) ? (uint8_t)HID_SUBCLASS_BOOT : 0), _boot_protocol, _stridx,\
-  /* HID descriptor */\
-  9, HID_DESC_TYPE_HID, U16_TO_U8S_LE(0x0111), 0, 1, HID_DESC_TYPE_REPORT, U16_TO_U8S_LE(_report_desc_len),\
-  /* Endpoint Out */\
-  7, TUSB_DESC_ENDPOINT, _epout, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(_epout_size), _ep_interval, \
-  /* Endpoint In */\
-  7, TUSB_DESC_ENDPOINT, _epin, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(_epin_size), _ep_interval
+#define TUD_HID_INOUT_ASYM_DESCRIPTOR(_itfnum, _stridx, _boot_protocol, _report_desc_len, _epout, _epout_size, _epin,  \
+                                      _epin_size, _ep_interval)                                                        \
+    /* Interface */                                                                                                    \
+    9, TUSB_DESC_INTERFACE, _itfnum, 0, 2, TUSB_CLASS_HID,                                                             \
+        (uint8_t)((_boot_protocol) ? (uint8_t)HID_SUBCLASS_BOOT : 0), _boot_protocol, _stridx, /* HID descriptor */    \
+        9, HID_DESC_TYPE_HID, U16_TO_U8S_LE(0x0111), 0, 1, HID_DESC_TYPE_REPORT,                                       \
+        U16_TO_U8S_LE(_report_desc_len), /* Endpoint Out */                                                            \
+        7, TUSB_DESC_ENDPOINT, _epout, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(_epout_size),                                \
+        _ep_interval, /* Endpoint In */                                                                                \
+        7, TUSB_DESC_ENDPOINT, _epin, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(_epin_size), _ep_interval
 #endif
 
 #ifdef VIAL
@@ -211,19 +228,15 @@ uint8_t const desc_configuration[] = {
 #ifndef EPNUM_CONSOLE_IN
 #define EPNUM_CONSOLE_IN 0x83
 #endif
-    // Interface 2: QMK / VIA Debug Console HID Descriptor (IN endpoint)
-    TUD_HID_DESCRIPTOR(ITF_NUM_CONSOLE,
-                       0,
-                       HID_ITF_PROTOCOL_NONE,
-                       sizeof(desc_console_report),
-                       EPNUM_CONSOLE_IN,
-                       32,
-                       1),
+    // Interface 2: VIA Debug Console HID Descriptor (IN endpoint)
+    TUD_HID_DESCRIPTOR(ITF_NUM_CONSOLE, 0, HID_ITF_PROTOCOL_NONE, sizeof(desc_console_report), EPNUM_CONSOLE_IN, 32, 1),
 #endif
 
 #ifdef MIDI_USB
-    // Interface 2 & 3 (or 1 & 2): MIDI descriptor
-    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI_AC, 0, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64)
+    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI_AC, 0, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64),
+#endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    DMK_USB_HID_EXTENSION_DESCRIPTOR(BASE_INTERFACES),
 #endif
 };
 
@@ -237,11 +250,11 @@ char const *string_desc_arr[] = {
     "dmk",                      // Manufacturer string
     VIAL_KEYBOARD_NAME,         // Product string
 #if defined(VIA_V3) || defined(USE_VIA_V3)
-    DMK_FW_VERSION,             // Firmware version string for VIA builds
+    DMK_FW_VERSION, // Firmware version string for VIA builds
 #elif defined(VIAL)
-    "vial:f64c2b3c",            // Serial number string for Vial detection
+    "vial:f64c2b3c", // Serial number string for Vial detection
 #else
-    DMK_FW_VERSION,             // Serial number string
+    DMK_FW_VERSION, // Serial number string
 #endif
 };
 
@@ -252,24 +265,30 @@ uint8_t const *tud_descriptor_device_cb(void) {
     return (uint8_t const *)&desc_device;
 }
 
+#define PARANOID_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN)
+
+static uint8_t const desc_configuration_paranoid[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 1, 0, PARANOID_CONFIG_LEN, USB_CONFIG_ATTRIBUTES, 100),
+    TUD_HID_DESCRIPTOR(0, 0, HID_ITF_PROTOCOL_NONE, sizeof(desc_hid_report), 0x81, CFG_TUD_HID_EP_BUFSIZE,
+                       HID_POLL_INTERVAL_MS),
+};
+
 // Configuration descriptor callback
 uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
     (void)index;
-    return desc_configuration;
+    return keyboard_paranoid_mode() ? desc_configuration_paranoid : desc_configuration;
 }
 
 #if TUD_OPT_HIGH_SPEED
-static tusb_desc_device_qualifier_t const desc_device_qualifier = {
-    .bLength            = sizeof(tusb_desc_device_qualifier_t),
-    .bDescriptorType    = TUSB_DESC_DEVICE_QUALIFIER,
-    .bcdUSB             = 0x0200,
-    .bDeviceClass       = 0x00,
-    .bDeviceSubClass    = 0x00,
-    .bDeviceProtocol    = 0x00,
-    .bMaxPacketSize0    = CFG_TUD_ENDPOINT0_SIZE,
-    .bNumConfigurations = 0x01,
-    .bReserved          = 0x00
-};
+static tusb_desc_device_qualifier_t const desc_device_qualifier = {.bLength = sizeof(tusb_desc_device_qualifier_t),
+                                                                   .bDescriptorType = TUSB_DESC_DEVICE_QUALIFIER,
+                                                                   .bcdUSB = 0x0200,
+                                                                   .bDeviceClass = 0x00,
+                                                                   .bDeviceSubClass = 0x00,
+                                                                   .bDeviceProtocol = 0x00,
+                                                                   .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
+                                                                   .bNumConfigurations = 0x01,
+                                                                   .bReserved = 0x00};
 
 static uint8_t desc_other_speed_config[CONFIG_TOTAL_LEN];
 
@@ -287,6 +306,9 @@ uint8_t const *tud_descriptor_other_speed_configuration_cb(uint8_t index) {
 
 // HID report descriptor callback
 uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance) {
+    if (keyboard_paranoid_mode() && instance != ITF_NUM_KEYBOARD) {
+        return NULL;
+    }
 #ifdef VIAL
     if (instance == ITF_NUM_VIAL) {
         return desc_vial_report;
@@ -295,6 +317,11 @@ uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance) {
 #ifdef DEBUG_CONSOLE_ENABLE
     if (instance == ITF_NUM_CONSOLE) {
         return desc_console_report;
+    }
+#endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        return DMK_USB_HID_EXTENSION_REPORT;
     }
 #endif
     (void)instance;
@@ -320,19 +347,29 @@ void tud_umount_cb(void) {
     usb_mounted = false;
 }
 
+static volatile bool s_remote_wakeup_en = false;
+
+bool usb_remote_wakeup_enabled(void) {
+    return s_remote_wakeup_en;
+}
+
+__attribute__((weak)) void keyboard_usb_resume_cb(void) {}
+
 // Invoked when device is suspended
 void tud_suspend_cb(bool remote_wakeup_en) {
-    (void)remote_wakeup_en;
+    s_remote_wakeup_en = remote_wakeup_en;
     led_suspend();
     rgb_suspend();
 }
 
 // Re-send the current keyboard state if it changed while USB was suspended.
 void tud_resume_cb(void) {
+    s_remote_wakeup_en = false;
     led_resume();
     rgb_resume();
     extern void USB_HID_ResyncKeyboard(void);
     USB_HID_ResyncKeyboard();
+    keyboard_usb_resume_cb();
 }
 
 // This callback will be invoked when the host sends a SET_PROTOCOL request to switch between these modes.
@@ -352,6 +389,11 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_t
     return 0;
 }
 
+__attribute__((weak)) bool hhkb_get_debug_flag(uint8_t flag) {
+    (void)flag;
+    return false;
+}
+
 #ifdef VIAL
 static uint8_t pending_vial_response[32];
 static volatile bool has_pending_vial_response = false;
@@ -365,19 +407,28 @@ void vial_flush_pending_report(void) {
     if (has_pending_vial_response && tud_hid_n_ready(ITF_NUM_VIAL)) {
         if (tud_hid_n_report(ITF_NUM_VIAL, 0, pending_vial_response, 32)) {
             has_pending_vial_response = false;
-            vial_tx_submit_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_tx_submit_count++;
         } else {
-            vial_tx_fail_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_tx_fail_count++;
         }
     }
 }
 
 void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_t len) {
+#ifdef HHKB_USB_REPORT_DIAGNOSTICS
+    usb_report_diag_complete(instance, report, len);
+#endif
     (void)report;
     (void)len;
+    if (keyboard_paranoid_mode() && instance != ITF_NUM_KEYBOARD) {
+        return;
+    }
 #ifdef VIAL
     if (instance == ITF_NUM_VIAL) {
-        vial_tx_complete_count++;
+        if (hhkb_get_debug_flag(1U << 1))
+            vial_tx_complete_count++;
         vial_flush_pending_report();
     }
 #endif
@@ -386,45 +437,98 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_
         debug_console_flush();
     }
 #endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        DMK_USB_HID_EXTENSION_TASK();
+    }
+#endif
 }
 #endif
 
 #ifdef DEBUG_CONSOLE_ENABLE
-__attribute__((weak)) void hhkb_calc_rates(uint32_t elapsed_ms) { (void)elapsed_ms; }
-__attribute__((weak)) uint32_t hhkb_get_matrix_rate_hz(void) { return 0; }
-__attribute__((weak)) bool hhkb_get_debug_flag(uint8_t flag) {
-    (void)flag;
-    return false;
+__attribute__((weak)) void hhkb_calc_rates(uint32_t elapsed_ms) {
+    (void)elapsed_ms;
 }
-__attribute__((weak)) uint8_t hhkb_get_scan_rate(void) { return 4; }
-__attribute__((weak)) uint8_t hhkb_get_effective_scan_rate(void) { return hhkb_get_scan_rate(); }
-__attribute__((weak)) void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed, uint32_t *q_full) {
-    if (scan_us) *scan_us = 0;
-    if (scan_max_us) *scan_max_us = 0;
-    if (work_max_us) *work_max_us = 0;
-    if (missed) *missed = 0;
-    if (q_full) *q_full = 0;
+__attribute__((weak)) uint32_t hhkb_get_matrix_rate_hz(void) {
+    return 0;
+}
+__attribute__((weak)) uint8_t hhkb_get_scan_rate(void) {
+    return 4;
+}
+__attribute__((weak)) uint8_t hhkb_get_effective_scan_rate(void) {
+    return hhkb_get_scan_rate();
+}
+// Fallbacks only: with HHKB_SCAN_DIAGNOSTICS the real getters live in the (non-LTO) EC module, and LTO
+// would otherwise inline these weak stubs into vial_diag_task, printing constant zeros.
+void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us, uint32_t *missed,
+                               uint32_t *q_full);
+void hhkb_reset_scan_diagnostics_peaks(void);
+void hhkb_get_latency_diagnostics(uint32_t *avg_us, uint32_t *max_us, uint32_t *prep_avg_us, uint32_t *prep_max_us,
+                                  uint32_t *xfer_avg_us, uint32_t *xfer_max_us, int32_t *err_us, uint32_t *locked,
+                                  uint32_t *lead_us, int32_t *in_us);
+#ifndef HHKB_SCAN_DIAGNOSTICS
+__attribute__((weak)) void hhkb_get_scan_diagnostics(uint32_t *scan_us, uint32_t *scan_max_us, uint32_t *work_max_us,
+                                                     uint32_t *missed, uint32_t *q_full) {
+    if (scan_us)
+        *scan_us = 0;
+    if (scan_max_us)
+        *scan_max_us = 0;
+    if (work_max_us)
+        *work_max_us = 0;
+    if (missed)
+        *missed = 0;
+    if (q_full)
+        *q_full = 0;
 }
 __attribute__((weak)) void hhkb_reset_scan_diagnostics_peaks(void) {}
+__attribute__((weak)) void hhkb_get_latency_diagnostics(uint32_t *avg_us, uint32_t *max_us, uint32_t *prep_avg_us,
+                                                        uint32_t *prep_max_us, uint32_t *xfer_avg_us,
+                                                        uint32_t *xfer_max_us, int32_t *err_us, uint32_t *locked,
+                                                        uint32_t *lead_us, int32_t *in_us) {
+    if (avg_us)
+        *avg_us = 0;
+    if (max_us)
+        *max_us = 0;
+    if (prep_avg_us)
+        *prep_avg_us = 0;
+    if (prep_max_us)
+        *prep_max_us = 0;
+    if (xfer_avg_us)
+        *xfer_avg_us = 0;
+    if (xfer_max_us)
+        *xfer_max_us = 0;
+    if (err_us)
+        *err_us = 0;
+    if (locked)
+        *locked = 0;
+    if (lead_us)
+        *lead_us = 0;
+    if (in_us)
+        *in_us = 0;
+}
+#endif
 
 static uint32_t s_last_diag_tick = 0;
 static uint32_t s_usb_loop_total = 0;
 static uint32_t s_usb_loop_prev = 0;
 
 void vial_diag_task(void) {
-    s_usb_loop_total++;
+    const bool measure_rate = hhkb_get_debug_flag(1U << 2);
+    if (measure_rate)
+        s_usb_loop_total++;
     uint32_t now = xTaskGetTickCount();
     uint32_t elapsed_ticks = now - s_last_diag_tick;
     if (elapsed_ticks >= pdMS_TO_TICKS(1000)) {
         s_last_diag_tick = now;
-        uint32_t elapsed_ms = (uint32_t)(elapsed_ticks * portTICK_PERIOD_MS);
-        if (elapsed_ms == 0) elapsed_ms = 1000;
-
-        uint32_t usb_diff = s_usb_loop_total - s_usb_loop_prev;
-        s_usb_loop_prev = s_usb_loop_total;
-        uint32_t usb_rate_hz = (uint32_t)(((uint64_t)usb_diff * 1000ULL + (elapsed_ms / 2)) / elapsed_ms);
-
-        hhkb_calc_rates(elapsed_ms);
+#ifdef HHKB_USB_REPORT_DIAGNOSTICS
+        if (hhkb_get_debug_flag(1U << 4) && tud_mounted() && !tud_suspended()) {
+            usb_report_diag_t d;
+            usb_report_diag_snapshot(&d);
+            debug_console_printf("[USB] sub=%lu done=%lu busy=%lu drop=%lu resync=%lu q=%lu\r\n",
+                                 (unsigned long)d.submitted, (unsigned long)d.completed, (unsigned long)d.busy,
+                                 (unsigned long)d.dropped, (unsigned long)d.resync, (unsigned long)d.queued);
+        }
+#endif
 
         if (hhkb_get_debug_flag(1U << 1)) { // DEBUG_FLAG_VIA
             debug_console_printf("[VIA_DIAG] rx=%lu tx_sub=%lu tx_cpl=%lu tx_fail=%lu pend=%d\r\n",
@@ -433,22 +537,38 @@ void vial_diag_task(void) {
                                  has_pending_vial_response ? 1 : 0);
         }
 
-        if (hhkb_get_debug_flag(1U << 2)) { // DEBUG_FLAG_RATE
-            static const uint16_t s_target_rates[] = {50, 125, 250, 500, 1000, 200, 91};
-            uint8_t r_idx = hhkb_get_effective_scan_rate();
-            uint16_t target_hz = (r_idx < sizeof(s_target_rates) / sizeof(s_target_rates[0])) ? s_target_rates[r_idx] : 1000;
+        if (measure_rate) {
+            uint32_t elapsed_ms = (uint32_t)(elapsed_ticks * portTICK_PERIOD_MS);
+            if (elapsed_ms == 0)
+                elapsed_ms = 1000;
+
+            uint32_t usb_diff = s_usb_loop_total - s_usb_loop_prev;
+            s_usb_loop_prev = s_usb_loop_total;
+            // 32-bit is exact here: usb_diff would need > 4.29M USB loops/s to overflow.
+            uint32_t usb_rate_hz = (usb_diff * 1000U + (elapsed_ms / 2)) / elapsed_ms;
+
+            hhkb_calc_rates(elapsed_ms);
 #ifdef HHKB_SCAN_DIAGNOSTICS
             uint32_t scan_us = 0, scan_max_us = 0, work_max_us = 0, missed = 0, q_full = 0;
             hhkb_get_scan_diagnostics(&scan_us, &scan_max_us, &work_max_us, &missed, &q_full);
-            debug_console_printf("[SCAN] target=%u actual=%lu Hz | raw=%lu us (max %lu) work_max=%lu us | miss=%lu q_full=%lu (usb=%lu)\r\n",
-                                 target_hz, (unsigned long)hhkb_get_matrix_rate_hz(),
-                                 (unsigned long)scan_us, (unsigned long)scan_max_us,
-                                 (unsigned long)work_max_us, (unsigned long)missed, (unsigned long)q_full,
-                                 (unsigned long)usb_rate_hz);
+            debug_console_printf(
+                "[SCAN] actual=%lu Hz | raw=%lu us (max %lu) work_max=%lu us | miss=%lu q_full=%lu (usb=%lu)\r\n",
+                (unsigned long)hhkb_get_matrix_rate_hz(), (unsigned long)scan_us, (unsigned long)scan_max_us,
+                (unsigned long)work_max_us, (unsigned long)missed, (unsigned long)q_full, (unsigned long)usb_rate_hz);
+            {
+                uint32_t age_avg = 0, age_max = 0, prep_avg = 0, prep_max = 0;
+                uint32_t xfer_avg = 0, xfer_max = 0, lock = 0, lead = 0;
+                int32_t err = 0, in_off = 0;
+                hhkb_get_latency_diagnostics(&age_avg, &age_max, &prep_avg, &prep_max, &xfer_avg, &xfer_max, &err,
+                                             &lock, &lead, &in_off);
+                debug_console_printf("[LAT] age=%lu/%lu prep=%lu/%lu xfer=%lu/%lu err=%ld lock=%lu lead=%lu in=%ld\r\n",
+                                     (unsigned long)age_avg, (unsigned long)age_max, (unsigned long)prep_avg,
+                                     (unsigned long)prep_max, (unsigned long)xfer_avg, (unsigned long)xfer_max,
+                                     (long)err, (unsigned long)lock, (unsigned long)lead, (long)in_off);
+            }
             hhkb_reset_scan_diagnostics_peaks();
 #else
-            debug_console_printf("[RATE] matrix=%lu Hz (target: %u Hz), usb_loop=%lu Hz\r\n",
-                                 (unsigned long)hhkb_get_matrix_rate_hz(), target_hz,
+            debug_console_printf("[RATE] matrix=%lu Hz, usb_loop=%lu Hz\r\n", (unsigned long)hhkb_get_matrix_rate_hz(),
                                  (unsigned long)usb_rate_hz);
 #endif
         }
@@ -460,17 +580,23 @@ void vial_diag_task(void) {
 void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type, uint8_t const *buffer,
                            uint16_t bufsize) {
     (void)report_id;
+    if (keyboard_paranoid_mode() && instance != ITF_NUM_KEYBOARD) {
+        return;
+    }
 #ifdef VIAL
     if (instance == ITF_NUM_VIAL) {
         if (bufsize >= 32) {
-            vial_rx_count++;
+            if (hhkb_get_debug_flag(1U << 1))
+                vial_rx_count++;
             uint8_t response[32];
             vial_process_packet(buffer, response);
             if (tud_hid_n_report(ITF_NUM_VIAL, 0, response, 32)) {
-                vial_tx_submit_count++;
+                if (hhkb_get_debug_flag(1U << 1))
+                    vial_tx_submit_count++;
                 has_pending_vial_response = false;
             } else {
-                vial_tx_fail_count++;
+                if (hhkb_get_debug_flag(1U << 1))
+                    vial_tx_fail_count++;
                 memcpy(pending_vial_response, response, 32);
                 has_pending_vial_response = true;
             }
@@ -478,10 +604,17 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_
         return;
     }
 #endif
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    if (instance == ITF_NUM_EXTRA_HID) {
+        DMK_USB_HID_EXTENSION_REQUEST(instance, buffer, bufsize);
+        return;
+    }
+#endif
     (void)instance;
-    (void)bufsize;
     if (report_type == HID_REPORT_TYPE_OUTPUT) {
-        led_set_hid_state(buffer[0]);
+        // A zero-length SET_REPORT(Output) would otherwise consume a stale byte.
+        if (bufsize >= 1)
+            led_set_hid_state(buffer[0]);
     }
 }
 
@@ -516,52 +649,198 @@ static volatile uint16_t s_console_head = 0;
 static volatile uint16_t s_console_tail = 0;
 
 void debug_console_write(const char *buf, size_t len) {
-    if (!buf || len == 0) return;
+    if (!buf || len == 0)
+        return;
     bool running = xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
-    if (running) taskENTER_CRITICAL();
+    if (running)
+        taskENTER_CRITICAL();
 
     uint16_t head = s_console_head;
     uint16_t tail = s_console_tail;
     size_t free_space = (tail > head) ? (tail - head - 1) : (CONSOLE_BUF_SIZE - 1 - (head - tail));
 
     if (len <= free_space) {
-        for (size_t i = 0; i < len; i++) {
-            s_console_buf[s_console_head] = buf[i];
-            s_console_head = (s_console_head + 1) % CONSOLE_BUF_SIZE;
-        }
+        size_t first = CONSOLE_BUF_SIZE - head;
+        if (first > len)
+            first = len;
+        memcpy(s_console_buf + head, buf, first);
+        if (len > first)
+            memcpy(s_console_buf, buf + first, len - first);
+        s_console_head = (head + len) % CONSOLE_BUF_SIZE;
     }
     // Drop entire message if buffer is full to prevent tearing and corrupted lines
 
     if (running) {
         taskEXIT_CRITICAL();
-        usb_notify_task();
+        if (head == tail && len <= free_space)
+            usb_notify_task();
     }
 }
 
+static void fmt_emit(char *buf, size_t size, size_t *pos, char c) {
+    if (*pos + 1 < size)
+        buf[*pos] = c;
+    (*pos)++;
+}
+
+static void fmt_uint(char *buf, size_t size, size_t *pos, unsigned long val, unsigned base, bool upper, unsigned width,
+                     char pad, bool neg) {
+    char digits[12];
+    unsigned n = 0;
+    do {
+        unsigned d = (unsigned)(val % base);
+        digits[n++] = (char)(d < 10 ? '0' + d : (upper ? 'A' : 'a') + (d - 10));
+        val /= base;
+    } while (val != 0);
+
+    unsigned total = n + (neg ? 1u : 0u);
+    if (neg && pad == '0')
+        fmt_emit(buf, size, pos, '-');
+    while (total < width) {
+        fmt_emit(buf, size, pos, pad);
+        total++;
+    }
+    if (neg && pad != '0')
+        fmt_emit(buf, size, pos, '-');
+    while (n > 0)
+        fmt_emit(buf, size, pos, digits[--n]);
+}
+
+int dmk_vsnprintf(char *buf, size_t size, const char *fmt, va_list args) {
+    size_t pos = 0;
+    for (; *fmt; fmt++) {
+        if (*fmt != '%') {
+            fmt_emit(buf, size, &pos, *fmt);
+            continue;
+        }
+        fmt++;
+        if (*fmt == '%') {
+            fmt_emit(buf, size, &pos, '%');
+            continue;
+        }
+        char pad = ' ';
+        if (*fmt == '0') {
+            pad = '0';
+            fmt++;
+        }
+        unsigned width = 0;
+        while (*fmt >= '0' && *fmt <= '9') {
+            width = width * 10u + (unsigned)(*fmt - '0');
+            fmt++;
+        }
+        bool is_long = false;
+        if (*fmt == 'l') {
+            is_long = true;
+            fmt++;
+        }
+        if (!*fmt)
+            break;
+        switch (*fmt) {
+        case 's': {
+            const char *s = va_arg(args, const char *);
+            if (!s)
+                s = "(null)";
+            while (*s)
+                fmt_emit(buf, size, &pos, *s++);
+            break;
+        }
+        case 'c':
+            fmt_emit(buf, size, &pos, (char)va_arg(args, int));
+            break;
+        case 'd': {
+            long v = is_long ? va_arg(args, long) : (long)va_arg(args, int);
+            bool neg = v < 0;
+            unsigned long u = neg ? (unsigned long)(-(v + 1)) + 1UL : (unsigned long)v;
+            fmt_uint(buf, size, &pos, u, 10u, false, width, pad, neg);
+            break;
+        }
+        case 'u': {
+            unsigned long u = is_long ? va_arg(args, unsigned long) : (unsigned long)va_arg(args, unsigned int);
+            fmt_uint(buf, size, &pos, u, 10u, false, width, pad, false);
+            break;
+        }
+        case 'x':
+        case 'X': {
+            unsigned long u = is_long ? va_arg(args, unsigned long) : (unsigned long)va_arg(args, unsigned int);
+            fmt_uint(buf, size, &pos, u, 16u, *fmt == 'X', width, pad, false);
+            break;
+        }
+        default:
+            fmt_emit(buf, size, &pos, '%');
+            fmt_emit(buf, size, &pos, *fmt);
+            break;
+        }
+    }
+    if (size > 0)
+        buf[pos < size ? pos : size - 1] = '\0';
+    return (int)pos;
+}
+
+int dmk_snprintf(char *buf, size_t size, const char *fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    int len = dmk_vsnprintf(buf, size, fmt, args);
+    va_end(args);
+    return len;
+}
+
 void debug_console_printf(const char *fmt, ...) {
+    if (keyboard_paranoid_mode()) {
+        return;
+    }
     char tmp[128];
     va_list args;
     va_start(args, fmt);
-    int len = vsnprintf(tmp, sizeof(tmp), fmt, args);
+    int len = dmk_vsnprintf(tmp, sizeof(tmp), fmt, args);
     va_end(args);
     if (len > 0) {
-        if ((size_t)len > sizeof(tmp) - 1) len = sizeof(tmp) - 1;
+        if ((size_t)len > sizeof(tmp) - 1)
+            len = sizeof(tmp) - 1;
         debug_console_write(tmp, len);
     }
 }
 
+// Keyboards with matrix-task-produced [CAL] events format them here, in the
+// USB task; the matrix task stack cannot carry the printf chain.
+__attribute__((weak)) void hhkb_cal_log_flush(void) {}
+
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+extern void hhkb_scan_phase_log_flush(void);
+#endif
+
 void debug_console_flush(void) {
 #ifdef DEBUG_CONSOLE_ENABLE
-    if (!tud_mounted() || tud_suspended()) return;
-    if (!tud_hid_n_ready(ITF_NUM_CONSOLE)) return;
+    if (!tud_mounted() || tud_suspended())
+        return;
+    if (!tud_hid_n_ready(ITF_NUM_CONSOLE))
+        return;
 
-    if (s_console_head == s_console_tail) return;
+#if defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE
+    if (s_console_head == s_console_tail)
+        hhkb_scan_phase_log_flush();
+#endif
+
+#ifdef HHKB_COMPACT_STORAGE
+    extern void hhkb_debug_flush_sample(void);
+    if (s_console_head == s_console_tail)
+        hhkb_debug_flush_sample();
+#endif
+#if HHKB_SCAN_SLOT_PROFILE && defined(HHKB_SCAN_DIAGNOSTICS)
+    extern void hhkb_slot_log_flush(void);
+    if (s_console_head == s_console_tail)
+        hhkb_slot_log_flush();
+#endif
+    if (s_console_head == s_console_tail)
+        hhkb_cal_log_flush();
+    if (s_console_head == s_console_tail)
+        return;
 
     uint8_t packet[32];
     memset(packet, 0, sizeof(packet));
 
     bool running = xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
-    if (running) taskENTER_CRITICAL();
+    if (running)
+        taskENTER_CRITICAL();
 
     size_t count = 0;
     while (s_console_tail != s_console_head && count < sizeof(packet)) {
@@ -569,7 +848,8 @@ void debug_console_flush(void) {
         s_console_tail = (s_console_tail + 1) % CONSOLE_BUF_SIZE;
     }
 
-    if (running) taskEXIT_CRITICAL();
+    if (running)
+        taskEXIT_CRITICAL();
 
     if (count > 0) {
         tud_hid_n_report(ITF_NUM_CONSOLE, 0, packet, sizeof(packet));

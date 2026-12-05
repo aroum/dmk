@@ -1,10 +1,10 @@
 #include "FreeRTOS.h"
-#include "task.h"
+#include "ec_settings.h"
 #include "hooks.h"
 #include "keyboard.h"
 #include "layers.h"
 #include "rgb.h"
-#include "ec_settings.h"
+#include "task.h"
 #include "tusb.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -15,16 +15,14 @@ static void capybara_hid_led_change(uint8_t state) {
     s_caps_lock = (state & 0x02) != 0;
 }
 
-DMK_HOOK_SUBSCRIBER(capybara_indicator_hooks,
-    .hid_led_change = capybara_hid_led_change
-);
+DMK_HOOK_SUBSCRIBER(capybara_indicator_hooks, .hid_led_change = capybara_hid_led_change);
 
 #ifndef RGB_LIMIT_VAL
 #define RGB_LIMIT_VAL 60
 #endif
 
 #define IND_COLOR_WHITE (((uint32_t)RGB_LIMIT_VAL << 16) | ((uint32_t)RGB_LIMIT_VAL << 8) | RGB_LIMIT_VAL)
-#define IND_COLOR_BLUE  ((uint32_t)RGB_LIMIT_VAL)
+#define IND_COLOR_BLUE ((uint32_t)RGB_LIMIT_VAL)
 #define IND_COLOR_ORANGE (((uint32_t)RGB_LIMIT_VAL << 16) | (((uint32_t)RGB_LIMIT_VAL / 3) << 8))
 
 static uint32_t get_indicator_color(uint8_t mode, bool heartbeat, bool fn_active, bool sys_active) {
