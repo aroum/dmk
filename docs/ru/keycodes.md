@@ -39,7 +39,7 @@
 | `HID_KEY_NON_US_HASH`      | `K_HASH` / `K_NONUS_HASH` / `K_NUHS` | Символ `#` / `~` для клавиатур отличных от США (ISO раскладки)                   | `0x32`        |
 | `HID_KEY_NON_US_BACKSLASH` | `K_NONUS_BSLASH` / `K_NUBS`          | Символ `\` / `\|` для клавиатур отличных от США (ISO раскладки)                  | `0x64`        |
 | `HID_KEY_CAPS_LOCK`        | `K_CAPS` / `K_CAPSLOCK`              | Фиксация регистра Caps Lock                                                      | `0x39`        |
-| -                          | `K_NO`                               | Нет операции (устаревший алиас для выравнивания макросов, ссылается на `K_SCLN`) | `0x33`        |
+| -                          | `K_NO`                               | Нет операции (алиас для `K_NULL`)                                                | `0x00`        |
 
 ## Модификаторы
 
@@ -148,31 +148,33 @@
 ## Мультимедийные клавиши (Consumer Media)
 
 > [!NOTE]
-> Мультимедийные клавиши (Consumer page) полностью поддерживаются. Их можно включить, добавив `#define EXTRAKEY_ENABLE` в конфигурационный файл вашей клавиатуры (или передав флаг `-DEXTRAKEY=ON` в CMake). Это активирует комбинированный HID-интерфейс для отправки медиа-отчетов.
+> Мультимедийные клавиши (Consumer page) полностью поддерживаются. Их можно включить, добавив `#define EXTRAKEY_ENABLE` в конфигурационный файл вашей клавиатуры (или передав флаг `-d EXTRAKEY_ENABLE` в `build_all.sh`). Это активирует комбинированный HID-интерфейс для отправки медиа-отчетов.
 
 | Символ кода клавиши / Ссылка          | Короткое имя / Алиас              | Описание                                 | Код Usage (Hex)              |
 | ------------------------------------- | --------------------------------- | ---------------------------------------- | ---------------------------- |
-| `HID_USAGE_CONSUMER_MUTE`             | `K_MUTE` / `K_AUDIO_MUTE`         | Выключить звук                           | `0xE2` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_VOLUME_UP`        | `K_VOLU` / `K_AUDIO_VOL_UP`       | Увеличить громкость                      | `0xE9` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_VOLUME_DOWN`      | `K_VOLD` / `K_AUDIO_VOL_DOWN`     | Уменьшить громкость                      | `0xEA` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_PLAY_PAUSE`       | `K_PLAY` / `K_MEDIA_PLAY_PAUSE`   | Воспроизведение / Пауза                  | `0xCD` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_SCAN_NEXT`        | `K_NEXT` / `K_MEDIA_NEXT_TRACK`   | Следующий трек                           | `0xB5` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_SCAN_PREVIOUS`    | `K_PREV` / `K_MEDIA_PREV_TRACK`   | Предыдущий трек                          | `0xB6` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_STOP`             | `K_MSTP` / `K_MEDIA_STOP`         | Стоп                                     | `0xB7` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_FAST_FORWARD`     | `K_MFFD` / `K_MEDIA_FAST_FORWARD` | Перемотка вперед                         | `0xB3` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_REWIND`           | `K_MRWD` / `K_MEDIA_REWIND`       | Перемотка назад                          | `0xB4` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_EJECT`            | `K_EJCT` / `K_MEDIA_EJECT`        | Стоп / Извлечь медиа                     | `0xB8` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_AL_CC_CONFIG`     | `K_MSEL` / `K_MEDIA_SELECT`       | Настройка панели управления              | `0x183` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_EMAIL`         | `K_MAIL`                          | Клиент электронной почты                 | `0x18A` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_CALCULATOR`    | `K_CALC` / `K_CALCULATOR`         | Calculator                               | `0x192` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_LOCAL_BROWSER` | `K_MYCM` / `K_MY_COMPUTER`        | Проводник (Мой компьютер)                | `0x194` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_SEARCH`        | `K_WSCH` / `K_WWW_SEARCH`         | Поиск в Интернете                        | `0x221` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_HOME`          | `K_WHOM` / `K_WWW_HOME`           | Домашняя страница                        | `0x223` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_BACK`          | `K_WBAK` / `K_WWW_BACK`           | Назад в браузере                         | `0x224` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_FORWARD`       | `K_WFWD` / `K_WWW_FORWARD`        | Вперед в браузере                        | `0x225` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_STOP`          | `K_WSTP` / `K_WWW_STOP`           | Остановить загрузку в браузере           | `0x226` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_REFRESH`       | `K_WREF` / `K_WWW_REFRESH`        | Обновить страницу в браузере             | `0x227` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_BOOKMARKS`     | `K_WFAV` / `K_WWW_FAVORITES`      | Закладки браузера                        | `0x22A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_MUTE`                   | `K_MUTE` / `K_AUDIO_MUTE`         | Выключить звук                           | `0xE2` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_VOLUME_UP`              | `K_VOLU` / `K_AUDIO_VOL_UP`       | Увеличить громкость                      | `0xE9` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_VOLUME_DOWN`            | `K_VOLD` / `K_AUDIO_VOL_DOWN`     | Уменьшить громкость                      | `0xEA` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_PLAY_PAUSE`             | `K_MPLY` / `K_MEDIA_PLAY_PAUSE`   | Воспроизведение / Пауза                  | `0xCD` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_SCAN_NEXT`              | `K_MNXT` / `K_MEDIA_NEXT_TRACK`   | Следующий трек                           | `0xB5` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_SCAN_PREVIOUS`          | `K_MPRV` / `K_MEDIA_PREV_TRACK`   | Предыдущий трек                          | `0xB6` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_STOP`                   | `K_MSTP` / `K_MEDIA_STOP`         | Стоп                                     | `0xB7` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_FAST_FORWARD`           | `K_MFFD` / `K_MEDIA_FAST_FORWARD` | Перемотка вперед                         | `0xB3` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_REWIND`                 | `K_MRWD` / `K_MEDIA_REWIND`       | Перемотка назад                          | `0xB4` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_EJECT`                  | `K_EJCT` / `K_MEDIA_EJECT`        | Стоп / Извлечь медиа                     | `0xB8` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_AL_CC_CONFIG`           | `K_MSEL` / `K_MEDIA_SELECT`       | Настройка панели управления              | `0x183` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_EMAIL`               | `K_MAIL`                          | Клиент электронной почты                 | `0x18A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_CALCULATOR`          | `K_CALC` / `K_CALCULATOR`         | Калькулятор                              | `0x192` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_LOCAL_BROWSER`       | `K_MYCM` / `K_MY_COMPUTER`        | Проводник (Мой компьютер)                | `0x194` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_SEARCH`              | `K_WSCH` / `K_WWW_SEARCH`         | Поиск в Интернете                        | `0x221` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_HOME`                | `K_WHOM` / `K_WWW_HOME`           | Домашняя страница                        | `0x223` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_BACK`                | `K_WBAK` / `K_WWW_BACK`           | Назад в браузере                         | `0x224` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_FORWARD`             | `K_WFWD` / `K_WWW_FORWARD`        | Вперед в браузере                        | `0x225` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_STOP`                | `K_WSTP` / `K_WWW_STOP`           | Остановить загрузку в браузере           | `0x226` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_REFRESH`             | `K_WREF` / `K_WWW_REFRESH`        | Обновить страницу в браузере             | `0x227` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_BOOKMARKS`           | `K_WFAV` / `K_WWW_FAVORITES`      | Закладки браузера                        | `0x22A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_BRIGHTNESS_UP`          | `K_BRIU`                          | Увеличить яркость экрана                 | `0x6F` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_BRIGHTNESS_DOWN`        | `K_BRID`                          | Уменьшить яркость экрана                 | `0x70` (Consumer Page 0x0C)  |
 | `HID_KEY_MUTE`                        | `K__MUTE`                         | Отключение звука (раздел клавиатуры)     | `0x7F` (Keyboard Page 0x07)  |
 | `HID_KEY_VOLUME_UP`                   | `K__VOLUP`                        | Увеличение громкости (раздел клавиатуры) | `0x80` (Keyboard Page 0x07)  |
 | `HID_KEY_VOLUME_DOWN`                 | `K__VOLDOWN`                      | Уменьшение громкости (раздел клавиатуры) | `0x81` (Keyboard Page 0x07)  |
@@ -181,17 +183,18 @@
 
 | Символ кода клавиши | Короткое имя / Алиас | Описание                                           | Кастомный код (Hex) |
 | ------------------- | -------------------- | -------------------------------------------------- | ------------------- |
-| `K_RGB_TOGG`        | `RGB_TOGG`           | Включить / выключить RGB подсветку                 | `0xA7`              |
-| `K_RGB_NEXT`        | `RGB_NEXT`           | Следующий режим анимации / кастомная тема          | `0xA8`              |
-| `K_RGB_PREV`        | `RGB_PREV`           | Предыдущий режим анимации / кастомная тема         | `0xA9`              |
-| `K_RGB_HUI`         | `RGB_HUI`            | Увеличить оттенок (Hue +8)                         | `0xAA`              |
-| `K_RGB_HUD`         | `RGB_HUD`            | Уменьшить оттенок (Hue -8)                         | `0xAB`              |
-| `K_RGB_SAI`         | `RGB_SAI`            | Увеличить насыщенность (Saturation +17)            | `0xAC`              |
-| `K_RGB_SAD`         | `RGB_SAD`            | Уменьшить насыщенность (Saturation -17)            | `0xAD`              |
-| `K_RGB_VAI`         | `RGB_VAI`            | Увеличить яркость подсветки (Value/Brightness +17) | `0xAE`              |
-| `K_RGB_VAD`         | `RGB_VAD`            | Уменьшить яркость подсветки (Value/Brightness -17) | `0xAF`              |
-| `K_RGB_SPI`         | `RGB_SPI`            | Увеличить скорость анимации (Speed +16)            | `0xB0`              |
-| `K_RGB_SPD`         | `RGB_SPD`            | Уменьшить скорость анимации (Speed -16)            | `0xB1`              |
+| `K_RGB_TOGG`        | `RGB_TOGG`           | Включить / выключить RGB подсветку                 | `0x7820`            |
+| `K_RGB_NEXT`        | `RGB_NEXT`           | Следующий режим анимации / кастомная тема          | `0x7821`            |
+| `K_RGB_PREV`        | `RGB_PREV`           | Предыдущий режим анимации / кастомная тема         | `0x7822`            |
+| `K_RGB_HUI`         | `RGB_HUI`            | Увеличить оттенок (Hue +8)                         | `0x7823`            |
+| `K_RGB_HUD`         | `RGB_HUD`            | Уменьшить оттенок (Hue -8)                         | `0x7824`            |
+| `K_RGB_SAI`         | `RGB_SAI`            | Увеличить насыщенность (Saturation +17)            | `0x7825`            |
+| `K_RGB_SAD`         | `RGB_SAD`            | Уменьшить насыщенность (Saturation -17)            | `0x7826`            |
+| `K_RGB_VAI`         | `RGB_VAI`            | Увеличить яркость подсветки (Value/Brightness +17) | `0x7827`            |
+| `K_RGB_VAD`         | `RGB_VAD`            | Уменьшить яркость подсветки (Value/Brightness -17) | `0x7828`            |
+| `K_RGB_SPI`         | `RGB_SPI`            | Увеличить скорость анимации (Speed +16)            | `0x7829`            |
+| `K_RGB_SPD`         | `RGB_SPD`            | Уменьшить скорость анимации (Speed -16)            | `0x782A`            |
+| `K_RGB_RST`         | `RGB_RST`            | Сбросить настройки RGB по умолчанию                | `0x782B`            |
 
 ## Виртуальные мышиные клавиши (Mousekeys)
 
@@ -221,9 +224,9 @@
 
 | Символ кода клавиши  | Короткое имя / Алиас                                      | Описание                                                                     | Кастомный код (Hex)   |
 | -------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------- |
-| -                    | `K_LYRUP`                                                 | Переключиться на следующий слой (Слой вверх)                                 | `0xA5`                |
-| -                    | `K_LYRDWN`                                                | Переключиться на предыдущий слой (Слой вниз)                                 | `0xA6`                |
-| `K_BOOTLOADER`       | `K_BOOT` / `QK_BOOTLOADER` / `QK_BOOT` / `BOOTLOADER_KEY` | Перезагрузка в режим загрузчика (DFU / UF2 / ROM Bootloader)                 | `0xB2`                |
+| -                    | `K_LYRUP`                                                 | Переключиться на следующий слой (Слой вверх)                                 | `0x7C01`              |
+| -                    | `K_LYRDWN`                                                | Переключиться на предыдущий слой (Слой вниз)                                 | `0x7C02`              |
+| `K_BOOTLOADER`       | `K_BOOT` / `BOOTLOADER_KEY`                               | Перезагрузка в режим загрузчика (DFU / UF2 / ROM Bootloader)                 | `0x7C00`              |
 | `HID_KEY_NONE`       | `K_NULL`                                                  | Пустое действие / Ничего не делать                                           | `0x00`                |
 | `K_TRNS`             | `K_TRNS`                                                  | Прозрачная клавиша (пропускает нажатие на слой ниже)                         | `0x00000000`          |
 | `L_0` ... `L_15`     | -                                                         | Прямой переключатель слоев (Слой 0 ... 15)                                   | `0x0100` ... `0x010F` |
@@ -235,7 +238,7 @@
 
 Примеры: `HT(K_A, K_B)`, `HT(K_RSFT, K_RGUI)`, `HT(MO(1), K_APP)`, `HT(K_A, TG(2))`, `HT(MO(1), TG(2))`, `HT(MK(MOD_RCTRL | MOD_RSHIFT, K_NULL), K_APP)`. Совместимость исходников сохранена: `HT(1, key)` и `HT(FN, key)` по-прежнему удерживают слой 0–15, а `HT(MOD_LSHIFT, key)` задаёт маску модификаторов. Стандартные имена `K_*` / `HID_KEY_*` распознаются до раскрытия макросов, поэтому `HT(K_A, K_B)` удерживает A, а не слой 4. В новых конфигах предпочтительны явные `MO`/`TG`. Для числового HID-кода, своего алиаса клавиши или передачи значения через другой макрос используйте `KEY(...)`: например, `HT(KEY(4), K_B)` или `HT(KEY(MY_A), K_B)`. Без явного указания нестандартные алиасы/выражения сохраняют старый смысл: 0–15 — слой, прочие байтовые значения — маска модификаторов, кроме HID-кодов модификаторов 0xE0–0xE7. Для `HT_T` действуют те же правила. Проверки исходного написания сворачиваются поддерживаемыми компиляторами GCC/Clang: строкового парсинга во время работы и дополнительной таблицы действий нет. Медиаклавиши, макросы и составные `MK` с ненулевой клавишей в этот компактный формат не входят.
 
-Mod-Tap и Layer-Tap существуют только в протоколе VIA/Vial. Адаптер переводит поддерживаемые пары в единую модель HT и обратно. Произвольную пару клавиша/клавиша или тап слоя QMK представить не может, поэтому VIA читает её как неназначенную. Такие пары задавайте в исходной конфигурации и не перезаписывайте ограниченными контролами VIA. Внутри нет разделения MT/LT и дополнительной таблицы пар: назначение остаётся 32-битным.
+Mod-Tap и Layer-Tap существуют только в протоколе VIA/Vial. Адаптер переводит поддерживаемые пары в единую модель HT и обратно. Произвольную пару клавиша/клавиша или тап слоя протокол VIA/Vial представить не может, поэтому VIA читает её как неназначенную. Такие пары задавайте в исходной конфигурации и не перезаписывайте ограниченными контролами VIA. Внутри нет разделения MT/LT и дополнительной таблицы пар: назначение остаётся 32-битным.
 
 Старые записи HT в EEPROM и записи кратковременного dev-формата Mod-Tap читаются без сброса настроек. Уже испорченные или неоднозначные прежние назначения нужно задать заново. Старые прошивки не понимают новый единый формат: для возврата к ним нужны совместимые назначения.
 
@@ -246,8 +249,9 @@ Mod-Tap и Layer-Tap существуют только в протоколе VIA
 
 | Символ кода клавиши                                   | Короткое имя / Алиас    | Описание                                                  | Код / Формат          |
 | ----------------------------------------------------- | ----------------------- | --------------------------------------------------------- | --------------------- |
-| `MIDI_NOTE_C_0` ... `MIDI_NOTE_B_5`                   | -                       | Воспроизведение ноты (6 октав, 72 ноты)                   | `0x7100` ... `0x7147` |
-| `MIDI_OCTAVE_N2` ... `MIDI_OCTAVE_7`                  | -                       | Прямой выбор базовой октавы (от -2 до 7)                  | `0x7148` ... `0x7151` |
+| `MIDI_ON` / `MIDI_OFF` / `MIDI_TOGGLE`                | -                       | Включить / выключить / переключить выход MIDI             | `0x7100` ... `0x7102` |
+| `MIDI_NOTE_C_0` ... `MIDI_NOTE_B_5`                   | -                       | Воспроизведение ноты (6 октав, 72 ноты)                   | `0x7103` ... `0x714A` |
+| `MIDI_OCTAVE_N2` ... `MIDI_OCTAVE_7`                  | -                       | Прямой выбор базовой октавы (от -2 до 7)                  | `0x714B` ... `0x7154` |
 | `MIDI_OCTAVE_DOWN` / `MIDI_OCTAVE_UP`                 | -                       | Сдвиг октавы вниз / вверх                                 | `0x7155` / `0x7156`   |
 | `MIDI_TRANSPOSE_N6` ... `MIDI_TRANSPOSE_6`            | -                       | Прямой выбор транспозиции (от -6 до +6 полутонов)         | `0x7157` ... `0x7163` |
 | `MIDI_TRANSPOSE_DOWN` / `MIDI_TRANSPOSE_UP`           | -                       | Сдвиг транспозиции на полутон вниз / вверх                | `0x7164` / `0x7165`   |
@@ -258,6 +262,7 @@ Mod-Tap и Layer-Tap существуют только в протоколе VIA
 | `MIDI_ALL_NOTES_OFF`                                  | -                       | Выключить все звучащие ноты (MIDI Panic)                  | `0x7185`              |
 | `MIDI_SUSTAIN` / `MIDI_PORTAMENTO` / `MIDI_SOSTENUTO` | -                       | MIDI-эффекты: сустейн, портаменто, состенуто              | `0x7186` ... `0x7188` |
 | `MIDI_SOFT` / `MIDI_LEGATO` / `MIDI_MODULATION`       | -                       | MIDI-эффекты: софт-педаль, легато, модуляция              | `0x7189` ... `0x718B` |
+| `MIDI_MODULATION_SPEED_DOWN` / `MIDI_MODULATION_SPEED_UP` | -                   | Уменьшить / увеличить скорость модуляции                  | `0x718C` / `0x718D`   |
 | `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`         | -                       | Колесо Pitch Bend вниз / вверх                            | `0x718E` / `0x718F`   |
 | `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Увеличить значение CC `cc` (0–15) на 1 (Vial / энкодеры)  | `0x7E00 + cc`         |
 | `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Уменьшить значение CC `cc` (0–15) на 1 (Vial / энкодеры)  | `0x7E10 + cc`         |
@@ -270,18 +275,19 @@ Mod-Tap и Layer-Tap существуют только в протоколе VIA
 | Символ кода клавиши              | Короткое имя / Алиас     | Описание                                                | Код / Формат          |
 | -------------------------------- | ------------------------ | ------------------------------------------------------- | --------------------- |
 | `GP_BTN1` ... `GP_BTN32`         | -                        | Кнопки геймпада 1 ... 32                                | `0x7200` ... `0x721F` |
-| `GP_BTN_A` / `GP_BTN_B`          | `GP_A` / `GP_B`          | Кнопка A (Кнопка 1) / Кнопка B (Кнопка 2)               | `0x7200` / `0x7201`   |
-| `GP_BTN_X` / `GP_BTN_Y`          | `GP_X` / `GP_Y`          | Кнопка X (Кнопка 3) / Кнопка Y (Кнопка 4)               | `0x7202` / `0x7203`   |
-| `GP_BTN_LB` / `GP_BTN_RB`        | `GP_LB` / `GP_RB`        | Бамперы Left Bumper (5) / Right Bumper (6)              | `0x7204` / `0x7205`   |
-| `GP_BTN_SELECT` / `GP_BTN_START` | `GP_SELECT` / `GP_START` | Кнопки Select/Back (7) / Start (8)                      | `0x7206` / `0x7207`   |
-| `GP_BTN_L3` / `GP_BTN_R3`        | `GP_L3` / `GP_R3`        | Нажатие на стик Left Thumb (9) / Right Thumb (10)       | `0x7208` / `0x7209`   |
+| `GP_A` / `GP_B`                  | `GP_BTN1` / `GP_BTN2`    | Кнопка A (Кнопка 1) / Кнопка B (Кнопка 2)               | `0x7200` / `0x7201`   |
+| `GP_X` / `GP_Y`                  | `GP_BTN3` / `GP_BTN4`    | Кнопка X (Кнопка 3) / Кнопка Y (Кнопка 4)               | `0x7202` / `0x7203`   |
+| `GP_LB` / `GP_RB`                | `GP_BTN5` / `GP_BTN6`    | Бамперы Left Bumper (5) / Right Bumper (6)              | `0x7204` / `0x7205`   |
+| `GP_SELECT` / `GP_START`         | `GP_BACK` (`GP_BTN7`/`8`)| Кнопки Select/Back (7) / Start (8)                      | `0x7206` / `0x7207`   |
+| `GP_HOME`                        | `GP_GUIDE` (`GP_BTN9`)   | Кнопка Home / Guide (9)                                 | `0x7208`              |
+| `GP_L3` / `GP_R3`                | `GP_THUMBL` / `GP_THUMBR`| Нажатие на стик Left Thumb (10) / Right Thumb (11)      | `0x7209` / `0x720A`   |
 | `GP_DPAD_UP` / `GP_DPAD_DOWN`    | -                        | D-Pad вверх / вниз                                      | `0x7220` / `0x7221`   |
 | `GP_DPAD_LEFT` / `GP_DPAD_RIGHT` | -                        | D-Pad влево / вправо                                    | `0x7222` / `0x7223`   |
-| `GP_LX_LEFT` / `GP_LX_RIGHT`     | -                        | Левый аналоговый стик X: влево (-127) / вправо (+127)   | `0x7224` / `0x7225`   |
-| `GP_LY_UP` / `GP_LY_DOWN`        | -                        | Левый аналоговый стик Y: вверх (-127) / вниз (+127)     | `0x7226` / `0x7227`   |
-| `GP_RX_LEFT` / `GP_RX_RIGHT`     | -                        | Правый аналоговый стик X: влево (-127) / вправо (+127)  | `0x7228` / `0x7229`   |
-| `GP_RY_UP` / `GP_RY_DOWN`        | -                        | Правый аналоговый стик Y: вверх (-127) / вниз (+127)    | `0x722A` / `0x722B`   |
-| `GP_TRIGGER_L` / `GP_TRIGGER_R`  | `GP_LT` / `GP_RT`        | Аналоговые курки Left Trigger (Rx) / Right Trigger (Ry) | `0x722C` / `0x722D`   |
+| `GP_LX_L` / `GP_LX_R`            | -                        | Левый аналоговый стик X: влево (-127) / вправо (+127)   | `0x7224` / `0x7225`   |
+| `GP_LY_U` / `GP_LY_D`            | -                        | Левый аналоговый стик Y: вверх (-127) / вниз (+127)     | `0x7226` / `0x7227`   |
+| `GP_RX_L` / `GP_RX_R`            | -                        | Правый аналоговый стик X: влево (-127) / вправо (+127)  | `0x7228` / `0x7229`   |
+| `GP_RY_U` / `GP_RY_D`            | -                        | Правый аналоговый стик Y: вверх (-127) / вниз (+127)    | `0x722A` / `0x722B`   |
+| `GP_LT` / `GP_RT`                | -                        | Аналоговые курки Left Trigger (Rx) / Right Trigger (Ry) | `0x722C` / `0x722D`   |
 
 Смешанные маски левых и правых модификаторов работают внутри DMK, но не представимы в VIA: они читаются как неназначенные вместо подмены стороны. Задавайте их в исходниках и не перезаписывайте через VIA. `OS(MOD_...)` распознаёт модификаторы по имени; числовой синтаксис слоёв сохранён. Предпочтительны явные `OS_MOD(mask)` и `OS_LAYER(layer)`.
 

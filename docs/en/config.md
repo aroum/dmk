@@ -79,16 +79,16 @@ You can set a default microcontroller for a keyboard directly in its `config.h`.
 // #define MCU_NRF52840
 ```
 
-Example build with the default microcontroller:
+Example build with the default microcontroller (for a built-in keyboard like `corne`, or an external keyboard such as [dmk-dozateno](https://github.com/aroum/dmk-dozateno)):
 
 ```bash
-./build_all.sh -b dozateno
+./build_all.sh -b corne
 ```
 
 When building for an alternative controller, the command-line `--mcu` flag always takes precedence:
 
 ```bash
-./build_all.sh -b dozateno --mcu rp2040
+./build_all.sh -b corne --mcu rp2040
 ```
 
 ---
@@ -351,9 +351,8 @@ For split keyboards (such as Corne), communication between halves is handled ove
 | **nRF52840**             | `HW_HALF_DUPLEX`                        | Single-Wire (1 Pin)       | `#define SPLIT_TX_PIN P0_00`                                 | Hardware UARTE in Open-Drain (`S0D1`) mode with single pin.       |
 | **nRF52840**             | `HW_FULL_DUPLEX`                        | Dual-Wire (2 Pins: TX+RX) | `#define SPLIT_TX_PIN P0_00`<br>`#define SPLIT_RX_PIN P0_01` | Hardware UARTE dual-wire TX/RX mode.                              |
 | **nRF52840**             | `SOFT`                                  | Single-Wire (1 Pin)       | `#define SPLIT_TX_PIN P0_00`                                 | Software bit-bang on any GPIO.                                    |
-| **Baikal (BE-T1000)**    | `HW_HALF_DUPLEX`                        | Single-Wire (1 Pin)       | `#define SPLIT_TX_PIN PC6`                                   | Hardware RS-485 Half-Duplex (UART6 `PC6` or UART7 `PC8`).         |
-| **Baikal (BE-T1000)**    | `HW_FULL_DUPLEX`                        | Dual-Wire (2 Pins: TX+RX) | `#define SPLIT_TX_PIN PA2`<br>`#define SPLIT_RX_PIN PA3`     | Hardware UART (UART0..UART7).                                     |
-| **Baikal (BE-T1000)**    | `SOFT`                                  | Single-Wire (1 Pin)       | `#define SPLIT_TX_PIN PA2`                                   | Software bit-bang on any GPIO.                                    |
+| **Baikal (BE-U1000)**    | `HW_FULL_DUPLEX`                        | Dual-Wire (2 Pins: TX+RX) | `#define SPLIT_TX_PIN PA2`<br>`#define SPLIT_RX_PIN PA3`     | Hardware UART (UART0..UART7).                                     |
+| **Baikal (BE-U1000)**    | `SOFT`                                  | Single-Wire (1 Pin)       | `#define SPLIT_TX_PIN PA2`                                   | Software bit-bang on any GPIO.                                    |
 
 > [!NOTE]
 > **Backwards Compatibility**: Defining `#define SERIAL_PIN GPIO0` automatically maps to `SPLIT_TX_PIN` and `SPLIT_RX_PIN`. If `SPLIT_CONNECTION_TYPE` is omitted, the firmware defaults to the safest mode for the target platform.
@@ -435,10 +434,10 @@ For split keyboards (such as Corne), communication between halves is handled ove
   - **`MDR_UART2` (Port F):** `SPLIT_TX_PIN PF1`, `SPLIT_RX_PIN PF0`
   - **`MDR_UART1` (Port A):** `SPLIT_TX_PIN PA7`, `SPLIT_RX_PIN PA6`
 
-#### 4. Baikal (BE-T1000)
+#### 4. Baikal (BE-U1000)
 
 - **Software Bit-Bang Mode (`SOFT`):** Any general-purpose GPIO pin (`PA2`, `PA3`, `PB2`, `PC6`, etc.).
-- **Hardware Half-Duplex Mode (`HW_HALF_DUPLEX`):** Hardware RS-485 mode with directional control (`DE`/`RE`). Supported **only on `UART6` (`PC6`) and `UART7` (`PC8`)**.
+- **Hardware Half-Duplex Mode (`HW_HALF_DUPLEX`):** Not supported by Baikal hardware UART (triggers a compile-time error; use `HW_FULL_DUPLEX` for 2-wire UART or `SOFT` for 1-wire).
 - **Hardware Full-Duplex Mode (`HW_FULL_DUPLEX`):**
   - **`UART0` (Port A):**
     - **TX Pins:** `PA2`, `PA6`, `PA8`
@@ -467,18 +466,22 @@ For split keyboards (such as Corne), communication between halves is handled ove
 
 DMK utilizes a modular compilation architecture to minimize Flash/RAM usage and eliminate unnecessary FreeRTOS overhead. You can selectively disable optional subsystems by defining the corresponding macro in `config.h`:
 
-| Macro                | Description                              | Effect                                                       |
-| :------------------- | :--------------------------------------- | :----------------------------------------------------------- |
-| `#define NO_MOUSE`   | Disables USB HID Mouse subsystem         | Excludes `mouse.c`, removes Mouse HID descriptor, saves RAM  |
-| `#define NO_GAMEPAD` | Disables USB HID Gamepad subsystem       | Excludes `gamepad.c`, removes Gamepad HID descriptor         |
-| `#define NO_MIDI`    | Disables USB MIDI interface              | Excludes `midi.c`, removes USB MIDI streaming interface      |
-| `#define NO_LED`     | Disables standard GPIO status LEDs       | Excludes `led.c`, disables Lock/Layer indicator polling      |
-| `#define NO_RGB`     | Disables WS2812 addressable RGB lighting | Excludes WS2812 driver, animation engines, and color buffers |
+| Macro                  | Description                              | Effect                                                       |
+| :--------------------- | :--------------------------------------- | :----------------------------------------------------------- |
+| `#define NO_HOLD_TAP`  | Disables Hold-Tap keys                   | Excludes `hold_tap.c`, removes `HT()`/`MT()`/`LT()` handling |
+| `#define NO_ONESHOT`   | Disables One-Shot (sticky) keys          | Excludes `oneshot.c`, removes `OS()` handling                |
+| `#define NO_COMBOS`    | Disables physical key combos/chords      | Excludes `combos.c`, removes chord detection                 |
+| `#define NO_MACROS`    | Disables multi-step macros               | Excludes `macros.c`, removes `M()` macro execution           |
+| `#define NO_MOUSE`     | Disables USB HID Mouse subsystem         | Excludes `mouse.c`, removes Mouse HID descriptor, saves RAM  |
+| `#define NO_GAMEPAD`   | Disables USB HID Gamepad subsystem       | Excludes `gamepad.c`, removes Gamepad HID descriptor         |
+| `#define NO_MIDI`      | Disables USB MIDI interface              | Excludes `midi.c`, removes USB MIDI streaming interface      |
+| `#define NO_LED`       | Disables standard GPIO status LEDs       | Excludes `led.c`, disables Lock/Layer indicator polling      |
+| `#define NO_RGB`       | Disables WS2812 addressable RGB lighting | Excludes WS2812 driver, animation engines, and color buffers |
 
 ### FreeRTOS & Deep Idle Optimization
 
 - When no keys are active and no timeouts (macros, encoders, hold-tap, combos, or led fades) are pending, DMK sleeps on the FreeRTOS event queue with `portMAX_DELAY`, waking strictly on hardware interrupts (matrix scan, split UART, or USB events).
-- Unused FreeRTOS software timers (`configUSE_TIMERS 0`), trace facilities, recursive mutexes, and queue sets are stripped by default, shrinking FreeRTOS heap consumption from 24 KB down to 8 KB (6 KB on Milandr/Baikal).
+- Unused FreeRTOS software timers (`configUSE_TIMERS 0`), trace facilities, recursive mutexes, and queue sets are stripped by default, shrinking FreeRTOS heap consumption from 24 KB down to 8 KB (3 KB on Baikal).
 
 ---
 

@@ -39,7 +39,7 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 | `HID_KEY_NON_US_HASH`      | `K_HASH` / `K_NONUS_HASH` / `K_NUHS` | Non-US `#` / `~` (ISO keyboards)                 | `0x32`         |
 | `HID_KEY_NON_US_BACKSLASH` | `K_NONUS_BSLASH` / `K_NUBS`          | Non-US `\` / `\|` (ISO keyboards)                | `0x64`         |
 | `HID_KEY_CAPS_LOCK`        | `K_CAPS` / `K_CAPSLOCK`              | Caps Lock                                        | `0x39`         |
-| -                          | `K_NO`                               | No-op (Legacy macro alignment alias to `K_SCLN`) | `0x33`         |
+| -                          | `K_NO`                               | No-op (alias to `K_NULL`)                        | `0x00`         |
 
 ## Modifiers
 
@@ -148,31 +148,33 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 ## Consumer Media Keys
 
 > [!NOTE]
-> Consumer page media keycodes are fully supported. They can be enabled by defining `#define EXTRAKEY_ENABLE` in your keyboard's config file (or passing `-DEXTRAKEY=ON` to CMake). This initializes a secondary composite/consumer HID report interface.
+> Consumer page media keycodes are fully supported. They can be enabled by defining `#define EXTRAKEY_ENABLE` in your keyboard's config file (or passing `-d EXTRAKEY_ENABLE` to `build_all.sh`). This initializes a secondary composite/consumer HID report interface.
 
 | Keycode Symbol / Reference            | Short Name / Alias                | Description               | Usage Code (Hex)             |
 | ------------------------------------- | --------------------------------- | ------------------------- | ---------------------------- |
-| `HID_USAGE_CONSUMER_MUTE`             | `K_MUTE` / `K_AUDIO_MUTE`         | Mute Audio                | `0xE2` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_VOLUME_UP`        | `K_VOLU` / `K_AUDIO_VOL_UP`       | Volume Up                 | `0xE9` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_VOLUME_DOWN`      | `K_VOLD` / `K_AUDIO_VOL_DOWN`     | Volume Down               | `0xEA` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_PLAY_PAUSE`       | `K_PLAY` / `K_MEDIA_PLAY_PAUSE`   | Play / Pause Media        | `0xCD` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_SCAN_NEXT`        | `K_NEXT` / `K_MEDIA_NEXT_TRACK`   | Next Track                | `0xB5` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_SCAN_PREVIOUS`    | `K_PREV` / `K_MEDIA_PREV_TRACK`   | Previous Track            | `0xB6` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_STOP`             | `K_MSTP` / `K_MEDIA_STOP`         | Stop                      | `0xB7` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_FAST_FORWARD`     | `K_MFFD` / `K_MEDIA_FAST_FORWARD` | Fast Forward              | `0xB3` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_REWIND`           | `K_MRWD` / `K_MEDIA_REWIND`       | Rewind                    | `0xB4` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_EJECT`            | `K_EJCT` / `K_MEDIA_EJECT`        | Stop/Eject                | `0xB8` (Consumer Page 0x0C)  |
-| `HID_USAGE_CONSUMER_AL_CC_CONFIG`     | `K_MSEL` / `K_MEDIA_SELECT`       | Consumer Control Config   | `0x183` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_EMAIL`         | `K_MAIL`                          | Email Reader              | `0x18A` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_CALCULATOR`    | `K_CALC` / `K_CALCULATOR`         | Calculator                | `0x192` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AL_LOCAL_BROWSER` | `K_MYCM` / `K_MY_COMPUTER`        | Local Machine Browser     | `0x194` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_SEARCH`        | `K_WSCH` / `K_WWW_SEARCH`         | Web Search                | `0x221` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_HOME`          | `K_WHOM` / `K_WWW_HOME`           | Web Home Page             | `0x223` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_BACK`          | `K_WBAK` / `K_WWW_BACK`           | Web Back                  | `0x224` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_FORWARD`       | `K_WFWD` / `K_WWW_FORWARD`        | Web Forward               | `0x225` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_STOP`          | `K_WSTP` / `K_WWW_STOP`           | Web Stop                  | `0x226` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_REFRESH`       | `K_WREF` / `K_WWW_REFRESH`        | Web Refresh               | `0x227` (Consumer Page 0x0C) |
-| `HID_USAGE_CONSUMER_AC_BOOKMARKS`     | `K_WFAV` / `K_WWW_FAVORITES`      | Web Bookmarks             | `0x22A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_MUTE`                   | `K_MUTE` / `K_AUDIO_MUTE`         | Mute Audio                | `0xE2` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_VOLUME_UP`              | `K_VOLU` / `K_AUDIO_VOL_UP`       | Volume Up                 | `0xE9` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_VOLUME_DOWN`            | `K_VOLD` / `K_AUDIO_VOL_DOWN`     | Volume Down               | `0xEA` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_PLAY_PAUSE`             | `K_MPLY` / `K_MEDIA_PLAY_PAUSE`   | Play / Pause Media        | `0xCD` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_SCAN_NEXT`              | `K_MNXT` / `K_MEDIA_NEXT_TRACK`   | Next Track                | `0xB5` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_SCAN_PREVIOUS`          | `K_MPRV` / `K_MEDIA_PREV_TRACK`   | Previous Track            | `0xB6` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_STOP`                   | `K_MSTP` / `K_MEDIA_STOP`         | Stop                      | `0xB7` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_FAST_FORWARD`           | `K_MFFD` / `K_MEDIA_FAST_FORWARD` | Fast Forward              | `0xB3` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_REWIND`                 | `K_MRWD` / `K_MEDIA_REWIND`       | Rewind                    | `0xB4` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_EJECT`                  | `K_EJCT` / `K_MEDIA_EJECT`        | Stop/Eject                | `0xB8` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_AL_CC_CONFIG`           | `K_MSEL` / `K_MEDIA_SELECT`       | Consumer Control Config   | `0x183` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_EMAIL`               | `K_MAIL`                          | Email Reader              | `0x18A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_CALCULATOR`          | `K_CALC` / `K_CALCULATOR`         | Calculator                | `0x192` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AL_LOCAL_BROWSER`       | `K_MYCM` / `K_MY_COMPUTER`        | Local Machine Browser     | `0x194` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_SEARCH`              | `K_WSCH` / `K_WWW_SEARCH`         | Web Search                | `0x221` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_HOME`                | `K_WHOM` / `K_WWW_HOME`           | Web Home Page             | `0x223` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_BACK`                | `K_WBAK` / `K_WWW_BACK`           | Web Back                  | `0x224` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_FORWARD`             | `K_WFWD` / `K_WWW_FORWARD`        | Web Forward               | `0x225` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_STOP`                | `K_WSTP` / `K_WWW_STOP`           | Web Stop                  | `0x226` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_REFRESH`             | `K_WREF` / `K_WWW_REFRESH`        | Web Refresh               | `0x227` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_AC_BOOKMARKS`           | `K_WFAV` / `K_WWW_FAVORITES`      | Web Bookmarks             | `0x22A` (Consumer Page 0x0C) |
+| `DMK_CONSUMER_BRIGHTNESS_UP`          | `K_BRIU`                          | Screen Brightness Up      | `0x6F` (Consumer Page 0x0C)  |
+| `DMK_CONSUMER_BRIGHTNESS_DOWN`        | `K_BRID`                          | Screen Brightness Down    | `0x70` (Consumer Page 0x0C)  |
 | `HID_KEY_MUTE`                        | `K__MUTE`                         | Keyboard Page Mute        | `0x7F` (Keyboard Page 0x07)  |
 | `HID_KEY_VOLUME_UP`                   | `K__VOLUP`                        | Keyboard Page Volume Up   | `0x80` (Keyboard Page 0x07)  |
 | `HID_KEY_VOLUME_DOWN`                 | `K__VOLDOWN`                      | Keyboard Page Volume Down | `0x81` (Keyboard Page 0x07)  |
@@ -181,17 +183,18 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 
 | Keycode Symbol | Short Name / Alias | Description                              | Custom Code (Hex) |
 | -------------- | ------------------ | ---------------------------------------- | ----------------- |
-| `K_RGB_TOGG`   | `RGB_TOGG`         | Toggle RGB backlight on or off           | `0xA7`            |
-| `K_RGB_NEXT`   | `RGB_NEXT`         | Cycle to next animation mode / theme     | `0xA8`            |
-| `K_RGB_PREV`   | `RGB_PREV`         | Cycle to previous animation mode / theme | `0xA9`            |
-| `K_RGB_HUI`    | `RGB_HUI`          | Increase Hue (step: 8)                   | `0xAA`            |
-| `K_RGB_HUD`    | `RGB_HUD`          | Decrease Hue (step: 8)                   | `0xAB`            |
-| `K_RGB_SAI`    | `RGB_SAI`          | Increase Saturation (step: 17)           | `0xAC`            |
-| `K_RGB_SAD`    | `RGB_SAD`          | Decrease Saturation (step: 17)           | `0xAD`            |
-| `K_RGB_VAI`    | `RGB_VAI`          | Increase Value/Brightness (step: 17)     | `0xAE`            |
-| `K_RGB_VAD`    | `RGB_VAD`          | Decrease Value/Brightness (step: 17)     | `0xAF`            |
-| `K_RGB_SPI`    | `RGB_SPI`          | Increase Animation Speed (step: 16)      | `0xB0`            |
-| `K_RGB_SPD`    | `RGB_SPD`          | Decrease Animation Speed (step: 16)      | `0xB1`            |
+| `K_RGB_TOGG`   | `RGB_TOGG`         | Toggle RGB backlight on or off           | `0x7820`          |
+| `K_RGB_NEXT`   | `RGB_NEXT`         | Cycle to next animation mode / theme     | `0x7821`          |
+| `K_RGB_PREV`   | `RGB_PREV`         | Cycle to previous animation mode / theme | `0x7822`          |
+| `K_RGB_HUI`    | `RGB_HUI`          | Increase Hue (step: 8)                   | `0x7823`          |
+| `K_RGB_HUD`    | `RGB_HUD`          | Decrease Hue (step: 8)                   | `0x7824`          |
+| `K_RGB_SAI`    | `RGB_SAI`          | Increase Saturation (step: 17)           | `0x7825`          |
+| `K_RGB_SAD`    | `RGB_SAD`          | Decrease Saturation (step: 17)           | `0x7826`          |
+| `K_RGB_VAI`    | `RGB_VAI`          | Increase Value/Brightness (step: 17)     | `0x7827`          |
+| `K_RGB_VAD`    | `RGB_VAD`          | Decrease Value/Brightness (step: 17)     | `0x7828`          |
+| `K_RGB_SPI`    | `RGB_SPI`          | Increase Animation Speed (step: 16)      | `0x7829`          |
+| `K_RGB_SPD`    | `RGB_SPD`          | Decrease Animation Speed (step: 16)      | `0x782A`          |
+| `K_RGB_RST`    | `RGB_RST`          | Reset RGB settings to defaults           | `0x782B`          |
 
 ## Virtual Mousekeys
 
@@ -221,9 +224,9 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 
 | Keycode Symbol       | Short Name / Alias                                        | Description                                                      | Custom Code (Hex)     |
 | -------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- | --------------------- |
-| -                    | `K_LYRUP`                                                 | Switch to Next Layer (Layer Up)                                  | `0xA5`                |
-| -                    | `K_LYRDWN`                                                | Switch to Previous Layer (Layer Down)                            | `0xA6`                |
-| `K_BOOTLOADER`       | `K_BOOT` / `QK_BOOTLOADER` / `QK_BOOT` / `BOOTLOADER_KEY` | Reboot into Bootloader mode (DFU / UF2 / ROM)                    | `0xB2`                |
+| -                    | `K_LYRUP`                                                 | Switch to Next Layer (Layer Up)                                  | `0x7C01`              |
+| -                    | `K_LYRDWN`                                                | Switch to Previous Layer (Layer Down)                            | `0x7C02`              |
+| `K_BOOTLOADER`       | `K_BOOT` / `BOOTLOADER_KEY`                               | Reboot into Bootloader mode (DFU / UF2 / ROM)                    | `0x7C00`              |
 | `HID_KEY_NONE`       | `K_NULL`                                                  | Null / No action                                                 | `0x00`                |
 | `K_TRNS`             | `K_TRNS`                                                  | Transparent key (behaves as transparent in layer stack)          | `0x00000000`          |
 | `L_0` ... `L_15`     | -                                                         | Raw Layer Momentary Switch (Layer 0 ... 15)                      | `0x0100` ... `0x010F` |
@@ -235,7 +238,7 @@ DMK has one native `HT(hold, tap)` action. Either argument can be a basic HID ke
 
 Examples: `HT(K_A, K_B)`, `HT(K_RSFT, K_RGUI)`, `HT(MO(1), K_APP)`, `HT(K_A, TG(2))`, `HT(MO(1), TG(2))`, `HT(MK(MOD_RCTRL | MOD_RSHIFT, K_NULL), K_APP)`. Source compatibility is retained: `HT(1, key)` and `HT(FN, key)` still mean a layer hold (0–15), and `HT(MOD_LSHIFT, key)` still selects a modifier mask. Standard `K_*` / `HID_KEY_*` names are recognized before macro expansion, so `HT(K_A, K_B)` holds A, not layer 4. Prefer explicit `MO`/`TG` in new configs. For a numeric HID usage, custom key alias or value forwarded through another macro, use `KEY(...)`, for example `HT(KEY(4), K_B)` or `HT(KEY(MY_A), K_B)`. Untyped aliases/expressions retain the legacy interpretation (0–15: layer; other byte values: modifier mask, except HID modifier codes 0xE0–0xE7). `HT_T` uses the same rules. These source-spelling checks are folded by the supported GCC/Clang compilers; there is no runtime string parsing or extra action table. Media keys, macros and nonzero-key `MK` chords are outside this compact action format.
 
-Mod-Tap and Layer-Tap are VIA/Vial wire formats only. The adapter translates supported pairs to/from the single HT model; QMK cannot represent arbitrary key/key or tap-layer pairs, so VIA reads those as unassigned. Configure such pairs in source, and do not overwrite them through the restricted VIA controls. There is no native MT/LT split or extra pair table: each assignment remains 32 bits.
+Mod-Tap and Layer-Tap are VIA/Vial wire formats only. The adapter translates supported pairs to/from the single HT model; the VIA/Vial wire protocol cannot represent arbitrary key/key or tap-layer pairs, so VIA reads those as unassigned. Configure such pairs in source, and do not overwrite them through the restricted VIA controls. There is no native MT/LT split or extra pair table: each assignment remains 32 bits.
 
 Old EEPROM HT records and the short-lived dev modifier-tap records remain readable without erasing settings. Already corrupted or ambiguous old assignments need reassignment. Older firmware does not understand the new unified encoding, so downgrading requires restoring compatible assignments.
 
@@ -246,8 +249,9 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 
 | Keycode Symbol                                        | Short Name / Alias      | Description                                           | Code / Format         |
 | ----------------------------------------------------- | ----------------------- | ----------------------------------------------------- | --------------------- |
-| `MIDI_NOTE_C_0` ... `MIDI_NOTE_B_5`                   | -                       | Play note (6 octaves, 72 notes)                       | `0x7100` ... `0x7147` |
-| `MIDI_OCTAVE_N2` ... `MIDI_OCTAVE_7`                  | -                       | Set base octave (-2 to 7)                             | `0x7148` ... `0x7151` |
+| `MIDI_ON` / `MIDI_OFF` / `MIDI_TOGGLE`                | -                       | Enable / disable / toggle MIDI output                 | `0x7100` ... `0x7102` |
+| `MIDI_NOTE_C_0` ... `MIDI_NOTE_B_5`                   | -                       | Play note (6 octaves, 72 notes)                       | `0x7103` ... `0x714A` |
+| `MIDI_OCTAVE_N2` ... `MIDI_OCTAVE_7`                  | -                       | Set base octave (-2 to 7)                             | `0x714B` ... `0x7154` |
 | `MIDI_OCTAVE_DOWN` / `MIDI_OCTAVE_UP`                 | -                       | Shift octave down / up                                | `0x7155` / `0x7156`   |
 | `MIDI_TRANSPOSE_N6` ... `MIDI_TRANSPOSE_6`            | -                       | Set transpose (-6 to +6 semitones)                    | `0x7157` ... `0x7163` |
 | `MIDI_TRANSPOSE_DOWN` / `MIDI_TRANSPOSE_UP`           | -                       | Shift transpose semitone down / up                    | `0x7164` / `0x7165`   |
@@ -258,6 +262,7 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 | `MIDI_ALL_NOTES_OFF`                                  | -                       | Turn off all sounding notes (MIDI Panic)              | `0x7185`              |
 | `MIDI_SUSTAIN` / `MIDI_PORTAMENTO` / `MIDI_SOSTENUTO` | -                       | MIDI effects: Sustain, Portamento, Sostenuto          | `0x7186` ... `0x7188` |
 | `MIDI_SOFT` / `MIDI_LEGATO` / `MIDI_MODULATION`       | -                       | MIDI effects: Soft pedal, Legato, Modulation          | `0x7189` ... `0x718B` |
+| `MIDI_MODULATION_SPEED_DOWN` / `MIDI_MODULATION_SPEED_UP` | -                   | Decrease / increase modulation speed                  | `0x718C` / `0x718D`   |
 | `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`         | -                       | Pitch Bend wheel down / up                            | `0x718E` / `0x718F`   |
 | `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Increment CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E00 + cc`         |
 | `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Decrement CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E10 + cc`         |
@@ -267,21 +272,22 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 
 ## Gamepad / DirectInput Keycodes
 
-| Keycode Symbol                   | Short Name / Alias       | Description                                            | Code / Format         |
-| -------------------------------- | ------------------------ | ------------------------------------------------------ | --------------------- |
-| `GP_BTN1` ... `GP_BTN32`         | -                        | Gamepad Buttons 1 ... 32                               | `0x7200` ... `0x721F` |
-| `GP_BTN_A` / `GP_BTN_B`          | `GP_A` / `GP_B`          | Button A (Btn 1) / Button B (Btn 2)                    | `0x7200` / `0x7201`   |
-| `GP_BTN_X` / `GP_BTN_Y`          | `GP_X` / `GP_Y`          | Button X (Btn 3) / Button Y (Btn 4)                    | `0x7202` / `0x7203`   |
-| `GP_BTN_LB` / `GP_BTN_RB`        | `GP_LB` / `GP_RB`        | Bumpers: Left Bumper (5) / Right Bumper (6)            | `0x7204` / `0x7205`   |
-| `GP_BTN_SELECT` / `GP_BTN_START` | `GP_SELECT` / `GP_START` | Buttons: Select/Back (7) / Start (8)                   | `0x7206` / `0x7207`   |
-| `GP_BTN_L3` / `GP_BTN_R3`        | `GP_L3` / `GP_R3`        | Thumbsticks: Left Thumb (9) / Right Thumb (10)         | `0x7208` / `0x7209`   |
-| `GP_DPAD_UP` / `GP_DPAD_DOWN`    | -                        | D-Pad Up / Down                                        | `0x7220` / `0x7221`   |
-| `GP_DPAD_LEFT` / `GP_DPAD_RIGHT` | -                        | D-Pad Left / Right                                     | `0x7222` / `0x7223`   |
-| `GP_LX_LEFT` / `GP_LX_RIGHT`     | -                        | Left Analog Stick X: Left (-127) / Right (+127)        | `0x7224` / `0x7225`   |
-| `GP_LY_UP` / `GP_LY_DOWN`        | -                        | Left Analog Stick Y: Up (-127) / Down (+127)           | `0x7226` / `0x7227`   |
-| `GP_RX_LEFT` / `GP_RX_RIGHT`     | -                        | Right Analog Stick X: Left (-127) / Right (+127)       | `0x7228` / `0x7229`   |
-| `GP_RY_UP` / `GP_RY_DOWN`        | -                        | Right Analog Stick Y: Up (-127) / Down (+127)          | `0x722A` / `0x722B`   |
-| `GP_TRIGGER_L` / `GP_TRIGGER_R`  | `GP_LT` / `GP_RT`        | Analog triggers Left Trigger (Rx) / Right Trigger (Ry) | `0x722C` / `0x722D`   |
+| Keycode Symbol             | Short Name / Alias       | Description                                            | Code / Format         |
+| -------------------------- | ------------------------ | ------------------------------------------------------ | --------------------- |
+| `GP_BTN1` ... `GP_BTN32`   | -                        | Gamepad Buttons 1 ... 32                               | `0x7200` ... `0x721F` |
+| `GP_A` / `GP_B`            | `GP_BTN1` / `GP_BTN2`    | Button A (Btn 1) / Button B (Btn 2)                    | `0x7200` / `0x7201`   |
+| `GP_X` / `GP_Y`            | `GP_BTN3` / `GP_BTN4`    | Button X (Btn 3) / Button Y (Btn 4)                    | `0x7202` / `0x7203`   |
+| `GP_LB` / `GP_RB`          | `GP_BTN5` / `GP_BTN6`    | Bumpers: Left Bumper (5) / Right Bumper (6)            | `0x7204` / `0x7205`   |
+| `GP_SELECT` / `GP_START`   | `GP_BACK` (`GP_BTN7` / `8`) | Buttons: Select/Back (7) / Start (8)                | `0x7206` / `0x7207`   |
+| `GP_HOME`                  | `GP_GUIDE` (`GP_BTN9`)   | Home / Guide (9)                                       | `0x7208`              |
+| `GP_L3` / `GP_R3`          | `GP_THUMBL` / `GP_THUMBR`| Thumbsticks: Left Thumb (10) / Right Thumb (11)        | `0x7209` / `0x720A`   |
+| `GP_DPAD_UP` / `GP_DPAD_DOWN`    | -                  | D-Pad Up / Down                                        | `0x7220` / `0x7221`   |
+| `GP_DPAD_LEFT` / `GP_DPAD_RIGHT` | -                  | D-Pad Left / Right                                     | `0x7222` / `0x7223`   |
+| `GP_LX_L` / `GP_LX_R`      | -                        | Left Analog Stick X: Left (-127) / Right (+127)        | `0x7224` / `0x7225`   |
+| `GP_LY_U` / `GP_LY_D`      | -                        | Left Analog Stick Y: Up (-127) / Down (+127)           | `0x7226` / `0x7227`   |
+| `GP_RX_L` / `GP_RX_R`      | -                        | Right Analog Stick X: Left (-127) / Right (+127)       | `0x7228` / `0x7229`   |
+| `GP_RY_U` / `GP_RY_D`      | -                        | Right Analog Stick Y: Up (-127) / Down (+127)          | `0x722A` / `0x722B`   |
+| `GP_LT` / `GP_RT`          | -                        | Analog triggers Left Trigger (Rx) / Right Trigger (Ry) | `0x722C` / `0x722D`   |
 
 Mixed left/right modifier masks work internally, but VIA cannot represent them: these assignments read as unassigned instead of changing sides. Configure them in source and do not overwrite them through VIA. `OS(MOD_...)` recognizes modifier spelling; numeric layer syntax remains compatible. Prefer explicit `OS_MOD(mask)` and `OS_LAYER(layer)`.
 

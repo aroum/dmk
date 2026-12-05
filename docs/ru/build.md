@@ -113,10 +113,14 @@
 ### Основные параметры
 
 - `--keyboard [NAME]`/ `-b [NAME]` — Выбор клавиатуры. `NAME` соответствует названию подпапки в директории `keyboards`.
+- `--build-dir [PATH]` — Отдельный каталог сборки.
+- `--platform-dir [PATH]` — Каталог внешнего пакета платформы MCU.
 - `--probe [PROBE]` / `-p [PROBE]` — Выбор отладчика для прошивки `milandr`. По умолчанию используется `j-link`.
-- `--mcu [MCU]` — Выбор целевого микроконтроллера (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal`). По умолчанию используется контроллер, указанный в `config.h` клавиатуры (через `#define MCU <mcu>` или `#define DEFAULT_MCU <mcu>`); если он не задан, используется `milandr`. Переданный флаг `--mcu` всегда имеет наивысший приоритет и переопределяет дефолт.
+- `--mcu [MCU]` — Выбор целевого микроконтроллера (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal` или идентификатор внешней платформы). По умолчанию используется контроллер, указанный в `config.h` клавиатуры (через `#define MCU <mcu>` или `#define DEFAULT_MCU <mcu>`); если он не задан, используется `milandr`. Переданный флаг `--mcu` всегда имеет наивысший приоритет и переопределяет дефолт.
 - `--memory [SIZE]` — Выбор размера памяти для прошивки (например, `256KB`, `512KB`, `2MB`, `4MB`, `16MB`). Используется для плат с внешней флеш-памятью.
-- `--define [DEFS]`/`-d [DEFS]` Например `-d  LEFT, 6_COL_LAYOUT, KEEPER_KEYMAP`
+- `--define [DEFS]`/`-d [DEFS]` — Определить макросы при сборке (например, `-d LEFT, 6_COL_LAYOUT, KEEPER_KEYMAP`).
+- `-m, --modules [MODS]` — Подключить модули (пути, разделённые точкой с запятой).
+- `--nrf-port [PORT]` — Последовательный порт для прошивки `nrf52840` через USB (например, `/dev/tty.usbmodemXXX` или `auto`).
 - `--uf2` — Принудительно сгенерировать UF2-файл (примечание: `.bin` и `.uf2` генерируются автоматически при поддержке платформой).
 - `--dfu` — Принудительный выбор режима DFU при прошивке микроконтроллера Миландр (K1986BE92FI) через USB.
 - `--lang [LANG]` — Установить язык скрипта (`ru` или `en`).
@@ -254,7 +258,13 @@ my-dmk-config/
 │   │   └── vial.json       # (Опционально)
 │   └── magneteno/
 │       ├── config.h
-│       └── matrix_magneteno.c
+│       └── modules/
+│           ├── matrix_magneteno/
+│           │   ├── module.cmake
+│           │   └── matrix_magneteno.c
+│           └── hall_calibration/
+│               ├── module.cmake
+│               └── hall_calibration.c
 └── modules/                # (Опционально) Пользовательские внешние модули
     └── custom_display/
         ├── module.cmake
@@ -294,7 +304,7 @@ jobs:
           - keyboard: magneteno
             mcu: rp2350
             side: ""
-            modules: "tests/modules/hall_calibration;tests/modules/sharp_memory_lcd"
+            modules: "keyboards/magneteno/modules/hall_calibration;tests/modules/sharp_memory_lcd"
 
     steps:
       - name: Checkout User Config Repo

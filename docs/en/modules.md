@@ -100,6 +100,7 @@ Modules register callbacks with `DMK_HOOK_SUBSCRIBER` in `dmk_core/include/hooks
 | `void hook_mouse_report(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pan)`                                        | Before transmitting composite USB HID Mouse report               | Analytics, click LED feedback, or mirroring to secondary interfaces                               |
 | `void hook_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat, uint32_t *buttons)` | Before transmitting USB HID Gamepad report to host (`gamepad.c`) | Stick deadzone filtering, button remapping, analog axis calibration                               |
 | `void hook_midi_send(const uint8_t *msg, uint8_t len)`                                                                           | When MIDI message is dispatched (`midi.c`)                       | Physical DIN-5 / TRS MIDI Jack output via UART, BLE MIDI, CV/Gate                                 |
+| `void hook_midi_receive(const uint8_t packet[4])`                                                                                | When USB MIDI packet is received from host (`midi.c`)            | LED feedback, MIDI Thru forwarding, host sync                                                     |
 
 ### Hook Implementation Example:
 
@@ -140,10 +141,10 @@ Modules have full access to DMK core subsystems and FreeRTOS APIs:
 
 Unified GPIO operations across all supported MCUs (Milandr, RP2040, RP2350, nRF52840, Baikal):
 
-- `void hal_gpio_init(uint32_t pin)` — Initializes pin for GPIO operation.
-- `void hal_gpio_set_dir(uint32_t pin, bool out)` — Sets pin direction (`true` for output, `false` for input).
-- `void hal_gpio_put(uint32_t pin, bool value)` — Drives pin high (`true`) or low (`false`).
-- `bool hal_gpio_get(uint32_t pin)` — Reads current logical state of pin.
+- `void hal_gpio_init(pin_t gpio)` — Initializes pin for GPIO operation.
+- `void hal_gpio_set_dir(pin_t gpio, bool out)` — Sets pin direction (`true` for output, `false` for input).
+- `void hal_gpio_put(pin_t gpio, bool value)` — Drives pin high (`true`) or low (`false`).
+- `bool hal_gpio_get(pin_t gpio)` — Reads current logical state of pin.
 
 ### 4.2. Cross-Platform ADC HAL (`hal_adc.h`)
 
@@ -167,7 +168,7 @@ Universal hardware-independent bus abstraction for external sensors (IMUs, gyros
 High-speed hardware and bit-bang SPI master abstraction for displays (Sharp Memory LCD, ST7789), sensors, and Flash:
 
 - `bool hal_spi_init(pin_t sck, pin_t mosi, pin_t miso, uint32_t freq_hz, uint8_t mode)` — Initializes SPI master bus in modes `HAL_SPI_MODE_0` .. `HAL_SPI_MODE_3` at speeds up to 10 MHz.
-- `hal_spi_acquire()` / `hal_spi_release()` — Hold the SPI bus around chip select and all transfers in a transaction. Reinitialization with different parameters fails.
+- `bool hal_spi_acquire(void)` / `void hal_spi_release(void)` — Hold the SPI bus around chip select and all transfers in a transaction. Reinitialization with different parameters fails.
 - `bool hal_spi_write(const uint8_t *tx, size_t len)` — Transmits data buffer (MISO discarded).
 - `bool hal_spi_read(uint8_t rx_fill, uint8_t *rx, size_t len)` — Receives data by sending fill dummy bytes.
 - `bool hal_spi_transfer(const uint8_t *tx, uint8_t *rx, size_t len)` — Full-duplex simultaneous transmit and receive.
@@ -240,7 +241,7 @@ DMK includes native DirectInput controller support featuring 6 analog axes, an 8
 
 - **Buttons:** `GP_BTN1`..`GP_BTN32`, controller aliases `GP_A`, `GP_B`, `GP_X`, `GP_Y`, `GP_LB`, `GP_RB`, `GP_SELECT`, `GP_START`, `GP_L3`, `GP_R3`.
 - **D-Pad:** `GP_DPAD_UP`, `GP_DPAD_DOWN`, `GP_DPAD_LEFT`, `GP_DPAD_RIGHT` (with automatic diagonal resolution).
-- **Stick Simulation:** `GP_LX_UP`, `GP_LX_DOWN`, `GP_LX_LEFT`, `GP_LX_RIGHT`, `GP_LY_UP`, `GP_LY_DOWN`, `GP_LY_LEFT`, `GP_LY_RIGHT`, `GP_RX_*`, `GP_RY_*`.
+- **Stick Simulation:** `GP_LX_L`, `GP_LX_R`, `GP_LY_U`, `GP_LY_D`, `GP_RX_L`, `GP_RX_R`, `GP_RY_U`, `GP_RY_D`.
 - **Triggers:** `GP_LT`, `GP_RT`.
 
 ---
