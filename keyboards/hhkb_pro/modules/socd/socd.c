@@ -105,10 +105,8 @@ static void apply_config(uint16_t config) {
     }
 }
 
-bool socd_process_key(uint32_t key, bool pressed) {
+bool socd_process_direction(uint32_t key, bool pressed) {
     unsigned index = key == K_A || key == K_D;
-    if (!index && key != K_W && key != K_S)
-        return false;
     unsigned direction = key == K_D || key == K_S;
     socd_axis_t *axis = &axes[index];
 
@@ -116,7 +114,6 @@ bool socd_process_key(uint32_t key, bool pressed) {
     if (config != active_config)
         apply_config(config);
 
-    bool opposite_was_held = axis->held[direction ^ 1] != 0;
     if (pressed) {
         ++axis->held[direction];
         axis->last = direction;
@@ -130,7 +127,7 @@ bool socd_process_key(uint32_t key, bool pressed) {
     uint8_t target = winner(axis, index);
     if (target == axis->target && target != NONE)
         return true;
-    bool defer = (config >> DELAY_SHIFT) && (opposite_was_held || axis->target != NONE);
+    bool defer = (config >> DELAY_SHIFT) && (axis->held[direction ^ 1] || axis->target != NONE);
     update_axis(index, target, defer);
     return true;
 }
@@ -139,6 +136,9 @@ TickType_t socd_check_timeouts(TickType_t now) {
     uint16_t config = socd_config;
     if (config != active_config)
         apply_config(config);
+
+    if (!(config & ENABLED))
+        return portMAX_DELAY;
 
     TickType_t wait = portMAX_DELAY;
     TickType_t delay = pdMS_TO_TICKS(config >> DELAY_SHIFT);
