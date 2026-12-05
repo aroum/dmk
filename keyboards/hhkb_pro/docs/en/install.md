@@ -36,17 +36,13 @@ The installation and flashing procedure itself is identical for both Classic and
 
 Keep a [full backup](backup-restore.md) before the first update (Flash + EEPROM for STM32, and Flash + UICR for Nordic nRF52832 on Hybrid).
 
-> **Upgrading from an earlier DMK release:** export your keymap and keep a same-board EEPROM backup before upgrading. After flashing, we recommend clearing the DMK settings once via **Debug → Erase DMK EEPROM and restart** in VIA/DIA. This step is required for legacy DMK1/DMK2 layouts and old standalone calibration/settings records because the compact format cannot import them. Valid compact snapshots remain readable.
->
-> The reset clears recognized DMK settings, keymaps, macros, combos and custom calibration. It preserves factory sensor data and PFU Bluetooth records. After restart, restore a compatible keymap if needed and run a full custom calibration. See [the reset procedure](via-debug.md#reset-dmk-data-or-return-to-stock-bank-1).
-
 DMK occupies Flash Bank 2 (`0x08010000–0x0801FFFF`). The original Bank 1 updater remains in place and provides the PFU update interface.
 
 DMK uses a different USB identity, so Keymap Tool cannot flash it directly. If DMK is already installed, first return to the stock Bank 1 updater.
 
 With the keyboard powered off, set SW6 to ON, connect power, and return SW6 to OFF after Bank 1 starts. This recovery action erases the first 128-byte page of Bank 2. See [SW6 recovery](backup-restore.md#sw6-recovery) for the detailed description of this irreversible transition to Bank 1. Then flash the generated `.hfb` with the official updater and reconnect the keyboard after it completes.
 
-> **Dev: keep SW5 OFF when using SW6 for a normal update.** SW5+SW6 ON also [erases recognized DMK EEPROM settings](backup-restore.md#sw5--sw6-erase-dmk-settings-and-enter-bank-1-dev). Factory calibration and PFU Bluetooth records are preserved. With SW6 OFF (including both switches OFF), neither recovery nor EEPROM erasure is triggered, regardless of SW5. For either recovery mode, remove all power first (including Hybrid batteries) and wait for Bank 1 USB detection before switching SW6 back OFF.
+> **Keep SW5 OFF when using SW6 for a normal update.** SW5+SW6 ON also [erases recognized DMK EEPROM settings](backup-restore.md#sw5--sw6-erase-dmk-settings-and-enter-bank-1-dev). Factory calibration and PFU Bluetooth records are preserved. With SW6 OFF (including both switches OFF), neither recovery nor EEPROM erasure is triggered, regardless of SW5. For either recovery mode, remove all power first (including Hybrid batteries) and wait for Bank 1 USB detection before switching SW6 back OFF.
 
 If the keyboard is currently running the original PFU firmware, its PFU update interface is already available: do **not** use SW6.
 
@@ -56,6 +52,16 @@ If the keyboard is currently running the original PFU firmware, its PFU update i
 > Make sure SW6 is OFF before flashing.
 
 **Paranoid Mode (`SW1 = ON`).** When `SW1` is set to `ON` at boot, DMK disables the VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU update (`0xFF00`) USB interfaces and skips their background tasks, exposing only the standard keyboard HID interface. Switching `SW1` requires a reboot / USB replug to take effect. Set `SW1` to `OFF` before using VIA/DIA, Vial, or the PFU channel.
+
+### Clean upgrade with an EEPROM reset
+
+We recommend flashing twice when upgrading from an older DMK build. The reset is required for legacy DMK1/DMK2 layouts and old standalone calibration/settings records because the compact format cannot import them. The procedure clears recognized DMK data and preserves factory sensor data and PFU Bluetooth records.
+
+1. Export your keymap and keep a same-board EEPROM backup. Prepare the matching `.hfb` once.
+2. Flash the new `.hfb` and let DMK boot once.
+3. Disconnect USB and remove the batteries on Hybrid. Set **SW5 and SW6 to ON**, reconnect USB, and wait for the **PFU Bank 1** updater to appear. This clears recognized DMK EEPROM settings and invalidates the first vector page of Bank 2.
+4. Return **SW5 and SW6 to OFF** while Bank 1 is running, then flash the **same `.hfb` a second time**.
+5. Reconnect, load the new shared `via.json`, restore a compatible keymap if needed, and run a full custom calibration. Start with every key released, press every key fully, then release all keys before **Finish and save**.
 
 ## Install through HHKB Keymap Tool
 

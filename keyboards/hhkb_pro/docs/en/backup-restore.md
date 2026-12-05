@@ -156,7 +156,7 @@ After this transition, Bank 1 can install the latest matching stock firmware fro
 
 ### SW5 + SW6: erase DMK settings and enter Bank 1 (dev)
 
-This combination is implemented in the **dev** branch. For a normal update that keeps DMK settings, use **SW5 OFF + SW6 ON**. With **SW5 ON + SW6 ON**, startup first clears recognized DMK EEPROM records, then performs the usual Bank 1 recovery. Both switches must remain ON through the debounce interval; SW5 alone never erases anything.
+For a normal update that keeps DMK settings, use **SW5 OFF + SW6 ON**. With **SW5 ON + SW6 ON**, startup first clears recognized DMK EEPROM records, then performs the usual Bank 1 recovery. Both switches must remain ON through the debounce interval; SW5 alone never erases anything.
 
 At startup:
 

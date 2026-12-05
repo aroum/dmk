@@ -86,7 +86,7 @@ Vial supports runtime keymap editing through `vial.json`, but it does not provid
 
 ## DIP switches
 
-DMK reads all six DIP switches. SW6 currently provides the recovery transition to the stock Bank 1 updater. The remaining switches are intentionally not bound to fixed layout behaviour yet: a user-editable [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) or Vial keymap makes automatic layout rewrites ambiguous.
+SW1 enables keyboard-only Paranoid Mode at boot. SW6 starts Bank 1 recovery. Turn SW5 and SW6 on together at boot to also erase recognized DMK EEPROM settings. See the [upgrade steps](docs/en/install.md#clean-upgrade-with-an-eeprom-reset).
 
 Possible future uses include assigning switch functions through [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) dropdowns. Suggestions are welcome.
 

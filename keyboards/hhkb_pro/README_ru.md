@@ -86,7 +86,7 @@ Vial поддерживает изменение раскладки через `
 
 ## DIP-переключатели
 
-DMK читает все шесть DIP-переключателей. SW6 пока используется для аварийного перехода к заводскому обновителю Bank 1. Остальным DIP намеренно не назначено фиксированное переключение раскладок: пользователь может изменить раскладку в [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) или Vial.
+SW1 включает Paranoid Mode при запуске. SW6 переводит клавиатуру в Bank 1. Если при запуске включены SW5 и SW6, DMK также очищает распознанные настройки EEPROM. См. [порядок обновления](docs/ru/install.md#чистое-обновление-со-сбросом-eeprom).
 
 В дальнейшем функции DIP можно назначать через выпадающие списки [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 
