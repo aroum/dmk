@@ -556,7 +556,8 @@ function generateVialJson() {
 
                 configState.customChords.forEach((chord, cIdx) => {
                     const actRaw = (chord.action || 'LC(K_C)').trim();
-                    if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(actRaw) && !actRaw.startsWith('K_')) {
+                    const isMouseKey = actRaw.startsWith('MS_') && Object.hasOwn(DISPLAY_MAP, actRaw);
+                    if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(actRaw) && !actRaw.startsWith('K_') && !isMouseKey) {
                         // User C function name
                         chordActionFuncMap[cIdx] = actRaw;
                         actionSet.add(`void ${actRaw}(void) { /* Custom function */ }`);

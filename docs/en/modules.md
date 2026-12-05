@@ -219,10 +219,10 @@ DMK includes a native USB HID mouse subsystem supporting concurrent motion, whee
 
 **Keymap Mousekeys:**
 
-- **Buttons:** `K_MS_BTN1`..`K_MS_BTN5` (aliases `K_BTN1`..`K_BTN5`).
-- **Cursor Movement:** `K_MS_UP`, `K_MS_DOWN`, `K_MS_LEFT`, `K_MS_RIGHT` (smooth non-linear acceleration physics configurable via `MOUSEKEY_BASE_SPEED`, `MOUSEKEY_MAX_SPEED`, `MOUSEKEY_TIME_TO_MAX`).
-- **Wheel Scrolling:** `K_MS_WH_UP`, `K_MS_WH_DOWN`, `K_MS_WH_LEFT`, `K_MS_WH_RIGHT`.
-- **Speed Modes:** `K_MS_ACCEL0` (Slow / precision pixel mode), `K_MS_ACCEL1` (Normal), `K_MS_ACCEL2` (Fast / turbo mode).
+- **Buttons:** `MS_BTN1`..`MS_BTN5` (aliases `K_BTN1`..`K_BTN5`).
+- **Cursor Movement:** `MS_UP`, `MS_DOWN`, `MS_LEFT`, `MS_RIGHT` (smooth non-linear acceleration physics configurable via `MOUSEKEY_BASE_SPEED`, `MOUSEKEY_MAX_SPEED`, `MOUSEKEY_TIME_TO_MAX`).
+- **Wheel Scrolling:** `MS_WH_UP`, `MS_WH_DOWN`, `MS_WH_LEFT`, `MS_WH_RIGHT`.
+- **Speed Modes:** `MS_ACCEL0` (Slow / precision pixel mode), `MS_ACCEL1` (Normal), `MS_ACCEL2` (Fast / turbo mode).
 
 ### 4.8. Standard USB HID Gamepad (DirectInput) (`gamepad.h`)
 

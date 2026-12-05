@@ -620,10 +620,10 @@ DMK features virtual USB mouse emulation with configurable acceleration physics.
 
 ### Supported Mouse Keycodes
 
-- **Cursor Movement**: `K_MS_U`, `K_MS_D`, `K_MS_L`, `K_MS_R` (Up, Down, Left, Right).
-- **Buttons**: `K_BTN1`, `K_BTN2`, `K_BTN3`, `K_BTN4`, `K_BTN5` (Left, Right, Middle, Back, Forward).
-- **Wheel / Pan**: `K_WH_U`, `K_WH_D`, `K_WH_L`, `K_WH_R` (Vertical wheel and horizontal pan).
-- **Speed Profiles**: `K_ACL0` (slow), `K_ACL1` (medium), `K_ACL2` (fast).
+- **Cursor Movement**: `MS_UP`, `MS_DOWN`, `MS_LEFT`, `MS_RIGHT` (Up, Down, Left, Right).
+- **Buttons**: `MS_BTN1`, `MS_BTN2`, `MS_BTN3`, `MS_BTN4`, `MS_BTN5` (Left, Right, Middle, Back, Forward).
+- **Wheel / Pan**: `MS_WH_UP`, `MS_WH_DOWN`, `MS_WH_LEFT`, `MS_WH_RIGHT` (Vertical wheel and horizontal pan).
+- **Speed Profiles**: `MS_ACCEL0` (slow), `MS_ACCEL1` (medium), `MS_ACCEL2` (fast).
 
 ---
 

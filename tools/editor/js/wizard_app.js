@@ -2587,6 +2587,8 @@
             const q = raw.toUpperCase();
             
             // Check direct match
+            const mouseKey = q.replace(/^K_(?=MS_)/, '');
+            if (mouseKey.startsWith('MS_') && DISPLAY_MAP[mouseKey]) return mouseKey;
             if (q.startsWith('K_')) return q;
             if (q.startsWith('0X') || q.includes('(')) return q;
 
@@ -3920,10 +3922,10 @@ visualElements.push({
                 "RGB_TOGG","RGB_NEXT","RGB_PREV","RGB_HUI","RGB_HUD","RGB_SAI","RGB_SAD","RGB_VAI","RGB_VAD","RGB_SPI","RGB_SPD"
             ],
             MOUSE: [
-                "K_MS_UP","K_MS_DOWN","K_MS_LEFT","K_MS_RIGHT",
-                "K_MS_BTN1","K_MS_BTN2","K_MS_BTN3","K_MS_BTN4","K_MS_BTN5",
-                "K_MS_WH_UP","K_MS_WH_DOWN","K_MS_WH_LEFT","K_MS_WH_RIGHT",
-                "K_MS_ACCEL0","K_MS_ACCEL1","K_MS_ACCEL2"
+                "MS_UP","MS_DOWN","MS_LEFT","MS_RIGHT",
+                "MS_BTN1","MS_BTN2","MS_BTN3","MS_BTN4","MS_BTN5",
+                "MS_WH_UP","MS_WH_DOWN","MS_WH_LEFT","MS_WH_RIGHT",
+                "MS_ACCEL0","MS_ACCEL1","MS_ACCEL2"
             ],
             GAMEPAD: [
                 "GP_A","GP_B","GP_X","GP_Y",

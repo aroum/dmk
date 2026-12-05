@@ -200,22 +200,24 @@
 
 | Виртуальный код клавиши  | Короткое имя / Алиас       | Описание                                           | Виртуальный код (Hex) |
 | ------------------------ | -------------------------- | -------------------------------------------------- | --------------------- |
-| `HID_KEY_MOUSE_UP`       | `K_MS_UP` / `K_MS_U`       | Курсор мыши вверх                                  | `0xF0`                |
-| `HID_KEY_MOUSE_DOWN`     | `K_MS_DOWN` / `K_MS_D`     | Курсор мыши вниз                                   | `0xF1`                |
-| `HID_KEY_MOUSE_LEFT`     | `K_MS_LEFT` / `K_MS_L`     | Курсор мыши влево                                  | `0xF2`                |
-| `HID_KEY_MOUSE_RIGHT`    | `K_MS_RIGHT` / `K_MS_R`    | Курсор мыши вправо                                 | `0xF3`                |
-| `HID_KEY_MOUSE_BTN1`     | `K_MS_BTN1` / `K_BTN1`     | Кнопка мыши 1 (Левый клик)                         | `0xF4`                |
-| `HID_KEY_MOUSE_BTN2`     | `K_MS_BTN2` / `K_BTN2`     | Кнопка мыши 2 (Правый клик)                        | `0xF5`                |
-| `HID_KEY_MOUSE_BTN3`     | `K_MS_BTN3` / `K_BTN3`     | Кнопка мыши 3 (Средний клик / нажатие на колесико) | `0xF6`                |
-| `HID_KEY_MOUSE_BTN4`     | `K_MS_BTN4` / `K_BTN4`     | Кнопка мыши 4                                      | `0xF7`                |
-| `HID_KEY_MOUSE_BTN5`     | `K_MS_BTN5` / `K_BTN5`     | Кнопка мыши 5                                      | `0xF8`                |
-| `HID_KEY_MOUSE_WH_UP`    | `K_MS_WH_UP` / `K_WH_U`    | Колесико мыши вверх                                | `0xF9`                |
-| `HID_KEY_MOUSE_WH_DOWN`  | `K_MS_WH_DOWN` / `K_WH_D`  | Колесико мыши вниз                                 | `0xFA`                |
-| `HID_KEY_MOUSE_WH_LEFT`  | `K_MS_WH_LEFT` / `K_WH_L`  | Колесико мыши влево                                | `0xFB`                |
-| `HID_KEY_MOUSE_WH_RIGHT` | `K_MS_WH_RIGHT` / `K_WH_R` | Колесико мыши вправо                               | `0xFC`                |
-| `HID_KEY_MOUSE_ACCEL0`   | `K_MS_ACCEL0` / `K_ACL0`   | Ускорение мыши 0                                   | `0xFD`                |
-| `HID_KEY_MOUSE_ACCEL1`   | `K_MS_ACCEL1` / `K_ACL1`   | Ускорение мыши 1                                   | `0xFE`                |
-| `HID_KEY_MOUSE_ACCEL2`   | `K_MS_ACCEL2` / `K_ACL2`   | Ускорение мыши 2                                   | `0xFF`                |
+| `HID_KEY_MOUSE_UP`       | `MS_UP`       | Курсор мыши вверх                                  | `0xF0`                |
+| `HID_KEY_MOUSE_DOWN`     | `MS_DOWN`     | Курсор мыши вниз                                   | `0xF1`                |
+| `HID_KEY_MOUSE_LEFT`     | `MS_LEFT`     | Курсор мыши влево                                  | `0xF2`                |
+| `HID_KEY_MOUSE_RIGHT`    | `MS_RIGHT`    | Курсор мыши вправо                                 | `0xF3`                |
+| `HID_KEY_MOUSE_BTN1`     | `MS_BTN1`     | Кнопка мыши 1 (Левый клик)                         | `0xF4`                |
+| `HID_KEY_MOUSE_BTN2`     | `MS_BTN2`     | Кнопка мыши 2 (Правый клик)                        | `0xF5`                |
+| `HID_KEY_MOUSE_BTN3`     | `MS_BTN3`     | Кнопка мыши 3 (Средний клик / нажатие на колесико) | `0xF6`                |
+| `HID_KEY_MOUSE_BTN4`     | `MS_BTN4`     | Кнопка мыши 4                                      | `0xF7`                |
+| `HID_KEY_MOUSE_BTN5`     | `MS_BTN5`     | Кнопка мыши 5                                      | `0xF8`                |
+| `HID_KEY_MOUSE_WH_UP`    | `MS_WH_UP`    | Колесико мыши вверх                                | `0xF9`                |
+| `HID_KEY_MOUSE_WH_DOWN`  | `MS_WH_DOWN`  | Колесико мыши вниз                                 | `0xFA`                |
+| `HID_KEY_MOUSE_WH_LEFT`  | `MS_WH_LEFT`  | Колесико мыши влево                                | `0xFB`                |
+| `HID_KEY_MOUSE_WH_RIGHT` | `MS_WH_RIGHT` | Колесико мыши вправо                               | `0xFC`                |
+| `HID_KEY_MOUSE_ACCEL0`   | `MS_ACCEL0`   | Ускорение мыши 0                                   | `0xFD`                |
+| `HID_KEY_MOUSE_ACCEL1`   | `MS_ACCEL1`   | Ускорение мыши 1                                   | `0xFE`                |
+| `HID_KEY_MOUSE_ACCEL2`   | `MS_ACCEL2`   | Ускорение мыши 2                                   | `0xFF`                |
+
+Старые имена `K_MS_*` и сокращённые алиасы мыши по-прежнему поддерживаются.
 
 ## Кастомные слои и системные клавиши
 

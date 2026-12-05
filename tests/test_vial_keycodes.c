@@ -55,8 +55,34 @@ static void test_keymap_buffer(void) {
     assert(memcmp(reply + 4, expected, sizeof(expected)) == 0);
 }
 
+static void test_mouse_keycodes(void) {
+    const uint8_t mouse_keys[] = {
+        MS_UP, MS_DOWN, MS_LEFT, MS_RIGHT,
+        MS_BTN1, MS_BTN2, MS_BTN3, MS_BTN4, MS_BTN5,
+        MS_WH_UP, MS_WH_DOWN, MS_WH_LEFT, MS_WH_RIGHT,
+        MS_ACCEL0, MS_ACCEL1, MS_ACCEL2,
+    };
+    for (unsigned i = 0; i < sizeof(mouse_keys); i++) {
+        uint8_t dmk_key = mouse_keys[i];
+        uint16_t via_key = (i < 9 ? 0xCD : 0xD9 - 9) + i;
+        assert(dmk_key == 0xF0 + i);
+        assert(to_via_keycode(dmk_key) == via_key);
+        assert(from_via_keycode(via_key) == dmk_key);
+
+        uint8_t request[32] = {0x05, 0, 0, 0, 0, via_key};
+        uint8_t response[32];
+        vial_process_packet(request, response);
+        assert(dynamic_keymap[0][0] == dmk_key);
+        request[0] = 0x04;
+        vial_process_packet(request, response);
+        assert(response[4] == 0 && response[5] == via_key);
+    }
+    assert(K_MS_UP == MS_UP && K_BTN5 == MS_BTN5 && K_ACL2 == MS_ACCEL2);
+}
+
 int main(void) {
     test_keymap_buffer();
+    test_mouse_keycodes();
 #ifdef TEST_WITH_GRAVE_ESCAPE
     assert(from_via_keycode(0x7e00) == K_NULL && to_via_keycode(0x7e01) == 0);
     assert(from_via_keycode(0x7c16u) == 0x7c16u && to_via_keycode(0x7c16u) == 0x7c16u);

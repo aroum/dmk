@@ -291,6 +291,9 @@ test('Keycodes & Symbol Search Resolution', () => {
     assert.strictEqual(resolve('Tab'), 'K_TAB');
 
     assert.strictEqual(resolve('K_A'), 'K_A');
+    assert.strictEqual(resolve('ms_up'), 'MS_UP');
+    assert.strictEqual(resolve('K_MS_BTN5'), 'MS_BTN5');
+    assert.strictEqual(resolve('MS_WH_RIGHT'), 'MS_WH_RIGHT');
     assert.strictEqual(resolve('0xCAFE'), '0XCAFE');
     assert.strictEqual(resolve('TO(1)'), 'TO(1)');
     assert.strictEqual(resolve('mo(2)'), 'MO(2)');
@@ -691,7 +694,8 @@ test('Codegen: Chords / Key Combinations in C Code', () => {
             actionName: 'do_copy',
             desc: 'Copy to clipboard',
             keys: '0, 0; 0, 1'
-        }
+        },
+        { action: 'MS_BTN1', keys: '0, 0; 0, 1' }
     ];
 
     sandbox.generateConfigCode();
@@ -699,6 +703,7 @@ test('Codegen: Chords / Key Combinations in C Code', () => {
     assert.ok(configH.includes('my_chords[]'));
     assert.ok(configH.includes('CHORDS_COUNT'));
     assert.ok(configH.includes('K(0, 0, 0)') && configH.includes('K(0, 1, 0)'));
+    assert.ok(configH.includes('action_exec(MS_BTN1);'));
 });
 
 test('Codegen: Rotary Encoders & RGB Lighting', () => {
