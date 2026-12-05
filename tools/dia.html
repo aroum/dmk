@@ -418,6 +418,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
   }
+  #calFirmwareStatus:not([hidden]) + #calStatus:not([data-error]) { display: none; }
   .statbar label {
     display: inline-flex;
     align-items: center;
@@ -785,6 +786,7 @@
 
   <section id="tab-cal" class="tab-panel" hidden>
     <div class="statbar">
+      <span id="calFirmwareStatus" role="status" hidden></span>
       <span id="calStatus">Calibration idle</span>
       <button id="btnCalStart" disabled>Start</button>
       <button id="btnCalFinish" disabled>Finish & Save</button>
@@ -912,6 +914,7 @@ const consoleLines = [];
 let consoleRunning = false;
 let demoConsoleActive = false;
 let demoCalibrationActive = false;
+let demoSavedCalibrationKeys = 0;
 function isDemoProfile() {
   return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
 }
@@ -948,6 +951,7 @@ function simulateButtonCommand(id) {
   } else if (id === "id_hhkb_cal_finish") {
     printDemoCalibration();
     demoCalibrationActive = false;
+    demoSavedCalibrationKeys = Math.max(demoSavedCalibrationKeys, state.calDone.size);
   } else if (id === "id_hhkb_bt_show_battery") {
     emitDemoLine("[BAT] level=76% (demo)");
   }
@@ -1804,7 +1808,9 @@ function handleConsoleLine(line) {
     state.calDone.add(rc);
     const cap = $("kbdCal").querySelector(`.keycap[data-rc="${rc}"]`);
     if (cap) { cap.classList.remove("cal-miss"); cap.classList.add("cal-ok"); }
+    delete $("calStatus").dataset.error;
     $("calStatus").textContent = `Calibrated keys: ${state.calDone.size}`;
+    if (isDemoProfile()) updateCalibrationStatus();
   }
   const calMiss = line.match(/\[CAL\]\s+(?:missing|unchanged):\s*(.+)$/);
   if (calMiss) {
@@ -3007,9 +3013,9 @@ function renderAll() {
   renderKeymapBar();
   renderKeyboard("kbdKeymap");
   renderSettings();
-  updateTester();
   renderKeyboard("kbdTravel");
   renderKeyboard("kbdCal");
+  updateTester();
   renderDesign();
 }
 
@@ -3423,6 +3429,7 @@ async function runButtonCommand(item, value) {
   await writeControl(item, value);
   simulateButtonCommand(item.id);
   if (finish && diagnostics) await writeControl(diagnostics, 0);
+  if (start || finish) updateCalibrationStatus();
 }
 for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
   $(button).onclick = async () => {
@@ -3430,8 +3437,11 @@ for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "fini
     if (!command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
     try {
       await runButtonCommand(command.item, command.value);
+      delete $("calStatus").dataset.error;
+    } catch (error) {
+      $("calStatus").dataset.error = "";
+      $("calStatus").textContent = error.message;
     }
-    catch (error) { $("calStatus").textContent = error.message; }
   };
 }
 
@@ -3595,8 +3605,51 @@ function markTesterKey(cap, down) {
   if (down) testerSeen.add(cap.dataset.rc);
   cap.classList.toggle("was-down", testerSeen.has(cap.dataset.rc));
 }
+let calibrationStatusTimer;
+let calibrationStatusDevice;
+let calibrationStatusDefinition;
+let calibrationStatusPending = false;
+function updateCalibrationStatus() {
+  clearTimeout(calibrationStatusTimer);
+  const output = $("calFirmwareStatus");
+  const device = state.viaDev;
+  const definition = state.def;
+  const active = () => device === state.viaDev && definition === state.def &&
+    !$("tab-cal").hidden && !document.hidden && device?.opened;
+  const supportsStatus = state.board.sensing === "analog" && calibrationCommand("start")?.item.address.join(",") === "0,7";
+  if (device !== calibrationStatusDevice || definition !== calibrationStatusDefinition) {
+    calibrationStatusDevice = device;
+    calibrationStatusDefinition = definition;
+    output.textContent = "";
+  }
+  if (!supportsStatus || (!active() && !isDemoProfile())) {
+    output.hidden = true;
+  } else if (isDemoProfile()) {
+    const total = $("kbdCal").querySelectorAll(".keycap").length;
+    const status = demoCalibrationActive ? `In progress: ${state.calDone.size}/${total} keys` :
+      demoSavedCalibrationKeys ? `${demoSavedCalibrationKeys}/${total} saved custom ranges` : "Using defaults";
+    output.textContent = `Calibration status: ${status}`;
+    output.hidden = false;
+  } else if (!calibrationStatusPending) {
+    calibrationStatusPending = true;
+    viaCommand([VIA_CMD.GET_CUSTOM, 0, 26], 450, active).then((reply) => {
+      if (!active() || !reply) return;
+      const end = reply.indexOf(0, 3);
+      const status = reply[0] === VIA_CMD.GET_CUSTOM && reply[1] === 0 && reply[2] === 26 &&
+        new TextDecoder().decode(reply.subarray(3, end < 0 ? reply.length : end));
+      output.hidden = !status;
+      if (status && output.textContent !== `Calibration status: ${status}`)
+        output.textContent = `Calibration status: ${status}`;
+    }).catch(() => { if (active()) output.hidden = true; }).finally(() => {
+      calibrationStatusPending = false;
+      // Resume with the current device if it changed while the request was pending.
+      calibrationStatusTimer = setTimeout(updateCalibrationStatus, active() ? 1000 : 0);
+    });
+  }
+}
 function updateTester() {
   clearTimeout(testerTimer);
+  updateCalibrationStatus();
   const analog = state.board.sensing === "analog";
   $("kbdTravel").classList.toggle("is-analog", analog);
   $("travelInspector").hidden = !analog;
@@ -3777,6 +3830,7 @@ function loadDemo(analog) {
   state.simTimer = null;
   state.demoMode = analog ? "analog" : "digital";
   demoCalibrationActive = false;
+  demoSavedCalibrationKeys = 0;
   state.calDone.clear();
   resetEditorState();
   if (analog) {
@@ -3891,6 +3945,7 @@ $("btnSimCal").onclick = () => {
   state.calDone.clear();
   renderKeyboard("kbdCal");
   const caps = [...$("kbdCal").querySelectorAll(".keycap")];
+  updateCalibrationStatus();
   caps.forEach((cap, idx) => {
     setTimeout(() => {
       if (definition !== state.def || !demoCalibrationActive) return;
