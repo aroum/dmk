@@ -1,3 +1,7 @@
+**Язык / Language:** [Русский](README_ru.md) | [English](README.md)
+
+---
+
 # Клавиатура Kabarga
 
 **Kabarga** — эргономичная клавиатура на базе прошивки DMK Firmware в форм-факторе контроллеров Pro Micro. Поддерживает микроконтроллеры **Baikal BE-U1000** (RISC-V), **nRF52840**, **Milandr K1986BE92FI** и **RP2040/RP2350**.
@@ -45,7 +49,7 @@
 
 Результирующий бинарник:
 
-- `build/dmk_kabarga_baikal_ce.uf2` (а также `.bin` / `.hex`)
+- `build/dmk_kabarga_<mcu>_ce.uf2` / `.bin` / `.hex` (например, `build/dmk_kabarga_baikal_ce.uf2`; для `nrf52840` `.uf2` создаётся с `--uf2` или `-u`)
 
 ### 2. Сборка для классической Kabarga
 
@@ -69,7 +73,7 @@
 
 Результирующий бинарник:
 
-- `build/dmk_kabarga_nrf52840_mini.uf2`
+- `build/dmk_kabarga_nrf52840_mini.hex` (или `.uf2` при сборке с `--uf2` / `-u`)
 
 Раскладка в VIA/Vial переключается на 5-колоночную автоматически (`VIA_FIXED_LAYOUT_OPTIONS = 1U`).
 
@@ -92,8 +96,8 @@
 В файле [`keyboards/kabarga/config.h`](config.h):
 
 - `RGB_LIMIT_VAL`: Ограничение максимальной яркости (0–255) для всех 42 светодиодов WS2812 во избежание перегрева встроенных стабилизаторов питания (по умолчанию `60`).
-- `TAPPING_TERM_DEFAULT`: Длительность удержания для двухфункциональных клавиш Hold-Tap (по умолчанию `200` мс).
-- `vial.json`: Разметка матрицы и визуализация раскладки для графического конфигуратора [Vial](https://get.vial.today/).
+- `TAPPING_TERM_DEFAULT`: Длительность удержания для двухфункциональных клавиш Hold-Tap (по умолчанию `220` мс).
+- `vial.json` / `via.json`: Разметка матрицы и визуализация раскладки для [Vial](https://get.vial.today/) или [VIA](https://www.usevia.app/) (для VIA v3 собирайте с `-d VIA_V3`; CI также передаёт `POWER_SAVING_ENABLED=1`).
 
 ---
 

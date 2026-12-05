@@ -23,11 +23,11 @@
   - Дискретная встроенная кнопка энкодера на PB3 (`KNOB_SW`).
 - **Выбор конфигурации нижнего ряда (Thumb Cluster):**
   - **Classique (по умолчанию):** 4 клавиши в блоке большого пальца.
-  - **36-Key Split:** 6 клавиш в блоке большого пальца (переключается в настройках раскладки VIA).
+  - **trente-six clés / Diviser à gauche / Diviser à droite:** варианты на 36 клавиш и со сплит-блоком большого пальца (переключаются в VIA/Vial).
 - **Поддержка VIA и Vial:**
   - **VIA v3:** Специальное интерактивное меню настроек (Калибровка, Rapid Trigger, Монитор матрицы, Частота опроса).
   - **Vial:** Удобный графический конфигуратор без дополнительных файлов определений.
-  - Легкое переключение конфигурации при сборке через флаг `-DVIAL_ENABLE=ON/OFF`.
+  - Переключение при сборке через `-DDEFINE=VIAL` (по умолчанию в `config.h`) или `-DDEFINE=VIA_V3` (`-d VIA_V3` в `build_all.sh`).
 
 ---
 
@@ -41,9 +41,10 @@
 | **Количество клавиш**          | 37–40 клавиш (в зависимости от раскладки) + энкодер      |
 | **Канал АЦП**                  | 12-битный АЦП на PA2                                     |
 | **Пин разряда**                | PA1 (Drain / Discharge)                                  |
-| **Управление мультиплексором** | PA3, PA4, PA5 (мультиплексор 74HC4051 8:1)               |
-| **Стробы (Strobe)**            | PB0, PB1, PB2, PB10, PB11                                |
+| **Управление мультиплексором** | `PB15` (`S0`), `PB14` (`S1`), `PB13` (`S2`), `EN0=PA8`, `EN1=PC14` |
+| **Стробы (Strobe)**            | `PA3`, `PA5`, `PA7`, `PB1` (4 строки)                    |
 | **Энкодер**                    | PB4 (A), PB5 (B), PB3 (кнопка)                           |
+| **RGB-подсветка**              | 11 светодиодов WS2812 на `PA15`                          |
 | **Загрузчик**                  | Встроенный ST ROM DFU Bootloader (`0x1FFFC800`)          |
 
 ---
@@ -73,7 +74,7 @@ cmake -B build/le_capybara -DKEYBOARD=le_capybara
 cmake --build build/le_capybara
 
 # Сборка с интерактивными меню VIA v3
-cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DVIAL_ENABLE=OFF
+cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DDEFINE=VIA_V3
 cmake --build build/le_capybara_via
 ```
 
@@ -96,11 +97,11 @@ cmake --build build/le_capybara --target flash
 ## Структура каталога
 
 - `config.h` — геометрия матрицы, назначение пинов и конфигурация модулей.
-- `capybara_matrix.c` / `capybara_matrix.h` — сканирование аналогового мультиплексора и управление пином разряда.
-- `matrix.c` — задача опроса матрицы и генерация событий нажатий.
-- `ec_settings.c` / `ec_settings.h` — хранение калибровок и эмуляция EEPROM во Flash.
-- `rapid_trigger.c` / `rapid_trigger.h` — логика работы Rapid Trigger.
-- `hhkb_via_controls.c` — обработка интерактивных команд и меню VIA.
+- `modules/ec/` — сканирование аналогового мультиплексора (`capybara_matrix.c`), калибровка и хранение настроек во Flash (`ec_settings.c`).
+- `modules/via_settings/` — обработка интерактивных команд и меню VIA (`hhkb_via_controls.c`).
+- `modules/indicators/` — режимы фронтальных индикаторов (`indicators.c`).
+- `modules/socd/` — обработка WASD SOCD (`socd.c`).
+- `modules/stm32/` — интеграция платформы STM32F072, пины и линкер-скрипты.
 - `via.json` — определение клавиатуры и меню настроек для VIA v3.
 - `vial.json` — определение клавиатуры для Vial.
 - `docs/` — руководства пользователя и документация.

@@ -23,11 +23,11 @@ Alternative high-performance electro-capacitive (EC-compatible) firmware for the
   - Discrete integrated push switch on PB3 (`KNOB_SW`).
 - **Flexible Thumb Cluster Layouts:**
   - **Classique (Default):** 4-key ergonomic thumb cluster.
-  - **36-Key Split:** 6-key split thumb cluster option selectable via VIA layout options.
+  - **trente-six clés / Diviser à gauche / Diviser à droite:** 36-key and split thumb cluster options selectable via VIA/Vial layout options.
 - **Dual VIA / Vial Support:**
   - **VIA v3:** Custom interactive controls menu with Calibration, Rapid Trigger, Matrix Monitor, and Scan Rate.
   - **Vial:** Lightweight graphical configuration.
-  - Seamless build-time switching via `-DVIAL_ENABLE=ON/OFF`.
+  - Build-time switching via `-DDEFINE=VIAL` (default in `config.h`) or `-DDEFINE=VIA_V3` (`-d VIA_V3` in `build_all.sh`).
 
 ---
 
@@ -41,9 +41,10 @@ Alternative high-performance electro-capacitive (EC-compatible) firmware for the
 | **Key Count**         | 37–40 keys (depending on thumb cluster layout) + Encoder |
 | **ADC Channel**       | 12-bit ADC on PA2                                        |
 | **Discharge Pin**     | PA1 (Drain / Discharge)                                  |
-| **Mux Select Pins**   | PA3, PA4, PA5 (74HC4051 8:1 Multiplexer)                 |
-| **Strobe Pins**       | PB0, PB1, PB2, PB10, PB11                                |
+| **Mux Select Pins**   | `PB15` (`S0`), `PB14` (`S1`), `PB13` (`S2`), `EN0=PA8`, `EN1=PC14` |
+| **Strobe Pins**       | `PA3`, `PA5`, `PA7`, `PB1` (4 rows)                      |
 | **Rotary Encoder**    | PB4 (A), PB5 (B), PB3 (Switch)                           |
+| **RGB Lighting**      | 11 × WS2812 LEDs on `PA15`                               |
 | **Bootloader**        | Built-in ST System ROM DFU Bootloader (`0x1FFFC800`)     |
 
 ---
@@ -73,7 +74,7 @@ cmake -B build/le_capybara -DKEYBOARD=le_capybara
 cmake --build build/le_capybara
 
 # Build with VIA v3 custom controls
-cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DVIAL_ENABLE=OFF
+cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DDEFINE=VIA_V3
 cmake --build build/le_capybara_via
 ```
 
@@ -96,11 +97,11 @@ For detailed installation instructions, see [Install Guide](docs/en/install.md).
 ## Directory Structure
 
 - `config.h` — Matrix geometry, pin assignments, and firmware feature switches.
-- `capybara_matrix.c` / `capybara_matrix.h` — Analog multiplexer scanning and discharge sequencing.
-- `matrix.c` — Matrix scan task and event generation.
-- `ec_settings.c` / `ec_settings.h` — Persistent calibration, thresholds, and Flash EEPROM emulation.
-- `rapid_trigger.c` / `rapid_trigger.h` — Rapid Trigger algorithm implementation.
-- `hhkb_via_controls.c` — VIA custom UI controls handler.
+- `modules/ec/` — Analog multiplexer scanning (`capybara_matrix.c`), calibration, and Flash EEPROM settings (`ec_settings.c`).
+- `modules/via_settings/` — VIA custom UI controls handler (`hhkb_via_controls.c`).
+- `modules/indicators/` — Front status LED modes (`indicators.c`).
+- `modules/socd/` — WASD SOCD resolution module (`socd.c`).
+- `modules/stm32/` — STM32F072 platform integration, pin definitions, and linker scripts.
 - `via.json` — VIA v3 definition with layout choices and custom menus.
 - `vial.json` — Vial GUI definition.
 - `docs/` — User documentation and guides.
