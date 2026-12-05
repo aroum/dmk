@@ -73,7 +73,7 @@ HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_DIAGNOSTICS=1,HHKB_PFU_CHANNEL=0,HHKB_SCAN_MODE_S
 
 #### Время USB-скана по моделям
 
-Эти сборки Build Firmware включают VIA, канал PFU, WASD SOCD, Rapid Trigger и SOF Lock. Для замера Rapid Trigger включён, вывод диагностики выключен. В таблице медиана девяти прогретых сканов в покое в эмуляторе с Arm GNU 15.3.Rel2 при 32 МГц.
+Эти сборки Build Firmware включают VIA, канал PFU, WASD SOCD, Rapid Trigger и SOF Lock. Для замера Rapid Trigger включён, весь отладочный вывод во время работы отключён, включая Polling Rate Diagnostics. Прошивка собрана с `HHKB_SCAN_DIAGNOSTICS=1`. В таблице медиана девяти прогретых сканов в покое в эмуляторе с Arm GNU 15.3.Rel2 при 32 МГц.
 
 | Модель | Такты | Время, мкс | Предел по длительности скана, Гц |
 | --- | ---: | ---: | ---: |

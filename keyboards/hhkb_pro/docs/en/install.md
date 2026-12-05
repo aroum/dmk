@@ -36,6 +36,10 @@ The installation and flashing procedure itself is identical for both Classic and
 
 Keep a [full backup](backup-restore.md) before the first update (Flash + EEPROM for STM32, and Flash + UICR for Nordic nRF52832 on Hybrid).
 
+> **Upgrading from an earlier DMK release:** export your keymap and keep a same-board EEPROM backup before upgrading. After flashing, we recommend clearing the DMK settings once via **Debug → Erase DMK EEPROM and restart** in VIA/DIA. This step is required for legacy DMK1/DMK2 layouts and old standalone calibration/settings records because the compact format cannot import them. Valid compact snapshots remain readable.
+>
+> The reset clears recognized DMK settings, keymaps, macros, combos and custom calibration. It preserves factory sensor data and PFU Bluetooth records. After restart, restore a compatible keymap if needed and run a full custom calibration. See [the reset procedure](via-debug.md#reset-dmk-data-or-return-to-stock-bank-1).
+
 DMK occupies Flash Bank 2 (`0x08010000–0x0801FFFF`). The original Bank 1 updater remains in place and provides the PFU update interface.
 
 DMK uses a different USB identity, so Keymap Tool cannot flash it directly. If DMK is already installed, first return to the stock Bank 1 updater.

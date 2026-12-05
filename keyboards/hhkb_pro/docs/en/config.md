@@ -73,7 +73,7 @@ The USB target was 1000 Hz, Rapid Trigger and SOF Lock were off, and Polling Rat
 
 #### USB scan timing by model
 
-These Build Firmware configurations include VIA, the PFU channel, WASD SOCD, Rapid Trigger and SOF Lock. Rapid Trigger was on for the estimates below. Runtime diagnostic output was off. The emulator measures the median of nine warm idle scans with Arm GNU 15.3.Rel2 at 32 MHz.
+These Build Firmware configurations include VIA, the PFU channel, WASD SOCD, Rapid Trigger and SOF Lock. Rapid Trigger was on for the estimates below. All runtime debug output was disabled, including Polling Rate Diagnostics. The firmware still included `HHKB_SCAN_DIAGNOSTICS=1`. The emulator measures the median of nine warm idle scans with Arm GNU 15.3.Rel2 at 32 MHz.
 
 | Model | Cycles | Time, µs | Raw scan ceiling, Hz |
 | --- | ---: | ---: | ---: |
