@@ -110,7 +110,7 @@ int main(void){
                 subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror',f'-DHHKB_SOF_LOCK={enabled}',str(src),'-o',str(out)],check=True)
                 subprocess.run([str(out)],check=True)
         menus=json.loads((ROOT/'keyboards/hhkb_pro/via.json').read_text())['menus'][0]['content']
-        tab=next(t for t in menus if t['label']=='Scan Rate')
+        tab=next(t for t in menus if t['label']=='Debug')
         control=next(c for c in tab['content'] if c.get('content')==['id_hhkb_sof_lock',0,61])
         self.assertEqual(control['type'],'toggle')
 
