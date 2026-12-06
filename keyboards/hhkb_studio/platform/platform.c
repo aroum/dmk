@@ -196,8 +196,6 @@ static const uint8_t DMK_APP_VERSION[4] = {0x42, 0x30, 0x30, 0x38};  /* "B008" *
 static uint8_t s_tx[32];
 static volatile uint8_t s_tx_pending;
 static uint8_t s_itf;
-static volatile uint8_t s_handoff;
-static TickType_t s_handoff_at;
 
 static void reply_get(uint16_t code) {
     memset(s_tx, 0, sizeof s_tx);
@@ -237,18 +235,15 @@ static void reply_empty(uint8_t cmd) {
 
 void studio_boot_request(uint8_t instance, const uint8_t *report, uint16_t length) {
     s_itf = instance;
-    if (s_tx_pending || s_handoff || length < 2)
+    if (length < 2)
         return;
     switch (report[0]) {
-    case 0x0B: /* enter PFU boot mode */
-        if (length >= 2 && report[1] == 0x02) {
-            reply_empty(0x0B);
-            s_handoff = 1;
-            s_handoff_at = xTaskGetTickCount() + pdMS_TO_TICKS(50); /* let the ack reach the host */
-        }
+    case 0x0B: /* enter PFU boot mode — reset immediately, no ack needed */
+        if (report[1] == 0x02)
+            platform_bootloader_jump();
         break;
     case 0x02: /* get identity */
-        if (length >= 3)
+        if (length >= 3 && !s_tx_pending)
             reply_get((uint16_t)((report[1] << 8) | report[2]));
         break;
     case 0x03: /* set */
@@ -256,7 +251,8 @@ void studio_boot_request(uint8_t instance, const uint8_t *report, uint16_t lengt
     case 0x13: /* write data */
     default:
         /* Refuse keymap/settings access; DMK owns its keymap storage. */
-        reply_empty(report[0]);
+        if (!s_tx_pending)
+            reply_empty(report[0]);
         break;
     }
 }
@@ -265,6 +261,4 @@ void studio_boot_task(void) {
     if (s_tx_pending && tud_mounted() && tud_hid_n_ready(s_itf) &&
         tud_hid_n_report(s_itf, 0, s_tx, sizeof s_tx))
         s_tx_pending = 0;
-    if (s_handoff && !s_tx_pending && (int32_t)(xTaskGetTickCount() - s_handoff_at) >= 0)
-        platform_bootloader_jump();
 }

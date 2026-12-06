@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 import struct
 import sys
+import time
 import zlib
 
 APP_BASE = 0x08008400
@@ -113,6 +114,22 @@ def find_device(hid, identities):
     return matches[0]
 
 
+def wait_for_bootloader(hid, timeout_s=5.0):
+    """Wait for the device to re-enumerate as the PFU bootloader after 0B 02."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        matches = [
+            info["path"]
+            for vid, pid, page, usage in BOOT_INTERFACES
+            for info in hid.enumerate(vid, pid)
+            if (info.get("usage_page"), info.get("usage")) == (page, usage)
+        ]
+        if matches:
+            return
+        time.sleep(0.1)
+    raise OSError("Timed out waiting for the PFU bootloader to enumerate")
+
+
 def device_action(args) -> None:
     import hid
 
@@ -125,6 +142,7 @@ def device_action(args) -> None:
     try:
         if args.command == "enter":
             send(device, b"\x0b\x02", 32)
+            wait_for_bootloader(hid)
         else:
             transfer(device, image)
     finally:
