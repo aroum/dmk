@@ -102,7 +102,7 @@ dfu-util -a 1 -s 0x1FF80000:32 -U hhkb-option-bytes.bin
 
 #### Резервное копирование через SWD
 
-Скрипт [backup_jlink.sh](../../tools/backup_jlink.sh) выполняет полный дамп Flash, EEPROM и Option Bytes через `JLinkExe`:
+Скрипт `backup_jlink.sh` выполняет полный дамп Flash, EEPROM и Option Bytes через `JLinkExe`:
 
 ```bash
 ./keyboards/hhkb_pro/tools/backup_jlink.sh

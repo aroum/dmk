@@ -72,7 +72,7 @@ Over USB, the keyboard supports polling rates up to 1000 Hz. On battery power an
 - Battery matrix scanning runs at approximately **90.9 Hz** (11 ms period).
 - Actual BLE HID report frequency is bounded by BLE Connection Interval negotiations and typically hovers around **~50 Hz** (20 ms interval).
 - Changing polling rate in the VIA/DIA configurator while running wirelessly over Bluetooth does not change the BLE interval.
-- For instructions on capturing report intervals and PacketLogger traces, see [Bluetooth HID report intervals on macOS](debug.md#bluetooth-hid-report-intervals-on-macos-hybrid).
+- For instructions on capturing report intervals and PacketLogger traces, see [Bluetooth HID report intervals on macOS](debug.md#bluetooth-hid-intervals-hybrid).
 - For battery sensing, voltage thresholds, orange LED indication, dual-chip architecture, and pinout, see [Hardware](hw.md).
 
 ### HHKB Pro HYBRID
