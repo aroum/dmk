@@ -4,7 +4,7 @@ Legacy mode preserves the original CPI and peripheral model for A/B.
 Timing mode uses integer Cortex-M0+ costs and explicit peripheral assumptions.
 Adapted from blandjelly/dmk (MIT), issue #8; see LICENSE.scan_emu.
 """
-import argparse,bisect,collections,csv,statistics,struct
+import argparse,bisect,collections,csv,re,statistics,struct
 from pathlib import Path
 from elf_image import load_elf
 from thumb_core import ThumbCore
@@ -162,6 +162,29 @@ def intervals(events,first,second):
         elif name==second and last is not None:out.append((cycles-last)/32);last=None
     return out
 
+def replay_wake(lines, modeled_raw_us):
+    """Replay logged USB 1 kHz start offsets against the modeled raw duration."""
+    pattern = re.compile(r"\[WAKE\].*?notifications=(\d+) prev=(\d+)/(\d+) current=(\d+)/(\d+)")
+    pairs = []
+    for line in lines:
+        match = pattern.search(line)
+        if match and int(match[1]) > 1:
+            pairs.append(tuple(int(value) / 4 for value in match.groups()[1:]))
+    if not pairs:
+        raise ValueError('no [WAKE] samples with multiple notifications')
+    print(f'WAKE replay: {len(pairs)} logged pairs, nominal deadline 1000 us')
+    for label, offset in (('previous', 0), ('current', 2)):
+        starts = [pair[offset] for pair in pairs]
+        ends = [pair[offset + 1] for pair in pairs]
+        predicted = [start + modeled_raw_us for start in starts]
+        over = sum(end >= 1000 for end in predicted)
+        measured_over = sum(end >= 1000 for end in ends)
+        print(f'{label}: median start={statistics.median(starts):.2f} us, '
+              f'modeled raw end={statistics.median(predicted):.2f} us, '
+              f'measured work end={statistics.median(ends):.2f} us, '
+              f'at or past deadline={over}/{len(pairs)} modeled, {measured_over}/{len(pairs)} measured')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('command',choices=['time','gaps','profile','cal']);p.add_argument('elf')
@@ -174,9 +197,13 @@ def main():
     p.add_argument('--scans',type=int,default=9)
     p.add_argument('--actuation',type=int,help='permille, e.g. 750 = 30 VIA units')
     p.add_argument('--eeprom');p.add_argument('--adc-samples',help='CSV: one ADC value per slot, in scan order')
+    p.add_argument('--wake-log', type=Path,
+                   help='replay start offsets from a USB 1 kHz [WAKE] log')
     p.add_argument('--trace');p.add_argument('--cpi-ram',type=float,default=1.3);p.add_argument('--cpi-flash',type=float,default=2.)
     for k,v in vars(Timing()).items():p.add_argument('--'+k.replace('_','-'),type=int,default=v)
     a=p.parse_args();timing=Timing(**{k:getattr(a,k) for k in vars(Timing())}) if a.model=='timing' else None
+    if a.wake_log and a.command == 'cal':
+        p.error('--wake-log requires a timing command')
     samples=None
     if a.adc_samples:
         samples=[int(row[0]) for row in csv.reader(open(a.adc_samples)) if row]
@@ -194,6 +221,12 @@ def main():
     for _ in range(a.warmup):e.scan(a.include_pending)
     times=[e.scan(a.include_pending) for _ in range(a.scans)]
     print(f'{a.model}/{a.backend}: median={statistics.median(times):.6f} us min={min(times):.6f} max={max(times):.6f}')
+    if a.wake_log:
+        try:
+            with a.wake_log.open(encoding='utf-8', errors='replace') as lines:
+                replay_wake(lines, statistics.median(times))
+        except (OSError, ValueError) as exc:
+            p.error(str(exc))
     e.costs.clear();e.accesses.clear();e.adc_count=0;e.events.clear();e.record_events=True
     if a.command=='profile':e.counting=collections.Counter()
     t=e.cycles;e.scan(a.include_pending)
