@@ -18,6 +18,11 @@ ADC_ISR,ADC_CR,ADC_DR=0x40012400,0x40012408,0x40012440
 GPIOB_BSRR,GPIOB_BRR=0x50000418,0x50000428
 GPIOC_BSRR,GPIOC_BRR=0x50000818,0x50000828
 
+# Hybrid Type-S JIS USB 1 kHz idle, RT/SOF off, rate diagnostics on.
+# Hardware median from issue #38 comment 7439723564 (19773a9), divided by
+# the default timing model median for raw scan plus pending calibration handling.
+HYBRID_JIS_USB_IDLE_SCALE = 893.0 / 851.84375
+
 class UnicornCore:
     def __init__(self,code_hook,read_hook,write_hook):
         from unicorn import Uc,UC_ARCH_ARM,UC_MODE_THUMB,UC_MODE_MCLASS,UC_HOOK_CODE,UC_HOOK_MEM_WRITE
@@ -197,6 +202,9 @@ def main():
     p.add_argument('--scans',type=int,default=9)
     p.add_argument('--actuation',type=int,help='permille, e.g. 750 = 30 VIA units')
     p.add_argument('--eeprom');p.add_argument('--adc-samples',help='CSV: one ADC value per slot, in scan order')
+    p.add_argument('--raw-profile', choices=['hybrid-jis-usb-idle'],
+                   help='estimate hardware raw time for packed Hybrid JIS at USB 1 kHz, '
+                        'RT/SOF off and rate diagnostics on (calibrated in issue #38)')
     p.add_argument('--wake-log', type=Path,
                    help='replay start offsets from a USB 1 kHz [WAKE] log')
     p.add_argument('--trace');p.add_argument('--cpi-ram',type=float,default=1.3);p.add_argument('--cpi-flash',type=float,default=2.)
@@ -204,6 +212,10 @@ def main():
     a=p.parse_args();timing=Timing(**{k:getattr(a,k) for k in vars(Timing())}) if a.model=='timing' else None
     if a.wake_log and a.command == 'cal':
         p.error('--wake-log requires a timing command')
+    if a.raw_profile and (a.command == 'cal' or a.model != 'timing' or a.rt != 'off' or not a.rate):
+        p.error('--raw-profile requires a timing command, --model timing, --rt off and --rate')
+    if a.raw_profile:
+        a.include_pending = True
     samples=None
     if a.adc_samples:
         samples=[int(row[0]) for row in csv.reader(open(a.adc_samples)) if row]
@@ -221,10 +233,14 @@ def main():
     for _ in range(a.warmup):e.scan(a.include_pending)
     times=[e.scan(a.include_pending) for _ in range(a.scans)]
     print(f'{a.model}/{a.backend}: median={statistics.median(times):.6f} us min={min(times):.6f} max={max(times):.6f}')
+    predicted_raw_us = statistics.median(times)
+    if a.raw_profile:
+        predicted_raw_us *= HYBRID_JIS_USB_IDLE_SCALE
+        print(f'hardware raw estimate ({a.raw_profile}): {predicted_raw_us:.2f} us')
     if a.wake_log:
         try:
             with a.wake_log.open(encoding='utf-8', errors='replace') as lines:
-                replay_wake(lines, statistics.median(times))
+                replay_wake(lines, predicted_raw_us)
         except (OSError, ValueError) as exc:
             p.error(str(exc))
     e.costs.clear();e.accesses.clear();e.adc_count=0;e.events.clear();e.record_events=True
