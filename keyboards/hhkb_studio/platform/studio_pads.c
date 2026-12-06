@@ -78,7 +78,9 @@ static void recover_bus(void) {
     hal_gpio_init(PAD_SCL);
     hal_gpio_init(PAD_SDA);
     hal_gpio_set_dir(PAD_SCL, true);
+    hal_gpio_set_open_drain(PAD_SCL);
     hal_gpio_set_dir(PAD_SDA, true);
+    hal_gpio_set_open_drain(PAD_SDA);
     for (unsigned clocks = 0; clocks < 9 && !hal_gpio_get(PAD_SDA); ++clocks) {
         hal_gpio_put(PAD_SCL, false);
         hal_sleep_us(5);

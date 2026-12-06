@@ -161,9 +161,11 @@ void studio_ps2_start(void) {
     hal_gpio_set_dir(PS2_POWER, true);
     hal_gpio_init(PS2_CLOCK);
     hal_gpio_set_dir(PS2_CLOCK, true);
+    hal_gpio_set_open_drain(PS2_CLOCK);
     hal_gpio_pull_up(PS2_CLOCK);
     hal_gpio_init(PS2_DATA);
     hal_gpio_set_dir(PS2_DATA, true);
+    hal_gpio_set_open_drain(PS2_DATA);
     hal_gpio_pull_up(PS2_DATA);
 
     RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
