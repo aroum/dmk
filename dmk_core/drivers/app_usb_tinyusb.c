@@ -15,6 +15,9 @@
 #if __has_include("dmk_platform_usb.h")
 #include "dmk_platform_usb.h"
 #endif
+#if defined(HHKB_HYBRID)
+#define DMK_USB_ON_BATTERY hhkb_hybrid_on_battery
+#endif
 
 __attribute__((weak)) void platform_usb_hw_init(void) {}
 __attribute__((weak)) void platform_usb_stack_init(void) {
@@ -174,7 +177,7 @@ static void usb_device_task(void *param) {
 #endif
     TickType_t last_mounted = xTaskGetTickCount();
     bool no_host_suspended = false;
-#ifdef HHKB_HYBRID
+#ifdef DMK_USB_ON_BATTERY
     bool battery_usb_off = false;
 #endif
     while (1) {
@@ -182,9 +185,9 @@ static void usb_device_task(void *param) {
         bool measure_usb_work = hhkb_get_debug_flag(1U << 2);
         TickType_t work_start = measure_usb_work ? xTaskGetTickCount() : 0;
 #endif
-#ifdef HHKB_HYBRID
+#ifdef DMK_USB_ON_BATTERY
         // Only the USB owner task may tear down/recreate the TinyUSB stack.
-        if (hhkb_hybrid_on_battery() && !battery_usb_off) {
+        if (DMK_USB_ON_BATTERY() && !battery_usb_off) {
             // VBUS detection is external on this board. Publish detach before
             // deinit so mounted/ready state and callbacks cannot remain stale.
             dcd_int_disable(0);
@@ -195,9 +198,8 @@ static void usb_device_task(void *param) {
             battery_usb_off = true;
             led_resume();
             rgb_resume();
-        } else if (!hhkb_hybrid_on_battery() && battery_usb_off) {
-            // USB needs a fast APB clock. Let the matrix owner restore the
-            // complete 32 MHz tree before initializing it from battery 4 MHz.
+        } else if (!DMK_USB_ON_BATTERY() && battery_usb_off) {
+            // Some platforms restore the USB clock from the matrix task.
             if (!dmk_usb_platform_clock_ready()) {
                 ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
                 continue;
@@ -271,10 +273,8 @@ static void usb_device_task(void *param) {
         else if (wait > pdMS_TO_TICKS(2))
             wait = pdMS_TO_TICKS(2);
 #endif
-#ifdef HHKB_HYBRID
-        // After the l072 clamp: on battery the device stack is deinited, so
-        // tud_mounted() is false and the clamp above would otherwise rewrite
-        // this cadence to 1 ms and poll at 1 kHz until STOP entry.
+#ifdef DMK_USB_ON_BATTERY
+        // Check external VBUS while the USB controller is powered down.
         if (battery_usb_off)
             wait = pdMS_TO_TICKS(100);
 #endif
@@ -334,6 +334,10 @@ bool USB_HID_SendReport(const USB_HID_KeyboardReport_TypeDef *report) {
     taskENTER_CRITICAL();
     s_latest_keyboard_report = *report;
     taskEXIT_CRITICAL();
+#ifdef DMK_ALTERNATE_HID_REPORT
+    if (DMK_ALTERNATE_HID_REPORT(1, &report->Modifier, sizeof(*report) - 1U))
+        return true;
+#endif
     queued_key_report_t queued = {.report_id = 1, .keyboard = *report};
     return usb_enqueue_key_report(&queued);
 }
@@ -348,11 +352,21 @@ bool USB_HID_SendConsumerReport(uint16_t usage) {
     taskENTER_CRITICAL();
     s_latest_consumer = usage;
     taskEXIT_CRITICAL();
+#ifdef DMK_ALTERNATE_HID_REPORT
+    const uint8_t payload[] = {(uint8_t)usage, (uint8_t)(usage >> 8)};
+    if (DMK_ALTERNATE_HID_REPORT(2, payload, sizeof(payload)))
+        return true;
+#endif
     queued_key_report_t queued = {.report_id = 2, .consumer = usage};
     return usb_enqueue_key_report(&queued);
 }
 
 bool USB_HID_SendMouseReport(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, int8_t pan) {
+#ifdef DMK_ALTERNATE_HID_REPORT
+    const uint8_t payload[] = {buttons, (uint8_t)x, (uint8_t)y, (uint8_t)wheel, (uint8_t)pan};
+    if (DMK_ALTERNATE_HID_REPORT(3, payload, sizeof(payload)))
+        return true;
+#endif
     if (!usb_hid_wait_ready(2)) {
         return false;
     }
