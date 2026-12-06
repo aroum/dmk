@@ -397,3 +397,51 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
     assert.equal(res.aCompact, false);
     assert.match(html, /\.keycap\.is-compact\s+\.key-legend\s*\{\s*font-size:\s*10px;\s*\}/);
 });
+
+test("DIA Calibration reads HHKB status outside the VIA definition and shows demo progress", async () => {
+    const run = loadDia();
+    const result = await run(`(async () => {
+        useDefinition(definition);
+        const sent = [];
+        state.viaIds = {output: 3};
+        state.viaDev = {
+            opened: true,
+            async sendReport(id, payload) {
+                sent.push([...payload.subarray(0, 3)]);
+                queueMicrotask(() => viaWait(Uint8Array.from([
+                    ...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0,
+                ])));
+            },
+        };
+        $("tab-cal").hidden = false;
+        updateCalibrationStatus();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const deviceStatus = $("calFirmwareStatus").textContent;
+        $("tab-cal").hidden = true;
+        updateCalibrationStatus();
+        const hidden = $("calFirmwareStatus").hidden;
+
+        state.viaDev = null;
+        delete state.def.vendorId;
+        delete state.def.productId;
+        $("demoEnabled").checked = true;
+        $("tab-cal").hidden = false;
+        $("kbdCal").querySelector = () => null;
+        $("kbdCal").querySelectorAll = () => [{dataset: {rc: "0,0"}}];
+        updateCalibrationStatus();
+        const initial = $("calFirmwareStatus").textContent;
+        demoCalibrationActive = true;
+        handleConsoleLine("[CAL] [KEY] 100% 1/1 R0 C0 peak=1420 base=410");
+        const progress = $("calFirmwareStatus").textContent;
+        await runButtonCommand(calibrationCommand("finish").item, 1);
+        return JSON.stringify({sent, deviceStatus, hidden, initial, progress, saved: $("calFirmwareStatus").textContent});
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        sent: [[8, 0, 26]],
+        deviceStatus: "Calibration status: 60/60 saved custom ranges",
+        hidden: true,
+        initial: "Calibration status: Using defaults",
+        progress: "Calibration status: In progress: 1/1 keys",
+        saved: "Calibration status: 1/1 saved custom ranges",
+    });
+});

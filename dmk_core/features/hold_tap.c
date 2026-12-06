@@ -133,7 +133,7 @@ bool hold_tap_process_event(uint8_t row, uint8_t col, uint32_t key, bool pressed
     if (pressed) {
         // Quick-Tap / Auto-repeat tap detection:
         // If the exact same Hold-Tap key was recently tapped and released within the quick-tap interval,
-        // treat this press as a continuous tap hold (repeating the tap keycode).
+        // treat this press as a continuous hold-tap (repeating the tap keycode).
         uint16_t quick_tap_ms = hold_tap_config_value(3);
         bool repeat = s_last_release.valid && quick_tap_ms && s_last_release.row == row && s_last_release.col == col &&
                       s_last_release.keycode == key &&

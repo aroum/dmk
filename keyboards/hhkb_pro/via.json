@@ -159,7 +159,7 @@
           "label": "Behavior",
           "content": [
             {
-              "label": "Tap-Hold",
+              "label": "Hold-Tap",
               "type": "label",
               "content": [
                 "Dual-role key timing (Mod-Tap / Layer-Tap)."
