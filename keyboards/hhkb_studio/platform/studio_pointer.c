@@ -18,8 +18,8 @@ bool studio_ps2_motion(const uint8_t packet[3], int16_t *x, int16_t *y) {
     const uint8_t status = packet[0];
     if ((status & 0xC8U) != 0x08U)
         return false;
-    *x = (int16_t)packet[1] - ((status & 0x10U) ? 256 : 0);
-    *y = ((status & 0x20U) ? 256 : 0) - (int16_t)packet[2];
+    *x = -((int16_t)packet[1] - ((status & 0x10U) ? 256 : 0));
+    *y = -(((status & 0x20U) ? 256 : 0) - (int16_t)packet[2]);
     return true;
 }
 

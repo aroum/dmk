@@ -35,8 +35,8 @@ static void test_ps2(void) {
     }
 
     int16_t x, y;
-    assert(studio_ps2_motion((uint8_t[]){0x08, 220, 15}, &x, &y) && x == 220 && y == -15);
-    assert(studio_ps2_motion((uint8_t[]){0x38, 156, 0}, &x, &y) && x == -100 && y == 256);
+    assert(studio_ps2_motion((uint8_t[]){0x08, 220, 15}, &x, &y) && x == -220 && y == 15);
+    assert(studio_ps2_motion((uint8_t[]){0x38, 156, 0}, &x, &y) && x == 100 && y == -256);
     assert(!studio_ps2_motion((uint8_t[]){0xC8, 0, 0}, &x, &y));
     assert(!studio_ps2_motion((uint8_t[]){0x00, 0x08, 0x08}, &x, &y));
 }
