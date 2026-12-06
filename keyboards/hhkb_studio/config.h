@@ -16,9 +16,9 @@
                   STUDIO_PIN_C(10), STUDIO_PIN_C(9), STUDIO_PIN_C(8), STUDIO_PIN_C(7), STUDIO_PIN_C(6), \
                   STUDIO_PIN_C(0), STUDIO_PIN_C(4), STUDIO_PIN_C(3), STUDIO_PIN_C(1), STUDIO_PIN_C(13)}
 
-#define NUM_ROWS 8
+#define NUM_ROWS 6
 #define NUM_COLS 15
-#define NUM_KEYS (6 * NUM_COLS)
+#define NUM_KEYS (NUM_ROWS * NUM_COLS)
 
 #define STUDIO_ROW(r) {r, 0}, {r, 1}, {r, 2}, {r, 3}, {r, 4}, {r, 5}, {r, 6}, {r, 7}, \
                       {r, 8}, {r, 9}, {r, 10}, {r, 11}, {r, 12}, {r, 13}, {r, 14}
