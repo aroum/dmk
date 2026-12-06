@@ -65,13 +65,13 @@ DMK сфокусирована на ограниченном наборе воз
 
 | Проект                                                     | Язык   | SLOC   | Относительно DMK | Модульность |
 | :--------------------------------------------------------- | :----- | :----- | :--------------- | :---------- |
-| **DMK** (10 990 ядро + 1 833 платформы)                    | C      | 12 823 | 1× (100%)        | ✓           |
+| **DMK** (10 015 ядро + 2 912 платформы)                    | C      | 12 927 | 1× (100%)        | ✓           |
 | [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python | ~7.6K  | 0.6× (59%)       | ✓           |
-| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (85%)       | ✗           |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (191%)      | ✓           |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.6× (257%)      | ✗           |
-| [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (421%)      | ✗           |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (593%)      | ✓           |
+| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust   | ~10.8K | 0.8× (84%)       | ✗           |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C      | ~24.5K | 1.9× (190%)      | ✓           |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C      | ~33K   | 2.6× (255%)      | ✗           |
+| [RMK](https://github.com/HaoboGu/rmk)                      | Rust   | ~54K   | 4.2× (418%)      | ✗           |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C      | ~76K   | 5.9× (588%)      | ✓           |
 
 ---
 

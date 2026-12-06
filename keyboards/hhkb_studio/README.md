@@ -73,8 +73,6 @@ Based on initial teardowns and community documentation, the HHKB Studio utilizes
 
 ---
 
----
-
 ### Call for Hardware Contributors & Reverse-Engineers
 
 Because hardware information and component schematics for the HHKB Studio are extremely limited, community assistance is crucial.

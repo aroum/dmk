@@ -100,6 +100,7 @@ cmake -B build -DKEYBOARD=magneteno -DDMK_MODULES="tests/modules/hall_calibratio
 | `void hook_mouse_report(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pan)`                                        | Перед отправкой составного USB HID Mouse отчета            | Аналитика, светодиодная индикация кликов или репликация на вторичные интерфейсы                            |
 | `void hook_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, int8_t *rx, int8_t *ry, uint8_t *hat, uint32_t *buttons)` | Перед отправкой отчета USB HID Gamepad хосту (`gamepad.c`) | Фильтрация мертвых зон стиков, маппинг кнопок, калибровка аналоговых осей                                  |
 | `void hook_midi_send(const uint8_t *msg, uint8_t len)`                                                                           | При отправке MIDI-сообщения (`midi.c`)                     | Вывод в аппаратный DIN-5 / TRS MIDI Jack по UART, передача по BLE MIDI или CV/Gate                         |
+| `void hook_midi_receive(const uint8_t packet[4])`                                                                                | При получении USB MIDI пакета от хоста (`midi.c`)          | Обратная связь на светодиодах, MIDI Thru, синхронизация с хостом                                           |
 
 ### Пример реализации хуков в модуле:
 
@@ -140,10 +141,10 @@ DMK_HOOK_SUBSCRIBER(indicator_hooks,
 
 Единый аппаратно-независимый слой управления выводами микроконтроллера (Миландр, RP2040, RP2350, nRF52840, Байкал):
 
-- `void hal_gpio_init(uint32_t pin)` — Инициализирует пин для работы в режиме GPIO.
-- `void hal_gpio_set_dir(uint32_t pin, bool out)` — Задает направление (`true` — выход, `false` — вход).
-- `void hal_gpio_put(uint32_t pin, bool value)` — Устанавливает высокий (`true`) или низкий (`false`) уровень напряжения.
-- `bool hal_gpio_get(uint32_t pin)` — Считывает текущее логическое состояние пина.
+- `void hal_gpio_init(pin_t gpio)` — Инициализирует пин для работы в режиме GPIO.
+- `void hal_gpio_set_dir(pin_t gpio, bool out)` — Задает направление (`true` — выход, `false` — вход).
+- `void hal_gpio_put(pin_t gpio, bool value)` — Устанавливает высокий (`true`) или низкий (`false`) уровень напряжения.
+- `bool hal_gpio_get(pin_t gpio)` — Считывает текущее логическое состояние пина.
 
 ### 4.2. Кроссплатформенный АЦП HAL (`hal_adc.h`)
 
@@ -167,7 +168,7 @@ DMK_HOOK_SUBSCRIBER(indicator_hooks,
 Аппаратный и побитовый (bit-bang) слой для скоростного обмена с дисплеями (Sharp Memory LCD, ST7789), датчиками и Flash-памятью:
 
 - `bool hal_spi_init(pin_t sck, pin_t mosi, pin_t miso, uint32_t freq_hz, uint8_t mode)` — Инициализирует шину SPI в режимах `HAL_SPI_MODE_0` .. `HAL_SPI_MODE_3` с частотами до 10 МГц.
-- `hal_spi_acquire()` / `hal_spi_release()` — Удерживайте шину SPI от активации до деактивации chip select, включая все передачи. Повторная инициализация с другими параметрами возвращает ошибку.
+- `bool hal_spi_acquire(void)` / `void hal_spi_release(void)` — Удерживайте шину SPI от активации до деактивации chip select, включая все передачи. Повторная инициализация с другими параметрами возвращает ошибку.
 - `bool hal_spi_write(const uint8_t *tx, size_t len)` — Передача данных без чтения.
 - `bool hal_spi_read(uint8_t rx_fill, uint8_t *rx, size_t len)` — Чтение данных с отправкой байта-заполнителя.
 - `bool hal_spi_transfer(const uint8_t *tx, uint8_t *rx, size_t len)` — Полнодуплексный одновременный прием и передача данных.
@@ -240,7 +241,7 @@ DMK предоставляет полную поддержку стандарт�
 
 - **Кнопки:** `GP_BTN1`..`GP_BTN32`, стандартные псевдонимы `GP_A`, `GP_B`, `GP_X`, `GP_Y`, `GP_LB`, `GP_RB`, `GP_SELECT`, `GP_START`, `GP_L3`, `GP_R3`.
 - **D-Pad:** `GP_DPAD_UP`, `GP_DPAD_DOWN`, `GP_DPAD_LEFT`, `GP_DPAD_RIGHT` (автоматический расчет диагоналей).
-- **Стики (цифровая симуляция):** `GP_LX_UP`, `GP_LX_DOWN`, `GP_LX_LEFT`, `GP_LX_RIGHT`, `GP_LY_UP`, `GP_LY_DOWN`, `GP_LY_LEFT`, `GP_LY_RIGHT`, `GP_RX_*`, `GP_RY_*`.
+- **Стики (цифровая симуляция):** `GP_LX_L`, `GP_LX_R`, `GP_LY_U`, `GP_LY_D`, `GP_RX_L`, `GP_RX_R`, `GP_RY_U`, `GP_RY_D`.
 - **Триггеры:** `GP_LT`, `GP_RT`.
 
 ---

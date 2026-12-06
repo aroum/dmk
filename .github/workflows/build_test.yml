@@ -219,7 +219,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.hhkb_jis_phase_profile && '[{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1,HHKB_SCAN_PHASE_PROFILE=1"}]' || '[{"layout":"ansi","defines":"HHKB_HYBRID"},{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1"}]') }}
+        include: ${{ fromJSON(inputs.hhkb_jis_phase_profile && '[{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1,HHKB_SCAN_PHASE_PROFILE=1"}]' || '[{"layout":"ansi","defines":"HHKB_HYBRID"},{"layout":"jis","defines":"HHKB_HYBRID,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_SCAN_ROW_ORDER=1,HHKB_SCAN_USB_FAST=1,HHKB_SCAN_WAKE_PROFILE=1"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:

@@ -113,10 +113,14 @@ To run the build, use the `build_all.sh` script (or `build_all.ps1` on Windows w
 ### Main Parameters
 
 - `--keyboard [NAME]` / `-b [NAME]` — Keyboard selection. `NAME` corresponds to the name of the subfolder in the `keyboards` directory.
+- `--build-dir [PATH]` — Separate build directory path.
+- `--platform-dir [PATH]` — External MCU platform package directory.
 - `--probe [PROBE]` / `-p [PROBE]` — Debugger selection for flashing `milandr`. Default is `j-link`.
-- `--mcu [MCU]` — Target microcontroller selection (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal`). Default is taken from `#define MCU <mcu>` or `#define DEFAULT_MCU <mcu>` in the keyboard's `config.h`; if omitted, defaults to `milandr`. The explicit `--mcu` flag always takes highest precedence and overrides the default.
+- `--mcu [MCU]` — Target microcontroller selection (`milandr`, `rp2040`, `rp2350`, `nrf52840`, `baikal`, or an external platform identifier). Default is taken from `#define MCU <mcu>` or `#define DEFAULT_MCU <mcu>` in the keyboard's `config.h`; if omitted, defaults to `milandr`. The explicit `--mcu` flag always takes highest precedence and overrides the default.
 - `--memory [SIZE]` — Flash memory size selection (e.g., `256KB`, `512KB`, `2MB`, `4MB`, `16MB`). Used for boards with external flash memory.
 - `--define [DEFS]` / `-d [DEFS]` — Compiler definitions, e.g., `-d LEFT, 6_COL_LAYOUT, KEEPER_KEYMAP`.
+- `-m, --modules [MODS]` — Include user/external modules (semicolon-separated paths).
+- `--nrf-port [PORT]` — Serial port for flashing `nrf52840` via USB (e.g., `/dev/tty.usbmodemXXX` or `auto`).
 - `--uf2` — Force generate UF2 file (note: `.bin` and `.uf2` are generated automatically whenever supported by the target platform).
 - `--dfu` — Force DFU mode when flashing Milandr K1986BE92FI via USB.
 - `--lang [LANG]` — Set script language (`ru` or `en`).
@@ -254,7 +258,13 @@ my-dmk-config/
 │   │   └── vial.json       # (Optional)
 │   └── magneteno/
 │       ├── config.h
-│       └── matrix_magneteno.c
+│       └── modules/
+│           ├── matrix_magneteno/
+│           │   ├── module.cmake
+│           │   └── matrix_magneteno.c
+│           └── hall_calibration/
+│               ├── module.cmake
+│               └── hall_calibration.c
 └── modules/                # (Optional) Custom external modules
     └── custom_display/
         ├── module.cmake
@@ -294,7 +304,7 @@ jobs:
           - keyboard: magneteno
             mcu: rp2350
             side: ""
-            modules: "tests/modules/hall_calibration;tests/modules/sharp_memory_lcd"
+            modules: "keyboards/magneteno/modules/hall_calibration;tests/modules/sharp_memory_lcd"
 
     steps:
       - name: Checkout User Config Repo

@@ -8,7 +8,7 @@
 
 ## Logical Keymaps and Layers
 
-To avoid duplicate variable allocation across multiple compilation units, keymaps, macros, and layer sizes are defined within a `#ifdef DEFINE_KEYMAP` block inside `config.h`. The core framework defines `DEFINE_KEYMAP` prior to including `config.h` inside `brain.c` to instantiate the variables.
+To avoid duplicate variable allocation across multiple compilation units, keymaps, macros, and layer sizes are defined within a `#ifdef DEFINE_KEYMAP` block inside `config.h`. The core framework defines `DEFINE_KEYMAP` prior to including `config.h` inside `dmk_core/features/layers.c` to instantiate the variables.
 
 ### Inlining Keymaps
 
@@ -231,14 +231,12 @@ enum layers {
 // 3. KEYMAP WITH UPDATED MO 
 // ==========================================================================
 
-const uint16_t keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-    
+const uint32_t keymap[][NUM_ROWS][NUM_COLS] = {
     // LAYER 0: Base layout
-    [BASE_LAYER] = LAYOUT(
-        // FN1 -> The layer name. The firmware sees it and knows:
-        //        "Activate layer 1 while the key is held" (pure Momentary).
-        FN1, 
-    )
+    [BASE_LAYER] = {
+        // MO(FN1) -> Activates layer 1 while the key is held (Momentary).
+        { MO(FN1), K_A, K_B, K_C }
+    }
 };
 ```
 
@@ -311,9 +309,9 @@ See [ZMK Sticky Key Documentation](https://zmk.dev/docs/keymaps/behaviors/sticky
 #define MOD_HYPER (MOD_LCTRL | MOD_LSHIFT | MOD_LALT | MOD_LGUI)
 
 // One-Shot (OS) universal macro.
-// If the argument is < 32, it behaves as a Layer One-Shot.
-// If the argument is >= 32, it behaves as a Modifier One-Shot.
-#define OS(val) (DMK_OS | (val))
+// `OS(MOD_...)` recognizes modifier spelling; numeric values < 32 select a layer.
+// Prefer explicit `OS_MOD(mask)` and `OS_LAYER(layer)` in new configs.
+#define OS(val) ...
 
 // Quick shortcuts for OSM (One Shot Modifiers)
 #define OS_SHIFT   OS(MOD_LSHIFT)

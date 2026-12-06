@@ -62,7 +62,7 @@ Both halves must use firmware with the same split packet format. The current for
 
 The slave sends matrix positions; the master resolves keycodes and layers. After each matrix packet the slave opens a reply window in which the master can send one LED mask or RGB pixel. Values are repeated so a lost reply can recover. Ordinary LEDs correspond to the first eight entries in `LED_PINS`. RGB output defaults to mirroring master logical pixels starting at index 0; define `SPLIT_RGB_OFFSET` on the master to select another starting index and `SPLIT_REMOTE_RGB_COUNT` to set the number of remote pixels (default `RGB_NUM`, maximum 255). Modules may also call `split_set_remote_leds(mask)` and `split_set_remote_rgb(index, color)`. Both halves must be updated together. Physical timing and reconnect behavior should be verified on the target hardware.
 
-For split keyboards, the communication line (`SERIAL_PIN`) works over a single-wire half-duplex connection. There are two modes available on the supported platforms:
+For split keyboards, the communication line (`SPLIT_TX_PIN`, optionally `SPLIT_RX_PIN`, or the legacy alias `SERIAL_PIN`) works over a half-duplex or full-duplex connection. There are two modes available on the supported platforms:
 
 1. **Bit-Bang (default)**: Software-emulated UART.
    - **Features**:
@@ -82,10 +82,10 @@ For split keyboards, the communication line (`SERIAL_PIN`) works over a single-w
    - **Tied TX/RX Configurations**:
      - **Milandr K1986BE92FI**: **Requires physically connecting two pins**. The hardware UART block (ARM PL011) does not support a native single-wire mode, and the GPIO multiplexer does not allow mapping both TX and RX to the same physical pin. To use hardware UART, you **must physically connect the TX and RX pins together on the PCB** and run that single node to the split communication line. The TX pin must be set to open-drain with a pull-up resistor.
      - **Available Hardware Pin Pairs on Milandr**:
-       - **UART1**: TX `PC3` + RX `PC4` (Main) or TX `PB5` + RX `PB6` (Alternate)
-       - **UART2**: TX `PF1` + RX `PF0` (Override) or TX `PD1` + RX `PD0` (Alternate)
+       - **UART1 (`MDR_UART1`)**: TX `PA7` + RX `PA6`
+       - **UART2 (`MDR_UART2`)**: TX `PF1` + RX `PF0`
 
-   - **Configuration**: Enabled by defining `#define SPLIT_UART_HARDWARE` in the keyboard's `config.h`.
+   - **Configuration**: Enabled by defining `#define SPLIT_CONNECTION_TYPE HW_FULL_DUPLEX` (or `HW_HALF_DUPLEX` where supported; legacy `#define SPLIT_UART_HARDWARE` is also accepted) in the keyboard's `config.h`.
    - **Pull-up Resistor**: For all open-drain hardware configurations, a pull-up resistor is mandatory (either internal using `#define SPLIT_UART_PULLUP 1` or an external 1.5kΩ–8.2kΩ resistor to VCC) to hold the line high when idle. (Exception: RP2040 configured with PIO where external pull-up is not required).
 
 ---
@@ -102,21 +102,21 @@ ProMicro alias pins (`PM_0`..`PM_21`) allow writing keyboards compatible with Pr
 | -------- | ------ | ------ | -------- | ------- | ------ |
 | PM_0     | GPIO8  | GPIO8  | P0_08    | PB6     | PA7    |
 | PM_1     | GPIO6  | GPIO6  | P0_06    | PB5     | PA6    |
-| PM_2     | GPIO17 | GPIO17 | P0_17    | PB4     | PA12   |
-| PM_3     | GPIO20 | GPIO20 | P0_20    | PB3     | PA13   |
+| PM_2     | GPIO17 | GPIO17 | P0_17    | PB4     | PA13   |
+| PM_3     | GPIO20 | GPIO20 | P0_20    | PB3     | PA12   |
 | PM_4     | GPIO22 | GPIO22 | P0_22    | PB2     | PA5    |
 | PM_5     | GPIO24 | GPIO24 | P0_24    | PB1     | PC9    |
 | PM_6     | GPIO0  | GPIO0  | P1_00    | PB0     | PC8    |
-| PM_7     | GPIO11 | GPIO11 | P0_11    | PC0     | PC4    |
+| PM_7     | GPIO11 | GPIO11 | P0_11    | PC0     | PA4    |
 | PM_8     | GPIO4  | GPIO4  | P1_04    | PC1     | PC6    |
 | PM_9     | GPIO2  | GPIO2  | P1_06    | PC2     | PC7    |
 | PM_10    | GPIO1  | GPIO1  | P0_09    | PD6     | PA8    |
-| PM_14    | GPIO19 | GPIO19 | P1_11    | PD5     | PA3    |
-| PM_15    | GPIO15 | GPIO15 | P1_13    | PD2     | PA2    |
-| PM_16    | GPIO10 | GPIO10 | P0_10    | PD4     | PA1    |
-| PM_18    | GPIO27 | GPIO27 | P1_15    | PD7     | PA0    |
-| PM_19    | GPIO3  | GPIO3  | P0_02    | PE0     | PA9    |
-| PM_20    | GPIO16 | GPIO16 | P0_29    | PB6     | PA11   |
-| PM_21    | GPIO18 | GPIO18 | P0_31    | PE2     | PA10   |
-| PM_VCC   | GPIO13 | GPIO13 | P0_13    | PB8     | PA4    |
+| PM_14    | GPIO19 | GPIO19 | P1_11    | PD5     | PA11   |
+| PM_15    | GPIO15 | GPIO15 | P1_13    | PD2     | PA9    |
+| PM_16    | GPIO10 | GPIO10 | P0_10    | PD4     | PA10   |
+| PM_18    | GPIO27 | GPIO27 | P1_15    | PD7     | PA3    |
+| PM_19    | GPIO3  | GPIO3  | P0_02    | PE0     | PA2    |
+| PM_20    | GPIO16 | GPIO16 | P0_29    | PB6     | PA1    |
+| PM_21    | GPIO18 | GPIO18 | P0_31    | PE2     | PA0    |
+| PM_VCC   | GPIO13 | GPIO13 | P0_13    | PB8     | PC15   |
 | PM_LED   | GPIO9  | GPIO9  | P0_15    | PB7     | PA15   |

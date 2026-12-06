@@ -8,7 +8,7 @@
 #include "task_internal.h"
 #include "tusb.h"
 #include "usb.h"
-#if (defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE) || HHKB_SCAN_SLOT_PROFILE
+#if (defined(HHKB_SCAN_PHASE_PROFILE) && HHKB_SCAN_PHASE_PROFILE) || HHKB_SCAN_SLOT_PROFILE || HHKB_SCAN_WAKE_PROFILE
 #include "usb_descriptors.h"
 #endif
 #ifdef HHKB_HYBRID
@@ -84,6 +84,28 @@ void TIM2_IRQHandler(void) {
     vTaskNotifyGiveFromISR(s_matrix_task, &higher_priority_woken);
     portYIELD_FROM_ISR(higher_priority_woken);
 }
+#if HHKB_SCAN_WAKE_PROFILE
+#if !defined(HHKB_SCAN_DIAGNOSTICS) || !HHKB_SOF_LOCK
+#error "HHKB_SCAN_WAKE_PROFILE requires HHKB_SCAN_DIAGNOSTICS and HHKB_SOF_LOCK"
+#endif
+static uint32_t wake_previous, wake_miss_previous, wake_miss_current;
+static uint32_t wake_miss_count;
+static uint16_t wake_start_max, wake_end_max;
+
+void hhkb_scan_wake_log(void) {
+    taskENTER_CRITICAL();
+    uint16_t start_max = wake_start_max, end_max = wake_end_max;
+    uint32_t previous = wake_miss_previous, current = wake_miss_current, count = wake_miss_count;
+    wake_start_max = wake_end_max = 0;
+    wake_miss_count = 0;
+    taskEXIT_CRITICAL();
+    debug_console_printf("[WAKE] ticks start_max=%u end_max=%u notifications=%lu prev=%u/%u current=%u/%u\r\n",
+                         (unsigned)start_max, (unsigned)end_max, (unsigned long)count,
+                         (unsigned)(previous >> 16), (unsigned)(previous & 0xffff),
+                         (unsigned)(current >> 16), (unsigned)(current & 0xffff));
+}
+#endif
+
 #ifdef HHKB_SCAN_DIAGNOSTICS
 static volatile uint32_t s_matrix_scan_us;
 static volatile uint32_t s_matrix_scan_max_us;
@@ -508,22 +530,36 @@ void matrix_task(void *pvParameters) {
         if (measure_scan) {
             if (!first_event)
                 sof_lock_note_publish();
-            uint32_t work_us = (uint16_t)(TIM2->CNT - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
+            uint16_t work_end = (uint16_t)TIM2->CNT;
+            uint32_t work_us = (uint16_t)(work_end - scan_start) / HHKB_SCAN_TIMER_TICKS_PER_US;
             if (work_us > s_matrix_work_max_us)
                 s_matrix_work_max_us = work_us;
+#if HHKB_SCAN_WAKE_PROFILE
+            uint16_t start = (uint16_t)(scan_start - sof_fire);
+            uint16_t end = (uint16_t)(work_end - sof_fire);
+            uint32_t current = ((uint32_t)start << 16) | end;
+            if (start > wake_start_max)
+                wake_start_max = start;
+            if (end > wake_end_max)
+                wake_end_max = end;
+            if (notifications > 1) {
+                wake_miss_previous = wake_previous;
+                wake_miss_current = current;
+                wake_miss_count = notifications;
+            }
+            wake_previous = current;
+#endif
         }
 #endif
 #if HHKB_SOF_LOCK
         sof_lock_note_work(sof_fire);
 #endif
 #if MATRIX_SCAN_PRIO != TASK_PRIO_MATRIX
+        // Lowering the running task's priority already requests PendSV.
         vTaskPrioritySet(NULL, TASK_PRIO_MATRIX);
-#endif
-        // Keep the next timer notification. Discarding it here forces a
-        // nearly-1-ms scan to wait for the following tick, halving throughput.
-        // HHKB shares priority with USB/key processing, so this yield gives
-        // ready consumers time even when acquisition overruns its period.
+#else
         taskYIELD();
+#endif
     }
 }
 

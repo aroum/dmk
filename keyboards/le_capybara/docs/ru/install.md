@@ -99,7 +99,7 @@ cmake -B build/le_capybara -DKEYBOARD=le_capybara
 cmake --build build/le_capybara
 
 # Сборка с интерактивными меню VIA v3
-cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DVIAL_ENABLE=OFF
+cmake -B build/le_capybara_via -DKEYBOARD=le_capybara -DDEFINE=VIA_V3
 cmake --build build/le_capybara_via
 
 # Автоматическая прошивка устройства через таргет CMake

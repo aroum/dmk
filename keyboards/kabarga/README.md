@@ -1,6 +1,10 @@
+**Language / Язык:** [English](README.md) | [Русский](README_ru.md)
+
+---
+
 # Kabarga Keyboard
 
-The **Kabarga** is an ergonomic split/monoblock mechanical keyboard powered by DMK Firmware. It supports multiple microcontroller architectures in the Pro Micro footprint, including **Baikal BE-U1000** (RISC-V), **nRF52840**, and **Milandr K1986BE92FI**.
+The **Kabarga** is an ergonomic split/monoblock mechanical keyboard powered by DMK Firmware. It supports multiple microcontroller architectures in the Pro Micro footprint, including **Baikal BE-U1000** (RISC-V), **nRF52840**, **Milandr K1986BE92FI**, and **RP2040/RP2350**.
 
 ---
 
@@ -45,7 +49,7 @@ To compile for the CE revision with RGB enabled, you **must pass the `-d CE` fla
 
 The resulting binary will be placed at:
 
-- `build/dmk_kabarga_baikal_ce.uf2` (or `.bin` / `.hex`)
+- `build/dmk_kabarga_<mcu>_ce.uf2` / `.bin` / `.hex` (e.g., `build/dmk_kabarga_baikal_ce.uf2`; for `nrf52840`, `.uf2` is generated with `--uf2` or `-u`)
 
 ### 2. Standard (Classic) Kabarga
 
@@ -69,7 +73,7 @@ Pass the `-d MINI` flag (or uncomment `#define MINI` in [`keyboards/kabarga/conf
 
 The resulting binary will be placed at:
 
-- `build/dmk_kabarga_nrf52840_mini.uf2`
+- `build/dmk_kabarga_nrf52840_mini.hex` (or `.uf2` when built with `--uf2` / `-u`)
 
 VIA/Vial automatically switches to the 5-column layout (`VIA_FIXED_LAYOUT_OPTIONS = 1U`).
 
@@ -92,8 +96,8 @@ VIA/Vial automatically switches to the 5-column layout (`VIA_FIXED_LAYOUT_OPTION
 In [`keyboards/kabarga/config.h`](config.h):
 
 - `RGB_LIMIT_VAL`: Clamps peak brightness (0–255) for all 42 WS2812 LEDs to keep thermal dissipation low on onboard regulators. Default is `60`.
-- `TAPPING_TERM_DEFAULT`: Configures hold-tap timing (default `200` ms).
-- `vial.json`: Layout definitions for real-time keymap and underglow editing via [Vial GUI](https://get.vial.today/).
+- `TAPPING_TERM_DEFAULT`: Configures hold-tap timing (default `220` ms).
+- `vial.json` / `via.json`: Layout definitions for real-time keymap and underglow editing via [Vial GUI](https://get.vial.today/) or [VIA](https://www.usevia.app/) (for VIA v3, build with `-d VIA_V3`; CI builds also pass `POWER_SAVING_ENABLED=1`).
 
 ---
 

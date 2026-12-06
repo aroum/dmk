@@ -118,7 +118,7 @@ The last **24 KiB** of Flash is reserved: the original Vial sector (last 4 KiB, 
 
 `dmk` supports WS2812 RGB underglow/backlight control directly through the Vial GUI:
 
-- **Supported MCUs**: RP2040 (using PIO) and nRF52840 (using SPIM).
+- **Supported MCUs**: RP2040 / RP2350 (using PIO), nRF52840 (using SPIM), Milandr, and Baikal.
 - **Features**: Toggle lighting, adjust brightness, change solid color (Hue & Saturation), and save/load settings to/from EEPROM.
 - **Configuring RGB**:
   - Define `RGB_NUM` (number of LEDs) and `RGB_PIN` in your keyboard's `config.h` (e.g., in [keyboards/pncateho/config.h](../../keyboards/pncateho/config.h)).
@@ -126,7 +126,7 @@ The last **24 KiB** of Flash is reserved: the original Vial sector (last 4 KiB, 
 
 ### Supported RGB Effects
 
-While the Vial interface shows a full list of QMK animations, `dmk` implements a optimized subset of effects to save flash space. Only the first index of each animation type is supported:
+While the Vial interface shows the full list of standard Vial animations, `dmk` implements an optimized subset of effects to save flash space. Only the first index of each animation type is supported:
 
 1. **Solid Color** (`RGBLIGHT_MODE_STATIC_LIGHT`)
 2. **Breathing 1** (`RGBLIGHT_MODE_BREATHING`)
@@ -148,10 +148,10 @@ Here is the current implementation status of various Vial / VIA features in `dmk
 
 | Vial / VIA Feature         | Status in dmk | Description / Limitations                                                                                                                                                                    |
 | -------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dynamic Keymap**         | Supported     | Configurable in real-time. Changes persist in EEPROM (currently supported on Milandr MCUs) when saved.                                                                                       |
-| **Layers**                 | Supported     | Up to 16 independent layers are supported.                                                                                                                                                   |
+| **Dynamic Keymap**         | Supported     | Configurable in real-time. Changes persist in Flash/EEPROM (supported across all built-in MCUs, HHKB Pro, and Le Capybara) when saved.                                                     |
+| **Layers**                 | Supported     | Up to 16 layers total (`DYNAMIC_KEYMAP_MAX_LAYERS` defaults to `8` unless overridden in `config.h`).                                                                                       |
 | **Matrix Tester**          | Supported     | Works out of the box using the standard VIA/Vial protocol.                                                                                                                                   |
-| **RGB Lighting**           | Supported     | Supports toggle, brightness, animation speed, and 8 standard QMK effects/animations.                                                                                                         |
+| **RGB Lighting**           | Supported     | Supports toggle, brightness, animation speed, and 8 standard Vial effects/animations.                                                                                                        |
 | **Security (Lock/Unlock)** | Simplified    | Keymap locking features are bypassed (the keyboard is always unlocked).                                                                                                                      |
 | **Macros**                 | Supported     | Dynamic Macro configuration (up to 16 macros, 2048 bytes buffer) supported via the Vial GUI.                                                                                                 |
 | **Mousekeys**              | Supported     | Mouse buttons, 2D cursor motion (with smooth acceleration physics), and wheel scrolling (vertical & horizontal pan) assignable in Vial GUI (v6 protocol, `0xED01`–`0xED13` mapped to `dmk`). |
@@ -167,7 +167,7 @@ Here is the current implementation status of various Vial / VIA features in `dmk
 `dmk` implements full USB HID Mousekeys emulation integrated into the Vial protocol (protocol v6, keycodes `0xED01`–`0xED13`):
 
 - **2D Cursor Motion**: Supports continuous, fluid directional movement (`KC_MS_UP`, `KC_MS_DOWN`, `KC_MS_LEFT`, `KC_MS_RIGHT`).
-- **Smooth Acceleration Physics**: Instead of abrupt static steps, `dmk` utilizes dynamic acceleration math (`MOUSEKEY_TIME_TO_MAX`, `MOUSEKEY_MAX_SPEED`, and `MOUSEKEY_DECELERATION_TIME_MS`) to ramp cursor velocity progressively, providing pinpoint precision at first press and fast traversal over long holds.
+- **Smooth Acceleration Physics**: Instead of abrupt static steps, `dmk` utilizes dynamic acceleration math (`MOUSEKEY_TIME_TO_MAX`, `MOUSEKEY_BASE_SPEED`, and `MOUSEKEY_MAX_SPEED`) to ramp cursor velocity progressively, providing pinpoint precision at first press and fast traversal over long holds.
 - **Mouse Buttons**: Up to 5 discrete mouse buttons (`KC_MS_BTN1` through `KC_MS_BTN5`) for left, right, middle, back, and forward clicks.
 - **Wheel Scrolling & Panning**: Supports vertical scrolling (`KC_MS_WH_UP`, `KC_MS_WH_DOWN`) and horizontal panning (`KC_MS_WH_LEFT`, `KC_MS_WH_RIGHT`).
 - **Dynamic Acceleration Profiles**: On-the-fly acceleration switching via `KC_MS_ACCEL0`, `KC_MS_ACCEL1`, and `KC_MS_ACCEL2`.
@@ -207,7 +207,7 @@ Physical rotary encoders are first-class citizens in `dmk` and can be remapped d
 
 ## Additional settings in Vial
 
-Add `#define VIAL_SETTINGS` to a Vial keyboard configuration or pass it at build time.
+Add `#define VIAL_SETTINGS` to a Vial keyboard configuration or pass it at build time (note: `VIAL_SETTINGS` is disabled when `HHKB_COMPACT_STORAGE` is active).
 
 ```bash
 ./build_all.sh -b kabarga --mcu nrf52840 -d MINI,VIAL_SETTINGS
