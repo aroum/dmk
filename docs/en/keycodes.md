@@ -203,22 +203,24 @@ This document lists all the standard HID keycodes, consumer media keys, modifier
 
 | Virtual Keycode Reference | Short Name / Alias         | Description                   | Virtual Code (Hex) |
 | ------------------------- | -------------------------- | ----------------------------- | ------------------ |
-| `HID_KEY_MOUSE_UP`        | `K_MS_UP` / `K_MS_U`       | Mouse Cursor Up               | `0xF0`             |
-| `HID_KEY_MOUSE_DOWN`      | `K_MS_DOWN` / `K_MS_D`     | Mouse Cursor Down             | `0xF1`             |
-| `HID_KEY_MOUSE_LEFT`      | `K_MS_LEFT` / `K_MS_L`     | Mouse Cursor Left             | `0xF2`             |
-| `HID_KEY_MOUSE_RIGHT`     | `K_MS_RIGHT` / `K_MS_R`    | Mouse Cursor Right            | `0xF3`             |
-| `HID_KEY_MOUSE_BTN1`      | `K_MS_BTN1` / `K_BTN1`     | Mouse Button 1 (Left Click)   | `0xF4`             |
-| `HID_KEY_MOUSE_BTN2`      | `K_MS_BTN2` / `K_BTN2`     | Mouse Button 2 (Right Click)  | `0xF5`             |
-| `HID_KEY_MOUSE_BTN3`      | `K_MS_BTN3` / `K_BTN3`     | Mouse Button 3 (Middle Click) | `0xF6`             |
-| `HID_KEY_MOUSE_BTN4`      | `K_MS_BTN4` / `K_BTN4`     | Mouse Button 4                | `0xF7`             |
-| `HID_KEY_MOUSE_BTN5`      | `K_MS_BTN5` / `K_BTN5`     | Mouse Button 5                | `0xF8`             |
-| `HID_KEY_MOUSE_WH_UP`     | `K_MS_WH_UP` / `K_WH_U`    | Mouse Wheel Up                | `0xF9`             |
-| `HID_KEY_MOUSE_WH_DOWN`   | `K_MS_WH_DOWN` / `K_WH_D`  | Mouse Wheel Down              | `0xFA`             |
-| `HID_KEY_MOUSE_WH_LEFT`   | `K_MS_WH_LEFT` / `K_WH_L`  | Mouse Wheel Left              | `0xFB`             |
-| `HID_KEY_MOUSE_WH_RIGHT`  | `K_MS_WH_RIGHT` / `K_WH_R` | Mouse Wheel Right             | `0xFC`             |
-| `HID_KEY_MOUSE_ACCEL0`    | `K_MS_ACCEL0` / `K_ACL0`   | Mouse Acceleration 0          | `0xFD`             |
-| `HID_KEY_MOUSE_ACCEL1`    | `K_MS_ACCEL1` / `K_ACL1`   | Mouse Acceleration 1          | `0xFE`             |
-| `HID_KEY_MOUSE_ACCEL2`    | `K_MS_ACCEL2` / `K_ACL2`   | Mouse Acceleration 2          | `0xFF`             |
+| `HID_KEY_MOUSE_UP`        | `MS_UP`       | Mouse Cursor Up               | `0xF0`             |
+| `HID_KEY_MOUSE_DOWN`      | `MS_DOWN`     | Mouse Cursor Down             | `0xF1`             |
+| `HID_KEY_MOUSE_LEFT`      | `MS_LEFT`     | Mouse Cursor Left             | `0xF2`             |
+| `HID_KEY_MOUSE_RIGHT`     | `MS_RIGHT`    | Mouse Cursor Right            | `0xF3`             |
+| `HID_KEY_MOUSE_BTN1`      | `MS_BTN1`     | Mouse Button 1 (Left Click)   | `0xF4`             |
+| `HID_KEY_MOUSE_BTN2`      | `MS_BTN2`     | Mouse Button 2 (Right Click)  | `0xF5`             |
+| `HID_KEY_MOUSE_BTN3`      | `MS_BTN3`     | Mouse Button 3 (Middle Click) | `0xF6`             |
+| `HID_KEY_MOUSE_BTN4`      | `MS_BTN4`     | Mouse Button 4                | `0xF7`             |
+| `HID_KEY_MOUSE_BTN5`      | `MS_BTN5`     | Mouse Button 5                | `0xF8`             |
+| `HID_KEY_MOUSE_WH_UP`     | `MS_WH_UP`    | Mouse Wheel Up                | `0xF9`             |
+| `HID_KEY_MOUSE_WH_DOWN`   | `MS_WH_DOWN`  | Mouse Wheel Down              | `0xFA`             |
+| `HID_KEY_MOUSE_WH_LEFT`   | `MS_WH_LEFT`  | Mouse Wheel Left              | `0xFB`             |
+| `HID_KEY_MOUSE_WH_RIGHT`  | `MS_WH_RIGHT` | Mouse Wheel Right             | `0xFC`             |
+| `HID_KEY_MOUSE_ACCEL0`    | `MS_ACCEL0`   | Mouse Acceleration 0          | `0xFD`             |
+| `HID_KEY_MOUSE_ACCEL1`    | `MS_ACCEL1`   | Mouse Acceleration 1          | `0xFE`             |
+| `HID_KEY_MOUSE_ACCEL2`    | `MS_ACCEL2`   | Mouse Acceleration 2          | `0xFF`             |
+
+Existing `K_MS_*` names and legacy mouse aliases remain supported.
 
 ## Custom Layer & System Keys
 

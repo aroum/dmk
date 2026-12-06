@@ -220,10 +220,10 @@ DMK включает полноценную подсистему USB HID мыш�
 
 **Клавиши управления мышью в раскладке (Mousekeys):**
 
-- **Кнопки:** `K_MS_BTN1`..`K_MS_BTN5` (псевдонимы `K_BTN1`..`K_BTN5`).
-- **Движение курсора:** `K_MS_UP`, `K_MS_DOWN`, `K_MS_LEFT`, `K_MS_RIGHT` (с плавной физикой разгона, настраиваемой параметрами `MOUSEKEY_BASE_SPEED`, `MOUSEKEY_MAX_SPEED`, `MOUSEKEY_TIME_TO_MAX`).
-- **Колесико:** `K_MS_WH_UP`, `K_MS_WH_DOWN`, `K_MS_WH_LEFT`, `K_MS_WH_RIGHT`.
-- **Режимы скорости:** `K_MS_ACCEL0` (Slow / прецизионный режим для пиксельной точности), `K_MS_ACCEL1` (Normal), `K_MS_ACCEL2` (Fast / турбо).
+- **Кнопки:** `MS_BTN1`..`MS_BTN5` (псевдонимы `K_BTN1`..`K_BTN5`).
+- **Движение курсора:** `MS_UP`, `MS_DOWN`, `MS_LEFT`, `MS_RIGHT` (с плавной физикой разгона, настраиваемой параметрами `MOUSEKEY_BASE_SPEED`, `MOUSEKEY_MAX_SPEED`, `MOUSEKEY_TIME_TO_MAX`).
+- **Колесико:** `MS_WH_UP`, `MS_WH_DOWN`, `MS_WH_LEFT`, `MS_WH_RIGHT`.
+- **Режимы скорости:** `MS_ACCEL0` (Slow / прецизионный режим для пиксельной точности), `MS_ACCEL1` (Normal), `MS_ACCEL2` (Fast / турбо).
 
 ### 4.8. Стандартный USB HID Gamepad (DirectInput) (`gamepad.h`)
 
