@@ -2,127 +2,104 @@
 
 ---
 
-# HHKB Classic & Hybrid DMK Firmware — Uses the Original Controller, No Hardware Mods Required
+# Custom HHKB Classic & Hybrid Firmware — Stock Controller, No Hardware Mods
 
-Alternative firmware for HHKB Professional Classic and Hybrid keyboards. It runs directly on the original STM32L072 controller: no controller replacement, soldering, or keyboard disassembly is required.
+Alternative firmware for HHKB Professional Classic and Hybrid keyboards. It runs natively on the stock STM32L072: no controller swap, soldering, or disassembly required. You can return to stock firmware in a couple of clicks.
 
-**Documentation:** [Install](docs/en/install.md) • [Supported Models](docs/en/models.md) • [Backup & restore](docs/en/backup-restore.md) • [Build](docs/en/build.md) • [Config](docs/en/config.md) • [VIA](docs/en/via-debug.md)
+**Documentation:** [Install](docs/en/install.md) • [Models](docs/en/models.md) • [Hardware](docs/en/hw.md) • [Build](docs/en/build.md) • [Config](docs/en/config.md) • [VIA/DIA](docs/en/via.md) • [Debug](docs/en/debug.md) • [Backup & restore](docs/en/backup-restore.md)
 
-Prebuilt firmware for Classic and Classic Type-S is published on the [GitHub Releases page](https://github.com/aroum/dmk/releases).
+> [!TIP]
+> The documentation is very comprehensive — it is strongly recommended to read it in full before getting started.
 
-## Supported keyboards
+Pre-built firmware for Classic and Classic Type-S is published on [GitHub Releases](https://github.com/aroum/dmk/releases).
+
+## Supported Keyboards
 
 - HHKB Classic (ANSI)
 - HHKB Classic Type-S (ANSI and JIS)
 - HHKB Hybrid (ANSI and JIS)
 - HHKB Hybrid Type-S (ANSI and JIS)
 
-See the detailed [Supported Models Guide](docs/en/models.md) for part numbers, color variants, and container IDs.
+See [Supported models](docs/en/models.md) for the full list of variants, colorways, and part numbers.
 
 ## Features
 
-- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) or Vial support for runtime keymap changes.
-- Configurable matrix scan rate: 50, 125, 250, 500, or 1000 Hz. The stock firmware's matrix loop runs at about 50 Hz. At 50–500 Hz, optional ×4 hardware ADC oversampling improves measurement precision and reduces noise.
-- Factory thresholds, or per-key user calibration through [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
+- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) or Vial for live keymap editing without reflashing.
+- Configurable matrix scan rate: 50, 125, 250, 500, or 1000 Hz. Stock firmware scans at about 50 Hz. At 50–500 Hz, optional ×4 hardware ADC oversampling improves precision and reduces noise.
+- Optional 5-point travel curve (PCHIP interpolation, configurable points and smoothing) via [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 - Adjustable actuation point and classic release hysteresis.
-- Rapid Trigger, including independent press and release sensitivity.
-- Optional hardware ADC oversampling to reduce measurement noise.
-- Two configurable LEDs; [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) assigns Off, Debug heartbeat, Caps Lock, Fn layer, or Default layer 2 (`DF(2)`) to PA8 and PA9.
-- Mod-Tap and Layer-Tap, with configurable tapping term, permissive hold, tap preference, and quick tap.
-- Two base/Fn layer pairs, selectable with the DF(0) and DF(2) keycodes in VIA/DIA.
+- Rapid Trigger with separate press and release sensitivities and a bottom dead zone.
+- SOCD (WASD): opposing cardinal direction resolution (A/D and W/S) with selectable priority and switch delay.
+- Two configurable LEDs on PA8 and PA9 (`Off`, `Debug heartbeat`, `Caps Lock`, `Fn layer`, `Default layer 2`). Hybrid also supports BT status and battery level indication.
+- Mod-Tap and Layer-Tap with Hold-Tap settings, supporting `MO`, `LT`, `DF`, `TO`, and `TG` (including two base/Fn layer pairs selected via `DF(0)` and `DF(2)` in VIA/DIA; `TT` is not supported).
+- Full-featured Bluetooth on Hybrid: up to 4 host profiles, BT/USB switching, all 32 media/consumer usages in the factory Nordic report map, battery level indication, and configurable sleep mode (1–10 Hz matrix wake and OFF timer).
 
-Hybrid Bluetooth also supports all 32 consumer usages in the factory Nordic report map, including volume, playback, brightness and browser controls. See [Bluetooth media support and limits](docs/en/via-debug.md#media-keys-over-bluetooth).
+Bluetooth on Hybrid also supports all 32 consumer usages in the factory Nordic report map, including volume, playback, brightness, and browser controls. See [Bluetooth HID limits and media keys](docs/en/via.md#bluetooth-hid-limits).
 
-## Scan rate and power
+## Scan Rate and Power Consumption
 
-Selecting 1000 Hz requests that matrix rate; it is not a guarantee. Hybrid ANSI scan overruns are reported in [issue #8](https://github.com/aroum/dmk/issues/8). See [scan diagnostics and the current limitation](docs/en/via-debug.md#1000-hz-scan-timing) to check actual throughput.
+Selecting 1000 Hz sets the target matrix rate; actual throughput depends on scan duration and load. Hardware tests show a stable 1000 Hz on ANSI and 997 Hz on JIS.
 
-### Classic and Hybrid — USB power
+### Classic and Hybrid — USB Power
 
 The 32 MHz CPU clock and supported scan rates are within the MCU's normal operating specifications, not overclocking. The chip remains cool.
 
-| Firmware | Matrix scan rate | CPU    | ADC oversampling | Current |
-| -------- | ---------------- | ------ | ---------------- | ------- |
-| Stock    | 50 Hz            | 16 MHz | —                | 7.5 mA  |
-| DMK      | 50 Hz            | 32 MHz | On               | 7.5 mA  |
-| DMK      | 500 Hz           | 32 MHz | On               | 10 mA   |
-| DMK      | 1000 Hz          | 32 MHz | Off              | 12 mA   |
+| Firmware | Matrix rate | CPU    | ADC oversampling | Current |
+| -------- | ----------- | ------ | ---------------- | ------- |
+| Stock    | 50 Hz       | 16 MHz | Off              | 7.5 mA  |
+| DMK      | 50 Hz       | 32 MHz | On               | 7.5 mA  |
+| DMK      | 500 Hz      | 32 MHz | On               | 10 mA   |
+| DMK      | 1000 Hz     | 32 MHz | Off              | 12 mA   |
 
-At 1000 Hz the increase over stock is 4.5 mA. At 50 Hz DMK matches the measured stock consumption.
+At 1000 Hz, the increase over stock is 4.5 mA. At 50 Hz, DMK matches the measured stock consumption.
 
-On USB power, HHKB Hybrid consumption is essentially identical to Classic, though baseline current may be slightly higher due to the dedicated Bluetooth controller being powered; the relative ratio between stock and DMK remains identical to Classic across all scan rates.
+On USB power, Hybrid power consumption is similar to Classic, though absolute values may be slightly higher due to the separate Bluetooth chip; the ratio between stock firmware and DMK across all scan rates matches Classic.
 
-### Hybrid — battery power
+### Hybrid — Battery Power
 
-On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) up to **1000 Hz**. Battery operation uses the stock-style matrix period of approximately **11 ms, or about 91–92 Hz**. This is key scanning, not the Bluetooth report rate: report timing is controlled by the stock Nordic firmware and connection parameters.
+On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) up to **1000 Hz**. On battery power, it uses the stock-style matrix period of **11 ms — approximately 90.9 Hz**. This is key scanning, not the Bluetooth report rate, which is controlled by the stock Nordic firmware and BLE connection parameters.
 
-Bluetooth, 3.0 V, measured on one keyboard. DMK aims to match stock battery consumption. The stock firmware powers off rather than providing DMK's optional matrix-wake sleep.
+Bluetooth, 3.0 V, single-unit measurements. DMK targets stock-like battery consumption. Stock firmware turns OFF directly and has no matrix-wake sleep mode like DMK.
 
-| Mode                            | Stock   | DMK     |
-| ------------------------------- | ------- | ------- |
-| OFF                             | 0.21 mA | 0.21 mA |
-| Sleep with matrix wake at 1 Hz  | —       | 1.44 mA |
-| Sleep with matrix wake at 10 Hz | —       | 1.68 mA |
-| Idle                            | 3.28 mA | 3.0 mA  |
-| Typing                          | 3.55 mA | 3.8 mA  |
-| Typing on Fn layer, LED off     | 3.4 mA  | 3.5 mA  |
-| Typing on Fn layer, LED on      | —       | 5.8 mA  |
+| Mode                              | Stock   | DMK     |
+| --------------------------------- | ------- | ------- |
+| OFF                               | 0.21 mA | 0.21 mA |
+| Sleep with matrix wake, 1 Hz      | —       | 1.44 mA |
+| Sleep with matrix wake, 10 Hz     | —       | 1.68 mA |
+| Idle                              | 3.28 mA | 3.0 mA  |
+| Typing                            | 3.55 mA | 3.8 mA  |
+| Typing on Fn layer, LED off       | 3.4 mA  | 3.5 mA  |
+| Typing on Fn layer, LED on        | —       | 5.8 mA  |
 
-Stock has no Fn-layer LED indication: its 3.4 mA measurement belongs in the LED-off row. The extra DMK Fn-layer current with the LED on was confirmed to come from that indicator. The tester measured 1.68 mA at 10 Hz and confirmed reconnection on the first key press.
+Stock has no Fn-layer LED indication: its 3.4 mA measurement belongs in the LED-off row. The extra DMK Fn-layer current with the LED on was confirmed to come from that indicator. At 10 Hz, the tester measured 1.68 mA and confirmed reconnection on the first key press.
 
-With **Wake with matrix** off, inactivity or a sleep action enters OFF directly. With it on, sleep powers down sensors and LEDs between matrix probes at a configurable **1–10 Hz** (default 1 Hz). A detected key wakes the keyboard; holding a key briefly helps at low probe rates. **Power off after sleep** sets the battery sleep-to-OFF timeout (default 3 min; 0 never). Both controls are hidden when matrix wake is off. The tester confirmed that the timer reduces current to 0.21 mA after OFF. See [Hybrid power settings](docs/en/via-debug.md#viadia-settings-unique-to-hybrid).
+With **Wake with matrix** off, inactivity or a sleep action enters OFF directly. With it on, sleep powers down sensors and LEDs between matrix probes at a configurable **1–10 Hz** (default 1 Hz). A detected key wakes the keyboard; holding a key briefly helps at low probe rates. **Power off after sleep** sets the battery sleep-to-OFF timeout (default 3 min; 0 never). Both controls are hidden when matrix wake is off. The tester confirmed that the timer reduces current to 0.21 mA after entering OFF. See [Hybrid power settings](docs/en/via.md#6-power).
 
-## Installation and recovery
+## DIP Switches
 
-The firmware is installed on the original controller without opening the keyboard. The supported paths are the Python flasher or the official HHKB Keymap Tool after returning to the stock Bank 1 updater with SW6. DFU and SWD are also available for backup, recovery, and development.
+DMK reads all six DIP switches, though only three are currently used.
 
-The original firmware can be restored using the documented Bank 1/SW6 recovery path, or by writing a saved DFU backup. Read [Installation, backup, and recovery](docs/en/backup-restore.md) before flashing.
+| Switch      | Function                                                      |
+| ----------- | ------------------------------------------------------------- |
+| `SW1`       | Paranoid Mode                                                 |
+| `SW5 + SW6` | Erase DMK settings in EEPROM and enter Bank 1 (at boot)       |
+| `SW6`       | Enter factory Bank 1 updater                                  |
 
-## VIA/DIA or Vial
+## Other HHKB Models
 
-Use VIA/DIA for **HHKB Settings**, including scan rate, calibration, Rapid Trigger and LEDs. The **Debug** menu shows the firmware version. See [how to load the HHKB definition](docs/en/via-debug.md#load-the-custom-definition).
+### HHKB Professional 2
 
-Vial supports runtime keymap editing through `vial.json`, but it does not provide custom UI controls. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) for calibration, scan rate, LED assignments, Rapid Trigger settings, and runtime version queries.
-
-## DIP switches
-
-DMK reads all six DIP switches. SW6 currently provides the recovery transition to the stock Bank 1 updater. The remaining switches are intentionally not bound to fixed layout behaviour yet: a user-editable [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) or Vial keymap makes automatic layout rewrites ambiguous.
-
-Possible future uses include assigning switch functions through [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) dropdowns. Suggestions are welcome.
-
-## Other HHKB models
-
-### HHKB Professional 2 and other models
-
-Firmware development is possible, but installation is different. Pro2 has no built-in USB firmware update path, so it must be opened and flashed through SWD with a programmer.
+The Pro2 uses an 8-bit `M38K07M4L` mask-ROM microcontroller programmed once at the factory, so DMK cannot be ported to the Pro2. The situation is similar for other HHKB models released before 2019.
 
 ### HHKB Studio
 
-See the [HHKB Studio hardware research](../hhkb_studio/README.md).
+See [HHKB Studio hardware study](../hhkb_studio/README.md).
 
-### Realforce R3 and newer
+### Realforce R3 and Newer
 
-Realforce R3 and newer models use a similar firmware-update container format, so firmware for the original controller should be possible. I do not have a compatible keyboard for hardware testing or for reverse-engineering the controller pinout, so this is not supported yet.
+Realforce R3 and newer models use a similar update container format, so stock-controller firmware is also feasible for them. I do not have a compatible keyboard for hardware testing and MCU pinout reverse engineering, so support is not implemented yet.
 
-## Directory structure
+## Credits
 
-- `modules/ec/` — matrix scanning, ADC, calibration, and Rapid Trigger.
-- `modules/dip_switch/` — DIP switch input.
-- `modules/via_settings/` — VIA commands and persistent settings.
-- `modules/indicators_system/` — LEDs and the two-system layer selector.
-- `via.json` — shared VIA/DIA definition with ANSI and JIS layouts and custom controls.
-- `vial.json` — shared Vial definition with ANSI and JIS layouts.
-- `tools/` — the Pro firmware packer, flasher and development utilities.
-- `docs/` — board documentation and research notes.
-
-## Acknowledgements
-
-- [SuperEnduro](https://www.reddit.com/user/SuperEnduro/) — for testing and helping reverse-engineer the Hybrid.
-- [guyguilty](https://www.reddit.com/user/guyguilty/) — for testing the Classic.
-
-## Legacy Incompatible Keyboards
-
-The following legacy keyboards are **not supported**:
-
-- **HHKB Professional 2 / Pro 2 Type-S:** Legacy models powered by Fujitsu MB90F395 / Cypress controllers with USB mini-B connectors.
-- **HHKB Lite / Lite 2:** Membrane-based entry-level keyboards with PS/2 or USB interfaces.
+- [SuperEnduro](https://www.reddit.com/user/SuperEnduro/) — for testing and help reverse-engineering Hybrid.
+- [guyguilty](https://www.reddit.com/user/guyguilty/) — for testing Classic.

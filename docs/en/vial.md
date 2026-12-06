@@ -194,7 +194,7 @@ Physical rotary encoders are first-class citizens in `dmk` and can be remapped d
   - **macOS Considerations**:
     - `vial-gui` calls `grabKeyboard()` to prevent keystrokes from typing into other windows while testing. Under macOS (Catalina through Sequoia), global keyboard grabbing requires explicit permission under **System Settings → Privacy & Security → Input Monitoring** (or **Accessibility**). Without this permission, the Qt application may fail to intercept inputs or stall.
     - `dmk` incorporates response queuing for the Raw HID interface so that the high polling rate of Matrix Tester (50–100 Hz) does not drop packets even if the USB IN endpoint is momentarily busy.
-    - If desktop `vial-gui` encounters permission limitations on macOS, the [Vial WebHID Client](https://vial.rocks/) in Chrome or Edge can be used as an alternative without requiring OS-level keyboard grab permissions.
+    - If desktop `vial-gui` encounters permission limitations on macOS, the [Vial WebHID Client](https://vial.rocks/) in a Chromium-based browser can be used as an alternative without requiring OS-level keyboard grab permissions.
 
 ---
 
