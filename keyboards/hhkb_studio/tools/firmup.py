@@ -15,7 +15,12 @@ STACK_LIMIT = 0x2000FFF0
 VECTOR_TABLE_SIZE = 0x18C
 REPORT_SIZE = 64
 CHUNK_SIZE = 56
-BOOT_INTERFACE = (0x04FE, 0x0015, 0xFF00, 1)
+# PFU bootloader PID differs by board revision: A2 rev enumerates 0x0015,
+# earlier revisions enumerate 0x0016. Usage page 0xFF00 / usage 0x0001 is shared.
+BOOT_INTERFACES = (
+    (0x04FE, 0x0015, 0xFF00, 1),
+    (0x04FE, 0x0016, 0xFF00, 1),
+)
 APP_INTERFACES = (
     (0x04FE, 0x0016, 0xFF60, 0x61),
     (0xCAFE, 0x4015, 0xFF60, 0x61),
@@ -111,7 +116,7 @@ def find_device(hid, identities):
 def device_action(args) -> None:
     import hid
 
-    identities = APP_INTERFACES if args.command == "enter" else (BOOT_INTERFACE,)
+    identities = APP_INTERFACES if args.command == "enter" else BOOT_INTERFACES
     if args.command == "flash":
         image = args.image.read_bytes()
         validate_image(image)
