@@ -555,13 +555,11 @@ void matrix_task(void *pvParameters) {
         sof_lock_note_work(sof_fire);
 #endif
 #if MATRIX_SCAN_PRIO != TASK_PRIO_MATRIX
+        // Lowering the running task's priority already requests PendSV.
         vTaskPrioritySet(NULL, TASK_PRIO_MATRIX);
-#endif
-        // Keep the next timer notification. Discarding it here forces a
-        // nearly-1-ms scan to wait for the following tick, halving throughput.
-        // HHKB shares priority with USB/key processing, so this yield gives
-        // ready consumers time even when acquisition overruns its period.
+#else
         taskYIELD();
+#endif
     }
 }
 
