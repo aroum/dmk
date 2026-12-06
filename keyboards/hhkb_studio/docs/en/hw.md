@@ -1,6 +1,6 @@
 # HHKB Studio hardware
 
-The initial DMK target is the US ANSI PD-ID100B. The pin tables come from stock B0.09 (B009), and the live results below were reported on a PD-ID100 revision A2. The JP PD-ID120 B2.09 (B209) image is a reference for future JIS support. Its physical matrix and recovery procedure still need board validation.
+The initial DMK target is the US ANSI PD-ID100B. The pin tables come from stock B0.09 (B009), and the live results below were reported on a PD-ID100 revision A2. The JP PD-ID120 B209 image uses the same logical GPIO tables. Its distinct default keymap starts at `0x0801DC74` and provides the basis for the provisional JIS DMK build. Physical switch assignments and the update procedure still need JIS board validation.
 
 ## Main controller and USB
 
@@ -19,7 +19,7 @@ Ranges are start-inclusive and end-exclusive.
 - Stock code references settings at `0x0802F000` and `0x0802F108`. Treat `0x0802F000` as the provisional upper bound for the DMK application and leave settings allocation and updater erase bounds to validation. Stock also accesses an external I²C EEPROM at `0x54`.
 - The stock update container holds six payloads: `MAIN` for the STM32, `BT` for the Nordic radio, and `TP1`–`TP4` for the gesture controllers. DMK bring-up targets `MAIN` only.
 
-The A2 dossier records a successful PFU HID update to a custom prober and a return to stock B0.09 through the prober's bootloader handoff. A private bootloader and full-flash backup are available in the research folder. Stock restore after an application that fails before handoff remains unverified. RDP regression mass-erases flash, including the PFU loader.
+The A2 dossier records a successful PFU HID update to a custom prober and a return to stock B0.09 through the prober's bootloader handoff. The local backups include the PFU loader and a 226,616-byte flash dump. The dump covers less than the 262,144-byte flash address space. Stock restore after an application that fails before handoff remains unverified. RDP regression mass-erases flash, including the PFU loader.
 
 ## Mechanical switch matrix
 
@@ -35,6 +35,7 @@ B0.09 defines a logical 8 × 15 matrix. The active row is driven open-drain low 
 - Stock PS/2 pointing-stick code uses `PB5` for clock, `PB4` for data and `PA1` for active-low power control. These assignments come from disassembly and need hardware confirmation.
 - Four Cypress CY8C4014LQI-422 gesture controllers share I²C1 on `PB9` (SDA) and `PB8` (SCL). Side-left, front-left, front-right and side-right use active-low interrupt lines `PB2 PB3 PB1 PB0` and 7-bit addresses `0x08 0x09 0x0A 0x0B`, respectively. The front-right address comes from the stock table. The other three were read on A2. Sleeping pads can stretch SCL, so service the bus independently of matrix scanning.
 - The Nordic nRF52 radio runs a separate image above its SoftDevice. Stock uses USART2 on `PA2` (TX) and `PA3` (RX) at 115200 baud, 8N1. The exact radio variant and the role of its `PB6` control line still need confirmation.
+- The stock battery path samples `PA0` (ADC1 input 5) with the divider enabled by active-low `PD2`. `PC5` reads USB VBUS and is a stock wake input. Verify the divider scale, current draw and wake behavior on hardware.
 - Four RGB LEDs use `PA4–PA7` as selects, `PA8–PA10` as color lines, and `PA14` as the rail gate. The DIP block (SW2) has six positions. Its complete mapping is open.
 
 ## Sources
@@ -44,3 +45,4 @@ B0.09 defines a logical 8 × 15 matrix. The active row is driven open-drain low 
 - [A2 update and restoration tests](https://github.com/Larandar/hhkb-studio-re/blob/main/docs/flash-path.md)
 - [A2 gesture-pad bus and timing](https://github.com/Larandar/hhkb-studio-re/blob/main/docs/touchpad-protocol.md)
 - [A2 Bluetooth host transport](https://github.com/Larandar/hhkb-studio-re/blob/main/docs/bt-protocol.md)
+- [Stock GPIO and power handling](https://github.com/Larandar/hhkb-studio-re/blob/main/docs/stock-firmware.md)

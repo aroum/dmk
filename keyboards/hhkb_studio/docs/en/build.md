@@ -1,0 +1,70 @@
+# Build and verify HHKB Studio firmware
+
+The default build targets ANSI PD-ID100B. A provisional JIS build targets
+PD-ID120. Both use the six-row mechanical scanner, a Fn layer and three
+physical mouse buttons. The center button sends
+middle-click during bring-up. The PS/2 stick sends relative pointer movement.
+Stock gesture strips send one scroll step per accepted movement event. The side
+strips scroll vertically and the front strips scroll horizontally. Stick
+initialization, touch direction and first touch after idle need hardware
+validation. The USB IDs are `CAFE:4015` for ANSI and `CAFE:4016` for JIS.
+
+Install CMake, Arm GNU Toolchain and Python 3. Use a dedicated build directory.
+
+```sh
+git submodule update --init --recursive platforms/raspberrypi/pico-sdk
+./build_all.sh -b hhkb_studio --build-dir build/hhkb-studio
+./build_all.sh -b hhkb_studio -d STUDIO_JIS --build-dir build/hhkb-studio-jis
+```
+
+CMake fetches the pinned STM32L4 CMSIS device package from ST on the first build.
+To use an existing checkout offline, configure CMake with
+`-DFETCHCONTENT_SOURCE_DIR_STUDIO_CMSIS_L4=/path/to/cmsis-device-l4`. Use the
+revision pinned in `platform/platform.cmake`.
+
+The build generates an ELF, a raw application `.bin` and a packaged `.main.bin`.
+Use the packaged image for PFU HID transfers. Select the image for the board's
+layout. The shared PFU boot USB identity does not identify the physical layout. Inspect it without opening any USB
+device.
+
+```sh
+python3 keyboards/hhkb_studio/tools/firmup.py inspect \
+    build/hhkb-studio/dmk_hhkb_studio_stm32l433.main.bin
+python3 -m unittest discover -s tests/hhkb_studio
+```
+
+## Bluetooth and battery operation
+
+DMK sends keyboard, mouse and consumer HID through the stock nRF52 firmware
+when Bluetooth is connected and USB is unavailable. An enumerated USB host has
+priority. Hold Fn and Control, then press 1 through 4 to request an existing
+slot. Fn+Q starts pairing on slot 1 if the radio reports no existing bonds.
+With bonds present, follow Fn+Q with Fn+Control and an empty slot within
+30 seconds. A request for an occupied pairing slot is ignored. During the
+radio's passcode prompt, keyboard reports go to the radio.
+
+With no VBUS on PC5, DMK powers down the USB peripheral and HSI48 until the
+cable returns. On batteries, it enables the divider while sampling PA0, then
+releases it. Battery voltage is sent to the radio in centivolts. The conversion
+uses the scale traced in stock code and needs comparison against a meter.
+Deep stop/standby, wake sources and battery current remain to be validated
+before enabling deep sleep.
+
+## Hardware validation
+
+Before the first DMK write, complete the recovery check in the
+[implementation plan](implementation-plan.md). Confirm the board revision, a
+complete backup or an independently verified recovery route, and a standalone
+stock MAIN image for that board. The locally available 226,616-byte dump cannot
+establish coverage of the entire flash.
+
+The tool's `enter` subcommand requests PFU bootloader mode from stock or DMK
+over vendor HID. The `flash` subcommand communicates with an already active
+`04FE:0015` bootloader and sends only MAIN. It expects a standalone image with
+a valid Studio suffix. The stock multi-component installer is a separate input
+format. Both USB subcommands require the Python `hidapi` package.
+
+DMK also requests the updater when Esc is held at startup, after a HardFault,
+or after a watchdog reset caused by this firmware. These paths need hardware
+validation. A failed application that never reaches DMK startup requires an
+independent recovery route.

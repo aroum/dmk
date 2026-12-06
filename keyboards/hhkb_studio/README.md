@@ -4,12 +4,28 @@
 
 [HHKB Studio reverse engineering](https://github.com/Larandar/hhkb-studio-re)
 
-**Status:** Hardware research and USB bring-up planning
+> [!WARNING]
+> Early development firmware. The ANSI and JIS builds pass host tests and still
+> need verification on physical keyboards. Before flashing, establish a way to
+> restore stock firmware if the DMK application fails to start.
 
 The HHKB Studio uses hot-swappable mechanical switches, a pointing stick with
 three mouse buttons, four capacitive gesture pads, and USB-C and Bluetooth
 connectivity.
 
+## Implemented features
+
+- ANSI and preliminary JIS keymaps, a Fn layer, and six-row mechanical scanning.
+- USB HID keyboard, mouse, and media reports.
+- PS/2 pointing stick and three physical mouse buttons. The center button sends a middle-click.
+- Four I²C gesture pads. The side strips scroll vertically and the front strips scroll horizontally.
+- Bluetooth HID through the stock nRF52, with pairing and selection of four profiles.
+- Battery voltage reporting to the radio and USB peripheral shutdown when VBUS is absent.
+- PFU MAIN image packaging and a HID tool to validate and transfer images.
+
+Deep sleep and wake, DIP switches, and RGB status LEDs are pending.
+
+- [Build and verify the firmware](docs/en/build.md)
 - [Hardware reference](docs/en/hw.md)
 - [DMK implementation plan](docs/en/implementation-plan.md)
 
