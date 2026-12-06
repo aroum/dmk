@@ -1,12 +1,6 @@
 # HHKB model selection uses the same DEFINE list as other build features.
 if(KEYBOARD STREQUAL "hhkb_pro")
     string(REPLACE "," ";" HHKB_MODELS "${DEFINE}")
-    if("HHKB_TYPE_S" IN_LIST HHKB_MODELS OR HHKB_TYPE_S)
-        message(FATAL_ERROR "HHKB_TYPE_S was renamed to HHKB_CLASSIC_TYPE_S")
-    endif()
-    if("HHKB_STUDIO" IN_LIST HHKB_MODELS)
-        message(FATAL_ERROR "HHKB Studio selector is reserved pending board and layout verification")
-    endif()
     if("HHKB_CLASSIC" IN_LIST HHKB_MODELS AND
        ("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS OR "HHKB_HYBRID" IN_LIST HHKB_MODELS))
         message(FATAL_ERROR "Choose only one HHKB model selector")
