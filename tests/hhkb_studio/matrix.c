@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <setjmp.h>
+#include <string.h>
 
 #include "config.h"
 #include "FreeRTOS.h"
@@ -8,6 +9,7 @@
 #include "keys.h"
 #include "layers.h"
 #include "matrix.h"
+#include "vial.h"
 
 void matrix_init(void);
 void matrix_scan(void);
@@ -27,6 +29,10 @@ static size_t num_events;
 volatile bool usb_mounted = true;
 TickType_t g_mock_ticks;
 QueueHandle_t matrix_queue = (void *)1;
+
+vial_storage_t vial_storage;
+extern const uint32_t keymap[][NUM_KEYS];
+extern const size_t keymap_layers;
 
 void hal_gpio_init(pin_t pin) { (void)pin; }
 void hal_gpio_set_dir(pin_t pin, bool output) { (void)pin; (void)output; }
@@ -123,6 +129,11 @@ static void expect(size_t i, uint8_t row, uint8_t col, bool pressed, uint32_t ke
 int main(void) {
     matrix_init();
     layers_init();
+    // Populate the VIAL dynamic keymap from the static keymap for the host test.
+    memset(&vial_storage, 0, sizeof(vial_storage));
+    for (unsigned l = 0; l < keymap_layers && l < DYNAMIC_KEYMAP_MAX_LAYERS; ++l)
+        for (unsigned k = 0; k < NUM_KEYS; ++k)
+            vial_storage.data.keymap[l][k] = keymap[l][k];
     matrix_scan();
     assert(num_events == 0 && row_activations == 6);
     assert(keyboard_get_flat_key_index(6, 0) == -1);
