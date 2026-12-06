@@ -3,11 +3,23 @@
 #include "studio_boot_hid.h"
 #include "tusb.h"
 
+#include <string.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
 #define STUDIO_APP_BASE 0x08008400UL
 #define WATCHDOG_OWNER (*(volatile uint32_t *)0x2000FFF0UL)
 #define WATCHDOG_COOKIE 0x53545744UL
 #define STUDIO_BOOT_MARKER (*(volatile uint32_t *)0x2000FFF8UL)
 #define STUDIO_BOOT_MODE (*(volatile uint32_t *)0x2000FFFCUL)
+
+// Recovery fallback: if VBUS is present but the device never enumerates within
+// this window, jump to the PFU bootloader so the image can be replaced. Battery
+// / Bluetooth operation (no VBUS) is never forced into recovery.
+#ifndef STUDIO_USB_ENUM_TIMEOUT_MS
+#define STUDIO_USB_ENUM_TIMEOUT_MS 20000
+#endif
 
 static void watchdog_start(void) {
     const uint32_t reset_flags = RCC->CSR;
@@ -147,21 +159,112 @@ void USB_IRQHandler(void) {
     tud_int_handler(0);
 }
 
+static bool usb_ever_mounted;
+
 void platform_idle_hook(void) {
     IWDG->KR = 0xAAAA;
+
+    if (tud_mounted()) {
+        usb_ever_mounted = true;
+    } else if (!usb_ever_mounted && studio_vbus_present() &&
+               xTaskGetTickCount() >= pdMS_TO_TICKS(STUDIO_USB_ENUM_TIMEOUT_MS)) {
+        platform_bootloader_jump();
+    }
+
     __WFI();
 }
 
-const uint8_t studio_boot_report[25] = {
-    0x06, 0x60, 0xFF, // Vendor usage page 0xFF60
-    0x09, 0x61, 0xA1, 0x01,
-    0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x20,
-    0x09, 0x62, 0x81, 0x02,
-    0x09, 0x63, 0x91, 0x02, 0xC0,
+// Vendor HID report descriptor (usage page 0xFF60 / usage 0x0061, 32-byte
+// in/out), recovered verbatim from stock B009 MAIN.
+const uint8_t studio_boot_report[34] = {
+    0x06, 0x60, 0xFF, 0x09, 0x61, 0xA1, 0x01,
+    0x09, 0x62, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x95, 0x20, 0x75, 0x08, 0x81, 0x02,
+    0x09, 0x63, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x95, 0x20, 0x75, 0x08, 0x91, 0x02,
+    0xC0,
 };
 
+// Identity fields reported to the official PFU keymap tool. The firmware
+// version is deliberately below every stock release so the tool offers stock as
+// an update, giving a one-click restore path back to factory firmware.
+static const uint8_t DMK_PRODUCT[12] = "HHKB-Studio";
+static const uint8_t DMK_MODEL[10] = "PD-ID100B";
+static const uint8_t DMK_SERIAL[11] = "A000000000";
+static const uint8_t DMK_LAYOUT[3] = "US";
+static const uint8_t DMK_BOOT_VERSION[4] = {0x41, 0x30, 0x30, 0x31}; /* "A001" */
+static const uint8_t DMK_APP_VERSION[4] = {0x42, 0x30, 0x30, 0x38};  /* "B008" */
+
+static uint8_t s_tx[32];
+static volatile uint8_t s_tx_pending;
+static uint8_t s_itf;
+static volatile uint8_t s_handoff;
+static TickType_t s_handoff_at;
+
+static void reply_get(uint16_t code) {
+    memset(s_tx, 0, sizeof s_tx);
+    s_tx[0] = 0x02;
+    s_tx[1] = (uint8_t)(code >> 8);
+    s_tx[2] = (uint8_t)(code & 0xFF);
+    switch (code) {
+    case 0x1001: /* product name */
+        memcpy(s_tx + 3, DMK_PRODUCT, sizeof DMK_PRODUCT);
+        break;
+    case 0x1005: /* model name */
+        memcpy(s_tx + 3, DMK_MODEL, sizeof DMK_MODEL);
+        break;
+    case 0x1007: /* serial number */
+        memcpy(s_tx + 3, DMK_SERIAL, sizeof DMK_SERIAL);
+        break;
+    case 0x1002: /* keyboard layout */
+        memcpy(s_tx + 3, DMK_LAYOUT, sizeof DMK_LAYOUT);
+        break;
+    case 0x1003: /* bootloader version */
+        memcpy(s_tx + 3, DMK_BOOT_VERSION, sizeof DMK_BOOT_VERSION);
+        break;
+    case 0x100B: /* firmware version */
+        memcpy(s_tx + 3, DMK_APP_VERSION, sizeof DMK_APP_VERSION);
+        break;
+    default:
+        break;
+    }
+    s_tx_pending = 1;
+}
+
+static void reply_empty(uint8_t cmd) {
+    memset(s_tx, 0, sizeof s_tx);
+    s_tx[0] = cmd;
+    s_tx_pending = 1;
+}
+
 void studio_boot_request(uint8_t instance, const uint8_t *report, uint16_t length) {
-    (void)instance;
-    if (length == 32 && report[0] == 0x0B && report[1] == 2)
+    s_itf = instance;
+    if (s_tx_pending || s_handoff || length < 2)
+        return;
+    switch (report[0]) {
+    case 0x0B: /* enter PFU boot mode */
+        if (length >= 2 && report[1] == 0x02) {
+            reply_empty(0x0B);
+            s_handoff = 1;
+            s_handoff_at = xTaskGetTickCount() + pdMS_TO_TICKS(50); /* let the ack reach the host */
+        }
+        break;
+    case 0x02: /* get identity */
+        if (length >= 3)
+            reply_get((uint16_t)((report[1] << 8) | report[2]));
+        break;
+    case 0x03: /* set */
+    case 0x12: /* read data */
+    case 0x13: /* write data */
+    default:
+        /* Refuse keymap/settings access; DMK owns its keymap storage. */
+        reply_empty(report[0]);
+        break;
+    }
+}
+
+void studio_boot_task(void) {
+    if (s_tx_pending && tud_mounted() && tud_hid_n_ready(s_itf) &&
+        tud_hid_n_report(s_itf, 0, s_tx, sizeof s_tx))
+        s_tx_pending = 0;
+    if (s_handoff && !s_tx_pending && (int32_t)(xTaskGetTickCount() - s_handoff_at) >= 0)
         platform_bootloader_jump();
 }
