@@ -20,7 +20,7 @@ class MatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             executable = Path(temp) / "matrix"
             subprocess.run(
-                [os.environ.get("CC", "clang"), "-std=c11", "-DNO_MACROS", *defines,
+                [os.environ.get("CC", "clang"), "-std=c11", "-DNO_MACROS", "-DMATRIX_SCAN_IRQ", *defines,
                  "-I", board, "-I", board / "platform", "-I", root / "tests/split_mocks",
                  "-I", core / "include", "-I", core / "core", "-I", core / "features",
                  "-I", core / "drivers", "-I", core / "config",

@@ -38,8 +38,8 @@ static void publish(uint16_t value, uint32_t now) {
     portYIELD_FROM_ISR(wake);
 }
 
-void EXTI9_5_IRQHandler(void) {
-    if (!(EXTI->PR1 & PS2_CLOCK_LINE))
+void studio_ps2_clock_irq(void) {
+    if (!(EXTI->PR1 & EXTI->IMR1 & PS2_CLOCK_LINE))
         return;
     EXTI->PR1 = PS2_CLOCK_LINE;
     const uint32_t now = DWT->CYCCNT;
@@ -77,8 +77,20 @@ static bool receive_value(uint16_t wanted, TickType_t timeout) {
     return xQueueReceive(samples, &sample, timeout) == pdTRUE && sample.value == wanted;
 }
 
+static void clock_irq_enable(bool enabled) {
+    // IMR1 is also changed by the matrix scanner and its IRQ.
+    taskENTER_CRITICAL();
+    if (enabled) {
+        EXTI->PR1 = PS2_CLOCK_LINE;
+        EXTI->IMR1 |= PS2_CLOCK_LINE;
+    } else {
+        EXTI->IMR1 &= ~PS2_CLOCK_LINE;
+    }
+    taskEXIT_CRITICAL();
+}
+
 static bool command(uint8_t value) {
-    EXTI->IMR1 &= ~PS2_CLOCK_LINE;
+    clock_irq_enable(false);
     hal_gpio_put(PS2_CLOCK, false);
     hal_sleep_us(120);
     xQueueReset(samples);
@@ -88,14 +100,13 @@ static bool command(uint8_t value) {
     tx_frame = value | ((!__builtin_parity((unsigned)value)) << 8) | (1U << 9);
     tx_remaining = 11;
     hal_gpio_put(PS2_DATA, false);
-    EXTI->PR1 = PS2_CLOCK_LINE;
-    EXTI->IMR1 |= PS2_CLOCK_LINE;
+    clock_irq_enable(true);
     hal_gpio_put(PS2_CLOCK, true);
 
     const bool ok = receive_value(PS2_WIRE_ACK, pdMS_TO_TICKS(30)) &&
                     receive_value(0xFA, pdMS_TO_TICKS(50));
     if (!ok) {
-        EXTI->IMR1 &= ~PS2_CLOCK_LINE;
+        clock_irq_enable(false);
         tx_remaining = 0;
         hal_gpio_put(PS2_DATA, true);
     }
@@ -111,7 +122,7 @@ static void ps2_task(void *argument) {
             receive_value(0x00, pdMS_TO_TICKS(100)) && command(0xF4)) {
             break;
         }
-        EXTI->IMR1 &= ~PS2_CLOCK_LINE;
+        clock_irq_enable(false);
         hal_gpio_put(PS2_POWER, true);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
@@ -160,7 +171,7 @@ void studio_ps2_start(void) {
     SYSCFG->EXTICR[1] = (SYSCFG->EXTICR[1] & ~SYSCFG_EXTICR2_EXTI5) | SYSCFG_EXTICR2_EXTI5_PB;
     EXTI->RTSR1 &= ~PS2_CLOCK_LINE;
     EXTI->FTSR1 |= PS2_CLOCK_LINE;
-    EXTI->IMR1 &= ~PS2_CLOCK_LINE;
+    clock_irq_enable(false);
     EXTI->PR1 = PS2_CLOCK_LINE;
     NVIC_SetPriority(EXTI9_5_IRQn, 6);
     NVIC_EnableIRQ(EXTI9_5_IRQn);

@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <setjmp.h>
 
 #include "config.h"
 #include "FreeRTOS.h"
@@ -15,7 +16,11 @@ static const pin_t rows[] = ROW_PINS;
 static const pin_t cols[] = COL_PINS;
 static uint16_t closed[6];
 static unsigned row_activations;
-static int driven_row = -1;
+static unsigned driven_rows;
+static bool exercise_wake, irq_armed, notified;
+static unsigned wake_waits;
+static bool (*irq_callback)(void);
+static jmp_buf finished;
 static matrix_event_t events[12];
 static size_t num_events;
 
@@ -37,20 +42,19 @@ void hal_gpio_put(pin_t pin, bool value) {
         ++row;
     assert(row < sizeof(rows));
     if (value) {
-        assert(driven_row == -1 || driven_row == (int)row);
-        driven_row = -1;
+        driven_rows &= ~(1U << row);
     } else {
-        assert(driven_row == -1);
-        driven_row = (int)row;
+        driven_rows |= 1U << row;
         ++row_activations;
     }
 }
 
 hal_gpio_snapshot_t hal_gpio_snapshot(void) {
-    assert(driven_row >= 0);
+    assert(driven_rows && __builtin_popcount(driven_rows) == 1);
+    const unsigned row = (unsigned)__builtin_ctz(driven_rows);
     uint32_t levels = UINT16_MAX;
     for (size_t col = 0; col < NUM_COLS; ++col) {
-        if (closed[driven_row] & (1U << col))
+        if (closed[row] & (1U << col))
             levels &= ~(1U << (cols[col] - 32U));
     }
     return (hal_gpio_snapshot_t){.p1 = levels};
@@ -65,7 +69,49 @@ BaseType_t xQueueSend(QueueHandle_t queue, const void *event, TickType_t timeout
     (void)timeout;
     assert(queue == matrix_queue && num_events < sizeof(events) / sizeof(events[0]));
     events[num_events++] = *(const matrix_event_t *)event;
+    if (exercise_wake && events[num_events - 1].pressed)
+        closed[0] = 0;
+
     return pdTRUE;
+}
+
+TaskHandle_t xTaskGetCurrentTaskHandle(void) { return (void *)1; }
+
+void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, bool (*callback)(void)) {
+    assert(count == NUM_COLS && !active_high);
+    for (size_t col = 0; col < count; ++col)
+        assert(pins[col] == cols[col]);
+    irq_callback = callback;
+}
+
+void hal_gpio_level_irq_enable(bool enabled) {
+    irq_armed = enabled;
+}
+
+void vTaskNotifyGiveFromISR(TaskHandle_t task, BaseType_t *woken) {
+    assert(task == xTaskGetCurrentTaskHandle() && !irq_armed);
+    notified = true;
+    *woken = pdTRUE;
+}
+
+uint32_t ulTaskNotifyTake(BaseType_t clear, TickType_t timeout) {
+    assert(clear && timeout == portMAX_DELAY && irq_armed);
+    assert(driven_rows == (1U << sizeof(rows)) - 1U);
+    if (++wake_waits == 2) {
+        assert(num_events == 2);
+        longjmp(finished, 1);
+    }
+    assert(num_events == 0);
+    closed[0] = 1; // Key closes while all rows are asserted.
+    irq_armed = false; // One-shot HAL disarms before notifying.
+    assert(irq_callback() && notified);
+    notified = false;
+    return 1;
+}
+
+static void scan_debounced(void) {
+    for (unsigned i = 0; i < 6; ++i)
+        matrix_scan();
 }
 
 static void expect(size_t i, uint8_t row, uint8_t col, bool pressed, uint32_t keycode) {
@@ -95,6 +141,8 @@ int main(void) {
 #endif
     closed[fn_row] = 1U << fn_col;
     matrix_scan();
+    assert(num_events == 0);
+    scan_debounced();
     assert(num_events == 3);
     expect(0, 2, 0, true, K_LCTL);
     expect(1, 2, 1, true, K_A);
@@ -103,7 +151,7 @@ int main(void) {
     layers_on(1);
     closed[0] = 1U << 1;
     closed[5] = 7U << 4;
-    matrix_scan();
+    scan_debounced();
     assert(num_events == 7);
     expect(3, 0, 1, true, K_F1);
     expect(4, 5, 4, true, MS_BTN1);
@@ -112,11 +160,21 @@ int main(void) {
 
     closed[0] = 0;
     closed[fn_row] = 0;
-    for (unsigned i = 0; i < 6; ++i)
-        matrix_scan();
+    scan_debounced();
     assert(num_events == 9);
-    expect(7, fn_row, fn_col, false, MO(1));
-    expect(8, 0, 1, false, K_F1);
+    expect(7, 0, 1, false, K_F1);
+    expect(8, fn_row, fn_col, false, MO(1));
     layers_off(1);
     assert(layers_lookup_key(0, 1) == K_1);
+
+    // Release the remaining keys, then exercise sleep, wake and rearm.
+    closed[2] = closed[5] = 0;
+    num_events = 0;
+    scan_debounced();
+    num_events = 0;
+    exercise_wake = true;
+    if (setjmp(finished) == 0)
+        matrix_task(NULL);
+    expect(0, 0, 0, true, K_ESC);
+    expect(1, 0, 0, false, K_ESC);
 }

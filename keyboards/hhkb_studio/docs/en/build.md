@@ -33,6 +33,15 @@ python3 keyboards/hhkb_studio/tools/firmup.py inspect \
 python3 -m unittest discover -s tests/hhkb_studio
 ```
 
+## Matrix wake
+
+DMK uses its IRQ scanner on both layouts. With no debounced key held and no
+transition awaiting debounce, the scanner asserts the rows and waits for a
+column to go low. Eleven columns use EXTI. TIM6 samples the GPIO levels every
+1 ms while waiting, covering PC0–PC3 because those EXTI lines belong to the
+gesture pads on port B. Once awake, the scanner uses the 1 ms debounce cadence
+on both USB and Bluetooth. Check wake and key timing for both groups on hardware.
+
 ## Bluetooth and battery operation
 
 DMK sends keyboard, mouse and consumer HID through the stock nRF52 firmware

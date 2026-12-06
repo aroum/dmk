@@ -202,7 +202,9 @@ void hal_gpio_pull_up(pin_t gpio);
 
 #if defined(MCU_rp2040) || defined(MCU_rp2350) || defined(MCU_nrf52840) || defined(MCU_baikal)
 #define HAL_GPIO_LEVEL_IRQ_SUPPORTED 1
+#endif
 
+#ifdef HAL_GPIO_LEVEL_IRQ_SUPPORTED
 // Configure a persistent pin group for one-shot level interrupts. The HAL
 // disarms the group before invoking the callback in interrupt context. The
 // callback returns true if the scheduler should run a woken task.

@@ -3,6 +3,8 @@
 // hal_gpio.h supplies pin_t and hal_gpio_snapshot_t before including this file.
 #include "stm32l4xx.h"
 
+#define HAL_GPIO_LEVEL_IRQ_SUPPORTED 1
+
 static inline GPIO_TypeDef *studio_gpio_port(pin_t pin) {
     return (GPIO_TypeDef *)(GPIOA_BASE + 0x400U * (pin / 16U));
 }

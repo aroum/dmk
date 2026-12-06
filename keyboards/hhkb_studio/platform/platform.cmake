@@ -37,6 +37,7 @@ set(PLATFORM_SRC
     "${RTOS_PORT}/port.c"
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/studio_pointer.c"
+    "${PLATFORM_DIR}/studio_matrix_irq.c"
     "${PLATFORM_DIR}/studio_ps2.c"
     "${PLATFORM_DIR}/studio_pads.c"
     "${PLATFORM_DIR}/studio_radio.c"

@@ -15,7 +15,7 @@ connectivity.
 
 ## Implemented features
 
-- ANSI and preliminary JIS keymaps, a Fn layer, and six-row mechanical scanning.
+- ANSI and preliminary JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
 - USB HID keyboard, mouse, and media reports.
 - PS/2 pointing stick and three physical mouse buttons. The center button sends a middle-click.
 - Four I²C gesture pads. The side strips scroll vertically and the front strips scroll horizontally.

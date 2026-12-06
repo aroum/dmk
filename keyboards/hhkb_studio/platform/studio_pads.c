@@ -167,7 +167,9 @@ void studio_pads_start(void) {
         hal_gpio_init(STUDIO_PIN_B(pin));
         hal_gpio_pull_up(STUDIO_PIN_B(pin));
     }
+    taskENTER_CRITICAL();
     EXTI->IMR1 &= ~PAD_IRQ_MASK;
+    taskEXIT_CRITICAL();
     SYSCFG->EXTICR[0] = 0x1111; // EXTI0–3 on GPIOB.
     EXTI->RTSR1 &= ~PAD_IRQ_MASK;
     EXTI->FTSR1 |= PAD_IRQ_MASK;
@@ -175,7 +177,9 @@ void studio_pads_start(void) {
 
     pad_task = xTaskCreateStatic(pads_task, "studio-pads", sizeof(stack) / sizeof(stack[0]), NULL,
                                TASK_PRIO_DEF, stack, &task);
+    taskENTER_CRITICAL();
     EXTI->IMR1 |= PAD_IRQ_MASK;
+    taskEXIT_CRITICAL();
     for (IRQn_Type irq = EXTI0_IRQn; irq <= EXTI3_IRQn; ++irq) {
         NVIC_SetPriority(irq, 6);
         NVIC_EnableIRQ(irq);
