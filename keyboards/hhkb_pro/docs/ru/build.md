@@ -52,7 +52,7 @@ PowerShell (Windows):
 .\build_all.ps1 -Keyboard hhkb_pro -Define HHKB_HYBRID,HHKB_JIS -Clean
 ```
 
-После сборки бинарник упаковывается в финальный контейнер поверх оригинальной прошивки PFU скриптом `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (подробнее ниже в разделе [Патчинг прошивки Hybrid](#патчинг-прошивки-hybrid-python-cli)).
+После сборки бинарник упаковывается в финальный контейнер поверх оригинальной прошивки PFU скриптом `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py` (подробнее ниже в разделе [Патчинг прошивки Hybrid](#hybrid-local-patching)).
 
 STM32L072 выбирается через `DEFAULT_MCU` в конфигурации клавиатуры, поэтому в команде сборки не нужен аргумент MCU. В каталоге результата создаются контейнер `.hfb` для PFU и сырой `.bin` для Bank 2; сборка не прошивает клавиатуру.
 
@@ -78,7 +78,7 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_pro/via.json keyboards/hhkb_pro/vial.json
 ```
 
-Формат контейнеров HFB и контрольные суммы CRC-16/MCRF4XX описаны в разделе [Перед прошивкой](install.md#перед-прошивкой), а потребление памяти Flash/RAM в Bank 2 — в [Конфигурации](config.md#потребление-памяти-flash-и-ram).
+Формат контейнеров HFB и контрольные суммы CRC-16/MCRF4XX описаны в разделе [Перед прошивкой](install.md#подготовка), а потребление памяти Flash/RAM в Bank 2 — в [Конфигурации](config.md#потребление-памяти-flash-и-ram).
 
 ## GitHub Actions и готовые релизы
 

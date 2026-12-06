@@ -102,7 +102,7 @@ Count pads from left to right with **CN3** at the bottom and its key notch facin
 
 #### Back up with SWD
 
-The [backup_jlink.sh](../../tools/backup_jlink.sh) script dumps Flash, EEPROM, and Option Bytes via `JLinkExe`:
+The `backup_jlink.sh` script dumps Flash, EEPROM, and Option Bytes via `JLinkExe`:
 
 ```bash
 ./keyboards/hhkb_pro/tools/backup_jlink.sh
