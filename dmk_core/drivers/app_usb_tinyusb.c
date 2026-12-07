@@ -51,6 +51,11 @@ static uint8_t s_keyboard_queue_storage[KEYBOARD_REPORT_QUEUE_LENGTH * sizeof(qu
 static QueueHandle_t s_keyboard_queue;
 static USB_HID_KeyboardReport_TypeDef s_latest_keyboard_report = {.ReportID = 1};
 static uint16_t s_latest_consumer;
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+static bool s_output_enabled = true;
+static uint8_t s_latest_mouse_buttons;
+static bool s_output_mouse_pending;
+#endif
 
 #ifndef KEYBOARD_REPORT_ENQUEUE_TRIES
 #define KEYBOARD_REPORT_ENQUEUE_TRIES 8
@@ -85,12 +90,38 @@ void USB_HID_ResyncKeyboard(void) {
     taskENTER_CRITICAL();
     queued_key_report_t keyboard = {.report_id = 1, .keyboard = s_latest_keyboard_report};
     queued_key_report_t consumer = {.report_id = 2, .consumer = s_latest_consumer};
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    if (!DMK_USB_HID_OUTPUT_ENABLED()) {
+        keyboard.keyboard = (USB_HID_KeyboardReport_TypeDef){.ReportID = 1};
+        consumer.consumer = 0;
+    }
+#endif
     // Keep reset and both nonblocking sends atomic with queue producers.
     xQueueReset(s_keyboard_queue);
     xQueueSend(s_keyboard_queue, &keyboard, 0);
     xQueueSend(s_keyboard_queue, &consumer, 0);
     taskEXIT_CRITICAL();
 }
+
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+// The USB owner task performs both release and resync, retaining the physical
+// state while another transport is selected. Never replay relative motion.
+static void usb_output_task(void) {
+    taskENTER_CRITICAL();
+    const bool enabled = DMK_USB_HID_OUTPUT_ENABLED();
+    if (enabled != s_output_enabled) {
+        s_output_enabled = enabled;
+        s_resync_pending = false;
+        USB_HID_ResyncKeyboard();
+        s_output_mouse_pending = true;
+    }
+    if (s_output_mouse_pending && tud_mounted() && !tud_suspended() && tud_hid_ready()) {
+        if (tud_hid_mouse_report(3, enabled ? s_latest_mouse_buttons : 0, 0, 0, 0, 0))
+            s_output_mouse_pending = false;
+    }
+    taskEXIT_CRITICAL();
+}
+#endif
 
 static void usb_keyboard_flush(void) {
     queued_key_report_t report;
@@ -105,6 +136,18 @@ static void usb_keyboard_flush(void) {
     if (!s_keyboard_queue || !tud_mounted() || tud_suspended() || !tud_hid_ready() ||
         xQueuePeek(s_keyboard_queue, &report, 0) != pdTRUE)
         return;
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    taskENTER_CRITICAL();
+    // A radio action may have changed routing since usb_output_task ran.
+    if (DMK_USB_HID_OUTPUT_ENABLED() != s_output_enabled) {
+        taskEXIT_CRITICAL();
+        return;
+    }
+    if (!s_output_enabled) {
+        report.keyboard = (USB_HID_KeyboardReport_TypeDef){.ReportID = 1};
+        report.consumer = 0;
+    }
+#endif
     bool sent = report.report_id == 1 ? tud_hid_keyboard_report(1, report.keyboard.Modifier, report.keyboard.Keycodes)
                                       : tud_hid_report(2, &report.consumer, sizeof(report.consumer));
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
@@ -120,9 +163,16 @@ static void usb_keyboard_flush(void) {
             usb_keyboard_report_armed();
         xQueueReceive(s_keyboard_queue, &report, 0);
     }
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    taskEXIT_CRITICAL();
+#endif
 }
 
 static bool usb_enqueue_key_report(const queued_key_report_t *report) {
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    if (!DMK_USB_HID_OUTPUT_ENABLED())
+        return true;
+#endif
     if (tud_suspended()) {
         // Issue USB Remote Wakeup when power saving is off or the host armed remote wakeup.
         if (!keyboard_power_saving_enabled() || usb_remote_wakeup_enabled()) {
@@ -231,6 +281,9 @@ static void usb_device_task(void *param) {
             rgb_resume();
             no_host_suspended = false;
         }
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+        usb_output_task();
+#endif
         usb_keyboard_flush();
         platform_usb_midi_poll();
         if (!keyboard_paranoid_mode()) {
@@ -362,6 +415,11 @@ bool USB_HID_SendConsumerReport(uint16_t usage) {
 }
 
 bool USB_HID_SendMouseReport(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, int8_t pan) {
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    taskENTER_CRITICAL();
+    s_latest_mouse_buttons = buttons;
+    taskEXIT_CRITICAL();
+#endif
 #ifdef DMK_ALTERNATE_HID_REPORT
     const uint8_t payload[] = {buttons, (uint8_t)x, (uint8_t)y, (uint8_t)wheel, (uint8_t)pan};
     if (DMK_ALTERNATE_HID_REPORT(3, payload, sizeof(payload)))
@@ -370,7 +428,15 @@ bool USB_HID_SendMouseReport(uint8_t buttons, int8_t x, int8_t y, int8_t wheel, 
     if (!usb_hid_wait_ready(2)) {
         return false;
     }
+#ifdef DMK_USB_HID_OUTPUT_ENABLED
+    taskENTER_CRITICAL();
+    // Do not send to USB if a profile switch happened during the ready wait.
+    const bool sent = !DMK_USB_HID_OUTPUT_ENABLED() || tud_hid_mouse_report(3, buttons, x, y, wheel, pan);
+    taskEXIT_CRITICAL();
+    return usb_hid_complete_send(sent);
+#else
     return usb_hid_complete_send(tud_hid_mouse_report(3, buttons, x, y, wheel, pan));
+#endif
 }
 
 #ifndef NO_GAMEPAD

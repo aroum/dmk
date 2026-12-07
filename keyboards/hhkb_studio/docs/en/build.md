@@ -44,13 +44,33 @@ on both USB and Bluetooth. Check wake and key timing for both groups on hardware
 
 ## Bluetooth and battery operation
 
-DMK sends keyboard, mouse and consumer HID through the stock nRF52 firmware
-when Bluetooth is connected and USB is unavailable. An enumerated USB host has
-priority. Hold Fn and Control, then press 1 through 4 to request an existing
-slot. Fn+Q starts pairing on slot 1 if the radio reports no existing bonds.
-With bonds present, follow Fn+Q with Fn+Control and an empty slot within
-30 seconds. A request for an occupied pairing slot is ignored. During the
-radio's passcode prompt, keyboard reports go to the radio.
+Studio follows the Hybrid output policy, using the Studio's stock UART radio
+protocol. On USB power, USB is the default output. Selecting or pairing a BLE
+profile explicitly selects Bluetooth even with a USB host connected. Link loss
+keeps that output selected: keys do not fall back to the USB computer while the
+Bluetooth computer reconnects. On battery, Bluetooth is always the output.
+
+Use the remappable custom keys in VIA/Vial/DIA: BLE 1–4 selects an existing bond,
+Pair 1–4 starts pairing, Next Profile advances once (4 wraps to 1), Pair Last
+pairs the remembered profile, and BT/USB switches outputs. Selecting an empty
+slot is ignored; use its Pair key explicitly. Pairing may replace a bond in the
+selected slot, so it is not used for reconnection. The former hardcoded Fn+Q
+and Fn+Control+number shortcuts are not installed.
+
+BT/USB returns to the remembered profile. On battery it keeps Bluetooth working
+and selects USB for the next cable connection. Unplugging USB requests the last
+profile; plugging it in selects USB unless Bluetooth was explicitly selected
+while USB-powered. Accepted profile selections are saved through the existing
+Vial storage task (spare settings index 24); allow its deferred save to finish
+before removing power. The default before any saved selection is profile 1.
+This does not reset the keymap, change pointing-stick speed, or erase radio bonds.
+
+The previous output receives released keyboard, consumer and mouse-button states
+when changing hosts. The new link receives current held state; old pointer
+movement is never replayed. Reconnection retries target the remembered bond,
+leave an active pairing attempt alone, and never start pairing automatically.
+Passkey digits use the stock radio command FIFO so fast/repeated digits are not
+overwritten; Backspace/Delete and keypad digits are passed through too.
 
 With no VBUS on PC5, DMK powers down the USB peripheral and HSI48 until the
 cable returns. On batteries, it enables the divider while sampling PA0, then
@@ -58,6 +78,14 @@ releases it. Battery voltage is sent to the radio in centivolts. The conversion
 uses the scale traced in stock code and needs comparison against a meter.
 Deep stop/standby, wake sources and battery current remain to be validated
 before enabling deep sleep.
+
+The same select/pair actions are also available as remappable custom keycodes
+(VIA 0x7E02..0x7E10): Select 1..4, Pair 1..4, Show Battery, Pair Last, Show
+Profile, Next Profile, and a BT/USB output toggle. Power off and sleep are
+reserved but not implemented because their nRF52 command bytes are not known.
+Show Battery and Show Profile drive the status RGB LEDs (PA4..PA7 selects,
+PA8..PA10 colors, PA14 rail gate); taking those pins makes SWCLK (PA14)
+unavailable, matching the stock firmware.
 
 ## Hardware validation
 

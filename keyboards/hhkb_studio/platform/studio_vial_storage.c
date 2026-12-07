@@ -6,8 +6,11 @@
 // VIAL custom-value protocol. This file is compiled only for hhkb_studio, so it
 // does not affect any other keyboard.
 #include "studio_pointer.h"
+#include "studio_radio.h"
 
 #include "stm32l4xx.h"
+#include "FreeRTOS.h"
+#include "task.h"
 #include "vial.h"
 
 #include <stdbool.h>
@@ -25,6 +28,8 @@
 // Pointer speed lives in a spare slot of the VIAL settings block.
 #define STUDIO_POINTER_SPEED_SETTING 21
 #define STUDIO_POINTER_SPEED_DEFAULT 100
+// Unused by Vial QS IDs; do not use 22 (permissive hold) or 25 (quick tap).
+#define STUDIO_BT_SLOT_SETTING 24
 // Mirrors VIAL_SETTINGS_MAGIC in dmk_core/features/vial.c (not exported).
 #define STUDIO_SETTINGS_MAGIC UINT32_C(0x51534D31)
 
@@ -80,6 +85,39 @@ static void flash_program_storage(void) {
     FLASH->CR |= FLASH_CR_LOCK;
 }
 
+static volatile uint8_t pending_bt_slot = 0xff;
+
+uint8_t studio_radio_last_slot(void) {
+    if (pending_bt_slot < 4)
+        return pending_bt_slot;
+    const uint16_t slot = vial_settings_value(STUDIO_BT_SLOT_SETTING, 0);
+    return slot < 4 ? (uint8_t)slot : 0;
+}
+
+void studio_radio_save_slot(uint8_t slot) {
+    if (slot < 4)
+        pending_bt_slot = slot;
+}
+
+// Commit settings from the USB/storage owner task, never concurrently with
+// its flash writer. On battery that task still services Vial storage.
+void vial_keyboard_eeprom_task(void) {
+    taskENTER_CRITICAL();
+    const uint8_t slot = pending_bt_slot;
+    pending_bt_slot = 0xff;
+    taskEXIT_CRITICAL();
+    if (slot > 3)
+        return;
+    if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+        memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+        vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+    }
+    if (vial_storage.data.settings[STUDIO_BT_SLOT_SETTING] != slot + 1U) {
+        vial_storage.data.settings[STUDIO_BT_SLOT_SETTING] = (uint16_t)slot + 1U;
+        vial_eeprom_save();
+    }
+}
+
 bool vial_platform_storage_load(void) {
     vial_load_stored_data((const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR);
 #ifdef DMK_VIAL_SETTINGS
@@ -106,6 +144,13 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return false;
 
     const uint8_t id = request[2];
+#ifdef STUDIO_RADIO_DIAGNOSTICS
+    if (id == 72) {
+        if (op != 0x08) return false; // Strictly GET-only
+        studio_radio_diagnostics(request, response);
+        return true;
+    }
+#endif
     if (id == STUDIO_VIAL_RESET_ID) {
         if (op == 0x08) {
             response[3] = 0;
