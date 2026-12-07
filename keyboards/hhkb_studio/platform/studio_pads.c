@@ -141,12 +141,21 @@ static void pads_task(void *argument) {
                 continue;
             }
             const int16_t delta = studio_pad_step(frame);
-            const int16_t step = (delta > 0) - (delta < 0);
-            // Side strips scroll vertically; the two front strips pan.
-            if (pad == 0 || pad == 3)
-                studio_pointing_scroll(step, 0);
+            if (delta == 0)
+                continue;
+            // Side strips slide up/down; the two front strips slide left/right.
+            // Each (pad, direction) is a distinct remappable virtual key.
+            const bool positive = delta > 0;
+            uint8_t gesture;
+            if (pad == 0)
+                gesture = positive ? STUDIO_PAD_GESTURE_P0_UP : STUDIO_PAD_GESTURE_P0_DOWN;
+            else if (pad == 3)
+                gesture = positive ? STUDIO_PAD_GESTURE_P3_UP : STUDIO_PAD_GESTURE_P3_DOWN;
+            else if (pad == 1)
+                gesture = positive ? STUDIO_PAD_GESTURE_P1_RIGHT : STUDIO_PAD_GESTURE_P1_LEFT;
             else
-                studio_pointing_scroll(0, step);
+                gesture = positive ? STUDIO_PAD_GESTURE_P2_RIGHT : STUDIO_PAD_GESTURE_P2_LEFT;
+            studio_pad_scroll_pulse(gesture);
         }
         pending = 0;
         xTaskNotifyWait(0, UINT32_MAX, &pending, portMAX_DELAY);

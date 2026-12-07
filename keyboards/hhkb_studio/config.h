@@ -86,6 +86,8 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(4, 8) = K_RGUI, K_RALT,
         S(5, 4) = MS_BTN1, MS_BTN3, MS_BTN2,
         S(5, 7) = MS_BTN1,
+        S(5, 8) = MS_WH_UP, MS_WH_DOWN, MS_WH_UP, MS_WH_DOWN,
+        S(4, 10) = MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT,
     },
     {
         S(0, 0) = K_TRNS, K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12, K_INS, K_DEL,

@@ -7,30 +7,28 @@ void keyboard_platform_init(void);
 void keyboard_platform_tick(TickType_t now);
 
 static unsigned initialized;
-static int8_t x_report, y_report, wheel_report, pan_report;
+static int8_t x_report, y_report;
 
 void studio_ps2_start(void) { ++initialized; }
 void studio_pads_start(void) { ++initialized; }
 void studio_radio_start(void) { ++initialized; }
+void studio_led_init(void) { ++initialized; }
 
 void mouse_move(int8_t x, int8_t y) {
     x_report = x;
     y_report = y;
 }
 
-void mouse_scroll(int8_t wheel, int8_t pan) {
-    wheel_report = wheel;
-    pan_report = pan;
-}
-
-// Stick-click injection mocks: verify the PS/2 button maps to the virtual
-// matrix slot and flows through process_key_event.
+// Synthetic-key injection mocks: verify each virtual slot resolves through
+// keyboard_resolve_pressed_key and flows through process_key_event.
 static uint32_t last_injected_key;
 static bool last_injected_pressed;
+static unsigned injected_count;
 
 uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
-    assert(row == STUDIO_STICK_CLICK_ROW && col == STUDIO_STICK_CLICK_COL);
-    return 0x12345678; // sentinel resolved keycode
+    (void)row;
+    (void)col;
+    return 0x1000U | ((uint32_t)row << 4) | col; // distinct sentinel per slot
 }
 
 void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
@@ -38,6 +36,7 @@ void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
     (void)col;
     last_injected_key = key;
     last_injected_pressed = pressed;
+    ++injected_count;
 }
 
 static void test_ps2(void) {
@@ -80,29 +79,41 @@ static void test_pads(void) {
 
 static void test_dispatch(void) {
     keyboard_platform_init();
-    assert(initialized == 3);
+    assert(initialized == 4);
     studio_pointing_motion(200, -100);
     studio_pointing_motion(-30, -50);
-    studio_pointing_scroll(1, 0);
-    studio_pointing_scroll(0, -1);
     keyboard_platform_tick(0);
     assert(x_report == 127 && y_report == -127);
-    assert(wheel_report == 1 && pan_report == -1);
     keyboard_platform_tick(4);
     assert(x_report == 43 && y_report == -23);
 }
 
 static void test_stick_click(void) {
+    const uint32_t sentinel = 0x1000U | ((uint32_t)STUDIO_STICK_CLICK_ROW << 4) | STUDIO_STICK_CLICK_COL;
+    injected_count = 0;
     last_injected_key = 0;
     last_injected_pressed = false;
 
     studio_pointing_button(true);
     keyboard_platform_tick(0);
-    assert(last_injected_key == 0x12345678 && last_injected_pressed);
+    assert(last_injected_key == sentinel && last_injected_pressed);
+    assert(injected_count == 1);
 
     studio_pointing_button(false);
     keyboard_platform_tick(0);
-    assert(last_injected_key == 0x12345678 && !last_injected_pressed);
+    assert(last_injected_key == sentinel && !last_injected_pressed);
+    assert(injected_count == 2);
+}
+
+static void test_pad_scroll(void) {
+    injected_count = 0;
+    last_injected_key = 0;
+    studio_pad_scroll_pulse(STUDIO_PAD_GESTURE_P0_UP);
+    studio_pad_scroll_pulse(STUDIO_PAD_GESTURE_P2_RIGHT);
+    keyboard_platform_tick(0);
+    // Two pulses -> two press + two release events; last is P2_RIGHT (4,13).
+    assert(injected_count == 4);
+    assert(last_injected_key == (0x1000U | (4U << 4) | 13U));
 }
 
 int main(void) {
@@ -110,4 +121,5 @@ int main(void) {
     test_pads();
     test_dispatch();
     test_stick_click();
+    test_pad_scroll();
 }

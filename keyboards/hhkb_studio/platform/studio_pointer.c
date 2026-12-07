@@ -1,5 +1,6 @@
 #include "studio_pointer.h"
 
+#include "studio_led.h"
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
@@ -38,7 +39,7 @@ int16_t studio_pad_step(const uint8_t frame[STUDIO_PAD_FRAME_SIZE]) {
     return 0;
 }
 
-static int16_t pending_x, pending_y, pending_wheel, pending_pan;
+static int16_t pending_x, pending_y;
 
 // Pointing-stick cursor speed, as a percentage (100 = 1x). Exposed through the
 // VIAL custom-value protocol so DIA can adjust it at runtime.
@@ -70,10 +71,14 @@ void studio_pointing_motion(int16_t x, int16_t y) {
     taskEXIT_CRITICAL();
 }
 
-void studio_pointing_scroll(int16_t wheel, int16_t pan) {
+static volatile uint8_t pending_pad_gesture[STUDIO_PAD_GESTURE_COUNT];
+
+void studio_pad_scroll_pulse(uint8_t gesture) {
+    if (gesture >= STUDIO_PAD_GESTURE_COUNT)
+        return;
     taskENTER_CRITICAL();
-    pending_wheel = bounded_sum(pending_wheel, wheel);
-    pending_pan = bounded_sum(pending_pan, pan);
+    if (pending_pad_gesture[gesture] < 255)
+        ++pending_pad_gesture[gesture];
     taskEXIT_CRITICAL();
 }
 
@@ -99,6 +104,7 @@ static int8_t take_delta(int16_t *pending) {
 void keyboard_platform_init(void) {
     studio_ps2_start();
     studio_pads_start();
+    studio_led_init();
     studio_radio_start();
 }
 
@@ -112,16 +118,17 @@ void keyboard_platform_tick(TickType_t now) {
     taskENTER_CRITICAL();
     const int8_t x = take_delta(&pending_x);
     const int8_t y = take_delta(&pending_y);
-    const int8_t wheel = take_delta(&pending_wheel);
-    const int8_t pan = take_delta(&pending_pan);
     const bool press = pending_stick_press;
     const bool release = pending_stick_release;
     pending_stick_press = pending_stick_release = false;
+    uint8_t pulses[STUDIO_PAD_GESTURE_COUNT];
+    for (uint8_t i = 0; i < STUDIO_PAD_GESTURE_COUNT; ++i) {
+        pulses[i] = pending_pad_gesture[i];
+        pending_pad_gesture[i] = 0;
+    }
     taskEXIT_CRITICAL();
     if (x || y)
         mouse_move(x, y);
-    if (wheel || pan)
-        mouse_scroll(wheel, pan);
     // Inject the stick press as a synthetic key so VIA/VIAL can remap it.
     if (press) {
         stick_click_key = keyboard_resolve_pressed_key(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL);
@@ -130,5 +137,18 @@ void keyboard_platform_tick(TickType_t now) {
     if (release) {
         process_key_event(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL, stick_click_key, false);
         stick_click_key = 0;
+    }
+    // Inject gesture-pad slide pulses as synthetic keys so VIA/VIAL can remap
+    // each (pad, direction) independently.
+    static const uint8_t gesture_rows[STUDIO_PAD_GESTURE_COUNT] = {5, 5, 5, 5, 4, 4, 4, 4};
+    static const uint8_t gesture_cols[STUDIO_PAD_GESTURE_COUNT] = {8, 9, 10, 11, 10, 11, 12, 13};
+    for (uint8_t g = 0; g < STUDIO_PAD_GESTURE_COUNT; ++g) {
+        for (uint8_t n = 0; n < pulses[g]; ++n) {
+            const uint8_t row = gesture_rows[g];
+            const uint8_t col = gesture_cols[g];
+            const uint32_t key = keyboard_resolve_pressed_key(row, col);
+            process_key_event(row, col, key, true);
+            process_key_event(row, col, key, false);
+        }
     }
 }
