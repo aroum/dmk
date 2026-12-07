@@ -23,9 +23,12 @@ BOOT_INTERFACES = (
     (0x04FE, 0x0016, 0xFF00, 1),
 )
 APP_INTERFACES = (
+    # Stock vendor channel (also 0xFF60/0x61, but stock has no VIAL).
     (0x04FE, 0x0016, 0xFF60, 0x61),
-    (0xCAFE, 0x4015, 0xFF60, 0x61),
-    (0xCAFE, 0x4016, 0xFF60, 0x61),
+    # DMK vendor/boot channel now uses 0xFF63 so it does not collide with the
+    # VIAL/VIA Raw HID interface at 0xFF60/0x61.
+    (0xCAFE, 0x4015, 0xFF63, 0x61),
+    (0xCAFE, 0x4016, 0xFF63, 0x61),
 )
 
 # USB DFU suffix header, followed by an inverted CRC-32 and Studio build fields.
