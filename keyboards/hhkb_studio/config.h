@@ -73,6 +73,14 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(3, 7) = K_KPPL, K_KPMI, K_END, K_PGDN, K_DOWN, K_RSFT,
         S(4, 11) = K_DEL, K_RGUI, K_LCTL,
     },
+    {
+        // Fn2 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
+    {
+        // Fn3 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
 #else
     {
         S(0, 0) = K_ESC, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0, K_MINS, K_EQL, K_BSLS, K_GRV,
@@ -99,6 +107,14 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(2, 14) = K_KPEN,
         S(3, 6) = K_KPPL, K_KPMI, K_END, K_PGDN, K_DOWN,
         S(4, 7) = K_STOP_KB,
+    },
+    {
+        // Fn2 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
+    {
+        // Fn3 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
     },
 #endif
 };
