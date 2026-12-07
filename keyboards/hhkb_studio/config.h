@@ -16,15 +16,17 @@
                   STUDIO_PIN_C(10), STUDIO_PIN_C(9), STUDIO_PIN_C(8), STUDIO_PIN_C(7), STUDIO_PIN_C(6), \
                   STUDIO_PIN_C(0), STUDIO_PIN_C(4), STUDIO_PIN_C(3), STUDIO_PIN_C(1), STUDIO_PIN_C(13)}
 
-#define NUM_ROWS 8
+#define NUM_ROWS 6
 #define NUM_COLS 15
-#define NUM_KEYS (6 * NUM_COLS)
+#define NUM_KEYS (NUM_ROWS * NUM_COLS)
 
 #define STUDIO_ROW(r) {r, 0}, {r, 1}, {r, 2}, {r, 3}, {r, 4}, {r, 5}, {r, 6}, {r, 7}, \
                       {r, 8}, {r, 9}, {r, 10}, {r, 11}, {r, 12}, {r, 13}, {r, 14}
 #define LAYOUT {STUDIO_ROW(0), STUDIO_ROW(1), STUDIO_ROW(2), STUDIO_ROW(3), STUDIO_ROW(4), STUDIO_ROW(5)}
 #define LAYOUT_DEFAULT LAYOUT
 
+#define VIAL 1
+#define VIAL_SETTINGS
 #define VIAL_VENDOR_ID 0xCAFE
 #ifdef STUDIO_JIS
 #define VIAL_PRODUCT_ID 0x4016
@@ -71,6 +73,14 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(3, 7) = K_KPPL, K_KPMI, K_END, K_PGDN, K_DOWN, K_RSFT,
         S(4, 11) = K_DEL, K_RGUI, K_LCTL,
     },
+    {
+        // Fn2 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
+    {
+        // Fn3 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
 #else
     {
         S(0, 0) = K_ESC, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0, K_MINS, K_EQL, K_BSLS, K_GRV,
@@ -83,6 +93,9 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(4, 5) = K_SPC,
         S(4, 8) = K_RGUI, K_RALT,
         S(5, 4) = MS_BTN1, MS_BTN3, MS_BTN2,
+        S(5, 7) = MS_BTN1,
+        S(5, 8) = MS_WH_UP, MS_WH_DOWN, MS_WH_UP, MS_WH_DOWN,
+        S(4, 10) = MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT,
     },
     {
         S(0, 0) = K_TRNS, K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12, K_INS, K_DEL,
@@ -94,6 +107,14 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(2, 14) = K_KPEN,
         S(3, 6) = K_KPPL, K_KPMI, K_END, K_PGDN, K_DOWN,
         S(4, 7) = K_STOP_KB,
+    },
+    {
+        // Fn2 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
+    },
+    {
+        // Fn3 — transparent by default; remap in VIA/DIA.
+        S(0, 0) = K_TRNS,
     },
 #endif
 };

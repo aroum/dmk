@@ -1,0 +1,194 @@
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+#include "studio_radio.h"
+#include "studio_led.h"
+typedef uint32_t TickType_t;
+typedef struct { unsigned count,size; uint8_t data[32][16]; } MockQueue;
+typedef MockQueue *QueueHandle_t;
+typedef void *TaskHandle_t;
+#define pdTRUE 1
+#define pdMS_TO_TICKS(x) (x)
+#define configCPU_CLOCK_HZ 40000000U
+#define configTICK_RATE_HZ 1000U
+#define taskENTER_CRITICAL() ((void)0)
+#define taskEXIT_CRITICAL() ((void)0)
+#define DMK_HOOK_SUBSCRIBER(...)
+#define HID_KEY_CAPS_LOCK 0x39
+static uint32_t ticks;
+static bool vbus=true;
+static uint8_t stored_slot;
+static uint8_t wire[4096];
+static unsigned wire_count;
+static TickType_t xTaskGetTickCount(void) { return ticks; }
+static void vTaskDelay(TickType_t t) { ticks+=t; }
+static void xTaskNotifyGive(TaskHandle_t t) { (void)t; }
+static int xQueueSend(QueueHandle_t q,const void *p,unsigned wait) {
+    (void)wait; if(q->count==32) return 0;
+    memcpy(q->data[q->count++],p,q->size); return pdTRUE;
+}
+static int xQueueReceive(QueueHandle_t q,void *p,unsigned wait) {
+    (void)wait; if(!q->count) return 0;
+    memcpy(p,q->data[0],q->size); --q->count;
+    memmove(q->data,q->data+1,q->count*sizeof(q->data[0])); return pdTRUE;
+}
+static void xQueueReset(QueueHandle_t q) { q->count=0; }
+static void uart_write(uint8_t b) { assert(wire_count<sizeof(wire)); wire[wire_count++]=b; }
+bool studio_vbus_present(void) { return vbus; }
+uint8_t studio_radio_last_slot(void) { return stored_slot; }
+void studio_radio_save_slot(uint8_t s) { assert(s<4); stored_slot=s; }
+static uint8_t led_mask,led_color;
+void studio_led_set(uint8_t mask,uint8_t color) { led_mask=mask;led_color=color; }
+/* PRODUCTION */
+static MockQueue report_queue,control_queue;
+static void reset(void) {
+    ticks=10000;vbus=true;manual_bt_output=false;route_to_radio=false;
+    radio_present=true;radio_connected=false;radio_passcode=false;
+    radio_advertising=false;pairing_requested=false;paired_slots_known=true;paired_slots_refresh=false;
+    paired_slots=15;active_slot=selected_slot=0xff;stored_slot=0;
+    pairing_until=0;last_connect_attempt=0;profile_request.slot=0;resync_pending=false;
+    rx_tail=rx_head=0;wire_count=0;
+    report_queue=(MockQueue){.size=sizeof(radio_report_t)};
+    control_queue=(MockQueue){.size=sizeof(uint16_t)};
+    reports=&report_queue;controls=&control_queue;
+    for(unsigned i=0;i<3;++i) memset(current[i].payload,0,8);
+}
+static void state(uint8_t sub,uint8_t value) {
+    studio_radio_parser_t p={.used=4,.body={4,6,sub,value}}; process_reply(&p);
+}
+static void action(uint16_t key) {
+    assert(process_profile_key(key,true));service_controls();
+}
+static void expect_command(uint8_t sub,uint8_t slot) {
+    const uint8_t expect[]={0xFD,4,4,1,sub,slot};
+    assert(wire_count>=sizeof(expect));
+    assert(!memcmp(wire+wire_count-sizeof(expect),expect,sizeof(expect)));
+}
+int main(void) {
+    // A USB cable to a second host must not win over explicit BLE selection.
+    for(uint8_t slot=1;slot<=4;++slot) {
+        reset();action((uint16_t)(0x7e01+slot));expect_command(0,slot);
+        assert(!studio_radio_usb_enabled() && current_slot()==slot-1 && stored_slot==slot-1);
+        const uint8_t key[]={2,0,4,0,0,0,0,0};
+        assert(studio_radio_hid(1,key,8));assert(reports->count==0); // no USB fallback
+        state(2,0xEE);route_reports();assert(radio_connected); // trailing status byte is NOT a slot
+        assert(current_slot()==slot-1);
+        assert(wire[wire_count-24]==0xFD); // keyboard+mouse+consumer snapshot
+    }
+    // The stop delay must not consume the profile indication. All N flashes
+    // must start when the select command is sent, including profile 1.
+    for(uint8_t slot=1;slot<=4;++slot) {
+        reset();action((uint16_t)(0x7e01+slot));
+        drive_led_display(ticks);
+        assert(led_mask==15 && led_color==profile_color(slot-1));
+        for(unsigned flash=0;flash<slot;++flash) {
+            if(flash) ticks+=200;
+            drive_led_display(ticks);assert(led_mask==15);
+            ticks+=200;drive_led_display(ticks);assert(led_mask==0);
+        }
+        ticks+=200;drive_led_display(ticks);assert(led_mask==0);
+    }
+    // Toggle to USB, then back to the SAME profile, including when disconnected.
+    reset();action(0x7e04);state(2,0);state(5,15);
+    action(0x7e10);assert(studio_radio_usb_enabled() && current_slot()==2);
+    action(0x7e10);expect_command(0,3);assert(!studio_radio_usb_enabled());
+    // Cycling resolves once, not once in the key hook and again in the task.
+    reset();selected_slot=0;action(0x7e0f);expect_command(0,2);assert(selected_slot==1);
+    state(5,15);selected_slot=3;action(0x7e0f);expect_command(0,1);
+    // Pair 2 followed by Select 1 must cancel pairing and return to a known
+    // bond even before the asynchronous mask-refresh reply arrives.
+    reset();paired_slots=1;action(0x7e07);expect_command(2,2);
+    assert(pairing_requested && selected_slot==1 && paired_slots_known && paired_slots_refresh);
+    action(0x7e02);expect_command(0,1);
+    assert(!pairing_requested && selected_slot==0 && !studio_radio_usb_enabled());
+    // A connect notification also must not revoke already known bonds.
+    reset();paired_slots=3;selected_slot=0;state(2,0);
+    action(0x7e03);expect_command(0,2);assert(selected_slot==1);
+    // Empty selection matches Hybrid user intent: cancel current pairing,
+    // switch the output/remembered profile/LED, but never pair or send an
+    // invalid empty-bond select to the stock radio. Exercise all four slots.
+    for(uint8_t slot=1;slot<=4;++slot) {
+        reset();paired_slots=(uint8_t)(15U & ~(1U << (slot-1)));
+        action((uint16_t)(0x7e05+slot));expect_command(2,slot);
+        radio_passcode=true;wire_count=0;
+        action((uint16_t)(0x7e01+slot));
+        const uint8_t stop[]={0xFD,3,4,1,6};
+        assert(wire_count==sizeof(stop) && !memcmp(wire,stop,sizeof(stop)));
+        assert(!pairing_requested && !radio_passcode && !radio_advertising && !radio_connected);
+        assert(!studio_radio_usb_enabled() && current_slot()==slot-1 && stored_slot==slot-1);
+        drive_led_display(ticks);assert(led_mask==15 && led_color==profile_color(slot-1));
+        ticks+=61000;reconnect_if_needed(ticks);assert(!profile_request.slot);
+        assert(studio_radio_hid(1,(const uint8_t[8]){0,0,4},8));
+        assert(reports->count==0); // no USB fallback or disconnected BLE traffic
+        action(0x7e10);assert(studio_radio_usb_enabled());
+        action(0x7e10);assert(!studio_radio_usb_enabled() && current_slot()==slot-1);
+        assert(!radio_advertising && !pairing_requested);
+        action(0x7e0d);expect_command(2,slot); // Pair Last uses selected empty slot
+    }
+    // Even from a live BLE host, selecting empty profile 2 releases the old
+    // host, then stops it. No pair or select command may follow the stop.
+    reset();paired_slots=1;selected_slot=0;radio_connected=true;manual_bt_output=true;
+    action(0x7e03);
+    const uint8_t stop[]={0xFD,3,4,1,6};
+    assert(wire_count==24+sizeof(stop) && !memcmp(wire+24,stop,sizeof(stop)));
+    assert(selected_slot==1 && !radio_connected && !pairing_requested);
+    // A fresh mask can enable a later ordinary Select without re-pairing.
+    state(5,3);action(0x7e03);expect_command(0,2);
+    // Delayed radio/bond discovery keeps a pending explicit request intact.
+    reset();radio_present=false;paired_slots_known=false;action(0x7e05);
+    assert(profile_request.slot==4);radio_present=true;state(5,15);handle_profile_request(ticks);
+    expect_command(0,4);
+    // USB selection cancels an unresolved request, rather than switching back later.
+    reset();manual_bt_output=true;paired_slots_known=false;request_profile(4,false);
+    action(0x7e10);state(5,15);handle_profile_request(ticks);
+    assert(!profile_request.slot && studio_radio_usb_enabled());
+    // Battery boot / cable removal use saved profile; returning USB follows Hybrid.
+    reset();stored_slot=2;vbus=false;reconnect_if_needed(ticks);handle_profile_request(ticks);
+    expect_command(0,3);assert(!manual_bt_output && !studio_radio_usb_enabled());
+    state(2,0);state(5,15);vbus=true;power_source_changed(true);
+    assert(studio_radio_usb_enabled() && !radio_connected);
+    vbus=false;power_source_changed(false);handle_profile_request(ticks);expect_command(0,3);
+    action(0x7e10);assert(!studio_radio_usb_enabled() && !manual_bt_output);
+    // Disconnect retries the selected slot, but does not disturb live advertising/pairing.
+    reset();manual_bt_output=true;selected_slot=3;state(4,0);reconnect_if_needed(ticks);
+    handle_profile_request(ticks);expect_command(0,4);
+    state(5,15);ticks+=5000;reconnect_if_needed(ticks);assert(!profile_request.slot);
+    state(4,0);reconnect_if_needed(ticks);assert(profile_request.slot==4);
+    profile_request.slot=0;pairing_requested=true;pairing_until=ticks+30000;
+    reconnect_if_needed(ticks);assert(!profile_request.slot);
+    // Full FIFO preserves fast passkey entry (including repeated digits/backspace).
+    reset();manual_bt_output=true;radio_passcode=true;
+    const uint16_t keys[]={0x1e,0x1e,0x2a,0x1f,0x20,0x21,0x22,0x23};
+    for(unsigned i=0;i<8;++i) on_key_sent(keys[i],true);
+    assert(controls->count==8);service_controls();assert(wire_count==40);
+    for(unsigned i=0;i<8;++i) {
+        const uint8_t expect[]={0xFD,3,4,5,(uint8_t)keys[i]};
+        assert(!memcmp(wire+5*i,expect,5));
+    }
+    // Reconnect replays key/button STATE but never pointer displacement.
+    reset();manual_bt_output=true;
+    const uint8_t mouse[]={1,12,13,1,2};assert(studio_radio_hid(3,mouse,5));
+    state(2,0);route_reports();assert(wire_count==24);
+    const uint8_t mouse_state[]={0xFD,6,2,1,0,0,0,0};
+    assert(!memcmp(wire+11,mouse_state,8));
+#ifdef STUDIO_RADIO_DIAGNOSTICS
+    // Read-only trace excludes passkey/HID content and reports ring loss.
+    reset();radio_event_total=0;
+    paired_slots=1;state(5,1);action(0x7e07);
+    uint8_t req[32]={8,0,72,0},reply[32]={8,0,72};
+    const unsigned tx_before=wire_count;
+    const uint32_t total_before=radio_event_total;
+    studio_radio_diagnostics(req,reply);
+    assert(reply[3]==1 && reply[6]==1 && reply[7]==2 && (reply[5]&16));
+    assert(wire_count==tx_before && radio_event_total==total_before);
+    send_passkey(0x1e); // must NOT log the typed digit
+    assert(radio_event_total==total_before);
+    req[3]=1;req[4]=1;studio_radio_diagnostics(req,reply);
+    assert(reply[5]==1 && reply[14]==3 && reply[15]==5 && reply[16]==1);
+    for(unsigned i=0;i<70;++i) state(5,1);
+    studio_radio_diagnostics(req,reply);assert(reply[5]==2);
+    req[4]=0;studio_radio_diagnostics(req,reply);assert(reply[5]==0);
+#endif
+    return 0;
+}

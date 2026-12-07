@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 import struct
 import sys
+import time
 import zlib
 
 APP_BASE = 0x08008400
@@ -15,11 +16,19 @@ STACK_LIMIT = 0x2000FFF0
 VECTOR_TABLE_SIZE = 0x18C
 REPORT_SIZE = 64
 CHUNK_SIZE = 56
-BOOT_INTERFACE = (0x04FE, 0x0015, 0xFF00, 1)
+# PFU bootloader PID differs by board revision: A2 rev enumerates 0x0015,
+# earlier revisions enumerate 0x0016. Usage page 0xFF00 / usage 0x0001 is shared.
+BOOT_INTERFACES = (
+    (0x04FE, 0x0015, 0xFF00, 1),
+    (0x04FE, 0x0016, 0xFF00, 1),
+)
 APP_INTERFACES = (
+    # Stock vendor channel (also 0xFF60/0x61, but stock has no VIAL).
     (0x04FE, 0x0016, 0xFF60, 0x61),
-    (0xCAFE, 0x4015, 0xFF60, 0x61),
-    (0xCAFE, 0x4016, 0xFF60, 0x61),
+    # DMK vendor/boot channel now uses 0xFF63 so it does not collide with the
+    # VIAL/VIA Raw HID interface at 0xFF60/0x61.
+    (0xCAFE, 0x4015, 0xFF63, 0x61),
+    (0xCAFE, 0x4016, 0xFF63, 0x61),
 )
 
 # USB DFU suffix header, followed by an inverted CRC-32 and Studio build fields.
@@ -108,10 +117,26 @@ def find_device(hid, identities):
     return matches[0]
 
 
+def wait_for_bootloader(hid, timeout_s=5.0):
+    """Wait for the device to re-enumerate as the PFU bootloader after 0B 02."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        matches = [
+            info["path"]
+            for vid, pid, page, usage in BOOT_INTERFACES
+            for info in hid.enumerate(vid, pid)
+            if (info.get("usage_page"), info.get("usage")) == (page, usage)
+        ]
+        if matches:
+            return
+        time.sleep(0.1)
+    raise OSError("Timed out waiting for the PFU bootloader to enumerate")
+
+
 def device_action(args) -> None:
     import hid
 
-    identities = APP_INTERFACES if args.command == "enter" else (BOOT_INTERFACE,)
+    identities = APP_INTERFACES if args.command == "enter" else BOOT_INTERFACES
     if args.command == "flash":
         image = args.image.read_bytes()
         validate_image(image)
@@ -120,6 +145,7 @@ def device_action(args) -> None:
     try:
         if args.command == "enter":
             send(device, b"\x0b\x02", 32)
+            wait_for_bootloader(hid)
         else:
             transfer(device, image)
     finally:

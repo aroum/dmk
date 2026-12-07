@@ -129,6 +129,7 @@ static void ps2_task(void *argument) {
 
     uint8_t packet[3], length = 0;
     ps2_sample_t previous = {0}, sample;
+    static bool stick_pressed = false;
     for (;;) {
         if (xQueueReceive(samples, &sample, portMAX_DELAY) != pdTRUE)
             continue;
@@ -145,8 +146,16 @@ static void ps2_task(void *argument) {
         packet[length++] = (uint8_t)sample.value;
         if (length == sizeof(packet)) {
             int16_t x, y;
-            if (studio_ps2_motion(packet, &x, &y))
+            if (studio_ps2_motion(packet, &x, &y)) {
                 studio_pointing_motion(x, y);
+                // The stick reports its press (tap-to-click) in the PS/2 button
+                // bits. Any button transition maps to the synthetic stick click.
+                const bool pressed = (packet[0] & 0x07) != 0;
+                if (pressed != stick_pressed) {
+                    stick_pressed = pressed;
+                    studio_pointing_button(pressed);
+                }
+            }
             length = 0;
         }
     }
@@ -161,9 +170,11 @@ void studio_ps2_start(void) {
     hal_gpio_set_dir(PS2_POWER, true);
     hal_gpio_init(PS2_CLOCK);
     hal_gpio_set_dir(PS2_CLOCK, true);
+    hal_gpio_set_open_drain(PS2_CLOCK);
     hal_gpio_pull_up(PS2_CLOCK);
     hal_gpio_init(PS2_DATA);
     hal_gpio_set_dir(PS2_DATA, true);
+    hal_gpio_set_open_drain(PS2_DATA);
     hal_gpio_pull_up(PS2_DATA);
 
     RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;

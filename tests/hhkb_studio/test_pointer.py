@@ -16,6 +16,7 @@ class PointerTests(unittest.TestCase):
                 [os.environ.get("CC", "clang"), "-std=c11", "-Wall", "-Wextra", "-Werror",
                  "-I", platform, "-I", root / "tests/split_mocks",
                  "-I", root / "dmk_core/features",
+                 "-I", root / "dmk_core/include",
                  here / "pointer.c", platform / "studio_pointer.c", "-o", executable],
                 check=True,
             )

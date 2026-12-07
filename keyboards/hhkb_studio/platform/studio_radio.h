@@ -19,3 +19,13 @@ bool studio_vbus_present(void);
 void studio_battery_init(void);
 uint16_t studio_battery_measure(void);
 uint16_t studio_battery_centivolts(unsigned trimmed_sum);
+
+// USB/Bluetooth policy and last-profile persistence (Studio settings only).
+bool studio_radio_usb_enabled(void);
+uint8_t studio_radio_last_slot(void);
+void studio_radio_save_slot(uint8_t slot);
+
+#ifdef STUDIO_RADIO_DIAGNOSTICS
+// Read-only VIA channel 0 / ID 72, available only in diagnostic builds.
+void studio_radio_diagnostics(const uint8_t *request, uint8_t *response);
+#endif

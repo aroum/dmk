@@ -9,6 +9,8 @@ static inline GPIO_TypeDef *studio_gpio_port(pin_t pin) {
     return (GPIO_TypeDef *)(GPIOA_BASE + 0x400U * (pin / 16U));
 }
 
+void hal_gpio_set_open_drain(pin_t pin);
+
 static inline void hal_gpio_put(pin_t pin, bool value) {
     const uint32_t mask = 1UL << (pin % 16U);
     studio_gpio_port(pin)->BSRR = value ? mask : mask << 16;
