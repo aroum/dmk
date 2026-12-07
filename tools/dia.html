@@ -281,7 +281,7 @@
     text-align: center;
   }
   #startChoice[hidden] { display: none; }
-  #startChoice:not([hidden]) + main { display: none; }
+  #startChoice:not([hidden]) + main > :not(#tab-design) { display: none; }
   #startChoice .toolbar {
     justify-content: center;
     flex-wrap: wrap;
@@ -670,6 +670,7 @@
     <div class="toolbar">
       <button id="startConnect" class="primary">Connect keyboard</button>
       <button id="startDemo">Try demo</button>
+      <button id="startDesign">Load VIA JSON</button>
     </div>
   </div>
 </section>
@@ -1069,6 +1070,12 @@ async function connectWebHID() {
   $("btnToggleEcDiag").disabled = !state.conDev?.opened;
   $("btnReadMacros").disabled = false;
   $("btnWriteMacros").disabled = false;
+  if (!state.def) {
+    renderAll();
+    switchTab("design");
+    designStatus(`Upload a VIA v3 JSON definition for ${nextDevice.productName || id}.`);
+    return;
+  }
   await syncDeviceState({ includeLayerCount: true, includeCombos: true });
 }
 
@@ -1151,7 +1158,9 @@ function renderConnection() {
   status.textContent = connected ? "Connected" : demo ? "Demo" : "Disconnected";
   status.title = connected ? state.viaDev.productName || "Keyboard connected" : "";
   $("startChoice").hidden = !showStart;
-  $("tabBar").inert = showStart;
+  document.querySelectorAll("#tabBar button").forEach((button) => {
+    button.disabled = showStart && button.dataset.tab !== "design";
+  });
 }
 function renderTabAvailability() {
   renderConnection();
@@ -3303,6 +3312,27 @@ $("consoleChoose").onclick = async () => {
     renderConsoleDevices(devices.find((device) => consoleDevices.has(device)));
   } catch (error) { $("consoleStatus").textContent = error.message; }
 };
+async function openConsoleReader(device) {
+  if (!device.opened) await device.open();
+  state.conDev = device;
+  demoConsoleActive = false;
+  if (!consoleReaders.has(device)) {
+    consoleReaders.add(device);
+    const reports = new Set(consoleInputIds(device));
+    const decoder = new TextDecoder();
+    let pending = "";
+    device.addEventListener("inputreport", (event) => {
+      if (device !== state.conDev || !reports.has(event.reportId)) { pending = ""; return; }
+      pending += decoder.decode(event.data, {stream: true}).replace(/\0+$/, "");
+      const lines = pending.split(/\r?\n/);
+      pending = lines.pop();
+      for (const line of lines) {
+        if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
+        if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
+      }
+    });
+  }
+}
 $("consoleStart").onclick = async () => {
   if (consoleRunning) {
     consoleRunning = false;
@@ -3321,26 +3351,8 @@ $("consoleStart").onclick = async () => {
     }
     const device = [...consoleDevices][Number($("consoleDevice").value)];
     if (!device) throw Error("Select a debug device.");
-    if (!device.opened) await device.open();
-    state.conDev = device;
-    demoConsoleActive = false;
+    await openConsoleReader(device);
     consoleRunning = true;
-    if (!consoleReaders.has(device)) {
-      consoleReaders.add(device);
-      const reports = new Set(consoleInputIds(device));
-      const decoder = new TextDecoder();
-      let pending = "";
-      device.addEventListener("inputreport", (event) => {
-        if (device !== state.conDev || !reports.has(event.reportId)) { pending = ""; return; }
-        pending += decoder.decode(event.data, {stream: true}).replace(/\0+$/, "");
-        const lines = pending.split(/\r?\n/);
-        pending = lines.pop();
-        for (const line of lines) {
-          if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
-          if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
-        }
-      });
-    }
     renderConsoleDevices();
     updateTester();
     $("consoleStatus").textContent = "Recording";
@@ -3424,8 +3436,33 @@ async function runButtonCommand(item, value) {
   const finish = item.id === "id_hhkb_cal_finish";
   const diagnostics = (start || finish) && controls().find(({id}) => id === "id_hhkb_debug_cal");
   const customCal = start && controls().find(({id}) => id === "id_hhkb_calibration");
+  if (start && diagnostics && state.viaDev?.opened) {
+    const viaDevice = state.viaDev;
+    const matches = (device) => device.vendorId === viaDevice.vendorId &&
+      device.productId === viaDevice.productId && consoleInputIds(device).length;
+    let device = [...consoleDevices].find(matches);
+    if (!device && !consoleInputIds(viaDevice).length) {
+      const devices = await navigator.hid.requestDevice({filters: [{
+        vendorId: viaDevice.vendorId, productId: viaDevice.productId,
+        usagePage: CON_UP, usage: CON_U,
+      }]});
+      device = devices.find(matches);
+    }
+    device ||= consoleInputIds(viaDevice).length ? viaDevice : null;
+    if (device) {
+      consoleDevices.add(device);
+      await openConsoleReader(device);
+      renderConsoleDevices(device);
+    }
+  }
   if (start && diagnostics) await writeControl(diagnostics, 1);
   if (customCal) await writeControl(customCal, 1);
+  if (start) {
+    state.calDone.clear();
+    renderKeyboard("kbdCal");
+    delete $("calStatus").dataset.error;
+    $("calStatus").textContent = "Calibrated keys: 0";
+  }
   await writeControl(item, value);
   simulateButtonCommand(item.id);
   if (finish && diagnostics) await writeControl(diagnostics, 0);
@@ -3581,9 +3618,9 @@ $("fileVia").onchange = async (event) => {
     const matches = !state.viaDev?.opened || definitionId(state.viaDev) === designSelected;
     if (matches && !v2) {
       useDefinition(definition);
-      await refreshKeymapLayer(state.activeLayer);
-      await refreshAllControls();
-      renderAll();
+      if (state.viaDev?.opened)
+        await syncDeviceState({ includeLayerCount: true, includeCombos: true });
+      else renderAll();
     }
     designStatus(`Loaded ${file.name}${v2 ? " for V2 preview" : ""}.`);
   } catch (error) { designStatus(`${file.name}\n${error.message}`, true); }
@@ -3868,6 +3905,7 @@ function loadDemo(analog) {
   renderAll();
 }
 
+$("startDesign").onclick = () => switchTab("design");
 $("startConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
 $("startDemo").onclick = () => {
   $("demoEnabled").checked = true;
