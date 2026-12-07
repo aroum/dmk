@@ -1,4 +1,4 @@
-"""Studio USB output transitions, using the production shared-driver functions."""
+"""Studio USB output transitions, using the production Studio USB driver."""
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +12,7 @@ except ImportError:
 
 class UsbRoutingTests(unittest.TestCase):
     def test_release_and_resync_without_cross_host_reports(self):
-        source = (ROOT/'dmk_core/drivers/app_usb_tinyusb.c').read_text()
+        source = (ROOT/'keyboards/hhkb_studio/platform/drivers/app_usb_tinyusb.c').read_text()
         signatures = ('void USB_HID_ResyncKeyboard(', 'static void usb_output_task(',
                       'static void usb_keyboard_flush(', 'static bool usb_enqueue_key_report(',
                       'bool USB_HID_SendReport(', 'bool USB_HID_SendConsumerReport(',
