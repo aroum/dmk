@@ -44,6 +44,7 @@ set(PLATFORM_SRC
     "${PLATFORM_DIR}/studio_radio.c"
     "${PLATFORM_DIR}/studio_radio_protocol.c"
     "${PLATFORM_DIR}/studio_battery.c"
+    "${PLATFORM_DIR}/studio_led.c"
     "${studio_cmsis_l4_SOURCE_DIR}/Source/Templates/gcc/startup_stm32l433xx.s"
     "${DMK_ROOT}/dmk_core/drivers/app_usb_tinyusb.c"
     "${DMK_ROOT}/dmk_core/drivers/usb_descriptors.c"
