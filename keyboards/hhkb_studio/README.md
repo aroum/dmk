@@ -1,53 +1,42 @@
 **Language / Язык:** [English](README.md) | [Русский](README_ru.md)
 
-# HHKB Studio
+---
 
-[HHKB Studio reverse engineering](https://github.com/Larandar/hhkb-studio-re)
+# Custom HHKB Studio Firmware — Stock Controller, No Hardware Mods
+
+Alternative firmware for HHKB Studio keyboards running on the stock STM32L433RCT6 controller, with hot-swappable mechanical switches, a PS/2 pointing stick with three mouse buttons, four capacitive gesture pads, and USB-C and Bluetooth connectivity.
+
+**Documentation:** [Install](docs/en/install.md) • [Models](docs/en/models.md) • [Hardware](docs/en/hw.md) • [Build](docs/en/build.md) • [Config](docs/en/config.md) • [VIA/DIA](docs/en/via.md) • [Debug](docs/en/debug.md) • [Backup & restore](docs/en/backup-restore.md)
 
 > [!WARNING]
-> Early development firmware. The ANSI and JIS builds pass host tests and still
-> need verification on physical keyboards. Before flashing, establish a way to
-> restore stock firmware if the DMK application fails to start.
+> Early development firmware. ANSI and JIS builds pass host tests and still need verification on physical keyboards. Before flashing, establish a way to restore stock firmware if the DMK application fails to start.
 
-The HHKB Studio uses hot-swappable mechanical switches, a pointing stick with
-three mouse buttons, four capacitive gesture pads, and USB-C and Bluetooth
-connectivity.
+## Supported Keyboards
 
-## Implemented features
+- HHKB Studio (ANSI: `PD-ID100B`, `PD-ID100Y`)
+- HHKB Studio (JIS: `PD-ID120B`, `PD-ID120Y`)
 
-- ANSI and preliminary JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
-- USB HID keyboard, mouse, and media reports.
-- PS/2 pointing stick and three physical mouse buttons. The center button sends a middle-click.
-- Four I²C gesture pads. The side strips scroll vertically and the front strips scroll horizontally.
-- Bluetooth HID through the stock nRF52, with pairing and selection of four profiles.
+See [Models](docs/en/models.md) for the full list of variants, colorways, and part numbers.
+
+## Features
+
+- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) and Vial definitions (`via.json`, `vial.json`).
+- ANSI and provisional JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
+- USB HID keyboard, mouse, and media reports (`CAFE:4015` for ANSI, `CAFE:4016` for JIS).
+- PS/2 pointing stick and three physical mouse buttons (center button sends middle-click).
+- Four I²C gesture pads (side strips scroll vertically, front strips scroll horizontally).
+- Bluetooth HID through the stock nRF52, with pairing and selection of four profiles via remappable custom keycodes (`0x7E02`–`0x7E10`).
 - Battery voltage reporting to the radio and USB peripheral shutdown when VBUS is absent.
-- PFU MAIN image packaging and a HID tool to validate and transfer images.
+- PFU `MAIN` image packaging and `firmup.py` HID tool to validate and transfer images.
 
-Deep sleep and wake, DIP switches, and RGB status LEDs are pending.
+Pending features: deep sleep and wake, DIP switches (`SW2`), and full RGB status LED modes.
 
-- [Build and verify the firmware](docs/en/build.md)
-- [Hardware reference](docs/en/hw.md)
-- [DMK implementation plan](docs/en/implementation-plan.md)
+## DIP Switches
 
-### External References & Community Teardowns
+## External References & Community Teardowns
 
-- **FCC ID Official Internal Photos (PDF):**\
-  [FCC ID Internal Photographs (fccid.io)](https://fccid.io/m/c43d7d2438f06f734587671a0ccda4a33eedf70136552befb534f8075f53212a.pdf)\
-  High-resolution laboratory teardown photographs of internal PCBs, wireless antennas, trackpoint daughterboards, and component layouts submitted for FCC certification.
-
-- **Qiita Teardown & Disassembly Walkthrough (Japanese):**
-  [目覚めるとHHKB Studioのポッチから霊圧が消えていた #分解 (FrozenVoice / Qiita)](https://qiita.com/FrozenVoice/items/1d7dbad19d621e8d434c)
-  Detailed disassembly steps showing the lower chassis screw layout (under rubber feet and battery compartment), flat ribbon cable connectors, multi-layer stacked PCB architecture, switch removal requirement, and pointing stick module mounting.
-
-- **Reddit Modding & PCB Discussion:**
-  [Modding HHKB Studio (r/HHKB)](https://www.reddit.com/r/HHKB/comments/1khi71b/modding_hhkb_studio/)
-  Community discussion covering teardown observations, internal construction, switch swapping, and hardware modding notes.
-
-### Models
-
-| Commercial Name                  | Model Number | Layout                | Case Color | Keycap Color | Switch Type                      | Hardware Status        |
-| :------------------------------- | :----------- | :-------------------- | :--------- | :----------- | :------------------------------- | :--------------------- |
-| **HHKB Studio (Charcoal, ANSI)** | `PD-ID100B`  | ANSI 60-key + 3 Mouse | Charcoal   | Charcoal     | Mechanical Linear 45g (Hot-swap) | Hardware Investigation |
-| **HHKB Studio (Snow, ANSI)**     | `PD-ID100Y`  | ANSI 60-key + 3 Mouse | Snow White | Snow White   | Mechanical Linear 45g (Hot-swap) | Hardware Investigation |
-| **HHKB Studio (Charcoal, JIS)**  | `PD-ID120B`  | JIS 69-key + 3 Mouse  | Charcoal   | Charcoal     | Mechanical Linear 45g (Hot-swap) | Hardware Investigation |
-| **HHKB Studio (Snow, JIS)**      | `PD-ID120Y`  | JIS 69-key + 3 Mouse  | Snow White | Snow White   | Mechanical Linear 45g (Hot-swap) | Hardware Investigation |
+- [HHKB Studio reverse engineering](https://github.com/Larandar/hhkb-studio-re)
+- **FCC ID Official Internal Photos (PDF):** [FCC ID Internal Photographs (fccid.io)](https://fccid.io/m/c43d7d2438f06f734587671a0ccda4a33eedf70136552befb534f8075f53212a.pdf) — high-resolution teardown photographs of internal PCBs, wireless antennas, trackpoint daughterboards, and component layouts.
+- **Qiita Teardown & Disassembly Walkthrough (Japanese):** [目覚めるとHHKB Studioのポッチから霊圧が消えていた #分解 (FrozenVoice / Qiita)](https://qiita.com/FrozenVoice/items/1d7dbad19d621e8d434c)
+- **Reddit Modding & PCB Discussion:** [Modding HHKB Studio (r/HHKB)](https://www.reddit.com/r/HHKB/comments/1khi71b/modding_hhkb_studio/)
+- **DMK Bring-up Notes:** [DMK implementation plan](docs/en/implementation-plan.md)
