@@ -3,10 +3,35 @@
   "vendorId": "0xCAFE",
   "productId": "0x4015",
   "customKeycodes": [],
+  "keycodes": ["mouse"],
   "matrix": {
     "rows": 6,
     "cols": 15
   },
+  "menus": [
+    {
+      "label": "Pointer",
+      "content": [
+        {
+          "label": "Pointing Stick",
+          "content": [
+            {
+              "label": "Cursor speed (0-255, 100 = 1x)",
+              "type": "range",
+              "options": [0, 255],
+              "content": ["id_studio_pointer_speed", 0, 70]
+            },
+            {
+              "label": "Reset keymap & pointer to defaults",
+              "type": "button",
+              "options": [1],
+              "content": ["id_studio_reset", 0, 71]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "layouts": {
     "labels": [
       [
@@ -128,7 +153,11 @@
         {
           "w": 1.5
         },
-        "5,6\nR\n\n0,0"
+        "5,6\nR\n\n0,0",
+        {
+          "x": 0.25
+        },
+        "5,7\nStick\n\n0,0"
       ]
     ]
   }
