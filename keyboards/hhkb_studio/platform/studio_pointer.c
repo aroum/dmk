@@ -3,6 +3,7 @@
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
+#include "keyboard.h"
 #include "mouse.h"
 #include "task.h"
 
@@ -39,6 +40,18 @@ int16_t studio_pad_step(const uint8_t frame[STUDIO_PAD_FRAME_SIZE]) {
 
 static int16_t pending_x, pending_y, pending_wheel, pending_pan;
 
+// Pointing-stick cursor speed, as a percentage (100 = 1x). Exposed through the
+// VIAL custom-value protocol so DIA can adjust it at runtime.
+static uint8_t pointer_speed = 100;
+
+void studio_pointer_set_speed(uint8_t speed) {
+    pointer_speed = speed;
+}
+
+uint8_t studio_pointer_get_speed(void) {
+    return pointer_speed;
+}
+
 static int16_t bounded_sum(int16_t pending, int16_t change) {
     const int sum = pending + change;
     if (sum > 512)
@@ -49,6 +62,8 @@ static int16_t bounded_sum(int16_t pending, int16_t change) {
 }
 
 void studio_pointing_motion(int16_t x, int16_t y) {
+    x = (int16_t)((x * (int32_t)pointer_speed) / 100);
+    y = (int16_t)((y * (int32_t)pointer_speed) / 100);
     taskENTER_CRITICAL();
     pending_x = bounded_sum(pending_x, x);
     pending_y = bounded_sum(pending_y, y);
@@ -59,6 +74,19 @@ void studio_pointing_scroll(int16_t wheel, int16_t pan) {
     taskENTER_CRITICAL();
     pending_wheel = bounded_sum(pending_wheel, wheel);
     pending_pan = bounded_sum(pending_pan, pan);
+    taskEXIT_CRITICAL();
+}
+
+static volatile bool pending_stick_press;
+static volatile bool pending_stick_release;
+static uint32_t stick_click_key;
+
+void studio_pointing_button(bool pressed) {
+    taskENTER_CRITICAL();
+    if (pressed)
+        pending_stick_press = true;
+    else
+        pending_stick_release = true;
     taskEXIT_CRITICAL();
 }
 
@@ -86,9 +114,21 @@ void keyboard_platform_tick(TickType_t now) {
     const int8_t y = take_delta(&pending_y);
     const int8_t wheel = take_delta(&pending_wheel);
     const int8_t pan = take_delta(&pending_pan);
+    const bool press = pending_stick_press;
+    const bool release = pending_stick_release;
+    pending_stick_press = pending_stick_release = false;
     taskEXIT_CRITICAL();
     if (x || y)
         mouse_move(x, y);
     if (wheel || pan)
         mouse_scroll(wheel, pan);
+    // Inject the stick press as a synthetic key so VIA/VIAL can remap it.
+    if (press) {
+        stick_click_key = keyboard_resolve_pressed_key(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL);
+        process_key_event(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL, stick_click_key, true);
+    }
+    if (release) {
+        process_key_event(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL, stick_click_key, false);
+        stick_click_key = 0;
+    }
 }

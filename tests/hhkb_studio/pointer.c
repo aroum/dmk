@@ -23,6 +23,23 @@ void mouse_scroll(int8_t wheel, int8_t pan) {
     pan_report = pan;
 }
 
+// Stick-click injection mocks: verify the PS/2 button maps to the virtual
+// matrix slot and flows through process_key_event.
+static uint32_t last_injected_key;
+static bool last_injected_pressed;
+
+uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
+    assert(row == STUDIO_STICK_CLICK_ROW && col == STUDIO_STICK_CLICK_COL);
+    return 0x12345678; // sentinel resolved keycode
+}
+
+void process_key_event(uint8_t row, uint8_t col, uint32_t key, bool pressed) {
+    (void)row;
+    (void)col;
+    last_injected_key = key;
+    last_injected_pressed = pressed;
+}
+
 static void test_ps2(void) {
     for (unsigned value = 0; value <= UINT8_MAX; ++value) {
         const unsigned parity = !__builtin_parity(value);
@@ -75,8 +92,22 @@ static void test_dispatch(void) {
     assert(x_report == 43 && y_report == -23);
 }
 
+static void test_stick_click(void) {
+    last_injected_key = 0;
+    last_injected_pressed = false;
+
+    studio_pointing_button(true);
+    keyboard_platform_tick(0);
+    assert(last_injected_key == 0x12345678 && last_injected_pressed);
+
+    studio_pointing_button(false);
+    keyboard_platform_tick(0);
+    assert(last_injected_key == 0x12345678 && !last_injected_pressed);
+}
+
 int main(void) {
     test_ps2();
     test_pads();
     test_dispatch();
+    test_stick_click();
 }

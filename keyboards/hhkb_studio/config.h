@@ -26,6 +26,7 @@
 #define LAYOUT_DEFAULT LAYOUT
 
 #define VIAL 1
+#define VIAL_SETTINGS
 #define VIAL_VENDOR_ID 0xCAFE
 #ifdef STUDIO_JIS
 #define VIAL_PRODUCT_ID 0x4016
@@ -84,6 +85,7 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(4, 5) = K_SPC,
         S(4, 8) = K_RGUI, K_RALT,
         S(5, 4) = MS_BTN1, MS_BTN3, MS_BTN2,
+        S(5, 7) = MS_BTN1,
     },
     {
         S(0, 0) = K_TRNS, K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12, K_INS, K_DEL,
