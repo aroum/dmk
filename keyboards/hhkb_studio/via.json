@@ -127,6 +127,37 @@
                 0,
                 71
               ]
+            },
+            {
+              "label": "Power saving",
+              "type": "toggle",
+              "content": [
+                "id_studio_power_saving",
+                0,
+                73
+              ]
+            },
+            {
+              "label": "Sleep after inactivity (minutes, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                120
+              ],
+              "content": [
+                "id_studio_sleep_minutes",
+                0,
+                74
+              ]
+            },
+            {
+              "label": "Wake on key press",
+              "type": "toggle",
+              "content": [
+                "id_studio_matrix_wake",
+                0,
+                75
+              ]
             }
           ]
         }

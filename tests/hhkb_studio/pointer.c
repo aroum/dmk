@@ -13,6 +13,7 @@ void studio_ps2_start(void) { ++initialized; }
 void studio_pads_start(void) { ++initialized; }
 void studio_radio_start(void) { ++initialized; }
 void studio_led_init(void) { ++initialized; }
+void studio_power_tick(void) {}
 
 void mouse_move(int8_t x, int8_t y) {
     x_report = x;

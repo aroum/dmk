@@ -1,6 +1,7 @@
 #include "studio_pointer.h"
 
 #include "studio_led.h"
+#include "studio_power.h"
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
@@ -114,6 +115,7 @@ TickType_t keyboard_platform_timeout(void) {
 
 void keyboard_platform_tick(TickType_t now) {
     (void)now;
+    studio_power_tick();
     // Serialize motion with the physical button events in the keyboard task.
     taskENTER_CRITICAL();
     const int8_t x = take_delta(&pending_x);

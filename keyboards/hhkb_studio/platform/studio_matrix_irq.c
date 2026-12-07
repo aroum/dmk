@@ -22,6 +22,25 @@ static uint32_t active_columns(void) {
     return (sense_high ? levels : ~levels) & columns;
 }
 
+// Only this parked state has every row asserted. The idle task also runs
+// between ordinary scans, when probing the columns cannot find every key.
+// Caller must mask interrupts across this check and STOP entry.
+bool studio_matrix_wake_ready(void) {
+    return armed;
+}
+
+// Whether any key is currently pressed (rows asserted while the matrix waits
+// for a press). Used by the power-saving STOP loop to probe for a wake key.
+bool studio_matrix_any_pressed(void) {
+    return active_columns() != 0;
+}
+
+// Preserve an EXTI press that was released before the periodic level probe.
+// TIM6-only columns still require a press spanning a polling instant.
+bool studio_matrix_wake_pending(void) {
+    return armed && (active_columns() || (EXTI->PR1 & exti_columns));
+}
+
 static void disarm(void) {
     armed = false;
     EXTI->IMR1 &= ~exti_columns;

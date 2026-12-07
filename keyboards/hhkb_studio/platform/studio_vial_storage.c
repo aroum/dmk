@@ -6,6 +6,7 @@
 // VIAL custom-value protocol. This file is compiled only for hhkb_studio, so it
 // does not affect any other keyboard.
 #include "studio_pointer.h"
+#include "studio_power.h"
 #include "studio_radio.h"
 
 #include "stm32l4xx.h"
@@ -24,6 +25,9 @@
 // VIAL custom-value IDs (channel 0), matched by the via.json "menus" controls.
 #define STUDIO_VIAL_POINTER_SPEED_ID 70
 #define STUDIO_VIAL_RESET_ID 71
+#define STUDIO_VIAL_POWER_SAVING_ID 73
+#define STUDIO_VIAL_SLEEP_MINUTES_ID 74
+#define STUDIO_VIAL_MATRIX_WAKE_ID 75
 
 // Pointer speed lives in a spare slot of the VIAL settings block.
 #define STUDIO_POINTER_SPEED_SETTING 21
@@ -160,6 +164,57 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         vial_storage_init_default();
         studio_pointer_set_speed(STUDIO_POINTER_SPEED_DEFAULT);
         vial_eeprom_save();
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_POWER_SAVING_ID) {
+        if (op == 0x08) {
+            response[3] = (uint8_t)studio_power_saving_enabled();
+            return true;
+        }
+        const bool enabled = request[3] != 0;
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_POWER_SAVING_SETTING] = enabled ? 2U : 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_SLEEP_MINUTES_ID) {
+        if (op == 0x08) {
+            response[3] = studio_power_sleep_minutes();
+            return true;
+        }
+        const uint8_t minutes = request[3];
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_SLEEP_MINUTES_SETTING] = (uint16_t)minutes + 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_MATRIX_WAKE_ID) {
+        if (op == 0x08) {
+            response[3] = (uint8_t)studio_power_matrix_wake();
+            return true;
+        }
+        const bool enabled = request[3] != 0;
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_MATRIX_WAKE_SETTING] = enabled ? 2U : 1U;
+        vial_eeprom_save();
+#endif
         return true;
     }
 
