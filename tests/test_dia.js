@@ -41,6 +41,28 @@ function loadDia() {
         definition: structuredClone(definition),
     });
     vm.runInContext(script, context, { filename: "dia.html" });
+    vm.runInContext(`function connectMockKeyboard(channels, onSendReport) {
+        let onReport;
+        const resolved = { input: 0, output: 0, ...channels };
+        const device = {
+            opened: true,
+            addEventListener(type, fn) { if (type === "inputreport") onReport = fn; },
+            removeEventListener() {},
+            async sendReport(id, payload) {
+                const reply = await onSendReport(id, payload);
+                if (reply) {
+                    const bytes = reply instanceof Uint8Array ? reply : Uint8Array.from(reply);
+                    queueMicrotask(() => onReport({
+                        reportId: resolved.input,
+                        data: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+                    }));
+                }
+            },
+        };
+        state.viaDev = device;
+        state.keyboard = new KeyboardSession(new HidTransport(device, resolved));
+        return device;
+    }`, context);
     return (code) => vm.runInContext(code, context);
 }
 
@@ -75,16 +97,10 @@ test("DIA serializes VIA commands, pads reports, and resumes after a timeout", a
     const run = loadDia();
     const result = await run(`(async () => {
         const sent = [];
-        state.viaIds = {output: 3};
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, payload) {
-                sent.push([id, payload.length, payload[0], payload[1], payload[31]]);
-                if (payload[0] !== 0x09) {
-                    queueMicrotask(() => viaWait(Uint8Array.from([payload[0], 0, 11])));
-                }
-            },
-        };
+        connectMockKeyboard({ output: 3 }, (id, payload) => {
+            sent.push([id, payload.length, payload[0], payload[1], payload[31]]);
+            if (payload[0] !== 0x09) return [payload[0], 0, 11];
+        });
         const timedOut = viaCommand([0x09, 4], 1).then(() => false, error => error.message === "VIA timeout");
         const version = viaCommand([VIA_CMD.PROTO]);
         const skipped = viaCommand([0x08], 20, () => false);
@@ -101,17 +117,13 @@ test("DIA reads a VIA text label without treating it as a writable setting", asy
         const instruction = {type: "label", label: "Instructions", content: ["Keep SW6 off"]};
         state.def = {menus: [{label: "HHKB", content: [{label: "Debug", content: [version, instruction]}]}]};
         const requests = [];
-        state.viaIds = {output: 1};
-        state.viaDev = {
-            opened: true,
-            async sendReport(_, packet) {
-                requests.push(Array.from(packet.slice(0, 3)));
-                const reply = new Uint8Array(32);
-                reply.set(packet.slice(0, 3));
-                reply.set(new TextEncoder().encode("26.12.03-7ac4f4d-A\\0extra"), 3);
-                queueMicrotask(() => viaWait(reply));
-            },
-        };
+        connectMockKeyboard({ input: 1, output: 1 }, (_, packet) => {
+            requests.push(Array.from(packet.slice(0, 3)));
+            const reply = new Uint8Array(32);
+            reply.set(packet.slice(0, 3));
+            reply.set(new TextEncoder().encode("26.12.03-7ac4f4d-A\\0extra"), 3);
+            return reply;
+        });
         await refreshAllControls();
         await saveControls();
         return JSON.stringify([state.labels.get("id_hhkb_fw_version"), controls().length, binding(instruction), requests]);
@@ -181,19 +193,13 @@ test("DIA keeps consistent tab width, centers Debug device label, and exposes Re
 
 test("DIA resetBackup sends VIA_EEPROM_RESET (0x0A) for VIA/Vial", async () => {
     const run = loadDia();
-    await assert.rejects(() => run("resetBackup()"), /Connect a keyboard first/);
+    await assert.rejects(() => run("resetBackup()"), /VIA device not connected/);
     const sent = await run(`(async () => {
         const packets = [];
-        state.viaIds = { input: 0, output: 0 };
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, data) {
-                packets.push(Array.from(data));
-                queueMicrotask(() => {
-                    viaWait(Uint8Array.from([data[0]]));
-                });
-            },
-        };
+        connectMockKeyboard({ input: 0, output: 0 }, (id, data) => {
+            packets.push(Array.from(data));
+            return [data[0]];
+        });
         await resetBackup();
         return packets;
     })()`);
@@ -206,16 +212,10 @@ test("DIA bootloaderBackup sends VIA_BOOTLOADER_JUMP (0x0B)", async () => {
     await assert.rejects(() => run("bootloaderBackup()"), /Connect a keyboard first/);
     const sent = await run(`(async () => {
         const packets = [];
-        state.viaIds = { input: 0, output: 0 };
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, data) {
-                packets.push(Array.from(data));
-                queueMicrotask(() => {
-                    viaWait(Uint8Array.from([data[0]]));
-                });
-            },
-        };
+        connectMockKeyboard({ input: 0, output: 0 }, (id, data) => {
+            packets.push(Array.from(data));
+            return [data[0]];
+        });
         await bootloaderBackup();
         return packets;
     })()`);
@@ -403,16 +403,10 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
     const result = await run(`(async () => {
         useDefinition(definition);
         const sent = [];
-        state.viaIds = {output: 3};
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, payload) {
-                sent.push([...payload.subarray(0, 3)]);
-                queueMicrotask(() => viaWait(Uint8Array.from([
-                    ...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0,
-                ])));
-            },
-        };
+        connectMockKeyboard({ output: 3 }, (id, payload) => {
+            sent.push([...payload.subarray(0, 3)]);
+            return [...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0];
+        });
         $("tab-cal").hidden = false;
         updateCalibrationStatus();
         await new Promise(resolve => setTimeout(resolve, 0));
@@ -421,7 +415,7 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         updateCalibrationStatus();
         const hidden = $("calFirmwareStatus").hidden;
 
-        state.viaDev = null;
+        clearKeyboardSession();
         delete state.def.vendorId;
         delete state.def.productId;
         $("demoEnabled").checked = true;
