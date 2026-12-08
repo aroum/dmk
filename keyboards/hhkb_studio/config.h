@@ -3,6 +3,12 @@
 #include "pin_defs.h"
 
 #define DEFAULT_MCU stm32l433
+// The Studio drives its RGB LEDs through studio_led.c, not the core LED driver,
+// so LED_PINS stays undefined. Defining LED_PIN still links dmk_core led.c so
+// led_set_hid_state() dispatches hooks_dispatch_hid_led_change() — the USB host
+// LED report that carries Caps Lock. Physical LED writes stay off because
+// LED_PINS is not set.
+#define LED_PIN 1
 #define MATRIX_TYPE_ROW2COL
 #ifndef MATRIX_SCAN_IRQ
 #define MATRIX_SCAN_IRQ

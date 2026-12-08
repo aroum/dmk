@@ -264,6 +264,30 @@ int main(void) {
     state(2,0);route_reports();assert(wire_count==24);
     const uint8_t mouse_state[]={0xFD,6,2,1,0,0,0,0};
     assert(!memcmp(wire+11,mouse_state,8));
+    // BLE Caps Lock LED mirrors the keypress with the macOS timing emulated:
+    // activation (off->on) waits 75 ms, a faster tap is discarded, and
+    // deactivation (on->off) is instant. USB stays authoritative via SET_REPORT.
+    reset(); caps_lock = caps_lock_pending = false; profile_display_until = 0; battery_display_until = 0; vbus = false;
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // press: activation is held
+    assert(caps_lock_pending && !caps_lock);
+    service_caps_lock_delay(ticks); assert(!caps_lock);       // before the 75 ms window
+    ticks += 75; service_caps_lock_delay(ticks); assert(caps_lock && !caps_lock_pending);
+    drive_led_display(ticks); assert(led_mask == 15 && led_color == STUDIO_LED_YELLOW);
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // press while on: instant off
+    assert(!caps_lock);
+    drive_led_display(ticks); assert(led_mask == 0);
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // quick tap is discarded
+    assert(caps_lock_pending);
+    on_key_sent(HID_KEY_CAPS_LOCK, false);
+    ticks += 75; service_caps_lock_delay(ticks); assert(!caps_lock && !caps_lock_pending);
+    // USB mode ignores local mirroring (the USB SET_REPORT hook is authoritative).
+    reset(); caps_lock = caps_lock_pending = false; vbus = true;
+    on_key_sent(HID_KEY_CAPS_LOCK, true);
+    assert(!caps_lock_pending && !caps_lock);
+    // USB mode: the hid_led_change hook sets Caps Lock from the LED report.
+    on_hid_led_change(0x02); assert(caps_lock);
+    on_hid_led_change(0x00); assert(!caps_lock);
+    caps_lock = caps_lock_pending = false;
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     // Read-only trace excludes passkey/HID content and reports ring loss.
     reset();radio_event_total=0;
@@ -278,7 +302,9 @@ int main(void) {
     send_passkey(0x1e); // must NOT log the typed digit
     assert(radio_event_total==total_before);
     req[3]=1;req[4]=1;studio_radio_diagnostics(req,reply);
-    assert(reply[5]==1 && reply[14]==3 && reply[15]==5 && reply[16]==1);
+    assert(reply[5]==1 && reply[14]==8 && reply[15]==4 && reply[16]==4 && reply[17]==6); // inbound frame trace
+    req[4]=2;studio_radio_diagnostics(req,reply);
+    assert(reply[5]==1 && reply[14]==3 && reply[15]==5 && reply[16]==1); // link-state
     for(unsigned i=0;i<70;++i) state(5,1);
     studio_radio_diagnostics(req,reply);assert(reply[5]==2);
     req[4]=0;studio_radio_diagnostics(req,reply);assert(reply[5]==0);

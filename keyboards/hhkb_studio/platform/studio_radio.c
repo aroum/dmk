@@ -21,6 +21,12 @@
 #define BATTERY_DISPLAY_MS 4000U
 #define STUDIO_FLASH_PERIOD_MS 400U // 200 ms on, 200 ms off.
 #define PAIRING_DISPLAY_MS 30000U
+// macOS delays Caps Lock activation (off->on) by 75 ms (kCapsLockDelayMS in
+// IOHIDKeyboardFilter.mm) and discards faster taps; deactivation is instant.
+// BLE uses local mirroring, so we emulate the same timing to keep the LED in
+// sync with the host. USB needs no emulation: the authoritative LED report
+// already arrives after the host applies its own delay.
+#define CAPS_LOCK_DELAY_MS 75U
 #define REPORT_QUEUE_LENGTH 32
 #define UART_ERRORS (USART_ISR_PE | USART_ISR_FE | USART_ISR_NE | USART_ISR_ORE)
 
@@ -85,6 +91,8 @@ static TickType_t profile_display_until, battery_display_until, pairing_until;
 static uint16_t battery_display_voltage;
 static bool battery_display_requested;
 static volatile bool caps_lock;
+static volatile bool caps_lock_pending; // BLE: activation delay in progress.
+static TickType_t caps_lock_pressed_at; // Tick the pending press began.
 
 // Match Hybrid policy: battery always uses BT; USB power uses USB unless
 // a profile action explicitly selects BT. Link loss must not select a USB host.
@@ -252,13 +260,30 @@ static bool process_profile_key(uint32_t key, bool pressed) {
     return true;
 }
 
-// Caps Lock LED: toggle a local mirror on every Caps Lock press as the
-// fallback (this is the only signal available over BLE, where the nRF52 does
-// not forward the host LED state). When the host LED report arrives over USB
-// (hid_led_change hook) it overwrites this with the authoritative state.
+// Caps Lock LED: local mirror with the macOS timing emulated, since this is
+// the only signal available over BLE (the stock nRF52 does not forward the
+// host LED output report — it latches the byte at 0x20005FBC and never sends
+// it; inbound type 0x05 is the raw/VIA report, not the LED). Activation is
+// delayed CAPS_LOCK_DELAY_MS and a faster tap is discarded; deactivation is
+// instant. USB instead follows the authoritative host LED report
+// (hid_led_change hook), so no emulation is needed there.
 static void on_key_sent(uint16_t keycode, bool pressed) {
-    if (pressed && keycode == HID_KEY_CAPS_LOCK && !studio_radio_usb_enabled())
-        caps_lock = !caps_lock;
+    if (keycode == HID_KEY_CAPS_LOCK && !studio_radio_usb_enabled()) {
+        if (pressed) {
+            if (!caps_lock) {
+                // Activation (off -> on): hold for CAPS_LOCK_DELAY_MS.
+                caps_lock_pressed_at = xTaskGetTickCount();
+                caps_lock_pending = true;
+            } else {
+                // Deactivation (on -> off) is instant.
+                caps_lock = false;
+                caps_lock_pending = false;
+            }
+        } else {
+            // Releasing inside the activation window discards the press.
+            caps_lock_pending = false;
+        }
+    }
     if (pressed && radio_passcode) {
         xQueueSend(controls, &keycode, 0);
         xTaskNotifyGive(radio_worker);
@@ -419,6 +444,11 @@ static void send_battery(uint16_t centivolts) {
 
 static void process_reply(const studio_radio_parser_t *parser) {
     const uint8_t *body = parser->body;
+    // Diagnostic: record every inbound nRF->STM32 frame (type, length, first
+    // payload byte) so the radio traffic is observable while toggling Caps
+    // Lock over BLE. Inbound frames never carry typed keys: type 0x04 is
+    // link/pairing control, type 0x05 is the 32-byte raw/VIA report.
+    radio_trace(8, body[0], parser->used, parser->used > 1 ? body[1] : 0);
     if (parser->used == 8 && body[0] == RADIO_COMMAND && body[1] == 4) {
         if (!radio_present)
             battery_requested = true;
@@ -724,6 +754,16 @@ static void power_source_changed(bool vbus) {
     battery_requested = true;
 }
 
+// Complete a pending BLE Caps Lock activation once the macOS-equivalent delay
+// has elapsed. Kept separate from radio_task so the routing tests can drive it.
+static void service_caps_lock_delay(TickType_t now) {
+    if (!studio_radio_usb_enabled() && caps_lock_pending &&
+        now - caps_lock_pressed_at >= pdMS_TO_TICKS(CAPS_LOCK_DELAY_MS)) {
+        caps_lock = true;
+        caps_lock_pending = false;
+    }
+}
+
 static void radio_task(void *argument) {
     (void)argument;
     TickType_t last_query = xTaskGetTickCount();
@@ -791,6 +831,7 @@ static void radio_task(void *argument) {
             previous_vbus = vbus;
             last_measurement = now;
         }
+        service_caps_lock_delay(now);
         drive_led_display(xTaskGetTickCount());
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
     }
