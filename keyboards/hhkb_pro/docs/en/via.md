@@ -81,7 +81,7 @@ Capacitance rise in Topre electro-capacitive switches can be non-linear. To accu
 - **In VIA:** use **Configure → HHKB Settings → Calibration**. Switching tabs does not reset calibration: open **Key Tester → Test Matrix** to see pressed keys (or use **Print status to HID Console**), then return to **Calibration** and click **Finish and save**. Text statuses (such as `Curve status`) do not auto-poll in VIA — switch submenus or refresh the page to read the latest value.
 
 1. In **VIA**, enable **Use custom calibration** (in **DIA** this toggle is enabled automatically when starting calibration) and ensure all keys are released.
-2. Click **Start calibration** (or the start button on DIA's **Calibration** tab) — the keyboard captures baseline (16 scan cycles; at 1000 Hz target rate, calibration caps at 500 Hz to service USB/VIA). Calibration accepts baselines from 20 to 2000 ADC counts; peak must be ≤ 4095 and exceed baseline by more than 150 counts.
+2. Click **Start calibration** (or the start button on DIA's **Calibration** tab) — the keyboard captures baseline (16 scan cycles; at 1000 Hz target rate, calibration caps at 500 Hz to service USB/VIA). Calibration accepts baselines from 0 to 2000 ADC counts; peak must be ≤ 4095 and exceed baseline by more than 150 counts.
 3. Between **Start calibration** and **Finish and save**, key presses are not sent as USB or Bluetooth input. Press every key to bottom-out with normal force.
 4. Release all keys (in **VIA**, optionally check `[CAL] missing:` via **Print status to HID Console**) and click **Finish and save** (only positions with valid travel are updated).
 
