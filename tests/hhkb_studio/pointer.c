@@ -20,6 +20,19 @@ void mouse_move(int8_t x, int8_t y) {
     y_report = y;
 }
 
+static int8_t wheel_report, pan_report;
+
+void mouse_scroll(int8_t wheel, int8_t pan) {
+    wheel_report = wheel;
+    pan_report = pan;
+}
+
+static uint8_t held_buttons;
+
+uint8_t mouse_get_buttons(void) {
+    return held_buttons; // 1 << 2 (MOUSE_BTN_MIDDLE) during the scroll test
+}
+
 // Synthetic-key injection mocks: verify each virtual slot resolves through
 // keyboard_resolve_pressed_key and flows through process_key_event.
 static uint32_t last_injected_key;
@@ -106,6 +119,57 @@ static void test_stick_click(void) {
     assert(injected_count == 2);
 }
 
+static void test_scroll_speed(void) {
+    // Must match STUDIO_SCROLL_UNITS_PER_NOTCH in studio_pointer.c.
+    const int units_per_notch = 128;
+
+    // 1x: units_per_notch raw units produce one notch (127 + 1 across two ticks).
+    studio_pointer_set_scroll_speed(1000, 1000);
+    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointing_motion(0, units_per_notch);
+    keyboard_platform_tick(0); // y=127, accumulator below one notch
+    assert(wheel_report == 0 && pan_report == 0);
+    keyboard_platform_tick(4); // y=1, accumulator crosses the notch
+    assert(wheel_report == -1 && pan_report == 0);
+
+    // 0.1x: the same raw delta is a tenth of a notch and stays unemitted.
+    studio_pointer_set_scroll_speed(100, 100);
+    studio_pointing_motion(0, units_per_notch);
+    wheel_report = 0;
+    keyboard_platform_tick(8);  // y=127 -> acc 1270 < 12800
+    keyboard_platform_tick(12); // y=1   -> acc 1280 < 12800
+    assert(wheel_report == 0 && pan_report == 0);
+    held_buttons = 0;
+}
+
+static void test_cursor_speed(void) {
+    // Low cursor speed accumulates fractional pixels instead of dropping them.
+    studio_pointer_set_speed(350);
+    held_buttons = 0;
+    studio_pointing_motion(10, 0);
+    keyboard_platform_tick(0); // 10 * 35% = 3.5 -> 3 px, 0.5 px held
+    assert(x_report == 3 && y_report == 0);
+    studio_pointing_motion(10, 0);
+    keyboard_platform_tick(4); // +3.5 -> 4 px, accumulator drained
+    assert(x_report == 4 && y_report == 0);
+    studio_pointer_set_speed(1000);
+}
+
+static void test_deadzone(void) {
+    x_report = y_report = 0;
+    studio_pointer_set_deadzone(30); // 3.0 -> threshold 12 raw/tick
+    studio_pointing_motion(8, 0);   // magnitude 8 < 12 -> dropped
+    keyboard_platform_tick(0);
+    assert(x_report == 0 && y_report == 0);
+    studio_pointing_motion(8, 8);   // magnitude ~11.3 < 12 -> dropped
+    keyboard_platform_tick(4);
+    assert(x_report == 0 && y_report == 0);
+    studio_pointing_motion(12, 0);  // magnitude 12 >= 12 -> moves
+    keyboard_platform_tick(8);
+    assert(x_report == 12 && y_report == 0);
+    studio_pointer_set_deadzone(0);
+}
+
 static void test_pad_scroll(void) {
     injected_count = 0;
     last_injected_key = 0;
@@ -118,9 +182,13 @@ static void test_pad_scroll(void) {
 }
 
 int main(void) {
+    studio_pointer_set_deadzone(0); // isolate the pre-deadzone tests
     test_ps2();
     test_pads();
     test_dispatch();
+    test_scroll_speed();
+    test_cursor_speed();
+    test_deadzone();
     test_stick_click();
     test_pad_scroll();
 }
