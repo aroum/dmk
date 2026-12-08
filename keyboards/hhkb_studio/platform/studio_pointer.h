@@ -34,11 +34,26 @@ void studio_pad_scroll_pulse(uint8_t gesture);
 void studio_pointing_button(bool pressed);
 void studio_pointer_set_speed(uint16_t speed);
 uint16_t studio_pointer_get_speed(void);
-void studio_pointer_set_deadzone(uint16_t deadzone);
-uint16_t studio_pointer_get_deadzone(void);
+// The pointing stick (two axes) and the four gesture-pad sliders each have an
+// independent deadzone.
+enum {
+    STUDIO_DZ_STICK_X = 0,
+    STUDIO_DZ_STICK_Y,
+    STUDIO_DZ_SLIDER_LEFT,
+    STUDIO_DZ_SLIDER_RIGHT,
+    STUDIO_DZ_SLIDER_BOTTOM_LEFT,
+    STUDIO_DZ_SLIDER_BOTTOM_RIGHT,
+    STUDIO_DZ_COUNT,
+};
+
+void studio_pointer_set_deadzone(uint8_t which, uint16_t value);
+uint16_t studio_pointer_get_deadzone(uint8_t which);
+// Raw slide-unit threshold (0 = off) for a gesture pad (0..3).
+uint8_t studio_pointer_slider_deadzone_raw(uint8_t pad);
 void studio_pointer_set_scroll_speed(uint16_t x_speed, uint16_t y_speed);
 uint16_t studio_pointer_get_scroll_x_speed(void);
 uint16_t studio_pointer_get_scroll_y_speed(void);
 void studio_pointer_diagnostics(uint8_t data[6]);
 void studio_ps2_start(void);
 void studio_pads_start(void);
+void studio_pads_diagnostics(uint8_t data[4]);

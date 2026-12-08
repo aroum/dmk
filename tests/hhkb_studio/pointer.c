@@ -157,17 +157,43 @@ static void test_cursor_speed(void) {
 
 static void test_deadzone(void) {
     x_report = y_report = 0;
-    studio_pointer_set_deadzone(30); // 3.0 -> threshold 12 raw/tick
-    studio_pointing_motion(8, 0);   // magnitude 8 < 12 -> dropped
+    // Stick deadzone 3.0 -> threshold 12 raw/tick (both axes).
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, 30);
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, 30);
+    studio_pointing_motion(8, 0);   // x=8 < 12 -> dropped
     keyboard_platform_tick(0);
     assert(x_report == 0 && y_report == 0);
-    studio_pointing_motion(8, 8);   // magnitude ~11.3 < 12 -> dropped
+    studio_pointing_motion(8, 8);   // both < 12 -> dropped
     keyboard_platform_tick(4);
     assert(x_report == 0 && y_report == 0);
-    studio_pointing_motion(12, 0);  // magnitude 12 >= 12 -> moves
+    studio_pointing_motion(12, 0);  // x=12 >= 12 -> moves
     keyboard_platform_tick(8);
     assert(x_report == 12 && y_report == 0);
-    studio_pointer_set_deadzone(0);
+
+    // The stick deadzone also gates the scroll path (middle held).
+    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    wheel_report = pan_report = 0;
+    studio_pointing_motion(8, 0);   // x=8 < 12 -> dropped
+    keyboard_platform_tick(12);
+    assert(wheel_report == 0 && pan_report == 0);
+    held_buttons = 0;
+
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, 0);
+}
+
+static void test_slider_deadzone_raw(void) {
+    // Slider deadzones (0.0-5.0) map tenths / 10 to a raw slide-unit threshold
+    // and use the hardware pad -> slider mapping (0 left, 3 right,
+    // 1 bottom-left, 2 bottom-right).
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, 30);        // 3.0 -> 3
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, 50);       // 5.0 -> 5
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_LEFT, 25); // 2.5 -> 2
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_RIGHT, 0); // off
+    assert(studio_pointer_slider_deadzone_raw(0) == 3);
+    assert(studio_pointer_slider_deadzone_raw(3) == 5);
+    assert(studio_pointer_slider_deadzone_raw(1) == 2);
+    assert(studio_pointer_slider_deadzone_raw(2) == 0);
 }
 
 static void test_pad_scroll(void) {
@@ -182,13 +208,19 @@ static void test_pad_scroll(void) {
 }
 
 int main(void) {
-    studio_pointer_set_deadzone(0); // isolate the pre-deadzone tests
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_LEFT, 0);
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_RIGHT, 0); // isolate pre-deadzone tests
     test_ps2();
     test_pads();
     test_dispatch();
     test_scroll_speed();
     test_cursor_speed();
     test_deadzone();
+    test_slider_deadzone_raw();
     test_stick_click();
     test_pad_scroll();
 }

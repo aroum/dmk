@@ -55,17 +55,42 @@ uint16_t studio_pointer_get_speed(void) {
     return pointer_speed;
 }
 
-// Pointing-stick deadzone in tenths (30 = 3.0). Sub-threshold deltas are
-// ignored (radial magnitude) so at-rest jitter and tiny nudges don't move the
-// cursor or scroll.
-static uint16_t pointer_deadzone = 30;
+// Deadzones in tenths (30 = 3.0): two for the pointing stick axes and four for
+// the gesture-pad sliders. Sub-threshold deltas are zeroed so at-rest jitter
+// and tiny movements don't register.
+static uint16_t deadzones[STUDIO_DZ_COUNT] = {0, 0, 0, 0, 0, 0};
 
-void studio_pointer_set_deadzone(uint16_t deadzone) {
-    pointer_deadzone = deadzone;
+void studio_pointer_set_deadzone(uint8_t which, uint16_t value) {
+    if (which < STUDIO_DZ_COUNT)
+        deadzones[which] = value;
 }
 
-uint16_t studio_pointer_get_deadzone(void) {
-    return pointer_deadzone;
+uint16_t studio_pointer_get_deadzone(uint8_t which) {
+    return which < STUDIO_DZ_COUNT ? deadzones[which] : 0;
+}
+
+// Convert a stick deadzone in tenths (0.0-20.0) to raw per-tick units (0-80),
+// so 10.0 covers roughly half of the ~80 raw/tick peak.
+static uint8_t deadzone_raw(uint16_t tenths) {
+    return (uint8_t)((tenths * 4U + 5U) / 10U);
+}
+
+// Gesture pad index (0..3) -> its slider deadzone slot.
+static uint8_t slider_deadzone_slot(uint8_t pad) {
+    switch (pad) {
+    case 0: return STUDIO_DZ_SLIDER_LEFT;
+    case 3: return STUDIO_DZ_SLIDER_RIGHT;
+    case 1: return STUDIO_DZ_SLIDER_BOTTOM_LEFT;
+    default: return STUDIO_DZ_SLIDER_BOTTOM_RIGHT; // pad 2
+    }
+}
+
+// Raw slide-unit threshold (0 = off) for a gesture pad: tenths / 10, so 3.0
+// filters deltas below 3 (the slide delta range is -64..64). Values above the
+// 0.0-5.0 range are stale (old 0.0-20.0 scale) and treated as off.
+uint8_t studio_pointer_slider_deadzone_raw(uint8_t pad) {
+    const uint16_t v = deadzones[slider_deadzone_slot(pad)];
+    return v > 50 ? 0 : (uint8_t)(v / 10U);
 }
 
 // TrackPoint-scroll speed in tenths of a percent (1000 = 100.0 = 1x), separate
@@ -214,22 +239,24 @@ void keyboard_platform_tick(TickType_t now) {
         if (ay > peak_raw_y)
             peak_raw_y = ay;
 
-        // Deadzone is stored in tenths; map 0.0-20.0 onto the observed raw
-        // per-tick range (peak ~80) via *4/10, so 10.0 covers ~half the stick.
-        const uint8_t dz = (uint8_t)((pointer_deadzone * 4U + 5U) / 10U);
-        const bool outside = !dz || (int32_t)x * x + (int32_t)y * y >= (int32_t)dz * dz;
-        if (outside) {
+        // Pointing-stick deadzones (horizontal/vertical) zero each axis below
+        // its threshold; they apply to both cursor movement and scroll.
+        const uint8_t dzx = deadzone_raw(deadzones[STUDIO_DZ_STICK_X]);
+        const uint8_t dzy = deadzone_raw(deadzones[STUDIO_DZ_STICK_Y]);
+        const int8_t sx = (dzx && (int32_t)x * x < (int32_t)dzx * dzx) ? 0 : x;
+        const int8_t sy = (dzy && (int32_t)y * y < (int32_t)dzy * dzy) ? 0 : y;
+        if (sx || sy) {
             if (mouse_get_buttons() & MOUSE_BTN_MIDDLE) {
-                const int8_t wheel = scale_accum((int16_t)-y, scroll_speed_y, &scroll_acc_y,
+                const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
                                                  1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                const int8_t pan = scale_accum(x, scroll_speed_x, &scroll_acc_x,
+                const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
                                                1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
                 last_wheel = wheel;
                 last_pan = pan;
                 mouse_scroll(wheel, pan);
             } else {
-                mouse_move(scale_accum(x, pointer_speed, &cursor_acc_x, 1000),
-                           scale_accum(y, pointer_speed, &cursor_acc_y, 1000));
+                mouse_move(scale_accum(sx, pointer_speed, &cursor_acc_x, 1000),
+                           scale_accum(sy, pointer_speed, &cursor_acc_y, 1000));
             }
         }
     }

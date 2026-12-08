@@ -126,6 +126,8 @@ static bool read_event(uint8_t address, uint8_t frame[STUDIO_PAD_FRAME_SIZE]) {
     return true;
 }
 
+static uint8_t peak_pad_delta[4];
+
 static void pads_task(void *argument) {
     (void)argument;
     static const uint8_t interrupt_pins[] = {2, 3, 1, 0};
@@ -143,6 +145,14 @@ static void pads_task(void *argument) {
             const int16_t delta = studio_pad_step(frame);
             if (delta == 0)
                 continue;
+            // Track the peak slide delta for calibration diagnostics.
+            const uint8_t mag = delta < 0 ? (uint8_t)-delta : (uint8_t)delta;
+            if (mag > peak_pad_delta[pad])
+                peak_pad_delta[pad] = mag;
+            // Slider deadzone: ignore sub-threshold slide deltas.
+            const uint8_t dz = studio_pointer_slider_deadzone_raw(pad);
+            if (dz && (int32_t)delta * delta < (int32_t)dz * dz)
+                continue;
             // Side strips slide up/down; the two front strips slide left/right.
             // Each (pad, direction) is a distinct remappable virtual key.
             const bool positive = delta > 0;
@@ -159,6 +169,13 @@ static void pads_task(void *argument) {
         }
         pending = 0;
         xTaskNotifyWait(0, UINT32_MAX, &pending, portMAX_DELAY);
+    }
+}
+
+void studio_pads_diagnostics(uint8_t data[4]) {
+    for (unsigned pad = 0; pad < 4; ++pad) {
+        data[pad] = peak_pad_delta[pad];
+        peak_pad_delta[pad] = 0;
     }
 }
 

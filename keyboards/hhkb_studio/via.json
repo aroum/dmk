@@ -117,19 +117,6 @@
               ]
             },
             {
-              "label": "Stick deadzone (0-20, 0 = off)",
-              "type": "range",
-              "options": [
-                0,
-                200
-              ],
-              "content": [
-                "id_studio_pointer_deadzone",
-                0,
-                79
-              ]
-            },
-            {
               "label": "X-scroll speed (0-200, 100 = 1x)",
               "type": "range",
               "options": [
@@ -172,14 +159,117 @@
                   2
                 ],
                 [
-                  "@ctrl|id=id_studio_pointer_deadzone|scale=0.1|step=0.1",
+                  "@ctrl|id=id_studio_stick_h_deadzone|scale=0.1|step=0.1",
                   3
+                ],
+                [
+                  "@ctrl|id=id_studio_stick_v_deadzone|scale=0.1|step=0.1",
+                  4
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_left_deadzone|scale=0.1|step=0.1",
+                  5
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_right_deadzone|scale=0.1|step=0.1",
+                  6
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_bottom_left_deadzone|scale=0.1|step=0.1",
+                  7
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_bottom_right_deadzone|scale=0.1|step=0.1",
+                  8
                 ]
               ],
               "content": [
                 "id_dia_metadata",
                 255,
                 255
+              ]
+            },
+            {
+              "label": "Pointing Stick horizontal deadzone (0-20, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_h_deadzone",
+                0,
+                79
+              ]
+            },
+            {
+              "label": "Pointing Stick vertical deadzone (0-20, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_v_deadzone",
+                0,
+                80
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Gesture Pads",
+          "content": [
+            {
+              "label": "Gesture Pad Left deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_left_deadzone",
+                0,
+                81
+              ]
+            },
+            {
+              "label": "Gesture Pad Right deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_right_deadzone",
+                0,
+                82
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Left deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_left_deadzone",
+                0,
+                83
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Right deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_right_deadzone",
+                0,
+                84
               ]
             }
           ]
