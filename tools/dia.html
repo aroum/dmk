@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DIA — DMK Configurator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000000'/%3E%3Ctext x='32' y='43' font-family='Arial, Helvetica, sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'%3EDIA%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: dark;
@@ -737,8 +738,8 @@
   <section id="tab-lighting" class="tab-panel" hidden><div class="grid" id="lightingGrid"></div></section>
   <section id="tab-backup" class="tab-panel" hidden>
     <div class="card">
-      <div class="ctrl-row"><span>Save all keyboard settings</span><button id="exportBackup">Save</button></div>
-      <div class="ctrl-row"><span>Load all keyboard settings</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
+      <div class="ctrl-row"><span>Save keymap, controls and macros</span><button id="exportBackup">Save</button></div>
+      <div class="ctrl-row"><span>Load keymap, controls and macros</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
       <div class="ctrl-row"><span>Reset all keyboard settings</span><button id="resetBackup">Reset</button></div>
       <div class="ctrl-row"><span>Enter bootloader</span><button id="bootloaderBackup">Bootloader</button></div>
       <output id="backupStatus" aria-live="polite"></output>
@@ -843,8 +844,14 @@ const VIA_CMD = {
   MACRO_SIZE: 0x0D,
   MACRO_GET: 0x0E,
   MACRO_SET: 0x0F,
-  LAYER_COUNT: 0x11
+  LAYER_COUNT: 0x11,
+  GET_ENCODER: 0x14,
+  SET_ENCODER: 0x15
 };
+const VIAL_CMD = {PREFIX: 0xFE, VERSION: 0x00, DEFINITION_SIZE: 0x01,
+  DEFINITION_PAGE: 0x02, GET_ENCODER: 0x03, SET_ENCODER: 0x04, DYNAMIC_ENTRY: 0x0D};
+const COMBO = {prefix: VIAL_CMD.PREFIX, command: VIAL_CMD.DYNAMIC_ENTRY, count: 0, read: 3, write: 4};
+let vialDecoderPromise = null;
 
 const BUILTIN_MENUS = {
   qmk_backlight: {
@@ -886,7 +893,7 @@ const BUILTIN_MENUS = {
 const state = {
   viaDev: null,
   conDev: null,
-  viaIds: null,
+  keyboard: null, // One protocol session per physical connection.
   def: null,
   board: { sensing: "digital", caps: new Set() },
   ctrlMeta: new Map(), // id -> { unit, scale, step, ui, req }
@@ -902,7 +909,9 @@ const state = {
   layerCount: 4,
   activeLayer: 0,
   selectedKey: null, // { r, c }
+  selectedEncoder: null, // { id, clockwise }
   keymap: new Map(), // "layer:r,c" -> uint16
+  encoderMap: new Map(), // "layer:id:clockwise" -> uint16
   macroCount: 16,
   macros: Array(16).fill("")
 };
@@ -973,110 +982,343 @@ function findChannels(dev, up, usage) {
   return null;
 }
 
-let viaWait = null;
-let viaQueue = Promise.resolve();
-function viaCommand(bytes, timeout = 1500, active) {
-  const result = viaQueue.then(() => !active || active() ? exchangeVia(bytes, timeout) : null);
-  viaQueue = result.catch(() => {});
-  return result;
+// --- Raw HID transport (shared by VIA, Vial and DMK) ---
+class HidTransport {
+  constructor(device, channels) {
+    if (!channels) throw Error("Keyboard has no VIA HID channel.");
+    this.device = device;
+    this.channels = channels;
+    this.queue = Promise.resolve();
+    this.pending = null;
+    this.closed = false;
+    this.onReport = (event) => {
+      if (!this.closed && event.reportId === this.channels.input && this.pending) {
+        this.pending.resolve(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength).slice());
+      }
+    };
+    device.addEventListener("inputreport", this.onReport);
+  }
+  assertOpen() {
+    if (this.closed || !this.device.opened) throw Error("VIA device not connected");
+  }
+  request(bytes, timeout = 1500, active) {
+    const packet = Uint8Array.from(bytes);
+    const result = this.queue.then(() => {
+      if (active && !active()) return null;
+      this.assertOpen();
+      return this.exchange(packet, timeout);
+    });
+    this.queue = result.catch(() => {});
+    return result;
+  }
+  async exchange(bytes, timeout) {
+    if (bytes.length > 32) throw Error("VIA report is too long.");
+    const packet = new Uint8Array(32);
+    packet.set(bytes);
+    let timer;
+    const reply = new Promise((resolve, reject) => {
+      this.pending = {resolve, reject};
+      timer = setTimeout(() => reject(Error("VIA timeout")), timeout);
+    });
+    try {
+      const [, response] = await Promise.all([
+        Promise.resolve().then(() => { this.assertOpen(); return this.device.sendReport(this.channels.output, packet); }), reply
+      ]);
+      this.assertOpen();
+      return response;
+    } finally {
+      clearTimeout(timer);
+      this.pending = null;
+    }
+  }
+  dispose() {
+    if (this.closed) return;
+    this.closed = true;
+    this.device.removeEventListener("inputreport", this.onReport);
+    this.pending?.reject(Error("VIA device not connected"));
+  }
 }
-async function exchangeVia(bytes, timeout) {
-  if (!state.viaDev?.opened || !state.viaIds) throw Error("VIA device not connected");
-  if (bytes.length > 32) throw Error("VIA report is too long.");
-  const pkt = Uint8Array.from([...bytes, ...Array(32 - bytes.length).fill(0)]);
-  let timer;
-  const p = new Promise((resolve, reject) => {
-    viaWait = resolve;
-    timer = setTimeout(() => { viaWait = null; reject(Error("VIA timeout")); }, timeout);
-  });
-  try { return await Promise.all([state.viaDev.sendReport(state.viaIds.output, pkt), p]).then(([, reply]) => reply); }
-  finally { clearTimeout(timer); viaWait = null; }
+
+// --- Protocol API: Vial extends the VIA-compatible command set ---
+function checkedReply(reply, command, minLength, message) {
+  if (!reply || reply.length < minLength || reply[0] !== command) throw Error(message);
+  return reply;
+}
+function uint16BE(bytes, offset) { return (bytes[offset] << 8) | bytes[offset + 1]; }
+function pack16BE(value) { return [(value >> 8) & 255, value & 255]; }
+function vialUint32(reply) {
+  if (!reply || reply.length < 4) throw Error("Invalid Vial response.");
+  return new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
+}
+class KeyboardSession {
+  constructor(transport) {
+    this.transport = transport;
+    this.device = transport.device;
+    this.protocol = {via: 0, vial: 0};
+    // Preserve the original DMK VID fallback until definitions advertise paging explicitly.
+    this.capabilities = {vial: false, onboardDefinition: false, pagedMatrix: this.device.vendorId === 0xCAFE, combos: null};
+  }
+  request(bytes, timeout, active) { return this.transport.request(bytes, timeout, active); }
+  async via(command, args = [], minLength = 1, message = `VIA command 0x${command.toString(16)} failed.`) {
+    return checkedReply(await this.request([command, ...args]), command, minLength, message);
+  }
+  vial(command, args = [], timeout) { return this.request([VIAL_CMD.PREFIX, command, ...args], timeout); }
+  async negotiate() {
+    this.protocol.via = uint16BE(await this.via(VIA_CMD.PROTO, [], 3), 1);
+    if (this.protocol.via === 9) {
+      this.protocol.vial = vialUint32(await this.vial(VIAL_CMD.VERSION));
+      if (this.protocol.vial < 1 || this.protocol.vial > 6) throw Error("Unsupported Vial protocol.");
+      Object.assign(this.capabilities, {vial: true, onboardDefinition: true, pagedMatrix: false});
+    } else if (this.protocol.via < 11) throw Error("DIA requires VIA v3 or Vial firmware.");
+    return this.protocol;
+  }
+  async getKeycode(layer, row, col) {
+    return uint16BE(await this.via(VIA_CMD.GET_KEYCODE, [layer, row, col], 6, "Keycode read was not acknowledged."), 4);
+  }
+  async setKeycode(layer, row, col, code) {
+    await this.via(VIA_CMD.SET_KEYCODE, [layer, row, col, ...pack16BE(code)], 6, "Keycode write was not acknowledged.");
+    return code;
+  }
+  async getEncoder(layer, id, clockwise) {
+    if (this.capabilities.vial) {
+      const reply = await this.vial(VIAL_CMD.GET_ENCODER, [layer, id]);
+      if (reply.length < 4) throw Error("Invalid Vial encoder reply.");
+      return uint16BE(reply, clockwise ? 2 : 0);
+    }
+    return uint16BE(await this.via(VIA_CMD.GET_ENCODER, [layer, id, Number(clockwise)], 6, "VIA encoder read was not acknowledged."), 4);
+  }
+  async setEncoder(layer, id, clockwise, code) {
+    const args = [layer, id, Number(clockwise), ...pack16BE(code)];
+    if (this.capabilities.vial) await this.vial(VIAL_CMD.SET_ENCODER, args);
+    else await this.via(VIA_CMD.SET_ENCODER, args, 1, "VIA encoder write was not acknowledged.");
+    const actual = await this.getEncoder(layer, id, clockwise);
+    if (actual !== code) throw Error(`Keyboard kept ${fmtKeycode(actual)} instead of ${fmtKeycode(code)} for encoder ${id} ${clockwise ? "CW" : "CCW"}.`);
+    return actual;
+  }
+  async combo(operation, args = [], timeout) {
+    const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [operation, ...args], timeout);
+    return checkedReply(reply, 0, operation === COMBO.read ? 11 : operation === COMBO.count ? 2 : 1,
+      "This firmware does not support the requested combo operation.");
+  }
+  async probeCombos() {
+    try {
+      const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [COMBO.count], 450);
+      this.capabilities.combos = reply[0] === 0 && reply.length >= 2 ? reply[1] : 0;
+    }
+    catch (_) { this.capabilities.combos = null; }
+    return this.capabilities.combos;
+  }
+  async readMatrix({rows, cols}, active) {
+    const bytes = Math.ceil(cols / 8);
+    const vial = this.capabilities.vial;
+    const start = vial ? 2 : 3;
+    const perReport = Math.floor((vial ? 30 : 28) / bytes);
+    if (!perReport) throw Error("Matrix exceeds a VIA report.");
+    if (rows > perReport && !this.capabilities.pagedMatrix) throw Error("This keyboard does not expose a paged DMK matrix.");
+    const matrix = new Uint8Array(rows * cols);
+    for (let offset = 0; offset < rows; offset += perReport) {
+      const reply = await this.request(vial ? [VIA_CMD.GET_KEYBOARD_VALUE, 3] : [VIA_CMD.GET_KEYBOARD_VALUE, 3, offset], 1500, active);
+      if (!reply || (active && !active())) return null;
+      const count = Math.min(perReport, rows - offset);
+      if (reply[0] !== VIA_CMD.GET_KEYBOARD_VALUE || reply[1] !== 3 || reply.length < start + count * bytes)
+        throw Error("Keyboard matrix is unavailable.");
+      for (let r = 0; r < count; r++) for (let c = 0; c < cols; c++) {
+        const index = start + r * bytes + bytes - 1 - (c >> 3);
+        matrix[(offset + r) * cols + c] = Number(Boolean(reply[index] & (1 << (c & 7))));
+      }
+    }
+    return matrix;
+  }
+  async macroCount() { return (await this.via(VIA_CMD.MACRO_COUNT, [], 2))[1]; }
+  async macroSize() { return uint16BE(await this.via(VIA_CMD.MACRO_SIZE, [], 3), 1); }
+  async readMacroBytes() {
+    const size = await this.macroSize();
+    const data = [];
+    for (let offset = 0; offset < size; offset += 28) {
+      const count = Math.min(28, size - offset);
+      const reply = await this.via(VIA_CMD.MACRO_GET, [...pack16BE(offset), count], 4 + count);
+      data.push(...reply.slice(4, 4 + count));
+    }
+    return data;
+  }
+  async writeMacroBytes(data, size) {
+    if (data.length > size) throw Error("Macros exceed the keyboard buffer.");
+    for (let offset = 0; offset < size; offset += 28) {
+      const count = Math.min(28, size - offset);
+      const chunk = Array.from({length: count}, (_, i) => data[offset + i] ?? 0);
+      await this.via(VIA_CMD.MACRO_SET, [...pack16BE(offset), count, ...chunk], 1, `Unable to write macros at byte ${offset}.`);
+    }
+  }
+}
+function requireKeyboard() {
+  const keyboard = state.keyboard;
+  if (!keyboard) throw Error("VIA device not connected");
+  keyboard.transport.assertOpen();
+  return keyboard;
+}
+function assertCurrentKeyboard(keyboard) {
+  if (keyboard !== state.keyboard) throw Error("Keyboard connection changed.");
+  keyboard?.transport.assertOpen();
+}
+function clearKeyboardSession() {
+  state.keyboard?.transport.dispose();
+  state.keyboard = null;
+  state.viaDev = null;
+  state.comboCount = null;
+}
+// Low-level escape hatch for existing DMK-specific commands.
+function viaCommand(bytes, timeout = 1500, active) {
+  if (active && !active()) return Promise.resolve(null);
+  try { return requireKeyboard().request(bytes, timeout, active); }
+  catch (error) { return Promise.reject(error); }
+}
+
+async function decompressVialDefinition(bytes) {
+  const first = bytes.find((byte) => ![0x09, 0x0A, 0x0D, 0x20].includes(byte));
+  if (first === 0x7B) return bytes;
+  if (!vialDecoderPromise) {
+    vialDecoderPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/lzma-wasm@1.0.7/dist/iife/index.js";
+      script.onload = () => resolve(window.lzma_wasm);
+      script.onerror = () => reject(Error("Could not load the LZMA/XZ decoder."));
+      document.head.append(script);
+    }).then(async (decoder) => {
+      if (!decoder?.decompress || !decoder?.initWasm) throw Error("LZMA/XZ decoder is unavailable.");
+      await decoder.initWasm();
+      return decoder;
+    }).catch((error) => {
+      vialDecoderPromise = null;
+      throw error;
+    });
+  }
+  const decoder = await vialDecoderPromise;
+  return decoder.decompress(bytes);
+}
+
+async function readVialDefinition(keyboard) {
+  const device = keyboard.device;
+  const deviceId = definitionId(device);
+  const size = vialUint32(await keyboard.vial(VIAL_CMD.DEFINITION_SIZE));
+  if (!size || size > 65535) throw Error(`Invalid Vial definition size: ${size}.`);
+
+  const definitionBytes = new Uint8Array(size);
+  for (let page = 0, offset = 0; offset < size; page++, offset += 32) {
+    const reply = await keyboard.vial(VIAL_CMD.DEFINITION_PAGE, [page & 0xFF, page >> 8]);
+    const count = Math.min(32, size - offset);
+    if (reply.length < count) throw Error("Incomplete Vial definition page.");
+    definitionBytes.set(reply.subarray(0, count), offset);
+  }
+
+  const decodedBytes = await decompressVialDefinition(definitionBytes);
+  const definition = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(decodedBytes));
+  definition.name ||= device.productName || `Vial Keyboard ${deviceId}`;
+  definition.vendorId ??= device.vendorId;
+  definition.productId ??= device.productId;
+  validateDefinition(definition, true);
+  if (definitionId(definition) !== deviceId) {
+    throw Error(`Vial definition ID ${definitionId(definition)} does not match keyboard ${deviceId}.`);
+  }
+  delete definition.diaPreviewV2;
+  assertCurrentKeyboard(keyboard);
+  return definition;
 }
 
 async function syncDeviceState({ includeLayerCount = false, includeCombos = true } = {}) {
+  const keyboard = requireKeyboard();
   if (includeLayerCount) {
     try {
-      const lc = await viaCommand([VIA_CMD.LAYER_COUNT]);
+      const lc = await keyboard.via(VIA_CMD.LAYER_COUNT, [], 2);
+      assertCurrentKeyboard(keyboard);
       if (lc[1] > 0) state.layerCount = lc[1];
     } catch (_) {}
   }
+  assertCurrentKeyboard(keyboard);
   await refreshKeymapLayer(state.activeLayer);
+  assertCurrentKeyboard(keyboard);
   await refreshAllControls();
+  assertCurrentKeyboard(keyboard);
   try { await loadMacros(); } catch (error) { logConsole(error.message); }
+  assertCurrentKeyboard(keyboard);
   if (includeCombos) {
-    state.comboCount = null;
-    try {
-      const reply = await viaCommand([0xFE, 0x0D, 0], 450);
-      state.comboCount = reply[0] === 0 ? reply[1] : 0;
-    } catch (_) {}
+    const count = await keyboard.probeCombos();
+    assertCurrentKeyboard(keyboard);
+    state.comboCount = count;
   }
   renderAll();
 }
 
+let connectingKeyboard = false;
 async function connectWebHID() {
   if (!navigator.hid) return alert("WebHID is unavailable in this browser.");
-  const viaList = await navigator.hid.requestDevice({
-    filters: [{ usagePage: VIA_UP, usage: VIA_U }]
-  });
-  if (!viaList.length) return;
-  const nextDevice = viaList[0];
-  if (nextDevice === state.viaDev && nextDevice.opened) return;
-  if (state.viaDev?.opened) await state.viaDev.close();
-  state.viaDev = nextDevice;
-  if (demoConsoleActive) {
-    demoConsoleActive = false;
-    consoleRunning = false;
-    $("consoleStatus").textContent = "Stopped";
-  }
-  if (!state.viaDev.opened) await state.viaDev.open();
-  state.viaIds = findChannels(state.viaDev, VIA_UP, VIA_U);
-  state.viaDev.addEventListener("inputreport", (e) => {
-    if (viaWait && e.currentTarget === state.viaDev && e.reportId === state.viaIds.input) {
-      const fn = viaWait; viaWait = null;
-      fn(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice());
-    }
-  });
-  const id = definitionId(nextDevice);
-  if (definitionId(state.def) !== id) useDefinition((savedDefinitions()[id]?.diaPreviewV2 ? null : savedDefinitions()[id]) || null);
-  if (state.def) rememberDefinition(state.def);
+  if (connectingKeyboard) return;
+  connectingKeyboard = true;
+  let nextDevice, keyboard;
   try {
-    const proto = await viaCommand([VIA_CMD.PROTO]);
-    const version = (proto[1] << 8) | proto[2];
-    state.vialProtocol = 0;
-    if (version === 9) {
-      const reply = await viaCommand([0xFE, 0x00]);
-      state.vialProtocol = new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
-      if (state.vialProtocol < 1 || state.vialProtocol > 6) throw Error("Unsupported Vial protocol.");
+    const viaList = await navigator.hid.requestDevice({filters: [{usagePage: VIA_UP, usage: VIA_U}]});
+    if (!viaList.length) return;
+    nextDevice = viaList[0];
+    if (nextDevice === state.viaDev && nextDevice.opened && state.keyboard) return;
+    const previous = state.viaDev;
+    clearKeyboardSession();
+    if (previous?.opened) await previous.close();
+    if (demoConsoleActive) {
+      demoConsoleActive = false;
+      consoleRunning = false;
+      $("consoleStatus").textContent = "Stopped";
+    }
+    if (!nextDevice.opened) await nextDevice.open();
+    keyboard = new KeyboardSession(new HidTransport(nextDevice, findChannels(nextDevice, VIA_UP, VIA_U)));
+    state.viaDev = nextDevice;
+    state.keyboard = keyboard;
+    const id = definitionId(nextDevice);
+    const savedDefinition = savedDefinitions()[id];
+    useDefinition(definitionId(state.def) === id ? state.def : savedDefinition && !savedDefinition.diaPreviewV2 ? savedDefinition : null);
+    state.layerCount = 4;
+    state.macroCount = 16;
+    state.macros = Array(16).fill("");
+    if (state.def) rememberDefinition(state.def);
+    const {via: version, vial} = await keyboard.negotiate();
+    assertCurrentKeyboard(keyboard);
+    if (keyboard.capabilities.onboardDefinition) {
       if (isKabarga(nextDevice)) {
         useDefinition(JSON.parse($("kabargaVialDefinition").textContent));
         await refreshKabargaLayout();
+      } else if (!state.def) {
+        try {
+          const definition = await readVialDefinition(keyboard);
+          rememberDefinition(definition);
+          useDefinition(definition);
+          logConsole(`[DIA] Loaded Vial layout from keyboard (${definition.matrix.rows}x${definition.matrix.cols})`);
+        } catch (error) { logConsole(`[DIA] Could not load Vial keyboard definition: ${error.message}`); }
       }
-    } else if (version < 11) {
-      throw Error("DIA requires VIA v3 or Vial firmware.");
     }
-    logConsole(`[DIA] Connected ${nextDevice.productName} (${state.vialProtocol ? `Vial v${state.vialProtocol}` : `VIA v${version}`})`);
+    assertCurrentKeyboard(keyboard);
+    logConsole(`[DIA] Connected ${nextDevice.productName} (${vial ? `Vial v${vial}` : `VIA v${version}`})`);
+    renderConnection();
+    try { await refreshConsoleDevices(); }
+    catch (error) { $("consoleStatus").textContent = error.message; }
+    assertCurrentKeyboard(keyboard);
+    $("btnToggleEcDiag").disabled = !state.conDev?.opened;
+    $("btnReadMacros").disabled = false;
+    $("btnWriteMacros").disabled = false;
+    if (!state.def) {
+      renderAll();
+      switchTab("design");
+      designStatus(`Upload a VIA v3 JSON definition for ${nextDevice.productName || id}.`);
+      return;
+    }
+    await syncDeviceState({includeLayerCount: true, includeCombos: true});
   } catch (error) {
-    await nextDevice.close();
-    state.viaDev = null;
-    state.viaIds = null;
+    if (keyboard === state.keyboard || (!keyboard && !state.keyboard)) clearKeyboardSession();
+    if (nextDevice?.opened && !state.keyboard) {
+      try { await nextDevice.close(); } catch (_) {}
+    }
+    $("btnReadMacros").disabled = !state.keyboard;
+    $("btnWriteMacros").disabled = !state.keyboard;
     renderAll();
     throw error;
-  }
-  renderConnection();
-
-  try { await refreshConsoleDevices(); }
-  catch (error) { $("consoleStatus").textContent = error.message; }
-
-  $("btnToggleEcDiag").disabled = !state.conDev?.opened;
-  $("btnReadMacros").disabled = false;
-  $("btnWriteMacros").disabled = false;
-  if (!state.def) {
-    renderAll();
-    switchTab("design");
-    designStatus(`Upload a VIA v3 JSON definition for ${nextDevice.productName || id}.`);
-    return;
-  }
-  await syncDeviceState({ includeLayerCount: true, includeCombos: true });
+  } finally { connectingKeyboard = false; }
 }
 
 // Hidden __dmk_meta dropdown options provide DIA-only tags. Keep the VIA IDs and
@@ -1195,10 +1437,10 @@ function controls(includeLabels = false) {
     .filter((control) => control.type !== "button" && (includeLabels || control.type !== "label"))
     .map(binding).filter(Boolean);
 }
-async function readControl({id, address, wide, color, text}) {
-  const reply = await viaCommand([VIA_CMD.GET_CUSTOM, ...address]);
+async function readControl({id, address, wide, color, text}, keyboard = requireKeyboard()) {
   const offset = 1 + address.length;
-  if (reply[0] !== VIA_CMD.GET_CUSTOM) throw Error(`Cannot read ${id}`);
+  const reply = await keyboard.via(VIA_CMD.GET_CUSTOM, address, offset + (wide || color ? 2 : 1), `Cannot read ${id}`);
+  assertCurrentKeyboard(keyboard);
   if (text) {
     const end = reply.indexOf(0, offset);
     state.labels.set(id, new TextDecoder().decode(reply.subarray(offset, end < 0 ? reply.length : end)));
@@ -1207,28 +1449,32 @@ async function readControl({id, address, wide, color, text}) {
   state.values.set(id, color ? [reply[offset], reply[offset + 1]] :
     wide ? (reply[offset] << 8) | reply[offset + 1] : reply[offset]);
 }
-async function writeControl({id, address, wide, color}, value) {
-  if (state.viaDev?.opened) {
-    const bytes = color ? value : wide ? [value >> 8, value & 255] : [value];
-    const reply = await viaCommand([VIA_CMD.SET_CUSTOM, ...address, ...bytes]);
-    if (reply[0] !== VIA_CMD.SET_CUSTOM) throw Error(`Cannot write ${id}`);
+async function writeControl({id, address, wide, color}, value, keyboard = state.keyboard) {
+  if (keyboard) {
+    const bytes = color ? value : wide ? pack16BE(value) : [value];
+    await keyboard.via(VIA_CMD.SET_CUSTOM, [...address, ...bytes], 1, `Cannot write ${id}`);
   }
+  assertCurrentKeyboard(keyboard);
   state.values.set(id, value);
 }
 async function refreshAllControls(strict = false) {
-  if (!state.viaDev?.opened) return;
+  if (!state.keyboard) return;
+  const keyboard = requireKeyboard();
   if (JSON.stringify(state.def?.menus || []).includes("{id_firmware_version}")) {
     state.values.delete("id_firmware_version");
     try {
-      const reply = await viaCommand([0x02, 0x04]);
+      const reply = await keyboard.request([VIA_CMD.GET_KEYBOARD_VALUE, 0x04]);
+      assertCurrentKeyboard(keyboard);
       if (reply.length >= 6 && reply[0] === 0x02 && reply[1] === 0x04) {
         state.values.set("id_firmware_version", reply[2] * 0x1000000 + reply[3] * 0x10000 + reply[4] * 0x100 + reply[5]);
       }
     } catch (error) { logConsole(`[ERR] Firmware version: ${error.message}`); }
   }
+  assertCurrentKeyboard(keyboard);
   state.labels.clear();
   for (const item of controls(true)) {
-    try { await readControl(item); } catch (error) { if (strict && !item.text) throw error; }
+    assertCurrentKeyboard(keyboard);
+    try { await readControl(item, keyboard); } catch (error) { if (strict && !item.text) throw error; }
   }
 }
 
@@ -1540,11 +1786,11 @@ function renderSettings() {
       const rawVal = state.values.get(ctrlId) ?? (c.type === "color" ? [0, 0] :
         Array.isArray(firstOption) ? firstOption[1] : typeof firstOption === "number" ? firstOption : 0);
       const sendVal = async (value) => {
-        const device = state.viaDev;
+        const keyboard = state.keyboard;
         try {
           if (c.type === "button") await runButtonCommand(item, value);
-          else await writeControl(item, value);
-          if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
+          else await writeControl(item, value, keyboard);
+          if (keyboard && keyboard === state.keyboard && c.type !== "button") await keyboard.request([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
         }
         catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
         if (ctrlId.startsWith("id_ec_curve_")) renderTravelCurve();
@@ -1687,12 +1933,32 @@ async function refreshKabargaLayout() {
     state.layoutOpt = reply[5] & 1;
 }
 
+function encoderMeta(item) {
+  if (typeof item !== "string") return null;
+  const lines = item.split("\n");
+  if (lines[9]?.trim().toLowerCase() !== "e") return null;
+  const [id, direction] = (lines[0] || "").split(",").map(Number);
+  if (!Number.isInteger(id) || !Number.isInteger(direction) || direction > 1) return null;
+  return {id, clockwise: direction === 1};
+}
+
+// The UI uses the same keymap interface in demo/offline and HID modes.
+class LocalKeymap {
+  async getKeycode(layer, row, col) { return state.keymap.get(`${layer}:${row},${col}`) ?? 0; }
+  async setKeycode(layer, row, col, code) { return code; }
+  async getEncoder(layer, id, clockwise) { return state.encoderMap.get(`${layer}:${id}:${Number(clockwise)}`) ?? 0; }
+  async setEncoder(layer, id, clockwise, code) { return code; }
+}
+const localKeymap = new LocalKeymap();
+function keymapBackend() { return state.keyboard || localKeymap; }
+
 function renderKeyboard(containerId, definition = state.def) {
   const el = $(containerId);
   el.innerHTML = "";
   const rows = definition?.layouts?.keymap || [];
   const U = 50, G = 4;
-  let y = 0, minX = Infinity, maxX = 0, maxY = 0;
+  let y = 0, rotation = 0, resetX = 0, resetY = 0;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const caps = [];
   const modifierCounts = new Map();
   const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
@@ -1704,18 +1970,26 @@ function renderKeyboard(containerId, definition = state.def) {
       return !/^0,\d+$/.test(spec) || Number(spec.split(",")[1]) === state.layoutOpt;
     };
     if (!isKabarga(definition) && !row.some(belongs)) continue;
-    let x = 0, w = 1, h = 1;
+    let x = resetX, w = 1, h = 1;
     for (const [index, item] of row.entries()) {
       if (item && typeof item === "object") {
-        if (item.x) x += item.x;
+        if (item.r != null) rotation = item.r;
+        if (item.rx != null) resetX = item.rx;
+        if (item.ry != null) resetY = item.ry;
+        if (item.rx != null || item.ry != null) {
+          x = resetX;
+          y = resetY;
+        }
+        if (item.x != null) x += item.x;
         // The first row of an alternate KLE layout can start with a gallery spacer.
-        if (item.y && (maxY || index)) y += item.y;
-        if (item.w) w = item.w;
-        if (item.h) h = item.h;
+        if (item.y != null && (Number.isFinite(maxY) || index || item.r != null || item.rx != null || item.ry != null)) y += item.y;
+        if (item.w != null) w = item.w;
+        if (item.h != null) h = item.h;
         continue;
       }
       const lines = String(item).split("\n");
       const rc = lines[0];
+      const encoder = encoderMeta(item);
       const optSpec = lines[3]; // e.g. "0,0" or "0,1" for ANSI vs JIS in HHKB via.json
       if (optSpec) {
         const [grp, val] = optSpec.split(",").map(Number);
@@ -1725,16 +1999,36 @@ function renderKeyboard(containerId, definition = state.def) {
         }
       }
       const [r, c] = rc.split(",").map(Number);
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x + w);
-      maxY = Math.max(maxY, y + h);
+      const angle = rotation * Math.PI / 180;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const centerX = x + w / 2, centerY = y + h / 2;
+      const dx = centerX - resetX, dy = centerY - resetY;
+      const rotatedCenterX = resetX + dx * cos - dy * sin;
+      const rotatedCenterY = resetY + dx * sin + dy * cos;
+      const left = rotatedCenterX - w / 2, top = rotatedCenterY - h / 2;
+      const corners = [
+        [-w / 2, -h / 2], [w / 2, -h / 2],
+        [-w / 2, h / 2], [w / 2, h / 2],
+      ].map(([cx, cy]) => [
+        rotatedCenterX + cx * cos - cy * sin,
+        rotatedCenterY + cx * sin + cy * cos,
+      ]);
+      for (const [cx, cy] of corners) {
+        minX = Math.min(minX, cx);
+        minY = Math.min(minY, cy);
+        maxX = Math.max(maxX, cx);
+        maxY = Math.max(maxY, cy);
+      }
       const cap = document.createElement("div");
       cap.className = "keycap";
       cap.dataset.rc = `${r},${c}`;
-      caps.push([cap, x]);
-      cap.style.top = `calc(var(--case-gap) + ${y * U}px)`;
+      caps.push({cap, left, top, angle: rotation});
       cap.style.width = `${w * U - G}px`;
       cap.style.height = `${h * U - G}px`;
+      if (rotation) {
+        cap.style.transform = `rotate(${rotation}deg)`;
+        cap.style.transformOrigin = "center";
+      }
       let legend = lines[1] || rc, secondary = "";
       if (containerId === "kbdDesign") legend = $("designMatrix").checked ? rc : (lines[1] || "");
       if (containerId === "kbdTravel") {
@@ -1747,21 +2041,35 @@ function renderKeyboard(containerId, definition = state.def) {
         cap.dataset.keycode = String(code ?? testerLegendKeycode(lines, modifierIndex, hhkbVariant));
       }
       if (containerId === "kbdKeymap") {
-        const code = state.keymap.get(`${state.activeLayer}:${r},${c}`);
+        const code = encoder
+          ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
+          : state.keymap.get(`${state.activeLayer}:${r},${c}`);
         [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
+        if (encoder) legend = code == null ? (encoder.clockwise ? "Encoder CW" : "Encoder CCW") : fmtKeycode(code);
         cap.style.cursor = "pointer";
         if (code === 0x0029 || code === 0x0028) cap.classList.add("accent-cap");
         else if (w > 1.25 || (code >= 0x00E0 && code <= 0x00E7) || (code >= 0x5200 && code <= 0x529F) || code === 0x002B || code === 0x0039) {
           if (code !== 0x002C) cap.classList.add("mod");
         }
-        if (state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
+        if (encoder && state.selectedEncoder?.id === encoder.id && state.selectedEncoder?.clockwise === encoder.clockwise) {
+          cap.classList.add("selected");
+        } else if (!encoder && state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
           cap.classList.add("selected");
         }
         cap.onclick = () => {
-          state.selectedKey = { r, c };
-          const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
-          $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
-          renderHoldTap(cur);
+          if (encoder) {
+            state.selectedKey = null;
+            state.selectedEncoder = encoder;
+            const cur = state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`) ?? 0;
+            $("selectedKeyInfo").textContent = `Selected Encoder ${encoder.id} ${encoder.clockwise ? "CW" : "CCW"} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            renderHoldTap(cur);
+          } else {
+            state.selectedEncoder = null;
+            state.selectedKey = { r, c };
+            const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
+            $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            renderHoldTap(cur);
+          }
           renderKeyboard("kbdKeymap");
         };
       }
@@ -1783,14 +2091,17 @@ function renderKeyboard(containerId, definition = state.def) {
       }
       x += w; w = 1; h = 1;
     }
+    x = resetX;
     y += 1;
   }
   const originX = Number.isFinite(minX) ? minX : 0;
-  for (const [cap, cx] of caps) {
-    cap.style.left = `calc(var(--case-gap) + ${(cx - originX) * U}px)`;
+  const originY = Number.isFinite(minY) ? minY : 0;
+  for (const {cap, left, top} of caps) {
+    cap.style.left = `calc(var(--case-gap) + ${(left - originX) * U}px)`;
+    cap.style.top = `calc(var(--case-gap) + ${(top - originY) * U}px)`;
   }
   el.style.width = `${Math.max(0, Math.ceil((maxX - originX) * U - G))}px`;
-  el.style.height = `${Math.max(0, Math.ceil(maxY * U - G))}px`;
+  el.style.height = `${Math.max(0, Math.ceil((maxY - originY) * U - G))}px`;
 }
 
 // --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
@@ -2377,14 +2688,25 @@ function parseKeycode(str) {
 }
 
 async function refreshKeymapLayer(layer) {
-  if (!state.viaDev?.opened || !state.def?.layouts?.keymap) return;
-  for (const row of state.def.layouts.keymap) {
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  if (!keyboard || !definition?.layouts?.keymap) return;
+  const active = () => keyboard === state.keyboard && definition === state.def;
+  const seen = new Set();
+  for (const row of definition.layouts.keymap) {
     for (const item of row) {
+      if (!active()) return;
       if (typeof item !== "string") continue;
+      const encoder = encoderMeta(item);
       const [r, c] = item.split("\n")[0].split(",").map(Number);
+      const key = encoder ? `${layer}:${encoder.id}:${Number(encoder.clockwise)}` : `${layer}:${r},${c}`;
+      const unique = `${encoder ? "e" : "k"}:${key}`;
+      if (seen.has(unique)) continue;
+      seen.add(unique);
       try {
-        const res = await viaCommand([VIA_CMD.GET_KEYCODE, layer, r, c]);
-        state.keymap.set(`${layer}:${r},${c}`, (res[4] << 8) | res[5]);
+        const code = encoder ? await keyboard.getEncoder(layer, encoder.id, encoder.clockwise) : await keyboard.getKeycode(layer, r, c);
+        if (!active()) return;
+        (encoder ? state.encoderMap : state.keymap).set(key, code);
       } catch (_) {}
     }
   }
@@ -2581,11 +2903,12 @@ function parameterChoices(kind) {
     .filter(([, code]) => !dmkRejectsKeycode(code));
 }
 function openKeycodeDialog(kind) {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   const choices = parameterChoices(kind);
   if (!choices.length) return;
   const dialog = $("keycodeDialog");
   const target = state.selectedKey;
+  const encoderTarget = state.selectedEncoder;
   const layer = state.activeLayer;
   $("keycodeDialogTitle").textContent = kind === "OSM" ? "OSM · One-shot modifier" : `${kind} · ${layerLabels[kind]}`;
   $("keycodeOptionLabel").textContent = kind === "OSM" ? "Modifier" : "Layer";
@@ -2599,12 +2922,12 @@ function openKeycodeDialog(kind) {
   }
   dialog.returnValue = "";
   dialog.onclose = () => {
-    if (dialog.returnValue === "apply" && state.selectedKey === target && state.activeLayer === layer) submitKeycode(Number(select.value));
+    if (dialog.returnValue === "apply" && state.selectedKey === target && state.selectedEncoder === encoderTarget && state.activeLayer === layer) submitKeycode(Number(select.value));
   };
   dialog.showModal();
 }
 function openAnyKeycode() {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   $("anyKeycodeInput").value = "";
   $("anyKeycodeInput").setCustomValidity("");
   $("anyKeycodeDialog").showModal();
@@ -2706,7 +3029,7 @@ function keycodeFeature(feature) {
 }
 function submitKeycode(code) {
   if (dmkRejectsKeycode(code)) return alert("This keycode is unsupported by DMK.");
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   return assignSelectedKey(code).catch((error) => alert(error.message));
 }
 function searchScore(query, candidate) {
@@ -2891,7 +3214,6 @@ $("keycodeSearch").onkeydown = (event) => {
 };
 
 // Vial dynamic entries over the same Raw HID interface used by VIA.
-const COMBO = {prefix: 0xFE, command: 0x0D, count: 0, read: 3, write: 4};
 let comboDevice;
 let comboSlotLoaded = -1;
 function comboButtons(enabled) {
@@ -2907,8 +3229,9 @@ function addComboOption(select, code, label) {
 }
 async function comboRequest(device, operation, ...args) {
   if (!device?.opened || device !== state.viaDev) throw Error("Connect the keyboard first.");
-  const reply = await viaCommand([COMBO.prefix, COMBO.command, operation, ...args]);
-  if (device !== state.viaDev || reply[0] !== 0) throw Error("This firmware does not support the requested combo operation.");
+  const keyboard = requireKeyboard();
+  const reply = await keyboard.combo(operation, args);
+  assertCurrentKeyboard(keyboard);
   return reply;
 }
 async function readComboSlot() {
@@ -2952,6 +3275,7 @@ $("comboRead").onclick = () => comboAction(async () => {
   slot.disabled = true;
   const reply = await comboRequest(comboDevice, COMBO.count);
   state.comboCount = reply[1];
+  requireKeyboard().capabilities.combos = reply[1];
   if (!reply[1]) { renderKeymapPalette(); throw Error("This firmware reports no editable combo slots."); }
   for (let index = 0; index < reply[1]; index++) addComboOption(slot, index, `Combo ${index + 1}`);
   slot.disabled = false;
@@ -2995,7 +3319,7 @@ function renderHoldTap(code) {
   const isHT = code >= 0x2000 && code <= 0x4FFF;
   hold.value = isHT ? String(code & 0xFF00) : code === undefined ? oldHold || "" : "";
   tap.value = isHT ? String(code & 255) : code === undefined ? oldTap || "" : "";
-  $("htApply").disabled = !state.selectedKey;
+  $("htApply").disabled = !state.selectedKey && !state.selectedEncoder;
 }
 $("htApply").onclick = async () => {
   const hold = $("htHold").value, tap = $("htTap").value;
@@ -3005,15 +3329,28 @@ $("htApply").onclick = async () => {
 };
 
 async function assignSelectedKey(code) {
-  if (!state.selectedKey || code == null) return;
+  if ((!state.selectedKey && !state.selectedEncoder) || code == null) return;
   if (dmkRejectsKeycode(code)) throw Error("This keycode is unsupported by DMK.");
-  const { r, c } = state.selectedKey;
   const layer = state.activeLayer;
-  if (state.viaDev?.opened) {
-    await viaCommand([VIA_CMD.SET_KEYCODE, layer, r, c, (code >> 8) & 0xFF, code & 0xFF]);
+  const backend = keymapBackend();
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  if (state.selectedEncoder) {
+    const {id, clockwise} = state.selectedEncoder;
+    const direction = clockwise ? 1 : 0;
+    await backend.setEncoder(layer, id, clockwise, code);
+    assertCurrentKeyboard(keyboard);
+    if (definition !== state.def) return;
+    state.encoderMap.set(`${layer}:${id}:${direction}`, code);
+    $("selectedKeyInfo").textContent = `Encoder ${id} ${clockwise ? "CW" : "CCW"} (L${layer}) → ${fmtKeycode(code)}`;
+  } else {
+    const { r, c } = state.selectedKey;
+    await backend.setKeycode(layer, r, c, code);
+    assertCurrentKeyboard(keyboard);
+    if (definition !== state.def) return;
+    state.keymap.set(`${layer}:${r},${c}`, code);
+    $("selectedKeyInfo").textContent = `R${r} C${c} (L${layer}) → ${fmtKeycode(code)}`;
   }
-  state.keymap.set(`${layer}:${r},${c}`, code);
-  $("selectedKeyInfo").textContent = `R${r} C${c} (L${layer}) → ${fmtKeycode(code)}`;
   renderKeyboard("kbdKeymap");
 }
 
@@ -3063,23 +3400,27 @@ function encodeMacro(text) {
       [...keys.flatMap((key) => [1, 2, key]), ...keys.reverse().flatMap((key) => [1, 3, key])];
   });
 }
-async function loadMacros() {
-  const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
-  state.macroCount = count[1];
-  state.macros = splitMacros(await readMacroBytes(), count[1]).map(macroText);
+async function loadMacros(keyboard = requireKeyboard()) {
+  const count = await keyboard.macroCount();
+  const data = await keyboard.readMacroBytes();
+  assertCurrentKeyboard(keyboard);
+  state.macroCount = count;
+  state.macros = splitMacros(data, count).map(macroText);
   renderKeymapBar();
 }
 $("btnReadMacros").onclick = () => loadMacros().catch((error) => alert(error.message));
 $("btnWriteMacros").onclick = async () => {
   try {
     const index = Number($("selMacro").value);
-    const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
-    const buffer = await readMacroBytes();
-    const slots = splitMacros(buffer, count[1]);
+    const text = $("txtMacro").value;
+    const keyboard = requireKeyboard();
+    const count = await keyboard.macroCount();
+    const buffer = await keyboard.readMacroBytes();
+    const slots = splitMacros(buffer, count);
     if (index >= slots.length) throw Error("Read macros from the keyboard first.");
-    slots[index] = encodeMacro($("txtMacro").value);
-    await writeMacroBytes(slots.flatMap((bytes) => [...bytes, 0]), buffer.length);
-    await loadMacros();
+    slots[index] = encodeMacro(text);
+    await keyboard.writeMacroBytes(slots.flatMap((bytes) => [...bytes, 0]), buffer.length);
+    await loadMacros(keyboard);
   } catch (error) { alert(error.message); }
 };
 
@@ -3103,8 +3444,11 @@ function rememberDefinition(definition) {
 }
 function resetEditorState() {
   state.values.clear();
+  state.labels.clear();
   state.keymap.clear();
+  state.encoderMap.clear();
   state.selectedKey = null;
+  state.selectedEncoder = null;
   state.activeLayer = 0;
   state.layoutOpt = 0;
 }
@@ -3119,54 +3463,40 @@ function backupIdentity() {
   if (!state.def) throw Error("Load a keyboard definition first.");
   return [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
 }
-async function saveControls() {
+async function saveControls(keyboard = requireKeyboard()) {
   const channels = new Set(controls().map(({address}) => address[0]));
-  for (const channel of channels) await viaCommand([VIA_CMD.SAVE_CUSTOM, channel]);
-}
-async function macroBufferSize() {
-  const reply = await viaCommand([VIA_CMD.MACRO_SIZE]);
-  return (reply[1] << 8) | reply[2];
-}
-async function readMacroBytes() {
-  const size = await macroBufferSize();
-  const data = [];
-  for (let offset = 0; offset < size; offset += 28) {
-    const count = Math.min(28, size - offset);
-    const reply = await viaCommand([VIA_CMD.MACRO_GET, offset >> 8, offset & 255, count]);
-    data.push(...reply.slice(4, 4 + count));
-  }
-  return data;
-}
-async function writeMacroBytes(data, size) {
-  if (data.length > size) throw Error("Macros exceed the keyboard buffer.");
-  for (let offset = 0; offset < size; offset += 28) {
-    const count = Math.min(28, size - offset);
-    const chunk = Array.from({length: count}, (_, i) => data[offset + i] ?? 0);
-    const reply = await viaCommand([VIA_CMD.MACRO_SET, offset >> 8, offset & 255, count, ...chunk]);
-    if (reply[0] !== VIA_CMD.MACRO_SET) throw Error(`Unable to write macros at byte ${offset}.`);
+  for (const channel of channels) {
+    assertCurrentKeyboard(keyboard);
+    await keyboard.request([VIA_CMD.SAVE_CUSTOM, channel]);
   }
 }
+
 function matrixKeys() {
   const {rows, cols} = state.def?.matrix || {};
   if (Number.isInteger(rows) && Number.isInteger(cols) && rows > 0 && cols > 0 && rows <= 255 && cols <= 255) {
     return Array.from({length: rows * cols}, (_, i) => `${Math.floor(i / cols)},${i % cols}`);
   }
-  return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string")
+  return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string" && !encoderMeta(item))
     .map((item) => item.split("\n")[0]).filter((item) => /^\d+,\d+$/.test(item)))];
 }
 async function exportBackup() {
   const device = backupIdentity();
+  const keyboard = state.keyboard;
+  const definition = state.def;
   let macroBytes;
-  if (state.viaDev?.opened) {
+  if (keyboard) {
     await refreshAllControls(true);
     for (let layer = 0; layer < state.layerCount; layer++) {
       for (const key of matrixKeys()) {
         const [row, col] = key.split(",").map(Number);
-        const reply = await viaCommand([VIA_CMD.GET_KEYCODE, layer, row, col]);
-        state.keymap.set(`${layer}:${key}`, (reply[4] << 8) | reply[5]);
+        const code = await keyboard.getKeycode(layer, row, col);
+        assertCurrentKeyboard(keyboard);
+        if (definition !== state.def) throw Error("Keyboard definition changed.");
+        state.keymap.set(`${layer}:${key}`, code);
       }
     }
-    macroBytes = await readMacroBytes();
+    macroBytes = await keyboard.readMacroBytes();
+    assertCurrentKeyboard(keyboard);
   }
   const payload = {format: "dia-backup", version: 1, device, layers: state.layerCount,
     keymap: Object.fromEntries(state.keymap), controls: Object.fromEntries(state.values),
@@ -3201,25 +3531,29 @@ async function importBackup(data) {
   }
   if (!Array.isArray(data.macros) || !data.macros.every((s) => typeof s === "string") ||
       (data.macroBytes !== undefined && !bytes(data.macroBytes))) throw Error("Invalid macro data.");
-  const connected = state.viaDev?.opened;
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  const connected = Boolean(keyboard);
   if (connected && (mapping.length !== keys.size * state.layerCount || settings.length !== controls().length)) {
     throw Error("The backup must include every layer and all settings for this definition.");
   }
-  const size = connected ? await macroBufferSize() : 0;
+  const size = connected ? await keyboard.macroSize() : 0;
+  assertCurrentKeyboard(keyboard);
   if (connected && data.macroBytes?.length !== size) throw Error("A complete backup with the keyboard’s macro buffer is required.");
   if (connected && !confirm(`Restore this backup to ${state.def.name}?`)) return "Restore cancelled.";
   for (const {key, layer, position, code} of mapping) {
     if (connected) {
-      const reply = await viaCommand([VIA_CMD.SET_KEYCODE, layer, ...position, code >> 8, code & 255]);
-      if (reply[0] !== VIA_CMD.SET_KEYCODE) throw Error(`Unable to restore key ${key}.`);
+      await keyboard.setKeycode(layer, ...position, code);
+      assertCurrentKeyboard(keyboard);
+      if (definition !== state.def) throw Error("Keyboard definition changed.");
     }
     state.keymap.set(key, code);
   }
-  for (const item of settings) await writeControl(item, data.controls[item.id]);
+  for (const item of settings) await writeControl(item, data.controls[item.id], keyboard);
   if (connected) {
-    await writeMacroBytes(data.macroBytes, size);
-    await saveControls();
-    await loadMacros();
+    await keyboard.writeMacroBytes(data.macroBytes, size);
+    await saveControls(keyboard);
+    await loadMacros(keyboard);
   } else {
     state.macros = data.macros;
     state.macroCount = data.macros.length;
@@ -3236,9 +3570,11 @@ async function backupAction(action) {
   finally { panel.inert = false; }
 }
 async function resetBackup() {
-  if (!state.viaDev) throw Error("Connect a keyboard first.");
-  await viaCommand([VIA_CMD.EEPROM_RESET]);
+  const keyboard = requireKeyboard();
+  await keyboard.request([VIA_CMD.EEPROM_RESET]);
+  assertCurrentKeyboard(keyboard);
   state.keymap.clear();
+  state.encoderMap.clear();
   state.values.clear();
   await syncDeviceState({ includeLayerCount: false, includeCombos: false });
   return "Settings reset to defaults.";
@@ -3398,8 +3734,7 @@ navigator.hid?.addEventListener("disconnect", ({device}) => {
     $("comboFields").replaceChildren();
   }
   if (device === state.viaDev) {
-    state.viaDev = null;
-    state.viaIds = null;
+    clearKeyboardSession();
     for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart", "btnCalFinish"]) $(id).disabled = true;
     renderAll();
   }
@@ -3432,6 +3767,7 @@ function calibrationCommand(name) {
   return null;
 }
 async function runButtonCommand(item, value) {
+  const keyboard = state.keyboard;
   const start = item.id === "id_hhkb_cal_start";
   const finish = item.id === "id_hhkb_cal_finish";
   const diagnostics = (start || finish) && controls().find(({id}) => id === "id_hhkb_debug_cal");
@@ -3448,24 +3784,26 @@ async function runButtonCommand(item, value) {
       }]});
       device = devices.find(matches);
     }
+    assertCurrentKeyboard(keyboard);
     device ||= consoleInputIds(viaDevice).length ? viaDevice : null;
     if (device) {
       consoleDevices.add(device);
       await openConsoleReader(device);
+      assertCurrentKeyboard(keyboard);
       renderConsoleDevices(device);
     }
   }
-  if (start && diagnostics) await writeControl(diagnostics, 1);
-  if (customCal) await writeControl(customCal, 1);
+  if (start && diagnostics) await writeControl(diagnostics, 1, keyboard);
+  if (customCal) await writeControl(customCal, 1, keyboard);
   if (start) {
     state.calDone.clear();
     renderKeyboard("kbdCal");
     delete $("calStatus").dataset.error;
     $("calStatus").textContent = "Calibrated keys: 0";
   }
-  await writeControl(item, value);
+  await writeControl(item, value, keyboard);
   simulateButtonCommand(item.id);
-  if (finish && diagnostics) await writeControl(diagnostics, 0);
+  if (finish && diagnostics) await writeControl(diagnostics, 0, keyboard);
   if (start || finish) updateCalibrationStatus();
 }
 for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
@@ -3619,7 +3957,7 @@ $("fileVia").onchange = async (event) => {
     if (matches && !v2) {
       useDefinition(definition);
       if (state.viaDev?.opened)
-        await syncDeviceState({ includeLayerCount: true, includeCombos: true });
+        await syncDeviceState({includeLayerCount: true, includeCombos: true});
       else renderAll();
     }
     designStatus(`Loaded ${file.name}${v2 ? " for V2 preview" : ""}.`);
@@ -3709,13 +4047,14 @@ function updateTester() {
   }
 }
 async function pollAnalogSnapshot() {
-  const device = state.viaDev;
+  const keyboard = state.keyboard;
+  const device = keyboard?.device;
   const definition = state.def;
-  const active = () => device === state.viaDev && definition === state.def && rawTravelActive();
+  const active = () => keyboard && keyboard === state.keyboard && definition === state.def && rawTravelActive();
   if (!active() || snapshotPolling) return;
   snapshotPolling = true;
   try {
-    const begin = await viaCommand([8, 0xAC, 1], 450, active);
+    const begin = await keyboard.request([8, 0xAC, 1], 450, active);
     if (!begin || !active()) return;
     snapshotDevice = device;
     snapshotSupported = begin[0] === 8 && begin[1] === 0xAC && begin[2] === 1 && begin[3] === 1;
@@ -3726,7 +4065,7 @@ async function pollAnalogSnapshot() {
     for (let offset = 0; offset < values.length; offset += 26) {
       let ready = false;
       for (let attempt = 0; attempt < 4 && active(); ++attempt) {
-        const page = await viaCommand([8, 0xAC, 2, offset], 450, active);
+        const page = await keyboard.request([8, 0xAC, 2, offset], 450, active);
         if (!page || !active()) return;
         if (page[0] !== 8 || page[1] !== 0xAC || page[2] !== 2 || page[3] !== offset || page[4] !== 1)
           throw Error("Invalid analog snapshot reply.");
@@ -3764,34 +4103,27 @@ async function pollAnalogSnapshot() {
 }
 
 async function pollTesterMatrix() {
-  const device = state.viaDev;
+  const keyboard = state.keyboard;
   const definition = state.def;
-  if (!device?.opened || !definition?.matrix) return;
+  if (!keyboard || !definition?.matrix) return;
   const {rows, cols} = definition.matrix;
-  const bytes = Math.ceil(cols / 8);
-  const vial = Boolean(state.vialProtocol);
-  const start = vial ? 2 : 3;
-  const perReport = Math.floor((vial ? 30 : 28) / bytes);
+  const active = () => keyboard === state.keyboard && definition === state.def &&
+    !$("tab-travel").hidden && $("testerMatrix").checked;
   try {
-    if (!perReport) throw Error("Matrix exceeds a VIA report.");
-    for (let offset = 0; offset < rows; offset += perReport) {
-      if (offset && (vial || device.vendorId !== 0xCAFE)) throw Error("This keyboard does not expose a paged DMK matrix.");
-      const reply = await viaCommand(vial ? [2, 3] : [2, 3, offset]);
-      if (reply[0] !== 2 || reply[1] !== 3) throw Error("Keyboard matrix is unavailable.");
-      if (device !== state.viaDev || definition !== state.def || $("tab-travel").hidden || !$("testerMatrix").checked) return;
-      for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
-        const [r, c] = cap.dataset.rc.split(",").map(Number);
-        if (r < offset || r >= offset + perReport) continue;
-        const index = start + (r - offset) * bytes + bytes - 1 - (c >> 3);
-        markTesterKey(cap, Boolean(reply[index] & (1 << (c & 7))));
-      }
+    const matrix = await keyboard.readMatrix(definition.matrix, active);
+    if (!matrix || !active()) return;
+    for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+      const [r, c] = cap.dataset.rc.split(",").map(Number);
+      markTesterKey(cap, r >= 0 && r < rows && c >= 0 && c < cols && Boolean(matrix[r * cols + c]));
     }
   } catch (error) {
-    $("testerMatrix").checked = false;
-    $("testerHost").textContent = error.message;
-  }
-  updateTester();
+    if (active()) {
+      $("testerMatrix").checked = false;
+      $("testerHost").textContent = error.message;
+    }
+  } finally { updateTester(); }
 }
+
 $("testerMatrix").onchange = () => {
   updateTester();
   renderKeyboard("kbdTravel");
