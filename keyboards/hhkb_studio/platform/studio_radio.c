@@ -1,6 +1,7 @@
 #include "studio_radio.h"
 
 #include "studio_led.h"
+#include "studio_power.h"
 
 #include <string.h>
 
@@ -52,6 +53,9 @@ static TickType_t last_connect_attempt;
 static bool paired_slots_known, paired_slots_refresh;
 static uint8_t paired_slots;
 static uint8_t active_slot = 0xff; // 0-3 = slot 1-4, 0xff = unknown.
+enum { RADIO_AWAKE, RADIO_SLEEP_SETTLING, RADIO_ASLEEP };
+static uint8_t radio_sleep_state;
+static TickType_t radio_sleep_started;
 static uint8_t selected_slot = 0xff; // 0-3 = last selected slot, 0xff = none.
 
 // Opt-in diagnostic build: only control/status metadata, never typed keys,
@@ -129,6 +133,8 @@ void studio_radio_diagnostics(const uint8_t *request, uint8_t *response) {
         trace_u32(response + 18, radio_mask_tick);
         response[22] = rx_generation;
         trace_u32(response + 23, configTICK_RATE_HZ);
+        response[27] = 0xA0 | radio_sleep_state; // Tagged sleep-status extension.
+        studio_power_diagnostics(response + 28);
     } else if (page == 1) {
         trace_u32(response + 6, seq);
         trace_u32(response + 18, radio_event_total);
@@ -147,6 +153,7 @@ void studio_radio_diagnostics(const uint8_t *request, uint8_t *response) {
 }
 #endif
 
+static void cancel_radio_sleep(void);
 static void apply_output_toggle(void);
 static void route_reports(void);
 static void send_passkey(uint8_t keycode);
@@ -164,14 +171,17 @@ static uint8_t profile_color(uint8_t slot) {
 
 // Remappable Bluetooth keys (VIA custom keycodes 0x7E02..0x7E10).
 static void handle_control(uint16_t key) {
-    if (key >= 0x7e02 && key < 0x7e11)
+    if (key >= 0x7e02 && key < 0x7e11) {
+        studio_power_activity();
+        cancel_radio_sleep(); // Explicit controls always supersede sleep.
         radio_trace(1, (uint8_t)key, (uint8_t)(key >> 8), 0);
+    }
     enum {
         SELECT_FIRST = 0x7E02,
         PAIR_FIRST = 0x7E06,
         SHOW_BATTERY = 0x7E0A,
         POWER = 0x7E0B,      // Reserved: power off is not implemented.
-        SLEEP = 0x7E0C,      // Reserved: sleep is not implemented.
+        SLEEP = 0x7E0C,      // Battery weak sleep (STUDIO_DEEP_SLEEP).
         PAIR_LAST = 0x7E0D,
         SHOW_PROFILE = 0x7E0E,
         CYCLE = 0x7E0F,
@@ -222,9 +232,11 @@ static void handle_control(uint16_t key) {
     case TOGGLE_OUTPUT:
         apply_output_toggle();
         break;
-    case POWER:
     case SLEEP:
-        // The nRF52 power-off/sleep command bytes are not reverse-engineered.
+        studio_power_request_sleep();
+        break;
+    case POWER:
+        // Full power-off remains unimplemented; weak sleep uses stop-link.
         break;
     }
 }
@@ -328,6 +340,63 @@ static void stop_radio(void) {
     xQueueReset(reports);
     resync_pending = true;
     taskEXIT_CRITICAL();
+}
+
+// All UART writes and profile changes stay in the radio task. Never issue the
+// disconnect handshake from the idle hook with interrupts/scheduler masked.
+static void cancel_radio_sleep(void) {
+    if (radio_sleep_state == RADIO_AWAKE)
+        return;
+    studio_power_radio_asleep(false);
+    radio_sleep_state = RADIO_AWAKE;
+    studio_power_activity();
+    // Keep current selection (including an empty slot); only ordinary Select
+    // may reconnect it, never Pair. Later queued explicit controls take priority.
+    if (!studio_radio_usb_enabled() && !profile_request.slot && !pairing_requested &&
+        !radio_connected && !radio_advertising)
+        request_profile((uint8_t)(current_slot() + 1U), false);
+    radio_trace(6, RADIO_AWAKE, current_slot(), 0);
+}
+
+static bool service_radio_sleep(TickType_t now) {
+    if (!studio_power_sleep_requested()) {
+        cancel_radio_sleep();
+        return false;
+    }
+    if (radio_sleep_state == RADIO_AWAKE) {
+        // Finish discovery/control/pairing first. A held key is rejected by the
+        // power policy, so released reports can safely precede disconnection.
+        if (!radio_present || !paired_slots_known || profile_request.slot ||
+            pairing_requested || radio_passcode)
+            return false;
+        stop_radio(); // Existing stock cmd 1/sub 6: no bond erasure.
+        profile_display_until = battery_display_until = pairing_until = 0;
+        radio_sleep_started = now;
+        radio_sleep_state = RADIO_SLEEP_SETTLING;
+        studio_power_radio_asleep(false);
+        radio_trace(6, RADIO_SLEEP_SETTLING, current_slot(), 0);
+    }
+    if (radio_sleep_state == RADIO_SLEEP_SETTLING &&
+        now - radio_sleep_started >= pdMS_TO_TICKS(350)) {
+        // Same settling interval as Studio profile switching, with the UART
+        // receiver and scheduler live throughout. Do not trust our locally
+        // cleared connected flag as an acknowledgement from the Nordic.
+        if (radio_connected || radio_advertising) {
+            cancel_radio_sleep();
+            return false;
+        }
+        radio_sleep_state = RADIO_ASLEEP;
+        studio_power_radio_asleep(true);
+        radio_trace(6, RADIO_ASLEEP, current_slot(), 0);
+    } else if (radio_sleep_state == RADIO_ASLEEP && radio_connected) {
+        // A genuine incoming link event may wake the radio, like Hybrid.
+        cancel_radio_sleep();
+        return false;
+    }
+    // Suppress auto-reconnect, profile refresh and battery traffic while idle.
+    // Other IRQs may briefly resume the CPU without cancelling logical sleep.
+    studio_led_set(0, 0);
+    return true;
 }
 
 static void address_query(void) {
@@ -565,7 +634,7 @@ static void apply_output_toggle(void) {
 }
 
 static void reconnect_if_needed(TickType_t now) {
-    if (studio_radio_usb_enabled() || !radio_present || !paired_slots_known ||
+    if (radio_sleep_state != RADIO_AWAKE || studio_radio_usb_enabled() || !radio_present || !paired_slots_known ||
         radio_connected || radio_passcode || profile_request.slot)
         return;
     if (pairing_requested) {
@@ -635,7 +704,15 @@ static void service_controls(void) {
 }
 
 static void power_source_changed(bool vbus) {
-    if (!vbus && !profile_request.slot && !pairing_requested)
+    // Cable transitions are activity: do not inherit an expired USB idle timer
+    // or a partly completed radio-sleep handoff when entering battery mode.
+    studio_power_activity();
+    cancel_radio_sleep();
+    // Unplugging an already selected BLE output must not restart its profile:
+    // profile selection sends stop_radio() and would tear down the live link.
+    // Keep advertising/passcode/pairing and explicit queued choices intact too.
+    if (!vbus && !profile_request.slot && !pairing_requested &&
+        !radio_connected && !radio_advertising && !radio_passcode)
         request_profile((uint8_t)(current_slot() + 1U), false);
     else if (vbus && !manual_bt_output) {
         profile_request.slot = 0;
@@ -658,8 +735,17 @@ static void radio_task(void *argument) {
         drain_rx();
         service_controls();
         drain_rx();
-        route_reports();
+        const bool vbus = studio_vbus_present();
+        if (vbus != previous_vbus) {
+            power_source_changed(vbus);
+            previous_vbus = vbus;
+        }
         const TickType_t now = xTaskGetTickCount();
+        if (service_radio_sleep(now)) {
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
+            continue;
+        }
+        route_reports();
         if (!radio_present && now - last_query >= pdMS_TO_TICKS(1000)) {
             address_query();
             last_query = now;
@@ -680,12 +766,7 @@ static void radio_task(void *argument) {
         reconnect_if_needed(now);
         handle_profile_request(now);
 
-        const bool vbus = studio_vbus_present();
-        if (vbus != previous_vbus) {
-            power_source_changed(vbus);
-            previous_vbus = vbus;
-        }
-        if (radio_present && (battery_requested || vbus != previous_vbus ||
+        if (radio_present && (battery_requested ||
                               now - last_measurement >= pdMS_TO_TICKS(5000))) {
             uint16_t voltage = studio_battery_measure();
             // The first ADC reading after a cold start can fail; retry a few

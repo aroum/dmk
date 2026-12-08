@@ -1,6 +1,7 @@
 #include "studio_pointer.h"
 
 #include "studio_led.h"
+#include "studio_power.h"
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
@@ -41,16 +42,73 @@ int16_t studio_pad_step(const uint8_t frame[STUDIO_PAD_FRAME_SIZE]) {
 
 static int16_t pending_x, pending_y;
 
-// Pointing-stick cursor speed, as a percentage (100 = 1x). Exposed through the
-// VIAL custom-value protocol so DIA can adjust it at runtime.
-static uint8_t pointer_speed = 100;
+// Pointing-stick cursor speed in tenths of a percent (1000 = 100.0 = 1x).
+// Exposed through the VIAL custom-value protocol so DIA can tune it to one
+// decimal place.
+static uint16_t pointer_speed = 1000;
 
-void studio_pointer_set_speed(uint8_t speed) {
+void studio_pointer_set_speed(uint16_t speed) {
     pointer_speed = speed;
 }
 
-uint8_t studio_pointer_get_speed(void) {
+uint16_t studio_pointer_get_speed(void) {
     return pointer_speed;
+}
+
+// Deadzones in tenths (30 = 3.0): two for the pointing stick axes and four for
+// the gesture-pad sliders. Sub-threshold deltas are zeroed so at-rest jitter
+// and tiny movements don't register.
+static uint16_t deadzones[STUDIO_DZ_COUNT] = {0, 0, 0, 0, 0, 0};
+
+void studio_pointer_set_deadzone(uint8_t which, uint16_t value) {
+    if (which < STUDIO_DZ_COUNT)
+        deadzones[which] = value;
+}
+
+uint16_t studio_pointer_get_deadzone(uint8_t which) {
+    return which < STUDIO_DZ_COUNT ? deadzones[which] : 0;
+}
+
+// Convert a stick deadzone in tenths (0.0-20.0) to raw per-tick units (0-80),
+// so 10.0 covers roughly half of the ~80 raw/tick peak.
+static uint8_t deadzone_raw(uint16_t tenths) {
+    return (uint8_t)((tenths * 4U + 5U) / 10U);
+}
+
+// Gesture pad index (0..3) -> its slider deadzone slot.
+static uint8_t slider_deadzone_slot(uint8_t pad) {
+    switch (pad) {
+    case 0: return STUDIO_DZ_SLIDER_LEFT;
+    case 3: return STUDIO_DZ_SLIDER_RIGHT;
+    case 1: return STUDIO_DZ_SLIDER_BOTTOM_LEFT;
+    default: return STUDIO_DZ_SLIDER_BOTTOM_RIGHT; // pad 2
+    }
+}
+
+// Raw slide-unit threshold (0 = off) for a gesture pad: tenths / 10, so 3.0
+// filters deltas below 3 (the slide delta range is -64..64). Values above the
+// 0.0-5.0 range are stale (old 0.0-20.0 scale) and treated as off.
+uint8_t studio_pointer_slider_deadzone_raw(uint8_t pad) {
+    const uint16_t v = deadzones[slider_deadzone_slot(pad)];
+    return v > 50 ? 0 : (uint8_t)(v / 10U);
+}
+
+// TrackPoint-scroll speed in tenths of a percent (1000 = 100.0 = 1x), separate
+// for the horizontal (X) and vertical (Y) axes.
+static uint16_t scroll_speed_x = 1000;
+static uint16_t scroll_speed_y = 1000;
+
+void studio_pointer_set_scroll_speed(uint16_t x_speed, uint16_t y_speed) {
+    scroll_speed_x = x_speed;
+    scroll_speed_y = y_speed;
+}
+
+uint16_t studio_pointer_get_scroll_x_speed(void) {
+    return scroll_speed_x;
+}
+
+uint16_t studio_pointer_get_scroll_y_speed(void) {
+    return scroll_speed_y;
 }
 
 static int16_t bounded_sum(int16_t pending, int16_t change) {
@@ -63,8 +121,6 @@ static int16_t bounded_sum(int16_t pending, int16_t change) {
 }
 
 void studio_pointing_motion(int16_t x, int16_t y) {
-    x = (int16_t)((x * (int32_t)pointer_speed) / 100);
-    y = (int16_t)((y * (int32_t)pointer_speed) / 100);
     taskENTER_CRITICAL();
     pending_x = bounded_sum(pending_x, x);
     pending_y = bounded_sum(pending_y, y);
@@ -101,6 +157,49 @@ static int8_t take_delta(int16_t *pending) {
     return result;
 }
 
+// Scale a raw delta by a speed (in tenths of a percent) into integer report
+// units, with a fractional accumulator so slow speeds stay smooth instead of
+// dropping sub-unit motion. `step` is the number of (raw x speed) units per
+// report unit: 1000 for cursor pixels (1:1 at 100.0), 1000 *
+// STUDIO_SCROLL_UNITS_PER_NOTCH for the much finer wheel notches.
+static int8_t scale_accum(int16_t value, uint16_t speed, int32_t *acc, int32_t step) {
+    *acc += (int32_t)value * (int32_t)speed;
+    const int32_t out = *acc / step;
+    *acc -= out * step;
+    return out > 127 ? 127 : out < -127 ? -127 : (int8_t)out;
+}
+
+// Scroll is much finer than cursor movement: the same raw stick delta that
+// moves the cursor a few pixels must be divided down before it becomes a wheel
+// notch (one notch is roughly a full "line" of scroll on the host). At 100 =
+// 1x, STUDIO_SCROLL_UNITS_PER_NOTCH raw units produce a single notch. The
+// stick's raw delta per tick is on the order of tens of units, so this must be
+// large for the 0-255 speed range to feel usable at the low end.
+#define STUDIO_SCROLL_UNITS_PER_NOTCH 128
+
+static int32_t cursor_acc_x;
+static int32_t cursor_acc_y;
+static int32_t scroll_acc_x;
+static int32_t scroll_acc_y;
+
+// Calibration diagnostics (GET-only, id 78): peak raw stick delta since the
+// last read and the most recent emitted scroll report.
+static uint8_t peak_raw_x;
+static uint8_t peak_raw_y;
+static int8_t last_wheel;
+static int8_t last_pan;
+
+void studio_pointer_diagnostics(uint8_t data[6]) {
+    data[0] = peak_raw_x;
+    data[1] = peak_raw_y;
+    data[2] = (uint8_t)last_wheel;
+    data[3] = (uint8_t)last_pan;
+    data[4] = (uint8_t)(scroll_speed_x / 10U);
+    data[5] = (uint8_t)(scroll_speed_y / 10U);
+    peak_raw_x = 0;
+    peak_raw_y = 0;
+}
+
 void keyboard_platform_init(void) {
     studio_ps2_start();
     studio_pads_start();
@@ -114,6 +213,7 @@ TickType_t keyboard_platform_timeout(void) {
 
 void keyboard_platform_tick(TickType_t now) {
     (void)now;
+    studio_power_tick();
     // Serialize motion with the physical button events in the keyboard task.
     taskENTER_CRITICAL();
     const int8_t x = take_delta(&pending_x);
@@ -127,8 +227,39 @@ void keyboard_platform_tick(TickType_t now) {
         pending_pad_gesture[i] = 0;
     }
     taskEXIT_CRITICAL();
-    if (x || y)
-        mouse_move(x, y);
+    // TrackPoint-style scroll: while the middle button is held, the pointing
+    // stick's motion becomes scroll (Y -> vertical wheel, X -> horizontal pan)
+    // instead of cursor movement.
+    if (x || y) {
+        // Track the peak raw stick delta for calibration diagnostics.
+        const uint8_t ax = x < 0 ? (uint8_t)-x : (uint8_t)x;
+        const uint8_t ay = y < 0 ? (uint8_t)-y : (uint8_t)y;
+        if (ax > peak_raw_x)
+            peak_raw_x = ax;
+        if (ay > peak_raw_y)
+            peak_raw_y = ay;
+
+        // Pointing-stick deadzones (horizontal/vertical) zero each axis below
+        // its threshold; they apply to both cursor movement and scroll.
+        const uint8_t dzx = deadzone_raw(deadzones[STUDIO_DZ_STICK_X]);
+        const uint8_t dzy = deadzone_raw(deadzones[STUDIO_DZ_STICK_Y]);
+        const int8_t sx = (dzx && (int32_t)x * x < (int32_t)dzx * dzx) ? 0 : x;
+        const int8_t sy = (dzy && (int32_t)y * y < (int32_t)dzy * dzy) ? 0 : y;
+        if (sx || sy) {
+            if (mouse_get_buttons() & MOUSE_BTN_MIDDLE) {
+                const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
+                                                 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
+                                               1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                last_wheel = wheel;
+                last_pan = pan;
+                mouse_scroll(wheel, pan);
+            } else {
+                mouse_move(scale_accum(sx, pointer_speed, &cursor_acc_x, 1000),
+                           scale_accum(sy, pointer_speed, &cursor_acc_y, 1000));
+            }
+        }
+    }
     // Inject the stick press as a synthetic key so VIA/VIAL can remap it.
     if (press) {
         stick_click_key = keyboard_resolve_pressed_key(STUDIO_STICK_CLICK_ROW, STUDIO_STICK_CLICK_COL);

@@ -6,6 +6,7 @@
 // VIAL custom-value protocol. This file is compiled only for hhkb_studio, so it
 // does not affect any other keyboard.
 #include "studio_pointer.h"
+#include "studio_power.h"
 #include "studio_radio.h"
 
 #include "stm32l4xx.h"
@@ -24,10 +25,37 @@
 // VIAL custom-value IDs (channel 0), matched by the via.json "menus" controls.
 #define STUDIO_VIAL_POINTER_SPEED_ID 70
 #define STUDIO_VIAL_RESET_ID 71
+#define STUDIO_VIAL_POWER_SAVING_ID 73
+#define STUDIO_VIAL_SLEEP_MINUTES_ID 74
+#define STUDIO_VIAL_MATRIX_WAKE_ID 75
+#define STUDIO_VIAL_SCROLL_X_SPEED_ID 76
+#define STUDIO_VIAL_SCROLL_Y_SPEED_ID 77
+#define STUDIO_VIAL_POINTER_DIAG_ID 78
+#define STUDIO_VIAL_STICK_X_DEADZONE_ID 79
+#define STUDIO_VIAL_STICK_Y_DEADZONE_ID 80
+#define STUDIO_VIAL_SLIDER_LEFT_DEADZONE_ID 81
+#define STUDIO_VIAL_SLIDER_RIGHT_DEADZONE_ID 82
+#define STUDIO_VIAL_SLIDER_BOTTOM_LEFT_DEADZONE_ID 83
+#define STUDIO_VIAL_SLIDER_BOTTOM_RIGHT_DEADZONE_ID 84
+#define STUDIO_VIAL_PAD_DIAG_ID 85
 
-// Pointer speed lives in a spare slot of the VIAL settings block.
+// Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
 #define STUDIO_POINTER_SPEED_SETTING 21
-#define STUDIO_POINTER_SPEED_DEFAULT 100
+#define STUDIO_POINTER_SPEED_DEFAULT 1000
+// Deadzones in tenths (30 = 3.0). Slots free of the Vial QS IDs
+// (2, 6, 7, 9..18, 22, 25).
+#define STUDIO_STICK_X_DEADZONE_SETTING 5
+#define STUDIO_STICK_Y_DEADZONE_SETTING 8
+#define STUDIO_SLIDER_LEFT_DEADZONE_SETTING 26
+#define STUDIO_SLIDER_RIGHT_DEADZONE_SETTING 27
+#define STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING 28
+#define STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING 29
+#define STUDIO_STICK_DEADZONE_DEFAULT 0  // off by default
+#define STUDIO_SLIDER_DEADZONE_DEFAULT 0 // off by default
+// Scroll speed slots are free of the Vial QS IDs (2, 6, 7, 9..18, 22, 25).
+#define STUDIO_SCROLL_X_SPEED_SETTING 3
+#define STUDIO_SCROLL_Y_SPEED_SETTING 4
+#define STUDIO_SCROLL_SPEED_DEFAULT 1000
 // Unused by Vial QS IDs; do not use 22 (permissive hold) or 25 (quick tap).
 #define STUDIO_BT_SLOT_SETTING 24
 // Mirrors VIAL_SETTINGS_MAGIC in dmk_core/features/vial.c (not exported).
@@ -121,7 +149,16 @@ void vial_keyboard_eeprom_task(void) {
 bool vial_platform_storage_load(void) {
     vial_load_stored_data((const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR);
 #ifdef DMK_VIAL_SETTINGS
-    studio_pointer_set_speed((uint8_t)vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
+    studio_pointer_set_speed(vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, vial_settings_value(STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, vial_settings_value(STUDIO_STICK_Y_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, vial_settings_value(STUDIO_SLIDER_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, vial_settings_value(STUDIO_SLIDER_RIGHT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_LEFT, vial_settings_value(STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_RIGHT, vial_settings_value(STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_scroll_speed(
+        vial_settings_value(STUDIO_SCROLL_X_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT),
+        vial_settings_value(STUDIO_SCROLL_Y_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT));
 #endif
     return true;
 }
@@ -159,24 +196,169 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         // Reset keymap to the static defaults and clear settings.
         vial_storage_init_default();
         studio_pointer_set_speed(STUDIO_POINTER_SPEED_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, STUDIO_STICK_DEADZONE_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, STUDIO_STICK_DEADZONE_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, STUDIO_SLIDER_DEADZONE_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, STUDIO_SLIDER_DEADZONE_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_LEFT, STUDIO_SLIDER_DEADZONE_DEFAULT);
+        studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_RIGHT, STUDIO_SLIDER_DEADZONE_DEFAULT);
+        studio_pointer_set_scroll_speed(STUDIO_SCROLL_SPEED_DEFAULT, STUDIO_SCROLL_SPEED_DEFAULT);
         vial_eeprom_save();
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_POWER_SAVING_ID) {
+        if (op == 0x08) {
+            response[3] = (uint8_t)studio_power_saving_enabled();
+            return true;
+        }
+        const bool enabled = request[3] != 0;
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_POWER_SAVING_SETTING] = enabled ? 2U : 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_SLEEP_MINUTES_ID) {
+        if (op == 0x08) {
+            response[3] = studio_power_sleep_minutes();
+            return true;
+        }
+        const uint8_t minutes = request[3];
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_SLEEP_MINUTES_SETTING] = (uint16_t)minutes + 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_MATRIX_WAKE_ID) {
+        if (op == 0x08) {
+            response[3] = (uint8_t)studio_power_matrix_wake();
+            return true;
+        }
+        const bool enabled = request[3] != 0;
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_MATRIX_WAKE_SETTING] = enabled ? 2U : 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_SCROLL_X_SPEED_ID) {
+        if (op == 0x08) {
+            const uint16_t v = studio_pointer_get_scroll_x_speed();
+            response[3] = (uint8_t)(v >> 8);
+            response[4] = (uint8_t)(v & 0xFF);
+            return true;
+        }
+        const uint16_t value = ((uint16_t)request[3] << 8) | request[4];
+        studio_pointer_set_scroll_speed(value, studio_pointer_get_scroll_y_speed());
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_SCROLL_X_SPEED_SETTING] = value + 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_SCROLL_Y_SPEED_ID) {
+        if (op == 0x08) {
+            const uint16_t v = studio_pointer_get_scroll_y_speed();
+            response[3] = (uint8_t)(v >> 8);
+            response[4] = (uint8_t)(v & 0xFF);
+            return true;
+        }
+        const uint16_t value = ((uint16_t)request[3] << 8) | request[4];
+        studio_pointer_set_scroll_speed(studio_pointer_get_scroll_x_speed(), value);
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[STUDIO_SCROLL_Y_SPEED_SETTING] = value + 1U;
+        vial_eeprom_save();
+#endif
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_POINTER_DIAG_ID) {
+        if (op != 0x08)
+            return false; // Strictly GET-only
+        uint8_t data[6];
+        studio_pointer_diagnostics(data);
+        for (uint8_t i = 0; i < 6; ++i)
+            response[3 + i] = data[i];
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_PAD_DIAG_ID) {
+        if (op != 0x08)
+            return false; // Strictly GET-only
+        uint8_t data[4];
+        studio_pads_diagnostics(data);
+        for (uint8_t i = 0; i < 4; ++i)
+            response[3 + i] = data[i];
+        return true;
+    }
+
+    if (id >= STUDIO_VIAL_STICK_X_DEADZONE_ID && id <= STUDIO_VIAL_SLIDER_BOTTOM_RIGHT_DEADZONE_ID) {
+        static const uint8_t dz_axis[6] = {STUDIO_DZ_STICK_X, STUDIO_DZ_STICK_Y,
+                                            STUDIO_DZ_SLIDER_LEFT, STUDIO_DZ_SLIDER_RIGHT,
+                                            STUDIO_DZ_SLIDER_BOTTOM_LEFT, STUDIO_DZ_SLIDER_BOTTOM_RIGHT};
+        static const uint8_t dz_setting[6] = {STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_Y_DEADZONE_SETTING,
+                                               STUDIO_SLIDER_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_RIGHT_DEADZONE_SETTING,
+                                               STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING};
+        const uint8_t i = id - STUDIO_VIAL_STICK_X_DEADZONE_ID;
+        if (op == 0x08) {
+            response[3] = (uint8_t)studio_pointer_get_deadzone(dz_axis[i]);
+            return true;
+        }
+        const uint16_t value = request[3];
+        studio_pointer_set_deadzone(dz_axis[i], value);
+#ifdef DMK_VIAL_SETTINGS
+        if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+            memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+            vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+        }
+        vial_storage.data.settings[dz_setting[i]] = value + 1U;
+        vial_eeprom_save();
+#endif
         return true;
     }
 
     if (id != STUDIO_VIAL_POINTER_SPEED_ID)
         return false;
     if (op == 0x08) {
-        response[3] = studio_pointer_get_speed();
+        const uint16_t v = studio_pointer_get_speed();
+        response[3] = (uint8_t)(v >> 8);
+        response[4] = (uint8_t)(v & 0xFF);
         return true;
     }
-    const uint8_t value = request[3];
+    const uint16_t value = ((uint16_t)request[3] << 8) | request[4];
     studio_pointer_set_speed(value);
 #ifdef DMK_VIAL_SETTINGS
     if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
         memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
         vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
     }
-    vial_storage.data.settings[STUDIO_POINTER_SPEED_SETTING] = (uint16_t)value + 1U;
+    vial_storage.data.settings[STUDIO_POINTER_SPEED_SETTING] = value + 1U;
     vial_eeprom_save();
 #endif
     return true;

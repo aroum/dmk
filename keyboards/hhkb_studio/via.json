@@ -98,17 +98,17 @@
   },
   "menus": [
     {
-      "label": "Pointer",
+      "label": "Studio",
       "content": [
         {
           "label": "Pointing Stick",
           "content": [
             {
-              "label": "Cursor speed (0-255, 100 = 1x)",
+              "label": "Cursor speed (0-200, 100 = 1x)",
               "type": "range",
               "options": [
                 0,
-                255
+                2000
               ],
               "content": [
                 "id_studio_pointer_speed",
@@ -117,7 +117,211 @@
               ]
             },
             {
+              "label": "X-scroll speed (0-200, 100 = 1x)",
+              "type": "range",
+              "options": [
+                0,
+                2000
+              ],
+              "content": [
+                "id_studio_scroll_x_speed",
+                0,
+                76
+              ]
+            },
+            {
+              "label": "Y-scroll speed (0-200, 100 = 1x)",
+              "type": "range",
+              "options": [
+                0,
+                2000
+              ],
+              "content": [
+                "id_studio_scroll_y_speed",
+                0,
+                77
+              ]
+            },
+            {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [
+                [
+                  "@ctrl|id=id_studio_pointer_speed|scale=0.1|step=0.1",
+                  0
+                ],
+                [
+                  "@ctrl|id=id_studio_scroll_x_speed|scale=0.1|step=0.1",
+                  1
+                ],
+                [
+                  "@ctrl|id=id_studio_scroll_y_speed|scale=0.1|step=0.1",
+                  2
+                ],
+                [
+                  "@ctrl|id=id_studio_stick_h_deadzone|scale=0.1|step=0.1",
+                  3
+                ],
+                [
+                  "@ctrl|id=id_studio_stick_v_deadzone|scale=0.1|step=0.1",
+                  4
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_left_deadzone|scale=0.1|step=0.1",
+                  5
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_right_deadzone|scale=0.1|step=0.1",
+                  6
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_bottom_left_deadzone|scale=0.1|step=0.1",
+                  7
+                ],
+                [
+                  "@ctrl|id=id_studio_slider_bottom_right_deadzone|scale=0.1|step=0.1",
+                  8
+                ]
+              ],
+              "content": [
+                "id_dia_metadata",
+                255,
+                255
+              ]
+            },
+            {
+              "label": "Pointing Stick horizontal deadzone (0-20, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_h_deadzone",
+                0,
+                79
+              ]
+            },
+            {
+              "label": "Pointing Stick vertical deadzone (0-20, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_v_deadzone",
+                0,
+                80
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Gesture Pads",
+          "content": [
+            {
+              "label": "Gesture Pad Left deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_left_deadzone",
+                0,
+                81
+              ]
+            },
+            {
+              "label": "Gesture Pad Right deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_right_deadzone",
+                0,
+                82
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Left deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_left_deadzone",
+                0,
+                83
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Right deadzone (0-5, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_right_deadzone",
+                0,
+                84
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Power & Sleep",
+          "content": [
+            {
+              "label": "Power saving",
+              "type": "toggle",
+              "content": [
+                "id_studio_power_saving",
+                0,
+                73
+              ]
+            },
+            {
+              "label": "Sleep after inactivity (minutes, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                120
+              ],
+              "content": [
+                "id_studio_sleep_minutes",
+                0,
+                74
+              ]
+            },
+            {
+              "label": "Wake on key press",
+              "type": "toggle",
+              "content": [
+                "id_studio_matrix_wake",
+                0,
+                75
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Reset & Recovery",
+          "content": [
+            {
               "label": "Reset keymap & pointer to defaults",
+              "type": "label",
+              "content": [
+                "Restores the stock keymap and pointer settings (cursor speed, scroll speed, deadzone)."
+              ]
+            },
+            {
+              "label": "Reset now",
               "type": "button",
               "options": [
                 1

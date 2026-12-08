@@ -1,6 +1,7 @@
 #include "hal_gpio.h"
 #include "dmk_platform_usb.h"
 #include "studio_boot_hid.h"
+#include "studio_power.h"
 #include "tusb.h"
 
 #include <string.h>
@@ -100,6 +101,15 @@ static void clock_init(void) {
     }
 }
 
+#ifdef STUDIO_DEEP_SLEEP
+void studio_power_restore_clocks(void) {
+    // STOP2 disables the PLL. Restore HCLK/PCLK to 40 MHz before any UART,
+    // timer or FreeRTOS interrupt can run. USB is already off before entry;
+    // its owner task brings it back on VBUS attach.
+    clock_init();
+}
+#endif
+
 void platform_init(void) {
     clock_init();
 
@@ -170,8 +180,7 @@ void platform_idle_hook(void) {
                xTaskGetTickCount() >= pdMS_TO_TICKS(STUDIO_USB_ENUM_TIMEOUT_MS)) {
         platform_bootloader_jump();
     }
-
-    __WFI();
+    studio_power_idle();
 }
 
 // Vendor HID report descriptor (usage page 0xFF60 / usage 0x0061, 32-byte

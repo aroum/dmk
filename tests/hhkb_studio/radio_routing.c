@@ -4,6 +4,7 @@
 #include <string.h>
 #include "studio_radio.h"
 #include "studio_led.h"
+#include "studio_power.h"
 typedef uint32_t TickType_t;
 typedef struct { unsigned count,size; uint8_t data[32][16]; } MockQueue;
 typedef MockQueue *QueueHandle_t;
@@ -40,10 +41,16 @@ uint8_t studio_radio_last_slot(void) { return stored_slot; }
 void studio_radio_save_slot(uint8_t s) { assert(s<4); stored_slot=s; }
 static uint8_t led_mask,led_color;
 void studio_led_set(uint8_t mask,uint8_t color) { led_mask=mask;led_color=color; }
+static bool sleep_wanted, sleep_ready;
+bool studio_power_sleep_requested(void) { return sleep_wanted && !vbus; }
+void studio_power_request_sleep(void) { sleep_wanted=true; }
+void studio_power_activity(void) { sleep_wanted=false; sleep_ready=false; }
+void studio_power_radio_asleep(bool asleep) { sleep_ready=asleep; }
+void studio_power_diagnostics(uint8_t data[4]) { memset(data,0,4); data[0]=sleep_ready; }
 /* PRODUCTION */
 static MockQueue report_queue,control_queue;
 static void reset(void) {
-    ticks=10000;vbus=true;manual_bt_output=false;route_to_radio=false;
+    ticks=10000;sleep_wanted=sleep_ready=false;radio_sleep_state=RADIO_AWAKE;vbus=true;manual_bt_output=false;route_to_radio=false;
     radio_present=true;radio_connected=false;radio_passcode=false;
     radio_advertising=false;pairing_requested=false;paired_slots_known=true;paired_slots_refresh=false;
     paired_slots=15;active_slot=selected_slot=0xff;stored_slot=0;
@@ -150,6 +157,44 @@ int main(void) {
     assert(studio_radio_usb_enabled() && !radio_connected);
     vbus=false;power_source_changed(false);handle_profile_request(ticks);expect_command(0,3);
     action(0x7e10);assert(!studio_radio_usb_enabled() && !manual_bt_output);
+    // USB -> explicit BLE -> unplug USB must keep the live link and held HID
+    // state on every profile; no stop/select or release reports are permitted.
+    for (unsigned slot=1; slot<=4; ++slot) {
+        reset(); stored_slot=selected_slot=(uint8_t)(slot-1);
+        assert(studio_radio_usb_enabled());
+        action(0x7e10);expect_command(0,(uint8_t)slot);
+        state(2,0);route_reports();
+        const uint8_t held[]={2,0,4,0,0,0,0,0};
+        assert(studio_radio_hid(1,held,8));route_reports();wire_count=0;
+        vbus=false;power_source_changed(false);
+        assert(!profile_request.slot); // old code restarts (and disconnects) the live profile
+        assert(radio_connected && active_slot==slot-1 && selected_slot==slot-1);
+        assert(!studio_radio_usb_enabled() && !memcmp(current[0].payload,held,8));
+        handle_profile_request(ticks);route_reports();assert(wire_count==0);
+        const uint8_t released[8]={0};studio_radio_hid(1,released,8);route_reports();
+        assert(wire_count==11 && radio_connected); // subsequent typing still routes to BLE
+        wire_count=0;action(0x7e10); // no USB destination on battery; retain BLE now
+        assert(radio_connected && !manual_bt_output && wire_count==0);
+        vbus=true;power_source_changed(true);assert(studio_radio_usb_enabled());
+        action(0x7e10);expect_command(0,(uint8_t)slot); // same profile still selectable
+    }
+    // An idle timeout accrued on USB must not trigger immediate battery sleep.
+    reset();manual_bt_output=true;selected_slot=0;radio_connected=true;
+    sleep_wanted=true;ticks+=120000;vbus=false;power_source_changed(false);
+    assert(!sleep_wanted && !sleep_ready && !service_radio_sleep(ticks));
+    assert(radio_connected && !profile_request.slot && wire_count==0);
+    // Keep connection attempts, passcodes and explicit requests already in flight.
+    reset();vbus=false;radio_advertising=true;power_source_changed(false);
+    assert(!profile_request.slot && radio_advertising && wire_count==0);
+    reset();vbus=false;radio_passcode=true;power_source_changed(false);
+    assert(!profile_request.slot && radio_passcode && wire_count==0);
+    reset();vbus=false;pairing_requested=true;power_source_changed(false);
+    assert(!profile_request.slot && pairing_requested && wire_count==0);
+    reset();vbus=false;request_profile(4,true);power_source_changed(false);
+    assert(profile_request.slot==4 && profile_request.pair && wire_count==0);
+    // Reattaching with an explicit BLE preference also preserves the link.
+    reset();vbus=true;manual_bt_output=true;radio_connected=true;power_source_changed(true);
+    assert(radio_connected && !studio_radio_usb_enabled() && wire_count==0);
     // Disconnect retries the selected slot, but does not disturb live advertising/pairing.
     reset();manual_bt_output=true;selected_slot=3;state(4,0);reconnect_if_needed(ticks);
     handle_profile_request(ticks);expect_command(0,4);
@@ -157,6 +202,53 @@ int main(void) {
     state(4,0);reconnect_if_needed(ticks);assert(profile_request.slot==4);
     profile_request.slot=0;pairing_requested=true;pairing_until=ticks+30000;
     reconnect_if_needed(ticks);assert(!profile_request.slot);
+    // Sleep releases all reports then uses the proven non-erasing disconnect.
+    for (unsigned slot=0; slot<4; ++slot) {
+        reset();vbus=false;selected_slot=stored_slot=slot;radio_connected=true;
+        sleep_wanted=true;
+        assert(service_radio_sleep(ticks));
+        assert(wire_count==24+sizeof(stop) && !memcmp(wire+24,stop,sizeof(stop)));
+        assert(!sleep_ready && radio_sleep_state==RADIO_SLEEP_SETTLING);
+        const unsigned stopped=wire_count;
+        ticks+=349;assert(service_radio_sleep(ticks) && !sleep_ready);
+        ticks+=1;assert(service_radio_sleep(ticks) && sleep_ready);
+        ticks+=61000;reconnect_if_needed(ticks);assert(!profile_request.slot);
+        assert(service_radio_sleep(ticks) && wire_count==stopped);
+        assert(paired_slots==15 && selected_slot==slot && stored_slot==slot);
+        studio_power_activity();assert(!service_radio_sleep(ticks));
+        handle_profile_request(ticks);expect_command(0,(uint8_t)(slot+1));
+        assert(!pairing_requested && !sleep_ready && radio_sleep_state==RADIO_AWAKE);
+    }
+    // A key during the 350 ms handoff cancels STOP and reconnects normally.
+    reset();vbus=false;selected_slot=1;sleep_wanted=true;
+    assert(service_radio_sleep(ticks));studio_power_activity();
+    assert(!service_radio_sleep(ticks) && !sleep_ready);
+    handle_profile_request(ticks);expect_command(0,2);
+    // Explicit profile/pair controls supersede sleep rather than restoring old selection.
+    reset();vbus=false;selected_slot=0;sleep_wanted=true;service_radio_sleep(ticks);
+    ticks+=350;service_radio_sleep(ticks);action(0x7e04);expect_command(0,3);
+    assert(!sleep_ready && radio_sleep_state==RADIO_AWAKE && selected_slot==2);
+    sleep_wanted=true;service_radio_sleep(ticks);ticks+=350;service_radio_sleep(ticks);
+    action(0x7e07);expect_command(2,2);assert(pairing_requested && !sleep_ready);
+    // USB insertion wakes into USB when that is the user's output preference.
+    reset();vbus=false;selected_slot=0;sleep_wanted=true;service_radio_sleep(ticks);
+    ticks+=350;service_radio_sleep(ticks);vbus=true;power_source_changed(true);
+    assert(!service_radio_sleep(ticks) && !profile_request.slot && studio_radio_usb_enabled());
+    // Empty profiles remain selected and never start pairing after wake.
+    reset();vbus=false;paired_slots=1;selected_slot=2;sleep_wanted=true;
+    service_radio_sleep(ticks);ticks+=350;service_radio_sleep(ticks);
+    studio_power_activity();service_radio_sleep(ticks);wire_count=0;handle_profile_request(ticks);
+    assert(wire_count==sizeof(stop) && !memcmp(wire,stop,sizeof(stop)) && !pairing_requested);
+    // Pending selection, unknown bonds and pairing must complete before sleep.
+    reset();vbus=false;sleep_wanted=true;paired_slots_known=false;
+    assert(!service_radio_sleep(ticks) && !sleep_ready && wire_count==0);
+    paired_slots_known=true;pairing_requested=true;assert(!service_radio_sleep(ticks));
+    pairing_requested=false;profile_request.slot=2;assert(!service_radio_sleep(ticks));
+    // A live/advertising status after settle aborts STOP; it is not an ACK.
+    reset();vbus=false;sleep_wanted=true;service_radio_sleep(ticks);state(0,0);
+    ticks+=350;assert(!service_radio_sleep(ticks) && !sleep_ready && !sleep_wanted);
+    // The remappable Sleep action requests weak sleep, not radio power-off/erase.
+    reset();vbus=false;action(0x7e0c);assert(sleep_wanted && wire_count==0);
     // Full FIFO preserves fast passkey entry (including repeated digits/backspace).
     reset();manual_bt_output=true;radio_passcode=true;
     const uint16_t keys[]={0x1e,0x1e,0x2a,0x1f,0x20,0x21,0x22,0x23};
@@ -181,6 +273,7 @@ int main(void) {
     const uint32_t total_before=radio_event_total;
     studio_radio_diagnostics(req,reply);
     assert(reply[3]==1 && reply[6]==1 && reply[7]==2 && (reply[5]&16));
+    assert(reply[27]==0xA0 && reply[28]==0);
     assert(wire_count==tx_before && radio_event_total==total_before);
     send_passkey(0x1e); // must NOT log the typed digit
     assert(radio_event_total==total_before);
