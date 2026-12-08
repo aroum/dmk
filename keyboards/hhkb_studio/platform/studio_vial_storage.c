@@ -8,6 +8,7 @@
 #include "studio_pointer.h"
 #include "studio_power.h"
 #include "studio_radio.h"
+#include "studio_dip.h"
 
 #include "stm32l4xx.h"
 #include "FreeRTOS.h"
@@ -38,6 +39,7 @@
 #define STUDIO_VIAL_SLIDER_BOTTOM_LEFT_DEADZONE_ID 83
 #define STUDIO_VIAL_SLIDER_BOTTOM_RIGHT_DEADZONE_ID 84
 #define STUDIO_VIAL_PAD_DIAG_ID 85
+#define STUDIO_VIAL_DIP_DIAG_ID 86
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
 #define STUDIO_POINTER_SPEED_SETTING 21
@@ -315,6 +317,16 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         studio_pads_diagnostics(data);
         for (uint8_t i = 0; i < 4; ++i)
             response[3 + i] = data[i];
+        return true;
+    }
+
+    if (id == STUDIO_VIAL_DIP_DIAG_ID) {
+        if (op != 0x08)
+            return false; // Strictly GET-only
+        uint16_t mask = 0;
+        studio_dip_scan(&mask);
+        response[3] = (uint8_t)(mask & 0xFF);
+        response[4] = (uint8_t)(mask >> 8);
         return true;
     }
 
