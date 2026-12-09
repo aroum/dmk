@@ -1,9 +1,9 @@
 # Experimental battery weak sleep
 
-Build with `STUDIO_DEEP_SLEEP` to enable Studio weak sleep. This implements the
-Hybrid-style radio policy using Studio's UART protocol; it does not implement
-Hybrid's later power-button/deep-off stage. Core files and shared drivers are
-unchanged.
+Weak sleep is enabled by default (`STUDIO_DEEP_SLEEP` in `config.h`), with an
+inactivity timeout defaulting to 30 minutes. This implements the Hybrid-style
+radio policy using Studio's UART protocol; it does not implement Hybrid's later
+power-button/deep-off stage. Core files and shared drivers are unchanged.
 
 On battery, enable Power saving and Matrix wake in DIA/Vial, then select the
 sleep timeout in minutes. Zero disables the automatic timeout. The remappable
@@ -31,14 +31,17 @@ resume tasks without reconnecting BLE or cancelling logical sleep.
 
 ## Build and diagnose
 
+The default build already enables weak sleep. Add `STUDIO_RADIO_DIAGNOSTICS`
+only when you want to read the status endpoint:
+
 ```sh
 ./build_all.sh -b hhkb_studio \
-  -d STUDIO_DEEP_SLEEP,STUDIO_RADIO_DIAGNOSTICS \
+  -d STUDIO_RADIO_DIAGNOSTICS \
   --build-dir build/hhkb-studio-weak-sleep
 ```
 
 Flash the generated `.main.bin` through the existing Studio recovery/update
-procedure. The two flags above do **not** enable the five-second auto-return.
+procedure. That diagnostic flag does **not** enable the five-second auto-return.
 `STUDIO_SLEEP_DIAGNOSTICS` is a separate optional bring-up flag: alternating
 blue LEDs and a bounded approximately five-second probe window. Leave it out
 when testing persistent weak sleep and BLE disconnection.

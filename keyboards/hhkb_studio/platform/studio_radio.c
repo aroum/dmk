@@ -21,6 +21,12 @@
 #define BATTERY_DISPLAY_MS 4000U
 #define STUDIO_FLASH_PERIOD_MS 400U // 200 ms on, 200 ms off.
 #define PAIRING_DISPLAY_MS 30000U
+// macOS delays Caps Lock activation (off->on) by 75 ms (kCapsLockDelayMS in
+// IOHIDKeyboardFilter.mm) and discards faster taps; deactivation is instant.
+// BLE uses local mirroring, so we emulate the same timing to keep the LED in
+// sync with the host. USB needs no emulation: the authoritative LED report
+// already arrives after the host applies its own delay.
+#define CAPS_LOCK_DELAY_MS 75U
 #define REPORT_QUEUE_LENGTH 32
 #define UART_ERRORS (USART_ISR_PE | USART_ISR_FE | USART_ISR_NE | USART_ISR_ORE)
 
@@ -85,6 +91,8 @@ static TickType_t profile_display_until, battery_display_until, pairing_until;
 static uint16_t battery_display_voltage;
 static bool battery_display_requested;
 static volatile bool caps_lock;
+static volatile bool caps_lock_pending; // BLE: activation delay in progress.
+static TickType_t caps_lock_pressed_at; // Tick the pending press began.
 
 // Match Hybrid policy: battery always uses BT; USB power uses USB unless
 // a profile action explicitly selects BT. Link loss must not select a USB host.
@@ -252,13 +260,30 @@ static bool process_profile_key(uint32_t key, bool pressed) {
     return true;
 }
 
-// Caps Lock LED: toggle a local mirror on every Caps Lock press as the
-// fallback (this is the only signal available over BLE, where the nRF52 does
-// not forward the host LED state). When the host LED report arrives over USB
-// (hid_led_change hook) it overwrites this with the authoritative state.
+// Caps Lock LED: local mirror with the macOS timing emulated, since this is
+// the only signal available over BLE (the stock nRF52 does not forward the
+// host LED output report — it latches the byte at 0x20005FBC and never sends
+// it; inbound type 0x05 is the raw/VIA report, not the LED). Activation is
+// delayed CAPS_LOCK_DELAY_MS and a faster tap is discarded; deactivation is
+// instant. USB instead follows the authoritative host LED report
+// (hid_led_change hook), so no emulation is needed there.
 static void on_key_sent(uint16_t keycode, bool pressed) {
-    if (pressed && keycode == HID_KEY_CAPS_LOCK && !studio_radio_usb_enabled())
-        caps_lock = !caps_lock;
+    if (keycode == HID_KEY_CAPS_LOCK && !studio_radio_usb_enabled()) {
+        if (pressed) {
+            if (!caps_lock) {
+                // Activation (off -> on): hold for CAPS_LOCK_DELAY_MS.
+                caps_lock_pressed_at = xTaskGetTickCount();
+                caps_lock_pending = true;
+            } else {
+                // Deactivation (on -> off) is instant.
+                caps_lock = false;
+                caps_lock_pending = false;
+            }
+        } else {
+            // Releasing inside the activation window discards the press.
+            caps_lock_pending = false;
+        }
+    }
     if (pressed && radio_passcode) {
         xQueueSend(controls, &keycode, 0);
         xTaskNotifyGive(radio_worker);
@@ -322,14 +347,19 @@ static void send_passkey(uint8_t keycode) {
     write_report(&report);
 }
 
-static void stop_radio(void) {
-    // Release the old BLE host before disconnecting; never replay motion.
-    if (radio_connected) {
-        for (unsigned i = 0; i < sizeof(current) / sizeof(current[0]); ++i) {
-            const radio_report_t release = {.type = current[i].type, .size = current[i].size};
-            write_report(&release);
-        }
+// Send an all-released copy of every HID report to the old BLE host before a
+// switch; relative motion is never replayed.
+static void release_current_output(void) {
+    if (!radio_connected)
+        return;
+    for (unsigned i = 0; i < sizeof(current) / sizeof(current[0]); ++i) {
+        const radio_report_t release = {.type = current[i].type, .size = current[i].size};
+        write_report(&release);
     }
+}
+
+static void stop_radio(void) {
+    release_current_output();
     // Stock nRF dispatch: cmd 1/sub 6 -> event 11 -> 0x1fe14(0).
     // This stops advertising/disconnects without deleting bonds (sub 4 does).
     const radio_report_t disconnect = {.type = RADIO_COMMAND, .size = 2, .payload = {1, 6}};
@@ -419,6 +449,11 @@ static void send_battery(uint16_t centivolts) {
 
 static void process_reply(const studio_radio_parser_t *parser) {
     const uint8_t *body = parser->body;
+    // Diagnostic: record every inbound nRF->STM32 frame (type, length, first
+    // payload byte) so the radio traffic is observable while toggling Caps
+    // Lock over BLE. Inbound frames never carry typed keys: type 0x04 is
+    // link/pairing control, type 0x05 is the 32-byte raw/VIA report.
+    radio_trace(8, body[0], parser->used, parser->used > 1 ? body[1] : 0);
     if (parser->used == 8 && body[0] == RADIO_COMMAND && body[1] == 4) {
         if (!radio_present)
             battery_requested = true;
@@ -453,8 +488,15 @@ static void process_reply(const studio_radio_parser_t *parser) {
         break;
     case 2:
     case 3:
-        if (!radio_connected)
+        if (!radio_connected) {
             paired_slots_refresh = true;
+            // Confirm the (re)connection with a profile-color LED flash.
+            if (selected_slot < 4) {
+                display_slot = selected_slot;
+                display_color = profile_color(display_slot);
+                profile_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(PROFILE_DISPLAY_MS);
+            }
+        }
         taskENTER_CRITICAL();
         radio_connected = true;
         radio_passcode = false;
@@ -570,30 +612,36 @@ static void handle_profile_request(TickType_t now) {
     studio_radio_save_slot(selected_slot);
     display_slot = selected_slot;
     display_color = profile_color(display_slot);
-    stop_radio();
-    route_reports();
-    // Stock allows 350 ms after stop; drain asynchronous old-link status before
-    // selecting the new slot. Only this task transmits UART command frames.
-    vTaskDelay(pdMS_TO_TICKS(350));
-    drain_rx();
+    // Match Hybrid: release the old host, then let the nRF select/pair command
+    // disconnect the old link and start the new connect/advertise itself.
+    // Sending stop [1,6] first leaves the radio in a stopped-advertising state
+    // where the following select/pair can no longer connect (observed when
+    // switching away from an already-connected profile). Only an empty
+    // selection stops the link explicitly.
+    release_current_output();
     taskENTER_CRITICAL();
     radio_connected = radio_passcode = false;
     active_slot = 0xff;
+    xQueueReset(reports);
+    resync_pending = true;
     taskEXIT_CRITICAL();
+    route_reports();
     // Stock nRF select (0x1f654) returns 0xff for an empty profile. Do not
     // forward that invalid bond index into its connect path. Selection still
     // takes effect locally; only an explicit Pair action starts pairing.
-    const bool start_radio = request.pair || (paired_slots & (1U << selected_slot));
+    const bool bonded = (paired_slots & (1U << selected_slot)) != 0;
+    const bool start_radio = request.pair || bonded;
     if (start_radio) {
         const radio_report_t command = {
             .type = RADIO_COMMAND, .size = 3,
             .payload = {1, request.pair ? 2 : 0, request.slot}, // Wire slots are 1-based.
         };
         write_report(&command);
+    } else {
+        // Empty profile: stop the link/advertising and stay disconnected.
+        const radio_report_t stop = {.type = RADIO_COMMAND, .size = 2, .payload = {1, 6}};
+        write_report(&stop);
     }
-    // Start the indication AFTER the blocking radio handoff. In particular,
-    // profile 1's sole 200 ms pulse used to expire during the 350 ms delay.
-    // Old-link replies drained above must not cancel a new pairing display.
     now = xTaskGetTickCount();
     pairing_requested = request.pair;
     pairing_until = request.pair ? now + pdMS_TO_TICKS(PAIRING_DISPLAY_MS) : 0;
@@ -724,6 +772,16 @@ static void power_source_changed(bool vbus) {
     battery_requested = true;
 }
 
+// Complete a pending BLE Caps Lock activation once the macOS-equivalent delay
+// has elapsed. Kept separate from radio_task so the routing tests can drive it.
+static void service_caps_lock_delay(TickType_t now) {
+    if (!studio_radio_usb_enabled() && caps_lock_pending &&
+        now - caps_lock_pressed_at >= pdMS_TO_TICKS(CAPS_LOCK_DELAY_MS)) {
+        caps_lock = true;
+        caps_lock_pending = false;
+    }
+}
+
 static void radio_task(void *argument) {
     (void)argument;
     TickType_t last_query = xTaskGetTickCount();
@@ -791,6 +849,7 @@ static void radio_task(void *argument) {
             previous_vbus = vbus;
             last_measurement = now;
         }
+        service_caps_lock_delay(now);
         drive_led_display(xTaskGetTickCount());
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
     }

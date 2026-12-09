@@ -112,6 +112,62 @@ int main(void) {
     // A connect notification also must not revoke already known bonds.
     reset();paired_slots=3;selected_slot=0;state(2,0);
     action(0x7e03);expect_command(0,2);assert(selected_slot==1);
+    // Bonded switching and pairing send the select/pair command directly
+    // (after releasing the old host), with no stop [1,6] first. The stock
+    // nRF select/pair handles the disconnect+reconnect/advertise transition
+    // itself; a preceding stop leaves the radio advertising stopped.
+    reset();paired_slots=3;selected_slot=0;radio_connected=true;manual_bt_output=true;wire_count=0;
+    action(0x7e03); // Select BLE2 from a live BLE1 link
+    const uint8_t select2[]={0xFD,4,4,1,0,2};
+    assert(wire_count==24+sizeof(select2) && !memcmp(wire+24,select2,sizeof(select2)));
+    assert(selected_slot==1 && !radio_connected && !pairing_requested);
+    reset();paired_slots=1;radio_connected=true;manual_bt_output=true;wire_count=0;
+    action(0x7e07); // Pair BLE2 from a live BLE1 link
+    const uint8_t pair2[]={0xFD,4,4,1,2,2};
+    assert(wire_count==24+sizeof(pair2) && !memcmp(wire+24,pair2,sizeof(pair2)));
+    assert(pairing_requested && selected_slot==1);
+    // Selecting profile X while profile Y is pairing cancels the pairing and
+    // selects X, in every slot/direction combination.
+    for(uint8_t y=1;y<=4;++y) {
+        for(uint8_t x=1;x<=4;++x) {
+            if(x==y) continue;
+            reset();paired_slots=15;
+            action((uint16_t)(0x7e05+y)); // Pair Y
+            assert(pairing_requested && selected_slot==y-1);
+            action((uint16_t)(0x7e01+x)); // Select X cancels pairing
+            expect_command(0,x);
+            assert(!pairing_requested && selected_slot==x-1);
+        }
+    }
+    // Pairing the already-connected profile must not forget its bond: the
+    // pending mask refresh keeps the known bond, so a later Select of the same
+    // profile reconnects it. The bond is only replaced by a real pairing.
+    reset();paired_slots=1;selected_slot=0;radio_connected=true;active_slot=0;manual_bt_output=true;wire_count=0;
+    action(0x7e06); // Pair BLE1 while BLE1 is connected
+    assert(pairing_requested && selected_slot==0 && paired_slots_refresh);
+    state(5,1);     // nRF still reports the single bond present (free entry used)
+    assert(paired_slots==1);
+    action(0x7e02); // Select BLE1 cancels pairing and reconnects the saved bond
+    expect_command(0,1);
+    assert(!pairing_requested && selected_slot==0);
+    state(2,0);     // reconnection completes on profile 1
+    assert(radio_connected && active_slot==0);
+    // The bond also survives before the async mask-refresh reply arrives.
+    reset();paired_slots=1;selected_slot=0;radio_connected=true;active_slot=0;manual_bt_output=true;wire_count=0;
+    action(0x7e06); // Pair BLE1
+    action(0x7e02); // Select BLE1 immediately (mask refresh not yet answered)
+    expect_command(0,1);
+    assert(!pairing_requested && selected_slot==0 && paired_slots==1);
+    // Selecting an EMPTY profile while a bonded profile is pairing also
+    // cancels the pairing and stops, never sending an invalid empty select.
+    reset();paired_slots=1;wire_count=0;
+    action(0x7e06); // Pair BLE1 (bonded)
+    assert(pairing_requested);
+    wire_count=0;
+    action(0x7e03); // Select BLE2 (empty) cancels pairing
+    const uint8_t empty_stop[]={0xFD,3,4,1,6};
+    assert(wire_count==sizeof(empty_stop) && !memcmp(wire,empty_stop,sizeof(empty_stop)));
+    assert(!pairing_requested && selected_slot==1);
     // Empty selection matches Hybrid user intent: cancel current pairing,
     // switch the output/remembered profile/LED, but never pair or send an
     // invalid empty-bond select to the stock radio. Exercise all four slots.
@@ -264,6 +320,75 @@ int main(void) {
     state(2,0);route_reports();assert(wire_count==24);
     const uint8_t mouse_state[]={0xFD,6,2,1,0,0,0,0};
     assert(!memcmp(wire+11,mouse_state,8));
+    // BLE Caps Lock LED mirrors the keypress with the macOS timing emulated:
+    // activation (off->on) waits 75 ms, a faster tap is discarded, and
+    // deactivation (on->off) is instant. USB stays authoritative via SET_REPORT.
+    reset(); caps_lock = caps_lock_pending = false; profile_display_until = 0; battery_display_until = 0; vbus = false;
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // press: activation is held
+    assert(caps_lock_pending && !caps_lock);
+    service_caps_lock_delay(ticks); assert(!caps_lock);       // before the 75 ms window
+    ticks += 75; service_caps_lock_delay(ticks); assert(caps_lock && !caps_lock_pending);
+    drive_led_display(ticks); assert(led_mask == 15 && led_color == STUDIO_LED_YELLOW);
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // press while on: instant off
+    assert(!caps_lock);
+    drive_led_display(ticks); assert(led_mask == 0);
+    on_key_sent(HID_KEY_CAPS_LOCK, true); // quick tap is discarded
+    assert(caps_lock_pending);
+    on_key_sent(HID_KEY_CAPS_LOCK, false);
+    ticks += 75; service_caps_lock_delay(ticks); assert(!caps_lock && !caps_lock_pending);
+    // USB mode ignores local mirroring (the USB SET_REPORT hook is authoritative).
+    reset(); caps_lock = caps_lock_pending = false; vbus = true;
+    on_key_sent(HID_KEY_CAPS_LOCK, true);
+    assert(!caps_lock_pending && !caps_lock);
+    // USB mode: the hid_led_change hook sets Caps Lock from the LED report.
+    on_hid_led_change(0x02); assert(caps_lock);
+    on_hid_led_change(0x00); assert(!caps_lock);
+    caps_lock = caps_lock_pending = false;
+    // Passcode enter/exit reply (cmd 5) toggles the passcode state and requests
+    // a held-state resync.
+    reset();
+    { studio_radio_parser_t p = {.used = 3, .body = {4, 5, 1}}; process_reply(&p); }
+    assert(radio_passcode && resync_pending);
+    { studio_radio_parser_t p = {.used = 3, .body = {4, 5, 0}}; process_reply(&p); }
+    assert(!radio_passcode);
+    // drain_rx assembles a complete frame from the RX ring and dispatches it.
+    reset();
+    const uint8_t frame[] = {0xFA, 4, 4, 6, 5, 3}; // mask reply: paired mask 3
+    rx_tail = 0; rx_head = (uint8_t)sizeof(frame);
+    for (unsigned i = 0; i < sizeof(frame); ++i)
+        rx[i] = (radio_byte_t){.cycle = 10000U + i, .value = frame[i], .generation = 0};
+    drain_rx();
+    assert(paired_slots == 3 && paired_slots_known);
+    // A UART-error generation change mid-frame re-syncs the parser, so a later
+    // complete frame still decodes instead of corrupting the stream.
+    reset();
+    const uint8_t partial[] = {0xFA, 4, 4};
+    rx_tail = 0; rx_head = (uint8_t)sizeof(partial);
+    for (unsigned i = 0; i < sizeof(partial); ++i)
+        rx[i] = (radio_byte_t){.cycle = 20000U + i, .value = partial[i], .generation = 0};
+    const uint8_t frame2[] = {0xFA, 4, 4, 6, 5, 2}; // mask reply: paired mask 2
+    rx_head = (uint8_t)(sizeof(partial) + sizeof(frame2));
+    for (unsigned i = 0; i < sizeof(frame2); ++i)
+        rx[sizeof(partial) + i] = (radio_byte_t){.cycle = 30000U + i, .value = frame2[i], .generation = 1};
+    drain_rx();
+    assert(paired_slots == 2);
+    // Reconnect retry boundaries: 60 s while advertising, 5 s while disconnected.
+    reset(); manual_bt_output = true; selected_slot = 0; paired_slots = 1; radio_advertising = true;
+    ticks = 59999; reconnect_if_needed(ticks); assert(!profile_request.slot);
+    ticks = 60000; reconnect_if_needed(ticks); assert(profile_request.slot == 1);
+    reset(); manual_bt_output = true; selected_slot = 0; paired_slots = 1;
+    ticks = 4999; reconnect_if_needed(ticks); assert(!profile_request.slot);
+    ticks = 5000; reconnect_if_needed(ticks); assert(profile_request.slot == 1);
+    // A connect/reconnect event flashes the LED in the connected profile color;
+    // a redundant connected status while already connected does not re-flash.
+    reset(); paired_slots = 3; selected_slot = 1; wire_count = 0;
+    state(2, 0); // connected on BLE2
+    assert(radio_connected && active_slot == 1);
+    assert(profile_display_until == ticks + 3000);
+    drive_led_display(ticks); assert(led_mask == 15 && led_color == profile_color(1));
+    profile_display_until = 0;
+    state(2, 0); // redundant connected status
+    assert(!profile_display_until);
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     // Read-only trace excludes passkey/HID content and reports ring loss.
     reset();radio_event_total=0;
@@ -278,7 +403,9 @@ int main(void) {
     send_passkey(0x1e); // must NOT log the typed digit
     assert(radio_event_total==total_before);
     req[3]=1;req[4]=1;studio_radio_diagnostics(req,reply);
-    assert(reply[5]==1 && reply[14]==3 && reply[15]==5 && reply[16]==1);
+    assert(reply[5]==1 && reply[14]==8 && reply[15]==4 && reply[16]==4 && reply[17]==6); // inbound frame trace
+    req[4]=2;studio_radio_diagnostics(req,reply);
+    assert(reply[5]==1 && reply[14]==3 && reply[15]==5 && reply[16]==1); // link-state
     for(unsigned i=0;i<70;++i) state(5,1);
     studio_radio_diagnostics(req,reply);assert(reply[5]==2);
     req[4]=0;studio_radio_diagnostics(req,reply);assert(reply[5]==0);

@@ -37,15 +37,32 @@ Note that driving `PA14` for RGB LED rail gate makes `SWCLK` (`PA14`) unavailabl
 
 ### `firmup.py` / PFU Updater
 
+> [!NOTE]
+> `firmup.py enter` uses the boot HID interface, which Paranoid Mode (DIP 1 `ON`) disables. With DIP 1 `ON`, use `Esc` or DIP 6 at startup instead.
+
 To return to stock firmware from running DMK:
 
-1. Run `python3 keyboards/hhkb_studio/tools/firmup.py enter` — this sends vendor HID command `0x0B` (`0xFF60`/`0x0061`), calling `platform_bootloader_jump()` to reboot into the PFU bootloader (`04FE:0015`).
+1. Run `python3 keyboards/hhkb_studio/tools/firmup.py enter` — this sends vendor HID command `0x0B` (`0xFF60`/`0x0061`), calling `platform_bootloader_jump()` to reboot into the PFU bootloader (`04FE:0015` on A2, `04FE:0016` on earlier revisions; usage page `0xFF00`, usage `0x0001`).
 2. Flash the standalone stock `MAIN` image using `python3 keyboards/hhkb_studio/tools/firmup.py flash <stock.main.bin>` or the official PFU updater.
 
-### `Esc` at Startup / Fault Recovery
+### `Esc` / DIP 6 at Startup / Fault Recovery
 
-DMK requests the PFU updater when `Esc` is held at startup, after a HardFault, or after a watchdog reset caused by this firmware (paths pending hardware validation).
+DMK requests the PFU updater when `Esc` is held at startup, when `SW2` DIP 6 is `ON` at startup, after a HardFault, or after a watchdog reset caused by this firmware (Esc/DIP paths validated on hardware; HardFault/watchdog paths pending).
 
-### DFU
+### Recovery model
 
-### SWD / J-Link
+- **Soft brick** (DMK runs but is unbootable or unwanted): `Esc` held at boot, a `firmup.py enter` `0x0B` handoff, or a HardFault/watchdog reset requests the PFU bootloader, then reflash a known-good `MAIN`.
+- **Hard brick** (crash before the reset handler runs): hold `SW1` under the space bar for ~5 seconds to enter ROM DFU (`0483:DF11`), regress RDP 1→0 (mass-erase, which also erases the PFU loader), then restore a full-flash snapshot before reflashing.
+
+### Capturing a validated backup (prober)
+
+A full-flash snapshot is the only recoverable-from-hard-brick path and must be captured while the PFU bootloader is intact:
+
+1. `firmup.py enter` to reach the PFU bootloader.
+2. `firmup.py flash prober.main.bin` (a `hhkb-studio-re` prober image).
+3. `studio_probe.py dump --out pfu-bootloader.bin` (at `0x8400`).
+4. `studio_probe.py dump --len 0x40000 --out pfu-full-flash.bin`.
+5. `studio_probe.py boot` (`AT+BOOT`) to return to the application.
+6. `firmup.py flash stock.main.bin` to restore stock.
+
+Keep both dumps plus a standalone stock `MAIN` image; verify their SHA-256 hashes and test the round-trip before relying on it.

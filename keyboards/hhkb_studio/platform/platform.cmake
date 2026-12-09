@@ -23,7 +23,12 @@ endif()
 
 set(STUDIO_ARCH -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard)
 add_compile_options(${STUDIO_ARCH} -fno-builtin)
-add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4)
+# Battery weak sleep (STOP2) is on by default; the inactivity timeout defaults
+# to 30 minutes via the DIA Power saving / Matrix wake / sleep-minutes settings.
+# A command-line define (not config.h) is used so the #ifdef STUDIO_DEEP_SLEEP
+# in studio_power.h is visible in every translation unit regardless of include
+# order.
+add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP)
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
     "${studio_cmsis_l4_SOURCE_DIR}/Include"

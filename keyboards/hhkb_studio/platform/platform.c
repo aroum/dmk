@@ -1,8 +1,10 @@
 #include "hal_gpio.h"
 #include "dmk_platform_usb.h"
 #include "studio_boot_hid.h"
+#include "studio_dip.h"
 #include "studio_power.h"
 #include "tusb.h"
+#include "usb.h"
 
 #include <string.h>
 
@@ -21,6 +23,15 @@
 #ifndef STUDIO_USB_ENUM_TIMEOUT_MS
 #define STUDIO_USB_ENUM_TIMEOUT_MS 20000
 #endif
+
+// Paranoid Mode (DIP 1 / SW1, column 0 = PC15) is latched once at boot and
+// switches the USB configuration to a keyboard-only descriptor, matching the
+// HHKB Classic's SW1 behavior (no VIA/VIAL/raw-HID/boot interfaces).
+static bool s_paranoid_mode;
+
+bool keyboard_paranoid_mode(void) {
+    return s_paranoid_mode;
+}
 
 static void watchdog_start(void) {
     const uint32_t reset_flags = RCC->CSR;
@@ -71,6 +82,30 @@ void platform_system_reset(void) {
 
 void HardFault_Handler(void) {
     platform_bootloader_jump();
+}
+
+void studio_dip_scan(uint16_t *mask) {
+    static const pin_t cols[15] = {
+        STUDIO_PIN_C(15), STUDIO_PIN_C(14), STUDIO_PIN_C(2), STUDIO_PIN_C(12), STUDIO_PIN_C(11),
+        STUDIO_PIN_C(10), STUDIO_PIN_C(9), STUDIO_PIN_C(8), STUDIO_PIN_C(7), STUDIO_PIN_C(6),
+        STUDIO_PIN_C(0), STUDIO_PIN_C(4), STUDIO_PIN_C(3), STUDIO_PIN_C(1), STUDIO_PIN_C(13),
+    };
+    const pin_t row = STUDIO_PIN_A(15); // stock row 6
+    for (unsigned i = 0; i < 15; ++i) {
+        hal_gpio_init(cols[i]);
+        hal_gpio_pull_up(cols[i]);
+    }
+    hal_gpio_init(row);
+    hal_gpio_set_dir(row, true);
+    hal_gpio_put(row, false);
+    hal_sleep_us(100);
+    uint16_t bits = 0;
+    for (unsigned i = 0; i < 15; ++i) {
+        if (!hal_gpio_get(cols[i]))
+            bits |= (uint16_t)(1U << i);
+    }
+    hal_gpio_put(row, true);
+    *mask = bits;
 }
 
 static void clock_init(void) {
@@ -131,6 +166,28 @@ void platform_init(void) {
     const bool boot_requested = !hal_gpio_get(esc_col);
     hal_gpio_put(esc_row, true);
     if (boot_requested)
+        platform_bootloader_jump();
+
+    // DIP switches are matrix-wired on stock row 6 (PA15), which is not part
+    // of the DMK matrix, so they are sampled explicitly here on one row drive.
+    // DIP 6 (column 5 = PC10) requests the PFU bootloader as a fallback when
+    // Esc cannot be used (Classic SW6 convention). DIP 1 (column 0 = PC15)
+    // enables Paranoid Mode (Classic SW1 convention); both are active-low.
+    const pin_t dip_row = STUDIO_PIN_A(15);
+    const pin_t dip_recovery_col = STUDIO_PIN_C(10); // column 5 = DIP 6
+    const pin_t dip_paranoid_col = STUDIO_PIN_C(15); // column 0 = DIP 1
+    hal_gpio_init(dip_recovery_col);
+    hal_gpio_pull_up(dip_recovery_col);
+    hal_gpio_init(dip_paranoid_col);
+    hal_gpio_pull_up(dip_paranoid_col);
+    hal_gpio_init(dip_row);
+    hal_gpio_set_dir(dip_row, true);
+    hal_gpio_put(dip_row, false);
+    hal_sleep_us(100);
+    s_paranoid_mode = !hal_gpio_get(dip_paranoid_col);
+    const bool dip_recovery = !hal_gpio_get(dip_recovery_col);
+    hal_gpio_put(dip_row, true);
+    if (dip_recovery)
         platform_bootloader_jump();
 
     // PA11/PA12 are USB DM/DP (AF10) on the L433.
