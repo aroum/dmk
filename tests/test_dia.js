@@ -969,3 +969,77 @@ test("DIA readVialDefinition fetches paged XZ bytes, decompresses, and checks de
     assert.equal(out.rows, 2);
     assert.equal(out.mismatch, true);
 });
+
+{
+    const socdDemo = JSON.parse(html.match(/id="hhkbDemoDefinition">([^<]+)<\/script>/)[1]);
+    const socdCases = [
+        ...["hhkb_pro", "le_capybara"].map((board) => [
+            board, JSON.parse(readFileSync(path.join(root, "keyboards", board, "via.json"), "utf8")),
+        ]),
+        ["HHKB offline demo", socdDemo],
+    ];
+    const socdIds = ["enabled", "mode", "vertical", "horizontal", "delay"].map((name) => "id_socd_" + name);
+
+    for (const [name, boardDef] of socdCases) {
+        test(`DIA parses and binds the SOCD submenu for ${name}`, () => {
+            const run = loadDia();
+            const res = run(`(() => {
+                const def = ${JSON.stringify(boardDef)};
+                state.def = def;
+                validateDefinition(def, false);
+                parseMetaFromDef(def);
+                const menu = def.menus.find((entry) => entry.label?.includes("Settings"));
+                const group = menu.content.find((section) => section.label === "SOCD");
+                const itemIds = group.content.map((item) => item.content[0]);
+                const initialBindings = group.content.map((item) => ({
+                    address: Array.from(binding(item).address),
+                    wide: binding(item).wide,
+                    visible: isControlVisible(item),
+                }));
+
+                const [toggle, mode, vertical, horizontal, delay] = group.content;
+                state.values.set(toggle.content[0], 1);
+                const modeVisible = isControlVisible(mode);
+                const delayVisible = isControlVisible(delay);
+                const dirVisibility = [0, 1, 2].map((selected) => {
+                    state.values.set(mode.content[0], selected);
+                    return [isControlVisible(vertical), isControlVisible(horizontal)];
+                });
+                const delayMeta = rangeMeta(delay, delay.content[0]);
+                state.values.set(toggle.content[0], 0);
+                const hiddenAfterDisable = group.content.slice(1).every((item) => !isControlVisible(item));
+                return JSON.stringify({
+                    itemIds,
+                    initialBindings,
+                    modeVisible,
+                    delayVisible,
+                    dirVisibility,
+                    delayType: delay.type,
+                    delayOptions: delay.options,
+                    delayMeta: {
+                        label: delayMeta.label,
+                        scale: delayMeta.scale,
+                        step: delayMeta.step,
+                        unit: delayMeta.unit,
+                    },
+                    hiddenAfterDisable,
+                });
+            })()`);
+
+            const out = JSON.parse(res);
+            assert.deepEqual(out.itemIds, socdIds);
+            out.initialBindings.forEach((b, index) => {
+                assert.deepEqual(b.address, [0, 68 + index]);
+                assert.equal(b.wide, false);
+                assert.equal(b.visible, index === 0);
+            });
+            assert.ok(out.modeVisible);
+            assert.ok(out.delayVisible);
+            assert.deepEqual(out.dirVisibility, [[false, false], [true, true], [false, false]]);
+            assert.equal(out.delayType, "range");
+            assert.deepEqual(out.delayOptions, [0, 31]);
+            assert.deepEqual(out.delayMeta, { label: "Switch delay", scale: 1, step: 1, unit: "ms" });
+            assert.ok(out.hiddenAfterDisable);
+        });
+    }
+}
