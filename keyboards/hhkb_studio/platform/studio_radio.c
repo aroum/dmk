@@ -347,14 +347,19 @@ static void send_passkey(uint8_t keycode) {
     write_report(&report);
 }
 
-static void stop_radio(void) {
-    // Release the old BLE host before disconnecting; never replay motion.
-    if (radio_connected) {
-        for (unsigned i = 0; i < sizeof(current) / sizeof(current[0]); ++i) {
-            const radio_report_t release = {.type = current[i].type, .size = current[i].size};
-            write_report(&release);
-        }
+// Send an all-released copy of every HID report to the old BLE host before a
+// switch; relative motion is never replayed.
+static void release_current_output(void) {
+    if (!radio_connected)
+        return;
+    for (unsigned i = 0; i < sizeof(current) / sizeof(current[0]); ++i) {
+        const radio_report_t release = {.type = current[i].type, .size = current[i].size};
+        write_report(&release);
     }
+}
+
+static void stop_radio(void) {
+    release_current_output();
     // Stock nRF dispatch: cmd 1/sub 6 -> event 11 -> 0x1fe14(0).
     // This stops advertising/disconnects without deleting bonds (sub 4 does).
     const radio_report_t disconnect = {.type = RADIO_COMMAND, .size = 2, .payload = {1, 6}};
@@ -483,8 +488,15 @@ static void process_reply(const studio_radio_parser_t *parser) {
         break;
     case 2:
     case 3:
-        if (!radio_connected)
+        if (!radio_connected) {
             paired_slots_refresh = true;
+            // Confirm the (re)connection with a profile-color LED flash.
+            if (selected_slot < 4) {
+                display_slot = selected_slot;
+                display_color = profile_color(display_slot);
+                profile_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(PROFILE_DISPLAY_MS);
+            }
+        }
         taskENTER_CRITICAL();
         radio_connected = true;
         radio_passcode = false;
@@ -600,30 +612,36 @@ static void handle_profile_request(TickType_t now) {
     studio_radio_save_slot(selected_slot);
     display_slot = selected_slot;
     display_color = profile_color(display_slot);
-    stop_radio();
-    route_reports();
-    // Stock allows 350 ms after stop; drain asynchronous old-link status before
-    // selecting the new slot. Only this task transmits UART command frames.
-    vTaskDelay(pdMS_TO_TICKS(350));
-    drain_rx();
+    // Match Hybrid: release the old host, then let the nRF select/pair command
+    // disconnect the old link and start the new connect/advertise itself.
+    // Sending stop [1,6] first leaves the radio in a stopped-advertising state
+    // where the following select/pair can no longer connect (observed when
+    // switching away from an already-connected profile). Only an empty
+    // selection stops the link explicitly.
+    release_current_output();
     taskENTER_CRITICAL();
     radio_connected = radio_passcode = false;
     active_slot = 0xff;
+    xQueueReset(reports);
+    resync_pending = true;
     taskEXIT_CRITICAL();
+    route_reports();
     // Stock nRF select (0x1f654) returns 0xff for an empty profile. Do not
     // forward that invalid bond index into its connect path. Selection still
     // takes effect locally; only an explicit Pair action starts pairing.
-    const bool start_radio = request.pair || (paired_slots & (1U << selected_slot));
+    const bool bonded = (paired_slots & (1U << selected_slot)) != 0;
+    const bool start_radio = request.pair || bonded;
     if (start_radio) {
         const radio_report_t command = {
             .type = RADIO_COMMAND, .size = 3,
             .payload = {1, request.pair ? 2 : 0, request.slot}, // Wire slots are 1-based.
         };
         write_report(&command);
+    } else {
+        // Empty profile: stop the link/advertising and stay disconnected.
+        const radio_report_t stop = {.type = RADIO_COMMAND, .size = 2, .payload = {1, 6}};
+        write_report(&stop);
     }
-    // Start the indication AFTER the blocking radio handoff. In particular,
-    // profile 1's sole 200 ms pulse used to expire during the 350 ms delay.
-    // Old-link replies drained above must not cancel a new pairing display.
     now = xTaskGetTickCount();
     pairing_requested = request.pair;
     pairing_until = request.pair ? now + pdMS_TO_TICKS(PAIRING_DISPLAY_MS) : 0;
