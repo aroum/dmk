@@ -33,6 +33,9 @@
 
 #define VIAL 1
 #define VIAL_SETTINGS
+// Report VIA v3 (protocol 12) so the official usevia.app can connect, while
+// keeping VIAL enabled for the DMK DIA app (matching hhkb_pro).
+#define VIA_V3 1
 #define VIAL_VENDOR_ID 0xCAFE
 #ifdef STUDIO_JIS
 #define VIAL_PRODUCT_ID 0x4016

@@ -104,11 +104,11 @@
           "label": "Pointing Stick",
           "content": [
             {
-              "label": "Cursor speed (0-255, 100 = 1x)",
+              "label": "Cursor speed (0-2000, 1000 = 1x)",
               "type": "range",
               "options": [
                 0,
-                255
+                2000
               ],
               "content": [
                 "id_studio_pointer_speed",

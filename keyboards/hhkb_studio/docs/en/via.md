@@ -12,7 +12,7 @@ Vial uses [vial.json](../../vial.json) for runtime keymap editing.
 
 ### Loading `via.json`
 
-Load [via.json](../../via.json) in VIA or DIA. ANSI enumerates as `CAFE:4015` and JIS as `CAFE:4016`.
+Load [via.json](../../via.json) in [usevia.app](https://usevia.app) (official VIA) or DIA. The firmware speaks VIA v3 (protocol 12), and the same file serves both apps with identical raw values. ANSI enumerates as `CAFE:4015` and JIS as `CAFE:4016`.
 
 ### Bluetooth Keycodes
 
@@ -30,12 +30,16 @@ Use the remappable custom keycodes in VIA/Vial/DIA (`0x7E02`–`0x7E10`). Former
 
 Power off and sleep keycodes are reserved but not implemented because their nRF52 command bytes are not known.
 
-### Pointing Stick and Gesture Pads
+### Settings
 
-`via.json` exposes a **Pointer → Pointing Stick** menu:
+`via.json` exposes a **Studio** menu, editable in both usevia.app and DIA:
 
-- **Cursor speed (0-255, 100 = 1x)** (`id_studio_pointer_speed`): adjusts pointing stick sensitivity (`100` = 1× default).
-- **Reset keymap & pointer to defaults** (`id_studio_reset`): resets the keymap and pointer speed to defaults.
+- **Cursor speed (0-2000, 1000 = 1x)** (`id_studio_pointer_speed`): pointing stick sensitivity (`1000` = 1× default, `2000` = 2×).
+- **X-scroll speed / Y-scroll speed (0-2000, 1000 = 1x)** (`id_studio_scroll_x_speed`, `id_studio_scroll_y_speed`): trackpoint scroll sensitivity per axis.
+- **Pointing Stick horizontal/vertical deadzone (0-200, 0 = off)** (`id_studio_stick_h_deadzone`, `id_studio_stick_v_deadzone`): minimum stick deflection before cursor motion.
+- **Gesture Pad deadzones (0-50, 0 = off)** (`id_studio_slider_left_deadzone`, `id_studio_slider_right_deadzone`, `id_studio_slider_bottom_left_deadzone`, `id_studio_slider_bottom_right_deadzone`): minimum slide before a pad scroll registers.
+- **Power saving** (`id_studio_power_saving`), **Sleep after inactivity (minutes, 0 = off)** (`id_studio_sleep_minutes`), **Wake on key press** (`id_studio_matrix_wake`).
+- **Reset now** (`id_studio_reset`): resets the keymap and pointer settings to defaults.
 
 Physical mouse buttons send left, middle, and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
 
