@@ -552,7 +552,7 @@
     border: 1px solid var(--border); border-radius: 12px; padding: 18px;
   }
   #keycodeDialog h2, #modComboDialog h2 { margin: 0 0 8px; font-size: 17px; }
-  #keycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
+  #keycodeDialog .toolbar, #anyKeycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
   #keycodeDialog::backdrop, #modComboDialog::backdrop { background: #0008; }
   .mod-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
   .mod-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
@@ -3256,30 +3256,40 @@ $("anyKeycodeForm").onsubmit = (event) => {
 };
 $("anyKeycodeInput").oninput = (event) => event.target.setCustomValidity("");
 const modComboPresets = [
-  ["Mod + Key", 0x01], ["LC(...)", 0x01], ["LS(...)", 0x02], ["LA(...)", 0x04], ["LG(...)", 0x08],
-  ["RC(...)", 0x11], ["RS(...)", 0x12], ["RA(...)", 0x14], ["RG(...)", 0x18], ["MEH(...)", 0x07], ["HYPER(...)", 0x0F],
+  ["Mod + Key", 0x01, "Custom modifier + key combination", "mod combo ctrl shift alt gui"],
+  ["LC(...)", 0x01, "Left Ctrl + Key · LCTL(kc)", "lctl ctrl left"],
+  ["LS(...)", 0x02, "Left Shift + Key · LSFT(kc)", "lsft shift left"],
+  ["LA(...)", 0x04, "Left Alt + Key · LALT(kc)", "lalt alt option left"],
+  ["LG(...)", 0x08, "Left GUI + Key · LGUI(kc)", "lgui gui win cmd left"],
+  ["RC(...)", 0x11, "Right Ctrl + Key · RCTL(kc)", "rctl ctrl right"],
+  ["RS(...)", 0x12, "Right Shift + Key · RSFT(kc)", "rsft shift right"],
+  ["RA(...)", 0x14, "Right Alt + Key · RALT(kc)", "ralt alt option right"],
+  ["RG(...)", 0x18, "Right GUI + Key · RGUI(kc)", "rgui gui win cmd right"],
+  ["MEH(...)", 0x07, "Ctrl + Shift + Alt + Key · MEH(kc)", "meh ctrl shift alt"],
+  ["HYPER(...)", 0x0F, "Ctrl + Shift + Alt + GUI + Key · HYPR(kc)", "hyper hypr ctrl shift alt gui"],
 ];
 function buildModComboCode(mask, key) {
   if (!(mask & 0x0F)) return key;
   return ((mask & 0x1F) << 8) | (key & 0xFF);
 }
 function openModComboDialog(presetMask = 0x01) {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   $("modCtrl").checked = Boolean(presetMask & 0x01);
   $("modShift").checked = Boolean(presetMask & 0x02);
   $("modAlt").checked = Boolean(presetMask & 0x04);
   $("modGui").checked = Boolean(presetMask & 0x08);
   $("modRight").checked = Boolean(presetMask & 0x10);
   const select = $("modComboKey");
-  if (!select.options.length) {
-    for (const [code, label] of KEY_CATALOG) {
-      if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
-      const option = document.createElement("option");
-      option.value = String(code);
-      option.textContent = label;
-      select.append(option);
-    }
+  const prev = select.value;
+  select.replaceChildren();
+  for (const [code, label] of KEY_CATALOG) {
+    if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
+    const option = document.createElement("option");
+    option.value = String(code);
+    option.textContent = label;
+    select.append(option);
   }
+  if (prev && [...select.options].some((o) => o.value === prev)) select.value = prev;
   $("modComboDialog").showModal();
 }
 $("modComboCancel").onclick = () => $("modComboDialog").close();
@@ -3459,12 +3469,20 @@ function renderKeymapPalette() {
   $("macroEditor").hidden = Boolean(query) || state.activeCat !== "MACRO";
   $("holdTap").hidden = Boolean(query) || state.activeCat !== "HOLD / TAP";
   $("comboEditor").hidden = Boolean(query) || state.activeCat !== "COMBOS";
-  const codeEntry = (code, category) => ({
-    code, category, label: fmtKeycode(code),
-    aliases: [KEY_SYMBOLS[code], searchAliases[code], `0x${code.toString(16).padStart(4, "0")}`].filter(Boolean).join(" "),
-  });
+  const codeEntry = (code, category) => {
+    const hex = `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
+    const custom = state.def?.customKeycodes?.[code - 0x7E00];
+    const customDesc = code >= 0x7E00 && custom ? (custom.title || custom.name) : "";
+    const macroDesc = code >= 0x7700 && code <= 0x771F ? `Macro ${code - 0x7700}` : "";
+    const title = customDesc ? `${customDesc} (${hex})` : macroDesc ? `${macroDesc} (${hex})` : KEY_SYMBOLS[code] ? `${KEY_SYMBOLS[code]} (${hex})` : hex;
+    return {
+      code, category, label: fmtKeycode(code), title,
+      aliases: [KEY_SYMBOLS[code], custom?.name, custom?.title, searchAliases[code], hex.toLowerCase()].filter(Boolean).join(" "),
+    };
+  };
   const actionEntry = (kind) => ({
     kind, label: kind, category: kind === "OSM" ? "OSM" : "LAYERS",
+    title: kind === "OSM" ? "One-shot modifier" : layerLabels[kind],
     aliases: layerLabels[kind] || "one shot modifier ctrl shift alt gui",
   });
   let entries = (categories[state.activeCat] || []).map((code) => codeEntry(code, state.activeCat));
@@ -3474,7 +3492,7 @@ function renderKeymapPalette() {
   }
   if (state.activeCat === "MODIFIERS") {
     entries = [
-      ...modComboPresets.map(([label, mask]) => ({ label, category: "MODIFIERS", aliases: "mod combo ctrl shift alt gui", onClick: () => openModComboDialog(mask) })),
+      ...modComboPresets.map(([label, mask, title, aliases]) => ({ label, category: "MODIFIERS", title, aliases, onClick: () => openModComboDialog(mask) })),
       actionEntry("OSM"),
       ...entries,
     ];
@@ -3494,7 +3512,7 @@ function renderKeymapPalette() {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     button.textContent = entry.label;
-    button.title = `${entry.category} · ${entry.aliases}`;
+    button.title = `${entry.category} · ${entry.title || entry.aliases}`;
     button.onclick = () => assign(entry);
     pal.append(button);
   }
@@ -3502,6 +3520,7 @@ function renderKeymapPalette() {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     button.textContent = "Any";
+    button.title = "SPECIAL · Enter any keycode or QMK expression";
     button.onclick = openAnyKeycode;
     pal.append(button);
   }

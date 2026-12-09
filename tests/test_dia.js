@@ -1063,3 +1063,75 @@ test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks 
         });
     }
 }
+
+test("DIA palette tooltips and modComboDialog handle MODIFIERS, CUSTOM, SPECIAL, and encoders", () => {
+    const run = loadDia();
+    const res = run(`(() => {
+        const origCreate = document.createElement;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.children = [];
+            el.options = [];
+            el.append = (...args) => {
+                el.children.push(...args);
+                if (el.tagName === "SELECT") el.options.push(...args);
+            };
+            el.replaceChildren = () => { el.children.length = 0; el.options.length = 0; };
+            return el;
+        };
+        const pal = document.getElementById("keycodePalette");
+        const palButtons = [];
+        pal.replaceChildren = () => { palButtons.length = 0; };
+        pal.append = (...args) => palButtons.push(...args);
+
+        useDefinition(definition);
+        state.activeCat = "MODIFIERS";
+        renderKeymapPalette();
+        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.title]));
+
+        state.activeCat = "SPECIAL";
+        renderKeymapPalette();
+        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.title;
+
+        state.activeCat = "CUSTOM";
+        renderKeymapPalette();
+        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.title;
+
+        state.selectedKey = null;
+        state.selectedEncoder = { id: 0, clockwise: true };
+        document.getElementById("modComboDialog").showModal = () => {};
+        state.board.caps = new Set();
+        const modSelect = document.getElementById("modComboKey");
+        modSelect.options = [];
+        modSelect.replaceChildren = () => { modSelect.options.length = 0; };
+        modSelect.append = (...args) => modSelect.options.push(...args);
+        openModComboDialog(0x11);
+        const countNoMouse = modSelect.options.length;
+        const rightChecked = document.getElementById("modRight").checked;
+        const ctrlChecked = document.getElementById("modCtrl").checked;
+        state.board.caps = new Set(["mouse"]);
+        openModComboDialog(0x07);
+        const countWithMouse = modSelect.options.length;
+        const mehChecks = [
+            document.getElementById("modCtrl").checked,
+            document.getElementById("modShift").checked,
+            document.getElementById("modAlt").checked,
+            document.getElementById("modGui").checked,
+            document.getElementById("modRight").checked,
+        ];
+        return JSON.stringify({ modTitles, anyTitle, customTitle, countNoMouse, countWithMouse, rightChecked, ctrlChecked, mehChecks });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.modTitles["Mod + Key"], "MODIFIERS · Custom modifier + key combination");
+    assert.equal(out.modTitles["LC(...)"], "MODIFIERS · Left Ctrl + Key · LCTL(kc)");
+    assert.equal(out.modTitles["RC(...)"], "MODIFIERS · Right Ctrl + Key · RCTL(kc)");
+    assert.equal(out.modTitles["MEH(...)"], "MODIFIERS · Ctrl + Shift + Alt + Key · MEH(kc)");
+    assert.equal(out.modTitles["HYPER(...)"], "MODIFIERS · Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
+    assert.equal(out.modTitles["OSM"], "OSM · One-shot modifier");
+    assert.equal(out.anyTitle, "SPECIAL · Enter any keycode or QMK expression");
+    assert.equal(out.customTitle, "CUSTOM · Select Bluetooth profile 1 (Hybrid) (0x7E02)");
+    assert.ok(out.countWithMouse > out.countNoMouse);
+    assert.equal(out.rightChecked, true);
+    assert.equal(out.ctrlChecked, true);
+    assert.deepEqual(out.mehChecks, [true, true, true, false, false]);
+});
