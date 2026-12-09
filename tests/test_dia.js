@@ -11,25 +11,48 @@ const html = readFileSync(path.join(root, "tools/dia.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const definition = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_pro/via.json"), "utf8"));
 
-function loadDia() {
+function loadDia(extraContext = {}) {
     const elements = new Map();
-    const createElement = () => ({
-        classList: { toggle() {}, contains() { return false; } },
-        dataset: {},
-        style: {},
-        querySelectorAll() { return []; },
-        append() {},
-        appendChild() {},
-        replaceChildren() {},
-        addEventListener() {},
-    });
+    const createElement = (tag) => {
+        let htmlText = "";
+        const el = {
+            tagName: (tag || "").toUpperCase(),
+            children: [],
+            classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+            dataset: {},
+            style: {},
+            querySelectorAll() { return []; },
+            append(...nodes) { this.children.push(...nodes); },
+            appendChild(node) { this.children.push(node); return node; },
+            replaceChildren(...nodes) { this.children = [...nodes]; },
+            setAttribute() {},
+            addEventListener() {},
+        };
+        Object.defineProperty(el, "innerHTML", {
+            get() { return htmlText; },
+            set(val) {
+                htmlText = String(val);
+                if (htmlText === "") el.children = [];
+                else if (el.className === "keycap") {
+                    el.children = [{}, { children: [{}, {}], classList: { add() {}, remove() {} } }, {}];
+                }
+            },
+        });
+        return el;
+    };
     const document = {
         documentElement: { dataset: {} },
         createElement,
         addEventListener() {},
         querySelectorAll() { return []; },
         getElementById(id) {
-            if (!elements.has(id)) elements.set(id, createElement());
+            if (!elements.has(id)) {
+                const el = createElement(id.startsWith("sel") ? "select" : "div");
+                if (id === "selDisplayLayout") {
+                    el.options = ["en-us", "en-uk", "ru", "de"].map((value) => ({ value }));
+                }
+                elements.set(id, el);
+            }
             return elements.get(id);
         },
     };
@@ -39,6 +62,7 @@ function loadDia() {
         window: { addEventListener() {} },
         setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, TextDecoder, TextEncoder,
         definition: structuredClone(definition),
+        ...extraContext,
     });
     vm.runInContext(script, context, { filename: "dia.html" });
     vm.runInContext(`function connectMockKeyboard(channels, onSendReport) {
@@ -438,4 +462,95 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         progress: "Calibration status: In progress: 1/1 keys",
         saved: "Calibration status: 1/1 saved custom ranges",
     });
+});
+
+test("DIA persists layout dropdown options and display layout in localStorage across reloads", async () => {
+    const capybara = JSON.parse(readFileSync(path.join(root, "keyboards/le_capybara/via.json"), "utf8"));
+    const store = new Map();
+    const localStorage = {
+        getItem: (key) => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => store.set(key, String(value)),
+        removeItem: (key) => store.delete(key),
+    };
+
+    const run1 = loadDia({ localStorage, capybara });
+    await run1(`(async () => {
+        rememberDefinition(capybara);
+        rememberDefinition(definition);
+        useDefinition(capybara);
+        renderAll();
+        const selLayout = document.getElementById("layoutOptionsBar").children[0];
+        selLayout.value = "1";
+        await selLayout.onchange();
+
+        const selDisplay = document.getElementById("selDisplayLayout");
+        selDisplay.value = "ru";
+        selDisplay.onchange();
+
+        useDefinition(definition);
+        renderAll();
+        const hhkbSel = document.getElementById("layoutOptionsBar").children[0];
+        hhkbSel.value = "1";
+        await hhkbSel.onchange();
+
+        // Make Le Capybara the last active definition before reload.
+        rememberDefinition(capybara);
+    })()`);
+
+    const savedOptions = JSON.parse(store.get("dia-via-layout-options-v1"));
+    assert.equal(savedOptions["105:1056"], 1);
+    assert.equal(savedOptions["51966:16404"], 1);
+    assert.equal(store.get("dia-displayLayout"), "ru");
+
+    const run2 = loadDia({ localStorage });
+    const reloaded = run2(`(() => {
+        const selLayout = document.getElementById("layoutOptionsBar").children[0];
+        const selectedOpt = selLayout?.children?.find((o) => o.selected);
+        const capybaraState = {
+            name: state.def?.name,
+            layoutOpt: state.layoutOpt,
+            selectedText: selectedOpt?.textContent,
+            displayLayout: state.displayLayout,
+            displaySelectValue: document.getElementById("selDisplayLayout").value,
+        };
+        useDefinition(definition);
+        const hhkbRestored = state.layoutOpt;
+        localStorage.setItem("dia-via-layout-options-v1", JSON.stringify({ "105:1056": 99 }));
+        useDefinition(savedDefinitions()["105:1056"]);
+        const clamped = state.layoutOpt;
+        return JSON.stringify({ capybaraState, hhkbRestored, clamped });
+    })()`);
+
+    assert.deepEqual(JSON.parse(reloaded), {
+        capybaraState: {
+            name: "Le Capybara",
+            layoutOpt: 1,
+            selectedText: "Options du pouce: trente-six cl\u00e9s",
+            displayLayout: "ru",
+            displaySelectValue: "ru",
+        },
+        hhkbRestored: 1,
+        clamped: 0,
+    });
+});
+
+test("DIA stays self-contained for offline use and decodes XZ Vial definitions locally", async () => {
+    assert.equal(/<script[^>]+src=/i.test(html), false);
+    assert.equal(/<link[^>]+href=["'](?!data:)/i.test(html), false);
+    assert.equal(/\bfetch\s*\(|XMLHttpRequest/i.test(script), false);
+    assert.equal(/https?:\/\//i.test(script), false);
+    assert.match(html, /Embedded lzma-wasm v1\.0\.7/);
+    assert.match(html, /Permission is hereby granted, free of charge/);
+
+    const lzmaScript = html.match(/<script id="lzmaWasmScript">([\s\S]*?)<\/script>/)[1];
+    const run = loadDia({ WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob });
+    run(lzmaScript);
+    const decoded = await run(`(async () => {
+        await lzma_wasm.initWasm();
+        const sample = new TextEncoder().encode(JSON.stringify({ name: "Offline Vial", matrix: { rows: 1, cols: 1 } }));
+        const compressed = lzma_wasm.compress(sample, { format: "xz" });
+        const out = await decompressVialDefinition(compressed);
+        return new TextDecoder().decode(out);
+    })()`);
+    assert.deepEqual(JSON.parse(decoded), { name: "Offline Vial", matrix: { rows: 1, cols: 1 } });
 });
