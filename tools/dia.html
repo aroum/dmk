@@ -945,7 +945,6 @@ function isDemoProfile() {
   return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
 }
 function recordConsoleLine(line) {
-  consoleLines.push(line);
   logConsole(line);
 }
 function emitDemoLine(line) {
@@ -983,6 +982,7 @@ function simulateButtonCommand(id) {
   }
 }
 function logConsole(line) {
+  consoleLines.push(line);
   const pre = $("consoleOut");
   const atBottom = pre.scrollHeight - pre.clientHeight - pre.scrollTop < 12;
   pre.textContent += line + "\n";
@@ -3758,8 +3758,14 @@ $("consoleSave").onclick = () => {
 $("consoleCopy").onclick = async () => {
   try {
     const text = exportedConsoleText();
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (_) {}
+    }
+    if (!copied) {
       const field = document.createElement("textarea");
       field.value = text;
       document.body.append(field);

@@ -554,3 +554,63 @@ test("DIA stays self-contained for offline use and decodes XZ Vial definitions l
     })()`);
     assert.deepEqual(JSON.parse(decoded), { name: "Offline Vial", matrix: { rows: 1, cols: 1 } });
 });
+
+test("DIA Console Save and Copy include logConsole lines and fall back when clipboard rejects", async () => {
+    let copiedWithExec = "";
+    let savedBlobText = "";
+    let clickedDownload = "";
+    const run = loadDia({
+        Blob: class { constructor(parts) { savedBlobText = parts.join(""); } },
+        URL: { createObjectURL: () => "blob:mock", revokeObjectURL() {} },
+        navigator: {
+            clipboard: {
+                async writeText() { throw Error("NotAllowedError"); },
+            },
+        },
+    });
+    const res = await run(`(async () => {
+        const pre = document.getElementById("consoleOut");
+        pre.textContent = "";
+        pre.scrollHeight = 0;
+        pre.clientHeight = 0;
+        pre.scrollTop = 0;
+        document.body = { append() {} };
+        const origCreate = document.createElement;
+        let lastTextarea = null;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.select = () => {};
+            el.remove = () => {};
+            el.click = () => { globalThis.__clickedDownload = el.download; };
+            if (tag === "textarea") lastTextarea = el;
+            return el;
+        };
+        document.execCommand = (cmd) => {
+            if (cmd === "copy") { globalThis.__copiedExec = lastTextarea?.value || ""; return true; }
+            return false;
+        };
+
+        logConsole("[DIA] Connected le_capybara (Vial v6)");
+        recordConsoleLine("[KEY] R0 C0 DN");
+        await document.getElementById("consoleCopy").onclick();
+        document.getElementById("consoleSave").onclick();
+        const afterSave = exportedConsoleText();
+        document.getElementById("btnClearConsole").onclick();
+        const afterClear = exportedConsoleText();
+        return JSON.stringify({
+            copied: globalThis.__copiedExec,
+            status: document.getElementById("consoleStatus").textContent,
+            download: globalThis.__clickedDownload,
+            afterSave,
+            afterClear,
+        });
+    })()`);
+
+    const parsed = JSON.parse(res);
+    assert.equal(parsed.copied, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(savedBlobText, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(parsed.status, "Copied");
+    assert.match(parsed.download, /^dia-.*\.log$/);
+    assert.equal(parsed.afterSave, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(parsed.afterClear, "");
+});
