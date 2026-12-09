@@ -556,25 +556,51 @@ test("DIA persists layout dropdown options and display layout in localStorage ac
     });
 });
 
-test("DIA stays self-contained for offline use and decodes XZ Vial definitions locally", async () => {
+function loadDiaWithDecoders() {
+    const lzmaScript = html.match(/<script id="lzmaDecoderScript">([\s\S]*?)<\/script>/)[1];
+    const xzScript = html.match(/<script id="xzDecoderScript">([\s\S]*?)<\/script>/)[1];
+    const extra = {
+        WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob,
+        ReadableStream: globalThis.ReadableStream, TransformStream: globalThis.TransformStream,
+        WritableStream: globalThis.WritableStream,
+    };
+    const run = loadDia(extra);
+    run(`globalThis.window = globalThis; globalThis.self = globalThis;`);
+    run(lzmaScript);
+    run(xzScript);
+    return run;
+}
+
+test("DIA stays self-contained for offline use and decodes XZ and LZMA Vial definitions locally", async () => {
     assert.equal(/<script[^>]+src=/i.test(html), false);
     assert.equal(/<link[^>]+href=["'](?!data:)/i.test(html), false);
     assert.equal(/\bfetch\s*\(|XMLHttpRequest/i.test(script), false);
     assert.equal(/https?:\/\//i.test(script), false);
-    assert.match(html, /Embedded lzma-wasm v1\.0\.7/);
+    assert.match(html, /Embedded lzma v2\.3\.2 decoder-only/);
+    assert.match(html, /Embedded xz-decompress v0\.2\.3/);
     assert.match(html, /Permission is hereby granted, free of charge/);
 
-    const lzmaScript = html.match(/<script id="lzmaWasmScript">([\s\S]*?)<\/script>/)[1];
-    const run = loadDia({ WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob });
-    run(lzmaScript);
+    const run = loadDiaWithDecoders();
+    const xzBytes = Uint8Array.from(Buffer.from(
+        "/Td6WFoAAATm1rRGAgAhARYAAAB0L+WjAQAzeyJuYW1lIjoiT2ZmbGluZSBWaWFsIiwibWF0cml4Ijp7InJvd3MiOjEsImNvbHMiOjF9fQDrwdJXEpfDXAABTDSXQf5dH7bzfQEAAAAABFla",
+        "base64"
+    ));
+    const lzmaBytes = Uint8Array.from(Buffer.from(
+        "XQAAgAD//////////wA9iInGVDbDF0/k49Cy9qNcA+58wgqrQZblbG9lAhEplJ+WhzzA/Q3XXecUogUsRsIuJNtp65//gRWAAA==",
+        "base64"
+    ));
     const decoded = await run(`(async () => {
-        await lzma_wasm.initWasm();
-        const sample = new TextEncoder().encode(JSON.stringify({ name: "Offline Vial", matrix: { rows: 1, cols: 1 } }));
-        const compressed = lzma_wasm.compress(sample, { format: "xz" });
-        const out = await decompressVialDefinition(compressed);
-        return new TextDecoder().decode(out);
+        const outXz = await decompressVialDefinition(Uint8Array.from(${JSON.stringify([...xzBytes])}));
+        const outLzma = await decompressVialDefinition(Uint8Array.from(${JSON.stringify([...lzmaBytes])}));
+        return JSON.stringify([
+            JSON.parse(new TextDecoder().decode(outXz)),
+            JSON.parse(new TextDecoder().decode(outLzma)),
+        ]);
     })()`);
-    assert.deepEqual(JSON.parse(decoded), { name: "Offline Vial", matrix: { rows: 1, cols: 1 } });
+    assert.deepEqual(JSON.parse(decoded), [
+        { name: "Offline Vial", matrix: { rows: 1, cols: 1 } },
+        { name: "Offline Vial", matrix: { rows: 1, cols: 1 } },
+    ]);
 });
 
 test("DIA Console Save and Copy include logConsole lines and fall back when clipboard rejects", async () => {
@@ -929,22 +955,16 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
     assert.match(out.batExported, /\[BAT\] level=76% \(demo\)/);
 });
 
-test("DIA readVialDefinition fetches paged XZ bytes, decompresses, and checks device ID", async () => {
-    const lzmaScript = html.match(/<script id="lzmaWasmScript">([\s\S]*?)<\/script>/)[1];
-    const run = loadDia({ WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob });
-    run(lzmaScript);
+test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks device ID", async () => {
+    const run = loadDiaWithDecoders();
+    const lzmaBytes = Uint8Array.from(Buffer.from(
+        "XQAAgAD//////////wA9iInGVDbDF0/k5GUJI8Y4HpeyhbWCZJ5q8nQlsxnWCyFxcHQNJFh4rzdfDkS1c3HHquREgbr8gjdATy8L2zmQtDE95CfsC/LgJpHw58HVJAcPYhGdicx6jlEa0zDMjO1Yt6A+Iz2jIyW36bSBxzqeNxUiW49Xn//qdKAA",
+        "base64"
+    ));
     const res = await run(`(async () => {
-        await lzma_wasm.initWasm();
-        const defJson = {
-            name: "Paged Vial",
-            vendorId: "0x0069",
-            productId: "0x0420",
-            matrix: { rows: 2, cols: 2 },
-            layouts: { keymap: [["0,0", "0,1"], ["1,0", "1,1"]] },
-        };
-        const xzBytes = lzma_wasm.compress(new TextEncoder().encode(JSON.stringify(defJson)), { format: "xz" });
+        const lzmaBytes = Uint8Array.from(${JSON.stringify([...lzmaBytes])});
         const sizeReply = new Uint8Array(4);
-        new DataView(sizeReply.buffer).setUint32(0, xzBytes.length, true);
+        new DataView(sizeReply.buffer).setUint32(0, lzmaBytes.length, true);
         const keyboard = {
             device: { vendorId: 0x0069, productId: 0x0420, productName: "Paged Vial" },
             transport: { assertOpen() {} },
@@ -952,7 +972,7 @@ test("DIA readVialDefinition fetches paged XZ bytes, decompresses, and checks de
                 if (cmd === VIAL_CMD.DEFINITION_SIZE) return sizeReply;
                 if (cmd === VIAL_CMD.DEFINITION_PAGE) {
                     const page = args[0] | (args[1] << 8);
-                    return xzBytes.subarray(page * 32, page * 32 + 32);
+                    return lzmaBytes.subarray(page * 32, page * 32 + 32);
                 }
                 throw Error("Unexpected cmd");
             },
