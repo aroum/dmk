@@ -2,7 +2,7 @@
 """HHKB Studio MAIN flasher — stock <-> DMK, double-clickable GUI.
 
 Reuses the validated wire protocol from firmup.py (same directory) but talks
-hidapi directly so it is immune to the Chrome/WebHID/IOKit stall on macOS.
+hidapi directly (no browser or WebHID required).
 
 Run directly:
     python3 studio_flasher_gui.py
