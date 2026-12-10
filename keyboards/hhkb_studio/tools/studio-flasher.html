@@ -12,7 +12,7 @@
 <h1>HHKB Studio Flasher</h1>
 <p>Flash a Studio <b>MAIN</b> image (stock or DMK) over USB WebHID. Works both directions: stock&nbsp;→&nbsp;DMK and DMK&nbsp;→&nbsp;stock. Requires Chrome or Edge with WebHID permission. The image is validated locally before anything is written.</p>
 <p>For a full 256&nbsp;KiB flash backup use the desktop flasher's <b>Dump</b> tab, which bundles the prober from <a href="https://github.com/larandar/hhkb-studio-re">larandar/hhkb-studio-re</a> (BSD 3-Clause).</p>
-<p style="color:#cc6600"><b>⚠ macOS:</b> WebHID has an upstream Chrome bug, so this page cannot reliably flash back to stock on macOS (the 92&nbsp;KB stock image stalls mid-write). Use the desktop flasher (GUI) instead.</p>
+<p style="color:#cc6600"><b>⚠ macOS:</b> WebHID has an upstream Chromium engine bug — no browser can reliably flash back to stock here (the 92&nbsp;KB stock image stalls; Firefox and Safari don't support WebHID at all). Use the desktop flasher (GUI) instead.</p>
 <section>
 <label>Firmware image (.bin)
 <input id="firmware" type="file" accept=".bin">

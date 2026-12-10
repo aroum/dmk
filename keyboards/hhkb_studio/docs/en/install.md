@@ -24,7 +24,7 @@ The app detects the running firmware: from stock it enters the bootloader automa
 
 ### WebHID page
 
-`keyboards/hhkb_studio/tools/studio-flasher.html` flashes a `.main.bin` from Chrome/Edge with nothing to install. On macOS the 92 KB stock image can stall (a Chrome/IOKit race outside the page's control), so use the desktop app or `firmup.py` for stock images there; DMK-sized images work everywhere.
+`keyboards/hhkb_studio/tools/studio-flasher.html` flashes a `.main.bin` from Chrome/Edge with nothing to install. On macOS the 92 KB stock image can stall (a Chromium/IOKit race outside the page's control; Firefox and Safari do not support WebHID), so use the desktop app or `firmup.py` for stock images there; DMK-sized images work everywhere.
 
 ### Install via `firmup.py`
 
