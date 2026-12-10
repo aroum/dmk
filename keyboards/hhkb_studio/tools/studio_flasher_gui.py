@@ -13,9 +13,12 @@ Package into a standalone app with PyInstaller (no Python needed on target):
 
 import os
 import queue
+import re
 import sys
 import threading
 import time
+import webbrowser
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -157,6 +160,184 @@ def flash_flow(image, events):
         events.put(("done", False))
 
 
+def resource_dir():
+    """Directory holding bundled data files (works for source and PyInstaller)."""
+    base = getattr(sys, "_MEIPASS", None)
+    return base if base else os.path.dirname(os.path.abspath(__file__))
+
+
+def load_prober():
+    """Load and validate the bundled prober MAIN image."""
+    path = os.path.join(resource_dir(), "prober.main.bin")
+    with open(path, "rb") as f:
+        data = f.read()
+    firmup.validate_image(data)
+    return data
+
+
+def find_prober_port(timeout=15.0):
+    """Return the prober's CDC device path (1209:0001), or None."""
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        raise RuntimeError("pyserial is not installed (pip install pyserial)")
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        for p in list_ports.comports():
+            if getattr(p, "vid", None) == 0x1209 and getattr(p, "pid", None) == 0x0001:
+                return p.device
+        time.sleep(0.3)
+    return None
+
+
+def at_dump(port, addr, length, progress=None):
+    """Dump `length` bytes from `addr` over AT+DUMP and verify CRC-32."""
+    import serial
+    ser = serial.Serial(port, 115200, timeout=5)
+    time.sleep(0.6)
+    ser.reset_input_buffer()
+    data = bytearray()
+    expected = addr
+    crc = None
+    ser.write(("AT+DUMP=%08x,%x\n" % (addr, length)).encode())
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        line = ser.readline().decode("ascii", errors="replace").strip()
+        if not line:
+            continue
+        if line.startswith("+DUMP:"):
+            m = re.match(r"\+DUMP:\s*([0-9a-fA-F]{8})\s*([0-9a-fA-F]*)", line)
+            if not m:
+                raise RuntimeError("bad +DUMP line: %r" % line)
+            got = int(m.group(1), 16)
+            if got != expected:
+                raise RuntimeError("address gap: got %08x expected %08x" % (got, expected))
+            chunk = bytes.fromhex(m.group(2))
+            data += chunk
+            expected += len(chunk)
+            if progress:
+                progress(len(data), length)
+        elif line.startswith("+CRC:"):
+            m = re.match(r"\+CRC:\s*crc32=([0-9a-fA-F]{8})\s*len=([0-9a-fA-F]+)", line)
+            if not m:
+                raise RuntimeError("bad +CRC line: %r" % line)
+            crc = int(m.group(1), 16)
+            break
+        elif line.startswith("ERR"):
+            raise RuntimeError("prober error: %s" % line)
+    ser.close()
+    if crc is None:
+        raise RuntimeError("no +CRC line received")
+    if len(data) != length:
+        raise RuntimeError("length mismatch: got %d expected %d" % (len(data), length))
+    actual = zlib.crc32(data) & 0xFFFFFFFF
+    if actual != crc:
+        raise RuntimeError("CRC mismatch: local %08x vs prober %08x" % (actual, crc))
+    return bytes(data)
+
+
+def at_boot(port):
+    """Send AT+BOOT so the prober returns to the PFU bootloader."""
+    import serial
+    ser = serial.Serial(port, 115200, timeout=5)
+    time.sleep(0.6)
+    ser.write(b"AT+BOOT\n")
+    time.sleep(0.5)
+    ser.close()
+
+
+def dump_flow(out_path, events):
+    """Dump the full 256 KiB flash via the prober, then return to the bootloader."""
+    def log(msg):
+        events.put(("log", msg))
+
+    flash_last = [0]
+
+    def flash_progress(done, total):
+        events.put(("progress", (done, total)))
+        pct = done * 100 // total
+        bucket = pct // 10
+        if bucket != flash_last[0]:
+            flash_last[0] = bucket
+            events.put(("log", "Flashing… %d%% (%d/%d chunks)" % (pct, done, total)))
+
+    dump_last = [0]
+
+    def dump_progress(done, total):
+        events.put(("progress", (done, total)))
+        pct = done * 100 // total
+        bucket = pct // 10
+        if bucket != dump_last[0]:
+            dump_last[0] = bucket
+            events.put(("log", "Dumping… %d%% (%d/%d bytes)" % (pct, done, total)))
+
+    try:
+        if hid is None:
+            raise RuntimeError("hidapi is not installed")
+        log("Detecting HHKB Studio…")
+        state, path = detect_state(hid)
+        if state is None:
+            log("No Studio device found. Plug the keyboard in, or hold the")
+            log("physical Esc key while plugging in to enter the bootloader.")
+            events.put(("done", False))
+            return
+        if state == "dmk-app":
+            log("If you are updating from existing DMK, enter the bootloader manually:")
+            log("  • hold the physical Esc key (top-left corner — the original")
+            log("    Esc position, even if remapped) and plug in the USB cable, or")
+            log("  • set DIP switch 6 (SW6) ON and plug in the USB cable.")
+            log("Then click Dump again.")
+            events.put(("done", False))
+            return
+        if state == "stock-app":
+            log("If you are running stock firmware, entering the bootloader automatically…")
+            dev = hid.device()
+            dev.open_path(path)
+            try:
+                firmup.send(dev, b"\x0b\x02", 32)
+            finally:
+                dev.close()
+            deadline = time.time() + 8.0
+            while time.time() < deadline:
+                state, path = detect_state(hid)
+                if state == "bootloader":
+                    break
+                time.sleep(0.2)
+            else:
+                log("Timed out waiting for the bootloader to enumerate.")
+                log("Re-plug USB and click Dump again.")
+                events.put(("done", False))
+                return
+
+        log("Flashing the prober image (temporarily replaces the firmware)…")
+        prober = load_prober()
+        dev = hid.device()
+        dev.open_path(path)
+        try:
+            transfer_with_progress(dev, prober, flash_progress)
+        finally:
+            dev.close()
+
+        log("Waiting for the prober to enumerate (1209:0001)…")
+        port = find_prober_port()
+        if not port:
+            raise RuntimeError("prober CDC port not found (1209:0001)")
+
+        log("Dumping the full 256 KiB flash…")
+        data = at_dump(port, 0x08000000, 0x40000, dump_progress)
+
+        with open(out_path, "wb") as f:
+            f.write(data)
+        log("Saved %d bytes to %s" % (len(data), out_path))
+
+        at_boot(port)
+        log("Done. The board returns to the bootloader — click Flash to restore your firmware.")
+        events.put(("done", True))
+    except Exception as exc:  # noqa: BLE001
+        log("ERROR: %s" % exc)
+        events.put(("done", False))
+
+
 class FlasherApp:
     def __init__(self, root):
         self.root = root
@@ -165,16 +346,20 @@ class FlasherApp:
         self.worker = None
 
         root.title("HHKB Studio Flasher")
-        root.geometry("680x500")
-        root.minsize(560, 420)
+        root.geometry("680x580")
+        root.minsize(560, 500)
 
         pad = {"padx": 12, "pady": 6}
 
-        top = ttk.Frame(root)
-        top.pack(fill=tk.X, **pad)
+        nb = ttk.Notebook(root)
+        nb.pack(fill=tk.X, **pad)
 
-        ttk.Label(top, text="Firmware image (.main.bin):").pack(anchor=tk.W)
-        picker = ttk.Frame(top)
+        # ---- Flash tab ----
+        flash_tab = ttk.Frame(nb, padding=12)
+        nb.add(flash_tab, text="Flash")
+
+        ttk.Label(flash_tab, text="Firmware image (.main.bin):").pack(anchor=tk.W)
+        picker = ttk.Frame(flash_tab)
         picker.pack(fill=tk.X, pady=(2, 0))
         self.path_var = tk.StringVar(value="No image selected")
         ttk.Entry(picker, textvariable=self.path_var, state="readonly").pack(
@@ -182,20 +367,46 @@ class FlasherApp:
         ttk.Button(picker, text="Browse…", command=self.browse).pack(side=tk.LEFT, padx=(8, 0))
 
         self.info_var = tk.StringVar(value="")
-        ttk.Label(top, textvariable=self.info_var, foreground="#555").pack(anchor=tk.W, pady=(2, 0))
+        ttk.Label(flash_tab, textvariable=self.info_var, foreground="#555").pack(anchor=tk.W, pady=(2, 0))
 
+        warn = ttk.Frame(flash_tab)
+        warn.pack(fill=tk.X, pady=(10, 0))
+        ttk.Label(warn, text="Make a full firmware dump first — use the Dump tab.",
+                  foreground="#b22").pack(anchor=tk.W)
+        ttk.Label(warn, text="It is the only software backup path and is lost after a bad flash.",
+                  foreground="#b22", wraplength=600).pack(anchor=tk.W)
+
+        self.flash_btn = ttk.Button(flash_tab, text="Flash", command=self.flash, state=tk.DISABLED)
+        self.flash_btn.pack(anchor=tk.E, pady=(12, 0))
+
+        # ---- Dump tab ----
+        dump_tab = ttk.Frame(nb, padding=12)
+        nb.add(dump_tab, text="Dump")
+
+        ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
+                  text="Dump the full 256 KiB flash to a file. This temporarily flashes a "
+                       "prober image, reads the whole flash over USB, saves it, then returns "
+                       "to the bootloader so you can re-flash your firmware with the Flash tab.").pack(anchor=tk.W)
+        self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
+        self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
+
+        ttk.Separator(dump_tab).pack(fill=tk.X, pady=(16, 8))
+        ttk.Label(dump_tab, text="Prober firmware: hhkb-studio-re by larandar (BSD 3-Clause)",
+                  foreground="#555").pack(anchor=tk.W)
+        link = ttk.Label(dump_tab, text="https://github.com/larandar/hhkb-studio-re",
+                         foreground="#28a", cursor="hand2")
+        link.pack(anchor=tk.W)
+        link.bind("<Button-1>", lambda e: webbrowser.open("https://github.com/larandar/hhkb-studio-re"))
+
+        # ---- shared status / progress / detect / log ----
         self.status_var = tk.StringVar(value="Ready")
-        ttk.Label(top, textvariable=self.status_var).pack(anchor=tk.W, pady=(6, 0))
+        ttk.Label(root, textvariable=self.status_var).pack(anchor=tk.W, padx=12, pady=(4, 0))
 
-        self.progress = ttk.Progressbar(top, mode="determinate")
-        self.progress.pack(fill=tk.X, pady=(4, 0))
+        self.progress = ttk.Progressbar(root, mode="determinate")
+        self.progress.pack(fill=tk.X, padx=12, pady=(2, 0))
 
-        buttons = ttk.Frame(root)
-        buttons.pack(fill=tk.X, **pad)
-        self.refresh_btn = ttk.Button(buttons, text="Detect device", command=self.refresh)
-        self.refresh_btn.pack(side=tk.LEFT)
-        self.flash_btn = ttk.Button(buttons, text="Flash", command=self.flash, state=tk.DISABLED)
-        self.flash_btn.pack(side=tk.RIGHT)
+        self.refresh_btn = ttk.Button(root, text="Detect device", command=self.refresh)
+        self.refresh_btn.pack(anchor=tk.W, padx=12, pady=(4, 0))
 
         log_frame = ttk.LabelFrame(root, text="Log")
         log_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(6, 12))
@@ -229,11 +440,12 @@ class FlasherApp:
                     ok = payload
                     self.flash_btn.config(state=tk.NORMAL)
                     self.refresh_btn.config(state=tk.NORMAL)
+                    self.dump_btn.config(state=tk.NORMAL)
                     if ok:
-                        self.status_var.set("Flash complete")
-                        messagebox.showinfo("HHKB Studio Flasher", "Flash complete.")
+                        self.status_var.set("Complete — see log")
+                        messagebox.showinfo("HHKB Studio Flasher", "Complete — see log.")
                     else:
-                        self.status_var.set("Flash failed — see log")
+                        self.status_var.set("Failed — see log")
         except queue.Empty:
             pass
         self.root.after(50, self._poll)
@@ -278,9 +490,28 @@ class FlasherApp:
             return
         self.flash_btn.config(state=tk.DISABLED)
         self.refresh_btn.config(state=tk.DISABLED)
+        self.dump_btn.config(state=tk.DISABLED)
         self.progress["value"] = 0
         self.status_var.set("Starting…")
         self.worker = threading.Thread(target=flash_flow, args=(self.image, self.events), daemon=True)
+        self.worker.start()
+
+    def dump(self):
+        if self.worker and self.worker.is_alive():
+            return
+        out = filedialog.asksaveasfilename(
+            title="Save firmware dump",
+            defaultextension=".bin",
+            initialfile="studio-full-flash.bin",
+            filetypes=[("Firmware dump", "*.bin"), ("All files", "*.*")])
+        if not out:
+            return
+        self.flash_btn.config(state=tk.DISABLED)
+        self.refresh_btn.config(state=tk.DISABLED)
+        self.dump_btn.config(state=tk.DISABLED)
+        self.progress["value"] = 0
+        self.status_var.set("Dumping…")
+        self.worker = threading.Thread(target=dump_flow, args=(out, self.events), daemon=True)
         self.worker.start()
 
 

@@ -22,7 +22,7 @@ if [ ! -x "$VENV_DIR/bin/python" ]; then
   echo "Creating build venv at $VENV_DIR (using $PYTHON)…"
   "$PYTHON" -m venv "$VENV_DIR"
   "$VENV_DIR/bin/pip" install --quiet --upgrade pip
-  "$VENV_DIR/bin/pip" install --quiet hidapi pyinstaller
+  "$VENV_DIR/bin/pip" install --quiet hidapi pyserial pyinstaller
 fi
 
 "$VENV_DIR/bin/python" -c "import tkinter" \

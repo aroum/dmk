@@ -8,7 +8,7 @@ a = Analysis(
     ['studio_flasher_gui.py'],
     pathex=['.'],
     binaries=[],
-    datas=[],
+    datas=[('prober.main.bin', '.'), ('prober-LICENSE.txt', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
