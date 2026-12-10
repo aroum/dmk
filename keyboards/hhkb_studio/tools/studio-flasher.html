@@ -67,6 +67,15 @@ function describeImage(data) {
   const crc = (data[data.length-10] | (data[data.length-9]<<8) | (data[data.length-8]<<16) | (data[data.length-7]<<24)) >>> 0;
   return data.length + " bytes, suffix " + ufd + ", CRC 0x" + crc.toString(16).padStart(8, "0");
 }
+function extractMainFromContainer(data) {
+  // 6-section PFU container: first record is tagged "MAIN"; header offset 12
+  // holds the payload length (big-endian uint32); the payload starts at 16.
+  if (data.length < 16 || data[0] !== 0x4D || data[1] !== 0x41 || data[2] !== 0x49 || data[3] !== 0x4E)
+    return null;
+  const length = ((data[12] << 24) | (data[13] << 16) | (data[14] << 8) | data[15]) >>> 0;
+  if (16 + length > data.length) return null;
+  return data.slice(16, 16 + length);
+}
 function collection(device, usagePage, usage) {
   for (const c of device.collections)
     if (c.usagePage === usagePage && c.usage === usage && c.inputReports && c.inputReports[0] && c.outputReports && c.outputReports[0])
@@ -87,7 +96,10 @@ async function inspectFirmware() {
   try {
     const f = $("firmware").files[0];
     if (!f) throw Error("Select a .bin file first.");
-    const data = new Uint8Array(await f.arrayBuffer());
+    const raw = new Uint8Array(await f.arrayBuffer());
+    const extracted = extractMainFromContainer(raw);
+    if (extracted) log("Extracted the MAIN image (" + extracted.length + " bytes) from the update container.");
+    const data = extracted || raw;
     validateImage(data);
     selectedFirmware = data;
     const summary = describeImage(data);
