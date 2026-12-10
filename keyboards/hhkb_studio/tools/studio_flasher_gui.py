@@ -511,8 +511,12 @@ class FlasherApp:
         self.progress = ttk.Progressbar(root, mode="determinate")
         self.progress.pack(fill=tk.X, padx=12, pady=(2, 0))
 
-        self.refresh_btn = ttk.Button(root, text="Detect device", command=self.refresh)
-        self.refresh_btn.pack(anchor=tk.W, padx=12, pady=(4, 0))
+        toolbar = ttk.Frame(root)
+        toolbar.pack(fill=tk.X, padx=12, pady=(4, 0))
+        self.refresh_btn = ttk.Button(toolbar, text="Detect device", command=self.refresh)
+        self.refresh_btn.pack(side=tk.LEFT)
+        self.clear_log_btn = ttk.Button(toolbar, text="Clear log", command=self.clear_log)
+        self.clear_log_btn.pack(side=tk.LEFT, padx=(8, 0))
 
         log_frame = ttk.LabelFrame(root, text="Log")
         log_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(6, 12))
@@ -529,6 +533,11 @@ class FlasherApp:
         self.log.configure(state=tk.NORMAL)
         self.log.insert(tk.END, line + "\n")
         self.log.see(tk.END)
+        self.log.configure(state=tk.DISABLED)
+
+    def clear_log(self):
+        self.log.configure(state=tk.NORMAL)
+        self.log.delete("1.0", tk.END)
         self.log.configure(state=tk.DISABLED)
 
     def _poll(self):
