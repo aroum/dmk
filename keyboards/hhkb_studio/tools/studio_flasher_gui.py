@@ -100,23 +100,20 @@ STOCK_BUILD_VERSIONS = {
 }
 
 
-def detect_stock_version(image):
-    """Return the stock firmware version from the MAIN trailer, or None.
-
-    DMK/prober images copy the stock build number but leave the trailer's
-    trailing 4 bytes zero, whereas a real stock image carries a non-zero value
-    there — so a zero tail means it is not a stock image.
-    """
+def is_stock_image(image):
+    """True for a stock image (non-zero trailer tail); False for DMK/prober."""
     if len(image) < 6:
+        return False
+    tail = (image[-4] << 24) | (image[-3] << 16) | (image[-2] << 8) | image[-1]
+    return tail != 0
+
+
+def detect_stock_version(image):
+    """Return the stock firmware version from the MAIN trailer, or None."""
+    if not is_stock_image(image):
         return None
     build = (image[-6] << 8) | image[-5]
-    version = STOCK_BUILD_VERSIONS.get(build)
-    if version is None:
-        return None
-    tail = (image[-4] << 24) | (image[-3] << 16) | (image[-2] << 8) | image[-1]
-    if tail == 0:
-        return None
-    return version
+    return STOCK_BUILD_VERSIONS.get(build)
 
 
 def flash_flow(image, events):
@@ -415,9 +412,12 @@ def dump_flow(out_dir, restore_image, events):
         save("pfu-full-flash-with-prober.bin", data)
 
         timestamp = time.strftime("%Y%m%d-%H%M%S")
-        version = detect_stock_version(restore_image)
-        save(("stock-%s-%s.bin" % (version, timestamp)) if version else ("stock-dump-%s.bin" % timestamp),
-             restore_image)
+        if is_stock_image(restore_image):
+            version = detect_stock_version(restore_image)
+            fw_name = ("stock-%s-%s.bin" % (version, timestamp)) if version else ("stock-dump-%s.bin" % timestamp)
+        else:
+            fw_name = "dmk-%s.bin" % timestamp
+        save(fw_name, restore_image)
 
         at_boot(port)
 
@@ -489,9 +489,9 @@ class FlasherApp:
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
                   text="Dump the full 256 KiB flash and save pfu-bootloader.bin, "
-                       "pfu-full-flash-with-prober.bin and your firmware (named "
-                       "stock-<version>-<timestamp>.bin when the version is detected, else "
-                       "stock-dump-<timestamp>.bin). It then re-flashes your firmware so the "
+                       "pfu-full-flash-with-prober.bin and your firmware "
+                       "(stock-<version>-<timestamp>.bin / stock-dump-<timestamp>.bin for stock, "
+                       "dmk-<timestamp>.bin for DMK). It then re-flashes your firmware so the "
                        "board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
