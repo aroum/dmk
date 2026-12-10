@@ -169,6 +169,8 @@ async function flash(device, image) {
       if (reply[i] !== expected[i]) throw Error("Bad reply to command 0x" + request[1].toString(16) + ".");
     return reply;
   }
+  $("flashButton").textContent = "Flashing";
+  $("flashButton").disabled = true;
   try {
     const start = [APP_BASE>>>24, (APP_BASE>>>16)&255, (APP_BASE>>>8)&255, APP_BASE&255,
                    image.length>>>16, (image.length>>>8)&255, image.length&255];
@@ -201,6 +203,7 @@ async function flash(device, image) {
     device.removeEventListener("inputreport", onInput);
     device.removeEventListener("disconnect", onDisconnect);
     waiting = null;
+    resetFlashButton();
   }
 }
 
@@ -215,6 +218,7 @@ function promptSelectBootloader() {
 function resetFlashButton() {
   $("flashButton").textContent = "Connect and flash";
   $("flashButton").onclick = startFlash;
+  $("flashButton").disabled = !selectedFirmware;
 }
 
 async function selectBootloaderAndFlash() {
