@@ -36,4 +36,12 @@ python3 -m unittest discover -s tests/hhkb_studio
 
 `keyboards/hhkb_studio/via.json` and `keyboards/hhkb_studio/vial.json` provide the VIA/DIA and Vial definitions.
 
+## Building the desktop flasher
+
+```sh
+keyboards/hhkb_studio/tools/build_flasher.sh
+```
+
+Builds a self-contained flasher (PyInstaller bundles Python, hidapi and Tk, so end users install nothing). On macOS it needs a Tk-capable Python (`brew install python-tk`). PyInstaller builds are per-OS: run it on macOS for the `.app` and on Windows for the `.exe`. Output lands in `keyboards/hhkb_studio/tools/dist/`.
+
 ## GitHub Actions and Releases
