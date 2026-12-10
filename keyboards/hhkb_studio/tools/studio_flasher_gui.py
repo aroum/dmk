@@ -190,6 +190,17 @@ def find_prober_port(timeout=15.0):
     return None
 
 
+def wait_for_bootloader(timeout=10.0):
+    """Poll until the PFU bootloader re-enumerates; return its path or None."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        state, path = detect_state(hid)
+        if state == "bootloader":
+            return path
+        time.sleep(0.2)
+    return None
+
+
 def at_dump(port, addr, length, progress=None):
     """Dump `length` bytes from `addr` over AT+DUMP and verify CRC-32."""
     import serial
@@ -352,12 +363,28 @@ def dump_flow(out_dir, events):
                 f.write(blob)
             log("Saved %s (%d bytes)" % (path, len(blob)))
 
+        main = extract_main(data)
         save("pfu-bootloader.bin", data[:0x8400])
         save("pfu-full-flash.bin", data)
-        save("stock-b009-main.bin", extract_main(data))
+        save("stock-b009-main.bin", main)
 
         at_boot(port)
-        log("Done. The board returns to the bootloader — click Flash to restore your firmware.")
+
+        log("Waiting for the PFU bootloader to re-enumerate…")
+        boot_path = wait_for_bootloader()
+        if not boot_path:
+            log("Board did not return to the bootloader — re-plug USB and re-flash your firmware.")
+            events.put(("done", False))
+            return
+
+        log("Restoring your firmware (%d bytes)…" % len(main))
+        dev = hid.device()
+        dev.open_path(boot_path)
+        try:
+            transfer_with_progress(dev, main, flash_progress)
+        finally:
+            dev.close()
+        log("Done. The board reboots into its original firmware.")
         events.put(("done", True))
     except Exception as exc:  # noqa: BLE001
         log("ERROR: %s" % exc)
@@ -413,8 +440,7 @@ class FlasherApp:
                   text="Dump the full 256 KiB flash and save three recovery files — "
                        "pfu-bootloader.bin, pfu-full-flash.bin and stock-b009-main.bin. "
                        "This temporarily flashes a prober image, reads the whole flash over USB, "
-                       "then returns to the bootloader so you can re-flash your firmware with "
-                       "the Flash tab.").pack(anchor=tk.W)
+                       "then restores your firmware so the board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
 
