@@ -372,9 +372,9 @@ class FlasherApp:
         warn = ttk.Frame(flash_tab)
         warn.pack(fill=tk.X, pady=(10, 0))
         ttk.Label(warn, text="Make a full firmware dump first — use the Dump tab.",
-                  foreground="#b22").pack(anchor=tk.W)
+                  foreground="#cc6600").pack(anchor=tk.W)
         ttk.Label(warn, text="It is the only software backup path and is lost after a bad flash.",
-                  foreground="#b22", wraplength=600).pack(anchor=tk.W)
+                  foreground="#cc6600", wraplength=600).pack(anchor=tk.W)
 
         self.flash_btn = ttk.Button(flash_tab, text="Flash", command=self.flash, state=tk.DISABLED)
         self.flash_btn.pack(anchor=tk.E, pady=(12, 0))
