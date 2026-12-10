@@ -110,11 +110,16 @@ def flash_flow(image, events):
         log("Detecting HHKB Studio…")
         state, path = detect_state(hid)
         if state is None:
-            log("No Studio device found. Plug the keyboard in, or hold the")
-            log("physical Esc key (top-left, stock position — not a remap)")
-            log("while plugging in to enter the bootloader, then click Flash again.")
-            events.put(("done", False))
-            return
+            path, had_prober = recover_from_prober(events, log)
+            if path:
+                state = "bootloader"
+            else:
+                if not had_prober:
+                    log("No Studio device found. Plug the keyboard in, or hold the")
+                    log("physical Esc key (top-left, stock position — not a remap)")
+                    log("while plugging in to enter the bootloader, then click Flash again.")
+                events.put(("done", False))
+                return
 
         if state == "dmk-app":
             log("If you are updating from existing DMK, enter the bootloader manually:")
@@ -175,17 +180,25 @@ def load_prober():
     return data
 
 
-def find_prober_port(timeout=15.0):
-    """Return the prober's CDC device path (1209:0001), or None."""
+def detect_prober():
+    """Return the prober's CDC device path (1209:0001) if present, else None."""
     try:
         from serial.tools import list_ports
     except ImportError:
-        raise RuntimeError("pyserial is not installed (pip install pyserial)")
+        return None
+    for p in list_ports.comports():
+        if getattr(p, "vid", None) == 0x1209 and getattr(p, "pid", None) == 0x0001:
+            return p.device
+    return None
+
+
+def find_prober_port(timeout=15.0):
+    """Poll for the prober's CDC device path (1209:0001), or return None."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        for p in list_ports.comports():
-            if getattr(p, "vid", None) == 0x1209 and getattr(p, "pid", None) == 0x0001:
-                return p.device
+        port = detect_prober()
+        if port:
+            return port
         time.sleep(0.3)
     return None
 
@@ -199,6 +212,23 @@ def wait_for_bootloader(timeout=10.0):
             return path
         time.sleep(0.2)
     return None
+
+
+def recover_from_prober(events, log):
+    """Handle a board stuck in the prober (CDC) state after a dump.
+
+    Returns (bootloader_path, had_prober). had_prober is True when a prober
+    was detected, so callers can skip the generic "no device" hint.
+    """
+    port = detect_prober()
+    if not port:
+        return None, False
+    log("The board is running the prober (dump state) — returning to the bootloader…")
+    at_boot(port)
+    path = wait_for_bootloader()
+    if not path:
+        log("Timed out waiting for the bootloader. Re-plug USB and click again.")
+    return path, True
 
 
 def at_dump(port, addr, length, progress=None):
@@ -305,10 +335,15 @@ def dump_flow(out_dir, events):
         log("Detecting HHKB Studio…")
         state, path = detect_state(hid)
         if state is None:
-            log("No Studio device found. Plug the keyboard in, or hold the")
-            log("physical Esc key while plugging in to enter the bootloader.")
-            events.put(("done", False))
-            return
+            path, had_prober = recover_from_prober(events, log)
+            if path:
+                state = "bootloader"
+            else:
+                if not had_prober:
+                    log("No Studio device found. Plug the keyboard in, or hold the")
+                    log("physical Esc key while plugging in to enter the bootloader.")
+                events.put(("done", False))
+                return
         if state == "dmk-app":
             log("If you are updating from existing DMK, enter the bootloader manually:")
             log("  • hold the physical Esc key (top-left corner — the original")
@@ -532,6 +567,9 @@ class FlasherApp:
             self.status_var.set("hidapi not installed")
             return
         state, _ = detect_state(hid)
+        if state is None and detect_prober():
+            self.status_var.set("Device: prober (dump state) — click Flash or Dump to recover")
+            return
         self.status_var.set({
             "bootloader": "Device: PFU bootloader (ready to flash)",
             "stock-app": "Device: stock firmware (will auto-enter bootloader)",
