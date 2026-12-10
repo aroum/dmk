@@ -212,13 +212,22 @@ function promptSelectBootloader() {
   };
 }
 
+function resetFlashButton() {
+  $("flashButton").textContent = "Connect and flash";
+  $("flashButton").onclick = startFlash;
+}
+
 async function selectBootloaderAndFlash() {
-  const devices = await navigator.hid.requestDevice({filters: [{vendorId: 0x04FE, usagePage: 0xFF00, usage: 1}]});
-  if (!devices.length) throw Error("No device selected");
-  const d = devices[0];
-  await d.open();
-  try { await flash(d, selectedFirmware); }
-  finally { if (d.opened) await d.close(); }
+  try {
+    const devices = await navigator.hid.requestDevice({filters: [{vendorId: 0x04FE, usagePage: 0xFF00, usage: 1}]});
+    if (!devices.length) throw Error("No device selected");
+    const d = devices[0];
+    await d.open();
+    try { await flash(d, selectedFirmware); }
+    finally { if (d.opened) await d.close(); }
+  } finally {
+    resetFlashButton();
+  }
 }
 
 async function startFlash() {
