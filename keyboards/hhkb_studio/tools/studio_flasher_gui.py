@@ -139,7 +139,7 @@ def flash_flow(image, events):
     last_pct = [0]
 
     def progress(done, total):
-        events.put(("progress", (done, total)))
+        events.put(("progress", (done, total, "Flashing")))
         pct = done * 100 // total
         bucket = pct // 10
         if bucket != last_pct[0]:
@@ -338,7 +338,7 @@ def dump_flow(out_dir, restore_image, events):
     flash_last = [0]
 
     def flash_progress(done, total):
-        events.put(("progress", (done, total)))
+        events.put(("progress", (done, total, "Flashing")))
         pct = done * 100 // total
         bucket = pct // 10
         if bucket != flash_last[0]:
@@ -348,7 +348,7 @@ def dump_flow(out_dir, restore_image, events):
     dump_last = [0]
 
     def dump_progress(done, total):
-        events.put(("progress", (done, total)))
+        events.put(("progress", (done, total, "Backing up")))
         pct = done * 100 // total
         bucket = pct // 10
         if bucket != dump_last[0]:
@@ -477,9 +477,8 @@ class FlasherApp:
         nb = ttk.Notebook(root)
         nb.pack(fill=tk.X, **pad)
 
-        # ---- Flash tab ----
+        # ---- Flash tab (widgets built here; added to the notebook after Backup) ----
         flash_tab = ttk.Frame(nb, padding=12)
-        nb.add(flash_tab, text="Flash")
 
         ttk.Label(flash_tab, text="Firmware image (.bin):").pack(anchor=tk.W)
         picker = ttk.Frame(flash_tab)
@@ -502,9 +501,12 @@ class FlasherApp:
         self.flash_btn = ttk.Button(flash_tab, text="Flash", command=self.flash, state=tk.DISABLED)
         self.flash_btn.pack(anchor=tk.E, pady=(12, 0))
 
-        # ---- Backup tab ----
+        # ---- Backup tab (first) ----
         dump_tab = ttk.Frame(nb, padding=12)
         nb.add(dump_tab, text="Backup")
+
+        # ---- Flash tab (second) ----
+        nb.add(flash_tab, text="Flash")
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
                   text="Back up the full 256 KiB flash and save pfu-bootloader.bin, "
@@ -516,9 +518,9 @@ class FlasherApp:
         backup_picker = ttk.Frame(dump_tab)
         backup_picker.pack(fill=tk.X, pady=(2, 0))
         self.dump_path_var = tk.StringVar(value="No image selected")
-        ttk.Entry(dump_picker, textvariable=self.dump_path_var, state="readonly").pack(
+        ttk.Entry(backup_picker, textvariable=self.dump_path_var, state="readonly").pack(
             side=tk.LEFT, fill=tk.X, expand=True)
-        ttk.Button(dump_picker, text="Browse…", command=self.browse_dump).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(backup_picker, text="Browse…", command=self.browse_dump).pack(side=tk.LEFT, padx=(8, 0))
         self.dump_info_var = tk.StringVar(value="")
         ttk.Label(dump_tab, textvariable=self.dump_info_var, foreground="#555").pack(anchor=tk.W, pady=(2, 0))
 
@@ -579,6 +581,7 @@ class FlasherApp:
         path = filedialog.asksaveasfilename(
             title="Export log",
             defaultextension=".log",
+            initialdir=os.path.expanduser("~"),
             initialfile="hhkb-studio-flasher.log",
             filetypes=[("Log file", "*.log"), ("Text", "*.txt"), ("All files", "*.*")])
         if not path:
@@ -598,10 +601,10 @@ class FlasherApp:
                 if kind == "log":
                     self._append_log(payload)
                 elif kind == "progress":
-                    done, total = payload
+                    done, total, label = payload
                     self.progress["maximum"] = total
                     self.progress["value"] = done
-                    self.status_var.set("Flashing… %d/%d chunks" % (done, total))
+                    self.status_var.set("%s… %d/%d" % (label, done, total))
                 elif kind == "done":
                     ok = payload
                     self.flash_btn.config(state=tk.NORMAL if self.image else tk.DISABLED)
@@ -616,7 +619,7 @@ class FlasherApp:
             pass
         self.root.after(50, self._poll)
 
-    def _load_image(self, path):
+    def _load_image(self, path, context):
         """Read, extract and validate an image from `path`; return (data, summary)."""
         with open(path, "rb") as f:
             data = f.read()
@@ -628,18 +631,19 @@ class FlasherApp:
             data = extracted
         firmup.validate_image(data)
         summary = describe_image(data)
-        self._append_log("Image loaded: " + summary + " — suffix + CRC valid")
-        self._append_log("Image path: " + path)
+        self._append_log("%s image loaded: %s — suffix + CRC valid" % (context, summary))
+        self._append_log("%s image path: %s" % (context, path))
         return data, summary
 
     def browse(self):
         path = filedialog.askopenfilename(
             title="Select a Studio MAIN image",
+            initialdir=os.path.expanduser("~"),
             filetypes=[("Firmware image", "*.bin"), ("All files", "*.*")])
         if not path:
             return
         try:
-            self.image, summary = self._load_image(path)
+            self.image, summary = self._load_image(path, "Flash")
             self.path_var.set(path)
             self.info_var.set("OK: " + summary + " — valid")
             self.flash_btn.config(state=tk.NORMAL)
@@ -653,11 +657,12 @@ class FlasherApp:
     def browse_dump(self):
         path = filedialog.askopenfilename(
             title="Select the firmware to restore after the backup",
+            initialdir=os.path.expanduser("~"),
             filetypes=[("Firmware image", "*.bin"), ("All files", "*.*")])
         if not path:
             return
         try:
-            self.dump_image, summary = self._load_image(path)
+            self.dump_image, summary = self._load_image(path, "Backup")
             self.dump_path_var.set(path)
             self.dump_info_var.set("OK: " + summary + " — valid")
             self.dump_btn.config(state=tk.NORMAL)
@@ -753,7 +758,8 @@ class FlasherApp:
                 "Continue?"):
             return
         out_dir = filedialog.askdirectory(
-            title="Choose a folder for the firmware backup")
+            title="Choose a folder for the firmware backup",
+            initialdir=os.path.expanduser("~"))
         if not out_dir:
             return
         self.flash_btn.config(state=tk.DISABLED)
