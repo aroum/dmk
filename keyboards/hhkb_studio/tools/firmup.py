@@ -68,6 +68,22 @@ def pack_image(raw: bytes) -> bytes:
     return image
 
 
+def extract_main_from_container(data: bytes) -> bytes | None:
+    """Extract the standalone MAIN image from a PFU update container, or None.
+
+    The 6-section container's first record is tagged "MAIN"; its 16-byte header
+    stores the payload length as a big-endian uint32 at offset 12, and the
+    payload starts at offset 16.
+    """
+    if len(data) < 16 or data[:4] != b"MAIN":
+        return None
+    length = int.from_bytes(data[12:16], "big")
+    if not length:
+        return None
+    main = data[16:16 + length]
+    return main if len(main) == length else None
+
+
 def header(direction: int, command: int) -> bytes:
     return bytes((direction, command, command ^ 0xFF, 0))  # FirmType MAIN
 
