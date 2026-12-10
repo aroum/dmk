@@ -98,7 +98,10 @@ async function inspectFirmware() {
     if (!f) throw Error("Select a .bin file first.");
     const raw = new Uint8Array(await f.arrayBuffer());
     const extracted = extractMainFromContainer(raw);
-    if (extracted) log("Extracted the MAIN image (" + extracted.length + " bytes) from the update container.");
+    if (extracted) {
+      log("Detected the official update container (6 sections: MAIN, BT, touchpads).");
+      log("Extracting the STM32 MAIN image (" + extracted.length + " bytes) — only MAIN is flashed.");
+    }
     const data = extracted || raw;
     validateImage(data);
     selectedFirmware = data;

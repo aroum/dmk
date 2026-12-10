@@ -581,7 +581,8 @@ class FlasherApp:
                 data = f.read()
             extracted = extract_main_from_container(data)
             if extracted is not None:
-                self._append_log("Extracted the MAIN image (%d bytes) from the update container."
+                self._append_log("Detected the official update container (6 sections: MAIN, BT, touchpads).")
+                self._append_log("Extracting the STM32 MAIN image (%d bytes) — only MAIN is flashed."
                                  % len(extracted))
                 data = extracted
             firmup.validate_image(data)
