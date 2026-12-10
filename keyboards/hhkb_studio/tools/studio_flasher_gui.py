@@ -89,6 +89,36 @@ def describe_image(image):
     return "%d bytes, suffix %s, CRC 0x%08x" % (len(image), ufd, crc)
 
 
+# Build number (big-endian uint16 at the start of the 6-byte MAIN trailer) ->
+# stock version. From the A2 dossier: 0204, 0205, 0208, 0211, 0224 for B0.05..B0.09.
+STOCK_BUILD_VERSIONS = {
+    0x0204: "b0.05",
+    0x0205: "b0.06",
+    0x0208: "b0.07",
+    0x0211: "b0.08",
+    0x0224: "b0.09",
+}
+
+
+def detect_stock_version(image):
+    """Return the stock firmware version from the MAIN trailer, or None.
+
+    DMK/prober images copy the stock build number but leave the trailer's
+    trailing 4 bytes zero, whereas a real stock image carries a non-zero value
+    there — so a zero tail means it is not a stock image.
+    """
+    if len(image) < 6:
+        return None
+    build = (image[-6] << 8) | image[-5]
+    version = STOCK_BUILD_VERSIONS.get(build)
+    if version is None:
+        return None
+    tail = (image[-4] << 24) | (image[-3] << 16) | (image[-2] << 8) | image[-1]
+    if tail == 0:
+        return None
+    return version
+
+
 def flash_flow(image, events):
     """Run the full flash in a worker thread; report via the `events` queue."""
     def log(msg):
@@ -287,7 +317,7 @@ def at_boot(port):
     ser.close()
 
 
-def dump_flow(out_dir, restore_image, restore_name, events):
+def dump_flow(out_dir, restore_image, events):
     """Dump the full 256 KiB flash via the prober, then return to the bootloader."""
     def log(msg):
         events.put(("log", msg))
@@ -383,7 +413,11 @@ def dump_flow(out_dir, restore_image, restore_name, events):
 
         save("pfu-bootloader.bin", data[:0x8400])
         save("pfu-full-flash-with-prober.bin", data)
-        save(restore_name, restore_image)
+
+        timestamp = time.strftime("%Y%m%d-%H%M%S")
+        version = detect_stock_version(restore_image)
+        save(("stock-%s-%s.bin" % (version, timestamp)) if version else ("stock-dump-%s.bin" % timestamp),
+             restore_image)
 
         at_boot(port)
 
@@ -455,9 +489,9 @@ class FlasherApp:
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
                   text="Dump the full 256 KiB flash and save pfu-bootloader.bin, "
-                       "pfu-full-flash-with-prober.bin and a copy of your firmware. "
-                       "This temporarily flashes a prober image, reads the flash over USB, "
-                       "then re-flashes the firmware you selected in the Flash tab so the "
+                       "pfu-full-flash-with-prober.bin and your firmware (named "
+                       "stock-<version>-<timestamp>.bin when the version is detected, else "
+                       "stock-dump-<timestamp>.bin). It then re-flashes your firmware so the "
                        "board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
@@ -591,7 +625,7 @@ class FlasherApp:
         self.status_var.set("Dumping…")
         self.worker = threading.Thread(
             target=dump_flow,
-            args=(out_dir, self.image, os.path.basename(self.path_var.get()), self.events),
+            args=(out_dir, self.image, self.events),
             daemon=True)
         self.worker.start()
 
