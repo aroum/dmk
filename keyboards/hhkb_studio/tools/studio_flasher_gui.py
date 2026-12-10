@@ -462,7 +462,7 @@ class FlasherApp:
         flash_tab = ttk.Frame(nb, padding=12)
         nb.add(flash_tab, text="Flash")
 
-        ttk.Label(flash_tab, text="Firmware image (.main.bin):").pack(anchor=tk.W)
+        ttk.Label(flash_tab, text="Firmware image (.bin):").pack(anchor=tk.W)
         picker = ttk.Frame(flash_tab)
         picker.pack(fill=tk.X, pady=(2, 0))
         self.path_var = tk.StringVar(value="No image selected")
@@ -559,7 +559,7 @@ class FlasherApp:
     def browse(self):
         path = filedialog.askopenfilename(
             title="Select a Studio MAIN image",
-            filetypes=[("Studio MAIN", "*.bin *.main.bin"), ("All files", "*.*")])
+            filetypes=[("Firmware image", "*.bin"), ("All files", "*.*")])
         if not path:
             return
         try:
