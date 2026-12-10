@@ -68,6 +68,18 @@ def detect_state(hidmod):
     return (None, None)
 
 
+def log_studio_devices(hidmod, log):
+    """Log every Studio-relevant HID interface present, for debugging."""
+    found = False
+    for vid, pid, page, usage in BOOT_INTERFACES + APP_INTERFACES:
+        for info in hidmod.enumerate(vid, pid):
+            if (info.get("usage_page"), info.get("usage")) == (page, usage):
+                log("  %04x:%04x usage %04x/%04x" % (vid, pid, page, usage))
+                found = True
+    if not found:
+        log("  (no Studio HID interfaces present)")
+
+
 def transfer_with_progress(device, image, progress):
     """Flash a MAIN image through the PFU bootloader, reporting chunk progress."""
     total_chunks = (len(image) + CHUNK_SIZE - 1) // CHUNK_SIZE
@@ -138,6 +150,7 @@ def flash_flow(image, events):
         if hid is None:
             raise RuntimeError("hidapi is not installed (pip install hidapi)")
         log("Detecting HHKB Studio…")
+        log_studio_devices(hid, log)
         state, path = detect_state(hid)
         if state is None:
             path, had_prober = recover_from_prober(events, log)
@@ -346,6 +359,7 @@ def dump_flow(out_dir, restore_image, events):
         if hid is None:
             raise RuntimeError("hidapi is not installed")
         log("Detecting HHKB Studio…")
+        log_studio_devices(hid, log)
         state, path = detect_state(hid)
         if state is None:
             path, had_prober = recover_from_prober(events, log)
@@ -417,9 +431,9 @@ def dump_flow(out_dir, restore_image, events):
         timestamp = time.strftime("%Y%m%d-%H%M%S")
         if is_stock_image(restore_image):
             version = detect_stock_version(restore_image)
-            fw_name = ("stock-%s-%s.bin" % (version, timestamp)) if version else ("stock-dump-%s.bin" % timestamp)
+            fw_name = ("stock-%s-%s.main.bin" % (version, timestamp)) if version else ("stock-dump-%s.main.bin" % timestamp)
         else:
-            fw_name = "dmk-%s.bin" % timestamp
+            fw_name = "dmk-%s.main.bin" % timestamp
         save(fw_name, restore_image)
 
         at_boot(port)
@@ -493,9 +507,9 @@ class FlasherApp:
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
                   text="Dump the full 256 KiB flash and save pfu-bootloader.bin, "
                        "pfu-full-flash-with-prober.bin and your firmware "
-                       "(stock-<version>-<timestamp>.bin / stock-dump-<timestamp>.bin for stock, "
-                       "dmk-<timestamp>.bin for DMK). It then re-flashes your firmware so the "
-                       "board is back to normal.").pack(anchor=tk.W)
+                       "(stock-<version>-<timestamp>.main.bin / stock-dump-<timestamp>.main.bin "
+                       "for stock, dmk-<timestamp>.main.bin for DMK). It then re-flashes your "
+                       "firmware so the board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
 
@@ -610,6 +624,7 @@ class FlasherApp:
             summary = describe_image(data)
             self.info_var.set("OK: " + summary + " — valid")
             self._append_log("Image loaded: " + summary + " — suffix + CRC valid")
+            self._append_log("Image path: " + path)
             self.flash_btn.config(state=tk.NORMAL)
         except (OSError, ValueError) as exc:
             self.image = None
