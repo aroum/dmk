@@ -144,18 +144,27 @@ async function flash(device, image) {
   };
   device.addEventListener("inputreport", onInput);
   device.addEventListener("disconnect", onDisconnect);
-  const read = (timeout = 5000) => new Promise((resolve, reject) => {
-    waiting = {resolve, reject};
-    setTimeout(() => { if (waiting) { waiting = null; reject(Error("Timeout waiting for bootloader reply")); } }, timeout);
-  });
   const hdr = (dir, cmd) => [dir, cmd, cmd ^ 0xFF, 0];
   async function command(request, expected) {
-    const replyPromise = read(); // arm the listener BEFORE sending so no reply is ever lost
-    await Promise.race([
-      device.sendReport(ids.output, Uint8Array.from([...request, ...Array(64 - request.length).fill(0)])),
-      new Promise((_, reject) => setTimeout(() => reject(Error("Write to bootloader timed out")), 5000)),
-    ]);
-    const reply = await replyPromise;
+    const replyPromise = new Promise((resolve, reject) => {
+      waiting = {resolve, reject};
+    });
+    let writeComplete = false;
+    let timer;
+    let reply;
+    try {
+      const write = device.sendReport(ids.output, Uint8Array.from([...request, ...Array(64 - request.length).fill(0)]))
+        .then(() => { writeComplete = true; });
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error(writeComplete
+          ? "Timeout waiting for bootloader reply"
+          : "Write to bootloader timed out")), 5000);
+      });
+      [reply] = await Promise.race([Promise.all([replyPromise, write]), timeout]);
+    } finally {
+      clearTimeout(timer);
+      waiting = null;
+    }
     if (reply.length < expected.length) throw Error("Short bootloader reply.");
     for (let i = 0; i < expected.length; i++)
       if (reply[i] !== expected[i]) throw Error("Bad reply to command 0x" + request[1].toString(16) + ".");
