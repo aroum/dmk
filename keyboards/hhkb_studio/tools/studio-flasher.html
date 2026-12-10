@@ -216,6 +216,11 @@ async function selectBootloaderAndFlash() {
 async function startFlash() {
   if (!navigator.hid) { log("WebHID unavailable. Use Chrome/Edge or serve this page from localhost."); return; }
   if (!selectedFirmware) return;
+  if (!confirm("Before flashing, make sure you have a recovery path:\n\n" +
+               "• A full dump from the desktop flasher (Dump tab) — pfu-bootloader.bin + pfu-full-flash-with-prober.bin\n" +
+               "• Your current firmware .bin (to restore if needed)\n" +
+               "• You can reach the bootloader (hold Esc / DIP 6)\n\n" +
+               "Continue flashing?")) return;
   const filters = [
     {vendorId: 0x04FE, usagePage: 0xFF00, usage: 1},                  // PFU bootloader (0x0015/0x0016)
     {vendorId: 0x04FE, usagePage: 0xFF60, usage: 0x61},               // stock app vendor HID

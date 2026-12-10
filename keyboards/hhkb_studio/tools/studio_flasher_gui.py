@@ -651,6 +651,14 @@ class FlasherApp:
     def flash(self):
         if not self.image or (self.worker and self.worker.is_alive()):
             return
+        if not messagebox.askyesno(
+                "Verify before flashing",
+                "Make sure you have a recovery path before flashing:\n\n"
+                "• A full dump from the Dump tab (pfu-bootloader.bin + pfu-full-flash-with-prober.bin)\n"
+                "• Your current firmware .bin (to restore if needed)\n"
+                "• You can reach the bootloader (hold Esc / DIP 6)\n\n"
+                "Continue flashing?"):
+            return
         self.flash_btn.config(state=tk.DISABLED)
         self.refresh_btn.config(state=tk.DISABLED)
         self.dump_btn.config(state=tk.DISABLED)
@@ -667,6 +675,14 @@ class FlasherApp:
                 "HHKB Studio Flasher",
                 "Select your current firmware in the Flash tab first — "
                 "it will be restored after the dump.")
+            return
+        if not messagebox.askyesno(
+                "Verify before dumping",
+                "Dumping temporarily flashes the prober (which replaces your firmware),\n"
+                "then restores the firmware selected in the Flash tab.\n\n"
+                "• Your firmware is selected in the Flash tab\n"
+                "• You'll choose a folder for the 3 dump files\n\n"
+                "Continue?"):
             return
         out_dir = filedialog.askdirectory(
             title="Choose a folder for the firmware dump")
