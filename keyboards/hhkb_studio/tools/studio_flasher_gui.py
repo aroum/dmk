@@ -287,24 +287,7 @@ def at_boot(port):
     ser.close()
 
 
-def extract_main(full_flash):
-    """Extract the MAIN image (firmware + suffix/CRC trailer) from a full-flash dump."""
-    suffix = firmup.SUFFIX_HEADER
-    base = 0x8400
-    start = base
-    while True:
-        idx = full_flash.find(suffix, start)
-        if idx < 0:
-            raise RuntimeError("no valid MAIN image found in the dump")
-        main = full_flash[base:idx + firmup.TRAILER_SIZE]
-        try:
-            firmup.validate_image(main)
-            return main
-        except ValueError:
-            start = idx + 1
-
-
-def dump_flow(out_dir, events):
+def dump_flow(out_dir, restore_image, events):
     """Dump the full 256 KiB flash via the prober, then return to the bootloader."""
     def log(msg):
         events.put(("log", msg))
@@ -398,10 +381,8 @@ def dump_flow(out_dir, events):
                 f.write(blob)
             log("Saved %s (%d bytes)" % (path, len(blob)))
 
-        main = extract_main(data)
         save("pfu-bootloader.bin", data[:0x8400])
-        save("pfu-full-flash.bin", data)
-        save("stock-b009-main.bin", main)
+        save("pfu-full-flash-with-prober.bin", data)
 
         at_boot(port)
 
@@ -412,14 +393,14 @@ def dump_flow(out_dir, events):
             events.put(("done", False))
             return
 
-        log("Restoring your firmware (%d bytes)…" % len(main))
+        log("Restoring your firmware (%d bytes)…" % len(restore_image))
         dev = hid.device()
         dev.open_path(boot_path)
         try:
-            transfer_with_progress(dev, main, flash_progress)
+            transfer_with_progress(dev, restore_image, flash_progress)
         finally:
             dev.close()
-        log("Done. The board reboots into its original firmware.")
+        log("Done. The board reboots into your firmware.")
         events.put(("done", True))
     except Exception as exc:  # noqa: BLE001
         log("ERROR: %s" % exc)
@@ -472,10 +453,11 @@ class FlasherApp:
         nb.add(dump_tab, text="Dump")
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
-                  text="Dump the full 256 KiB flash and save three recovery files — "
-                       "pfu-bootloader.bin, pfu-full-flash.bin and stock-b009-main.bin. "
-                       "This temporarily flashes a prober image, reads the whole flash over USB, "
-                       "then restores your firmware so the board is back to normal.").pack(anchor=tk.W)
+                  text="Dump the full 256 KiB flash and save pfu-bootloader.bin and "
+                       "pfu-full-flash-with-prober.bin (the full flash contains the prober, "
+                       "not your firmware). This temporarily flashes a prober image, reads the "
+                       "flash over USB, then re-flashes the firmware you selected in the Flash "
+                       "tab so the board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
 
@@ -591,6 +573,12 @@ class FlasherApp:
     def dump(self):
         if self.worker and self.worker.is_alive():
             return
+        if not self.image:
+            messagebox.showwarning(
+                "HHKB Studio Flasher",
+                "Select your current firmware in the Flash tab first — "
+                "it will be restored after the dump.")
+            return
         out_dir = filedialog.askdirectory(
             title="Choose a folder for the firmware dump")
         if not out_dir:
@@ -600,7 +588,7 @@ class FlasherApp:
         self.dump_btn.config(state=tk.DISABLED)
         self.progress["value"] = 0
         self.status_var.set("Dumping…")
-        self.worker = threading.Thread(target=dump_flow, args=(out_dir, self.events), daemon=True)
+        self.worker = threading.Thread(target=dump_flow, args=(out_dir, self.image, self.events), daemon=True)
         self.worker.start()
 
 
