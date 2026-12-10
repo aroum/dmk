@@ -39,8 +39,11 @@ static void uart_write(uint8_t b) { assert(wire_count<sizeof(wire)); wire[wire_c
 bool studio_vbus_present(void) { return vbus; }
 uint8_t studio_radio_last_slot(void) { return stored_slot; }
 void studio_radio_save_slot(uint8_t s) { assert(s<4); stored_slot=s; }
-static uint8_t led_mask,led_color;
-void studio_led_set(uint8_t mask,uint8_t color) { led_mask=mask;led_color=color; }
+static uint8_t led_mask,led_color,led_brightness;
+void studio_led_set_brightness(uint8_t mask,uint8_t color,uint8_t brightness) {
+    led_mask=mask; led_color=color; led_brightness=brightness;
+}
+void studio_led_set(uint8_t mask,uint8_t color) { studio_led_set_brightness(mask,color,255); }
 static bool sleep_wanted, sleep_ready;
 bool studio_power_sleep_requested(void) { return sleep_wanted && !vbus; }
 void studio_power_request_sleep(void) { sleep_wanted=true; }
@@ -83,19 +86,36 @@ int main(void) {
         assert(current_slot()==slot-1);
         assert(wire[wire_count-24]==0xFD); // keyboard+mouse+consumer snapshot
     }
-    // The stop delay must not consume the profile indication. All N flashes
-    // must start when the select command is sent, including profile 1.
+    // The stop delay must not consume the profile indication. All N breathing
+    // cycles must start when the select command is sent, including profile 1.
     for(uint8_t slot=1;slot<=4;++slot) {
         reset();action((uint16_t)(0x7e01+slot));
         drive_led_display(ticks);
         assert(led_mask==15 && led_color==profile_color(slot-1));
-        for(unsigned flash=0;flash<slot;++flash) {
-            if(flash) ticks+=200;
-            drive_led_display(ticks);assert(led_mask==15);
-            ticks+=200;drive_led_display(ticks);assert(led_mask==0);
+        // N breathing cycles (fade in + fade out), then off.
+        for(unsigned breath=0;breath<slot;++breath) {
+            drive_led_display(ticks + 375);            // mid-breath: fading
+            assert(led_mask==15 && led_brightness>0);
+            ticks += 750;                              // next breath / past end
         }
-        ticks+=200;drive_led_display(ticks);assert(led_mask==0);
+        drive_led_display(ticks); assert(led_mask==0); // off after N breaths
     }
+    // USB connect/select shows a single white breath, then goes dark (stock),
+    // instead of a steady white while USB is the output.
+    reset(); profile_display_until=0; battery_display_until=0; caps_lock=caps_lock_pending=false;
+    power_source_changed(true);
+    assert(studio_radio_usb_enabled());
+    drive_led_display(ticks);
+    assert(led_mask==15 && led_color==STUDIO_LED_WHITE);
+    drive_led_display(ticks+375); // mid-breath: fading white
+    assert(led_mask==15 && led_color==STUDIO_LED_WHITE && led_brightness>0);
+    drive_led_display(ticks+750); // past the single breath
+    assert(led_mask==0);          // dark, no steady white
+    // Toggle from BLE back to USB breathes white once too, then goes dark.
+    reset(); profile_display_until=0; caps_lock=caps_lock_pending=false; manual_bt_output=true;
+    action(0x7e10); assert(studio_radio_usb_enabled());
+    drive_led_display(ticks); assert(led_mask==15 && led_color==STUDIO_LED_WHITE);
+    drive_led_display(ticks+750); assert(led_mask==0);
     // Toggle to USB, then back to the SAME profile, including when disconnected.
     reset();action(0x7e04);state(2,0);state(5,15);
     action(0x7e10);assert(studio_radio_usb_enabled() && current_slot()==2);

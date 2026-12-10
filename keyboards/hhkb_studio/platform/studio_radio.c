@@ -20,6 +20,7 @@
 #define PROFILE_DISPLAY_MS 3000U
 #define BATTERY_DISPLAY_MS 4000U
 #define STUDIO_FLASH_PERIOD_MS 400U // 200 ms on, 200 ms off.
+#define STUDIO_BREATH_PERIOD_MS 750U // One breathing cycle (fade in + fade out).
 #define PAIRING_DISPLAY_MS 30000U
 // macOS delays Caps Lock activation (off->on) by 75 ms (kCapsLockDelayMS in
 // IOHIDKeyboardFilter.mm) and discards faster taps; deactivation is instant.
@@ -709,38 +710,50 @@ static uint8_t battery_flashes(uint16_t centivolts) {
     return 1;
 }
 
+// 0..255 triangle wave over `period` ticks: fade in then fade out.
+static uint8_t breath_brightness(TickType_t elapsed, TickType_t period) {
+    const TickType_t phase = elapsed % period;
+    const TickType_t half = period / 2U;
+    if (phase < half)
+        return (uint8_t)((phase * 255U) / half);
+    return (uint8_t)(((period - phase) * 255U) / half);
+}
+
 static void drive_led_display(TickType_t now) {
     uint8_t led_mask = 0;
     uint8_t color = STUDIO_LED_GREEN;
+    uint8_t brightness = 255;
     if (radio_passcode) {
-        // Passcode phase active: fast blink (diagnostic).
+        // Passcode phase active: fast blink.
         led_mask = (now % pdMS_TO_TICKS(250)) < pdMS_TO_TICKS(125) ? 0x0F : 0;
         color = display_color;
     } else if ((int32_t)(pairing_until - now) > 0) {
-        // Pairing requested: normal blink in the profile color.
+        // Pairing requested: fast on/off blink in the profile color.
         led_mask = (now % pdMS_TO_TICKS(500)) < pdMS_TO_TICKS(250) ? 0x0F : 0;
         color = display_color;
     } else if ((int32_t)(profile_display_until - now) > 0) {
+        // N breathing cycles in the profile color, then off.
         const TickType_t elapsed = pdMS_TO_TICKS(PROFILE_DISPLAY_MS) - (profile_display_until - now);
-        const TickType_t flashes = display_slot + 1U;
-        const bool on = elapsed < flashes * pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS) &&
-                        (elapsed % pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS)) <
-                            pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS) / 2U;
-        led_mask = on ? 0x0F : 0;
-        color = display_color;
+        const TickType_t breaths = display_slot + 1U;
+        if (elapsed < breaths * pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS)) {
+            led_mask = 0x0F;
+            color = display_color;
+            brightness = breath_brightness(elapsed, pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS));
+        }
     } else if ((int32_t)(battery_display_until - now) > 0) {
+        // N breathing cycles in green, then off.
         const TickType_t elapsed = pdMS_TO_TICKS(BATTERY_DISPLAY_MS) - (battery_display_until - now);
-        const TickType_t flashes = battery_flashes(battery_display_voltage);
-        const bool on = elapsed < flashes * pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS) &&
-                        (elapsed % pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS)) <
-                            pdMS_TO_TICKS(STUDIO_FLASH_PERIOD_MS) / 2U;
-        led_mask = on ? 0x0F : 0;
-        color = STUDIO_LED_GREEN;
+        const TickType_t breaths = battery_flashes(battery_display_voltage);
+        if (elapsed < breaths * pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS)) {
+            led_mask = 0x0F;
+            color = STUDIO_LED_GREEN;
+            brightness = breath_brightness(elapsed, pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS));
+        }
     } else if (caps_lock) {
         led_mask = 0x0F;
         color = STUDIO_LED_YELLOW;
     }
-    studio_led_set(led_mask, color);
+    studio_led_set_brightness(led_mask, color, brightness);
 }
 
 static void service_controls(void) {
@@ -768,6 +781,10 @@ static void power_source_changed(bool vbus) {
         pairing_until = 0;
         if (radio_present)
             stop_radio();
+        // Single white breath on USB connect, then off (stock behavior).
+        display_slot = 0;
+        display_color = STUDIO_LED_WHITE;
+        profile_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(PROFILE_DISPLAY_MS);
     }
     battery_requested = true;
 }
@@ -863,6 +880,12 @@ void studio_radio_start(void) {
     static StackType_t stack[272];
 
     selected_slot = studio_radio_last_slot();
+    if (studio_vbus_present()) {
+        // Single white breath when the board boots on USB power, like stock.
+        display_slot = 0;
+        display_color = STUDIO_LED_WHITE;
+        profile_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(PROFILE_DISPLAY_MS);
+    }
     studio_battery_init();
     controls = xQueueCreateStatic(32, sizeof(uint16_t), control_storage, &control_queue);
     reports = xQueueCreateStatic(REPORT_QUEUE_LENGTH, sizeof(radio_report_t), storage, &queue);

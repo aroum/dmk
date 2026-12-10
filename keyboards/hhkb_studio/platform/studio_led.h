@@ -19,9 +19,15 @@ enum {
 };
 
 // Configure the LED pins (open-drain selects/colors, push-pull rail) and leave
-// everything dark with the rail dropped.
+// everything dark with the rail dropped. The R/G/B lines are driven by TIM1 PWM
+// (~1 kHz, 8-bit) so brightness can be varied for breathing effects.
 void studio_led_init(void);
 
 // Static mask: light the given LEDs (STUDIO_LED_x mask) in the given color
-// (RGB mask). A zero led_mask turns every LED off and drops the rail.
+// (RGB mask) at full brightness. A zero led_mask turns every LED off and drops
+// the rail.
 void studio_led_set(uint8_t led_mask, uint8_t color_mask);
+
+// Dimmed mask: same as studio_led_set, but the active color channels are driven
+// at `brightness` (0 = off, 255 = full) instead of full on.
+void studio_led_set_brightness(uint8_t led_mask, uint8_t color_mask, uint8_t brightness);
