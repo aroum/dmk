@@ -20,7 +20,7 @@ Use the packaged `.main.bin` image for PFU HID transfers. Select the image match
 - Build it with `keyboards/hhkb_studio/tools/build_flasher.sh` on the target OS (macOS `.app`, Windows `.exe`, Linux binary) — see [Build](build.md).
 - Or run from source: `python3 keyboards/hhkb_studio/tools/studio_flasher_gui.py` (Python 3 with Tk and `hidapi`).
 
-The app detects the running firmware: from stock it enters the bootloader automatically; from DMK it prints the `Esc` / DIP 6 steps. It flashes stock ↔ DMK in both directions and reports size, DFU suffix, CRC and percentage progress. A **Dump** tab saves `pfu-bootloader.bin` and `pfu-full-flash-with-prober.bin` (the bootloader plus a full-flash snapshot for hard-brick recovery — the flash is captured after the prober replaces the firmware) and then restores the firmware selected in the Flash tab — make one before flashing.
+The app detects the running firmware: from stock it enters the bootloader automatically; from DMK it prints the `Esc` / DIP 6 steps. It flashes stock ↔ DMK in both directions and reports size, DFU suffix, CRC and percentage progress. A **Dump** tab saves `pfu-bootloader.bin`, `pfu-full-flash-with-prober.bin` and a copy of your firmware (the bootloader plus a full-flash snapshot for hard-brick recovery — the flash is captured after the prober replaces the firmware) and then restores the firmware selected in the Flash tab — make one before flashing.
 
 ### WebHID page
 

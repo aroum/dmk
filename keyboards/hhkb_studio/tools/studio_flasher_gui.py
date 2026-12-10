@@ -287,7 +287,7 @@ def at_boot(port):
     ser.close()
 
 
-def dump_flow(out_dir, restore_image, events):
+def dump_flow(out_dir, restore_image, restore_name, events):
     """Dump the full 256 KiB flash via the prober, then return to the bootloader."""
     def log(msg):
         events.put(("log", msg))
@@ -383,6 +383,7 @@ def dump_flow(out_dir, restore_image, events):
 
         save("pfu-bootloader.bin", data[:0x8400])
         save("pfu-full-flash-with-prober.bin", data)
+        save(restore_name, restore_image)
 
         at_boot(port)
 
@@ -453,11 +454,11 @@ class FlasherApp:
         nb.add(dump_tab, text="Dump")
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
-                  text="Dump the full 256 KiB flash and save pfu-bootloader.bin and "
-                       "pfu-full-flash-with-prober.bin (the full flash contains the prober, "
-                       "not your firmware). This temporarily flashes a prober image, reads the "
-                       "flash over USB, then re-flashes the firmware you selected in the Flash "
-                       "tab so the board is back to normal.").pack(anchor=tk.W)
+                  text="Dump the full 256 KiB flash and save pfu-bootloader.bin, "
+                       "pfu-full-flash-with-prober.bin and a copy of your firmware. "
+                       "This temporarily flashes a prober image, reads the flash over USB, "
+                       "then re-flashes the firmware you selected in the Flash tab so the "
+                       "board is back to normal.").pack(anchor=tk.W)
         self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
 
@@ -588,7 +589,10 @@ class FlasherApp:
         self.dump_btn.config(state=tk.DISABLED)
         self.progress["value"] = 0
         self.status_var.set("Dumping…")
-        self.worker = threading.Thread(target=dump_flow, args=(out_dir, self.image, self.events), daemon=True)
+        self.worker = threading.Thread(
+            target=dump_flow,
+            args=(out_dir, self.image, os.path.basename(self.path_var.get()), self.events),
+            daemon=True)
         self.worker.start()
 
 
