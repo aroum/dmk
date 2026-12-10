@@ -258,7 +258,7 @@ def wait_for_bootloader(timeout=10.0):
 
 
 def recover_from_prober(events, log):
-    """Handle a board stuck in the prober (CDC) state after a dump.
+    """Handle a board stuck in the prober (CDC) state after a backup.
 
     Returns (bootloader_path, had_prober). had_prober is True when a prober
     was detected, so callers can skip the generic "no device" hint.
@@ -266,7 +266,7 @@ def recover_from_prober(events, log):
     port = detect_prober()
     if not port:
         return None, False
-    log("The board is running the prober (dump state) — returning to the bootloader…")
+    log("The board is running the prober (backup state) — returning to the bootloader…")
     at_boot(port)
     path = wait_for_bootloader()
     if not path:
@@ -331,7 +331,7 @@ def at_boot(port):
 
 
 def dump_flow(out_dir, restore_image, events):
-    """Dump the full 256 KiB flash via the prober, then return to the bootloader."""
+    """Back up the full 256 KiB flash via the prober, then return to the bootloader."""
     def log(msg):
         events.put(("log", msg))
 
@@ -353,7 +353,7 @@ def dump_flow(out_dir, restore_image, events):
         bucket = pct // 10
         if bucket != dump_last[0]:
             dump_last[0] = bucket
-            events.put(("log", "Dumping… %d%% (%d/%d bytes)" % (pct, done, total)))
+            events.put(("log", "Backing up… %d%% (%d/%d bytes)" % (pct, done, total)))
 
     try:
         if hid is None:
@@ -376,7 +376,7 @@ def dump_flow(out_dir, restore_image, events):
             log("  • hold the physical Esc key (top-left corner — the original")
             log("    Esc position, even if remapped) and plug in the USB cable, or")
             log("  • set DIP switch 6 (SW6) ON and plug in the USB cable.")
-            log("Then click Dump again.")
+            log("Then click Back up again.")
             events.put(("done", False))
             return
         if state == "stock-app":
@@ -395,7 +395,7 @@ def dump_flow(out_dir, restore_image, events):
                 time.sleep(0.2)
             else:
                 log("Timed out waiting for the bootloader to enumerate.")
-                log("Re-plug USB and click Dump again.")
+                log("Re-plug USB and click Back up again.")
                 events.put(("done", False))
                 return
 
@@ -413,7 +413,7 @@ def dump_flow(out_dir, restore_image, events):
         if not port:
             raise RuntimeError("prober CDC port not found (1209:0001)")
 
-        log("Dumping the full 256 KiB flash…")
+        log("Backing up the full 256 KiB flash…")
         data = at_dump(port, 0x08000000, 0x40000, dump_progress)
 
         log("Writing the recovery files…")
@@ -431,7 +431,7 @@ def dump_flow(out_dir, restore_image, events):
         timestamp = time.strftime("%Y%m%d-%H%M%S")
         if is_stock_image(restore_image):
             version = detect_stock_version(restore_image)
-            fw_name = ("stock-%s-%s.main.bin" % (version, timestamp)) if version else ("stock-dump-%s.main.bin" % timestamp)
+            fw_name = ("stock-%s-%s.main.bin" % (version, timestamp)) if version else ("stock-backup-%s.main.bin" % timestamp)
         else:
             fw_name = "dmk-%s.main.bin" % timestamp
         save(fw_name, restore_image)
@@ -464,7 +464,9 @@ class FlasherApp:
         self.root = root
         self.events = queue.Queue()
         self.image = None
+        self.dump_image = None
         self.worker = None
+        self._last_device_state = None
 
         root.title("HHKB Studio Flasher")
         root.geometry("680x580")
@@ -492,7 +494,7 @@ class FlasherApp:
 
         warn = ttk.Frame(flash_tab)
         warn.pack(fill=tk.X, pady=(10, 0))
-        ttk.Label(warn, text="Make a full firmware dump first — use the Dump tab.",
+        ttk.Label(warn, text="Make a full firmware backup first — use the Backup tab.",
                   foreground="#cc6600").pack(anchor=tk.W)
         ttk.Label(warn, text="It is the only software backup path and is lost after a bad flash.",
                   foreground="#cc6600", wraplength=600).pack(anchor=tk.W)
@@ -500,17 +502,27 @@ class FlasherApp:
         self.flash_btn = ttk.Button(flash_tab, text="Flash", command=self.flash, state=tk.DISABLED)
         self.flash_btn.pack(anchor=tk.E, pady=(12, 0))
 
-        # ---- Dump tab ----
+        # ---- Backup tab ----
         dump_tab = ttk.Frame(nb, padding=12)
-        nb.add(dump_tab, text="Dump")
+        nb.add(dump_tab, text="Backup")
 
         ttk.Label(dump_tab, wraplength=600, justify=tk.LEFT,
-                  text="Dump the full 256 KiB flash and save pfu-bootloader.bin, "
+                  text="Back up the full 256 KiB flash and save pfu-bootloader.bin, "
                        "pfu-full-flash-with-prober.bin and your firmware "
-                       "(stock-<version>-<timestamp>.main.bin / stock-dump-<timestamp>.main.bin "
+                       "(stock-<version>-<timestamp>.main.bin / stock-backup-<timestamp>.main.bin "
                        "for stock, dmk-<timestamp>.main.bin for DMK). It then re-flashes your "
                        "firmware so the board is back to normal.").pack(anchor=tk.W)
-        self.dump_btn = ttk.Button(dump_tab, text="Dump firmware", command=self.dump)
+        ttk.Label(dump_tab, text="Firmware to restore after the backup (.bin):").pack(anchor=tk.W, pady=(10, 0))
+        backup_picker = ttk.Frame(dump_tab)
+        backup_picker.pack(fill=tk.X, pady=(2, 0))
+        self.dump_path_var = tk.StringVar(value="No image selected")
+        ttk.Entry(dump_picker, textvariable=self.dump_path_var, state="readonly").pack(
+            side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Button(dump_picker, text="Browse…", command=self.browse_dump).pack(side=tk.LEFT, padx=(8, 0))
+        self.dump_info_var = tk.StringVar(value="")
+        ttk.Label(dump_tab, textvariable=self.dump_info_var, foreground="#555").pack(anchor=tk.W, pady=(2, 0))
+
+        self.dump_btn = ttk.Button(dump_tab, text="Back up firmware", command=self.dump, state=tk.DISABLED)
         self.dump_btn.pack(anchor=tk.E, pady=(12, 0))
 
         ttk.Separator(dump_tab).pack(fill=tk.X, pady=(16, 8))
@@ -549,6 +561,7 @@ class FlasherApp:
         self._append_log("HHKB Studio Flasher v" + APP_VERSION)
         self._append_log("Python " + platform.python_version() + " · " + platform.platform())
 
+        self._auto_detect()
         self._poll()
 
     def _append_log(self, line):
@@ -591,9 +604,9 @@ class FlasherApp:
                     self.status_var.set("Flashing… %d/%d chunks" % (done, total))
                 elif kind == "done":
                     ok = payload
-                    self.flash_btn.config(state=tk.NORMAL)
+                    self.flash_btn.config(state=tk.NORMAL if self.image else tk.DISABLED)
                     self.refresh_btn.config(state=tk.NORMAL)
-                    self.dump_btn.config(state=tk.NORMAL)
+                    self.dump_btn.config(state=tk.NORMAL if self.dump_image else tk.DISABLED)
                     if ok:
                         self.status_var.set("Complete — see log")
                         messagebox.showinfo("HHKB Studio Flasher", "Complete — see log.")
@@ -603,6 +616,22 @@ class FlasherApp:
             pass
         self.root.after(50, self._poll)
 
+    def _load_image(self, path):
+        """Read, extract and validate an image from `path`; return (data, summary)."""
+        with open(path, "rb") as f:
+            data = f.read()
+        extracted = firmup.extract_main_from_container(data)
+        if extracted is not None:
+            self._append_log("Detected the official update container (6 sections: MAIN, BT, touchpads).")
+            self._append_log("Extracting the STM32 MAIN image (%d bytes) — only MAIN is flashed."
+                             % len(extracted))
+            data = extracted
+        firmup.validate_image(data)
+        summary = describe_image(data)
+        self._append_log("Image loaded: " + summary + " — suffix + CRC valid")
+        self._append_log("Image path: " + path)
+        return data, summary
+
     def browse(self):
         path = filedialog.askopenfilename(
             title="Select a Studio MAIN image",
@@ -610,21 +639,9 @@ class FlasherApp:
         if not path:
             return
         try:
-            with open(path, "rb") as f:
-                data = f.read()
-            extracted = firmup.extract_main_from_container(data)
-            if extracted is not None:
-                self._append_log("Detected the official update container (6 sections: MAIN, BT, touchpads).")
-                self._append_log("Extracting the STM32 MAIN image (%d bytes) — only MAIN is flashed."
-                                 % len(extracted))
-                data = extracted
-            firmup.validate_image(data)
-            self.image = data
+            self.image, summary = self._load_image(path)
             self.path_var.set(path)
-            summary = describe_image(data)
             self.info_var.set("OK: " + summary + " — valid")
-            self._append_log("Image loaded: " + summary + " — suffix + CRC valid")
-            self._append_log("Image path: " + path)
             self.flash_btn.config(state=tk.NORMAL)
         except (OSError, ValueError) as exc:
             self.image = None
@@ -633,20 +650,48 @@ class FlasherApp:
             self._append_log("Image invalid: %s" % exc)
             self.flash_btn.config(state=tk.DISABLED)
 
-    def refresh(self):
+    def browse_dump(self):
+        path = filedialog.askopenfilename(
+            title="Select the firmware to restore after the backup",
+            filetypes=[("Firmware image", "*.bin"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            self.dump_image, summary = self._load_image(path)
+            self.dump_path_var.set(path)
+            self.dump_info_var.set("OK: " + summary + " — valid")
+            self.dump_btn.config(state=tk.NORMAL)
+        except (OSError, ValueError) as exc:
+            self.dump_image = None
+            self.dump_path_var.set(path)
+            self.dump_info_var.set("Invalid image: %s" % exc)
+            self._append_log("Image invalid: %s" % exc)
+            self.dump_btn.config(state=tk.DISABLED)
+
+    def _detect_once(self):
         if hid is None:
-            self.status_var.set("hidapi not installed")
             return
         state, _ = detect_state(hid)
         if state is None and detect_prober():
-            self.status_var.set("Device: prober (dump state) — click Flash or Dump to recover")
-            return
-        self.status_var.set({
-            "bootloader": "Device: PFU bootloader (ready to flash)",
-            "stock-app": "Device: stock firmware (will auto-enter bootloader)",
-            "dmk-app": "Device: DMK firmware — enter bootloader via physical Esc key or DIP switch 6 (SW6)",
-            None: "Device: none found — plug in, or hold the physical Esc key while plugging in",
-        }.get(state))
+            state = "prober"
+        label = {
+            "bootloader": "PFU bootloader (ready to flash)",
+            "stock-app": "stock firmware (will auto-enter the bootloader)",
+            "dmk-app": "DMK firmware (enter the bootloader via physical Esc / DIP 6)",
+            "prober": "the prober (backup state — needs recovery)",
+            None: "no Studio device (plug in, or hold Esc while plugging in)",
+        }.get(state)
+        if state != self._last_device_state:
+            self._last_device_state = state
+            self._append_log("Detected: " + label)
+        self.status_var.set("Device: " + label)
+
+    def _auto_detect(self):
+        self._detect_once()
+        self.root.after(1000, self._auto_detect)
+
+    def refresh(self):
+        self._detect_once()
 
     def flash(self):
         if not self.image or (self.worker and self.worker.is_alive()):
@@ -654,7 +699,7 @@ class FlasherApp:
         if not messagebox.askyesno(
                 "Verify before flashing",
                 "Make sure you have a recovery path before flashing:\n\n"
-                "• A full dump from the Dump tab (pfu-bootloader.bin + pfu-full-flash-with-prober.bin)\n"
+                "• A full backup from the Backup tab (pfu-bootloader.bin + pfu-full-flash-with-prober.bin)\n"
                 "• Your current firmware .bin (to restore if needed)\n"
                 "• You can reach the bootloader (hold Esc / DIP 6)\n\n"
                 "Continue flashing?"):
@@ -670,32 +715,55 @@ class FlasherApp:
     def dump(self):
         if self.worker and self.worker.is_alive():
             return
-        if not self.image:
+        if not self.dump_image:
             messagebox.showwarning(
                 "HHKB Studio Flasher",
-                "Select your current firmware in the Flash tab first — "
-                "it will be restored after the dump.")
+                "Select the firmware currently on your board in the Backup tab first — "
+                "it will be restored after the backup.")
             return
+
+        # Tell the user what the board is currently running, and make sure the
+        # selected restore image matches it so the backup restores the right thing.
+        state, _ = (detect_state(hid) if hid else (None, None))
+        if state is None and detect_prober():
+            state = "prober"
+        if state in ("stock-app", "dmk-app"):
+            current_kind = "stock" if state == "stock-app" else "DMK"
+            selected_kind = "stock" if is_stock_image(self.dump_image) else "DMK"
+            self._append_log("Board is currently running %s firmware." % current_kind)
+            if current_kind != selected_kind:
+                messagebox.showwarning(
+                    "Firmware mismatch",
+                    "Your board is currently running %s firmware, but the selected "
+                    "image is %s.\n\nSelect the matching %s firmware in the Backup tab "
+                    "so it can be restored after the backup."
+                    % (current_kind, selected_kind, current_kind))
+                return
+        else:
+            label = {"bootloader": "the PFU bootloader", "prober": "the prober",
+                     None: "no Studio device"}.get(state)
+            self._append_log("Board state: %s (original firmware not yet known)." % label)
+
         if not messagebox.askyesno(
-                "Verify before dumping",
-                "Dumping temporarily flashes the prober (which replaces your firmware),\n"
-                "then restores the firmware selected in the Flash tab.\n\n"
-                "• Your firmware is selected in the Flash tab\n"
-                "• You'll choose a folder for the 3 dump files\n\n"
+                "Verify before backing up",
+                "Backing up temporarily flashes the prober (which replaces your firmware),\n"
+                "then restores the firmware selected in the Backup tab.\n\n"
+                "• Your firmware is selected in the Backup tab\n"
+                "• You'll choose a folder for the 3 backup files\n\n"
                 "Continue?"):
             return
         out_dir = filedialog.askdirectory(
-            title="Choose a folder for the firmware dump")
+            title="Choose a folder for the firmware backup")
         if not out_dir:
             return
         self.flash_btn.config(state=tk.DISABLED)
         self.refresh_btn.config(state=tk.DISABLED)
         self.dump_btn.config(state=tk.DISABLED)
         self.progress["value"] = 0
-        self.status_var.set("Dumping…")
+        self.status_var.set("Backing up…")
         self.worker = threading.Thread(
             target=dump_flow,
-            args=(out_dir, self.image, self.events),
+            args=(out_dir, self.dump_image, self.events),
             daemon=True)
         self.worker.start()
 

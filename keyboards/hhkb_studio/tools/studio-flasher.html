@@ -11,7 +11,7 @@
 <body>
 <h1>HHKB Studio Flasher</h1>
 <p>Flash a Studio <b>MAIN</b> image (stock or DMK) over USB WebHID. Works both directions: stock&nbsp;→&nbsp;DMK and DMK&nbsp;→&nbsp;stock. Requires Chrome or Edge with WebHID permission. The image is validated locally before anything is written.</p>
-<p>For a full 256&nbsp;KiB flash backup use the desktop flasher's <b>Dump</b> tab, which bundles the prober from <a href="https://github.com/larandar/hhkb-studio-re">larandar/hhkb-studio-re</a> (BSD 3-Clause).</p>
+<p>For a full 256&nbsp;KiB flash backup use the desktop flasher's <b>Backup</b> tab, which bundles the prober from <a href="https://github.com/larandar/hhkb-studio-re">larandar/hhkb-studio-re</a> (BSD 3-Clause).</p>
 <p style="color:#cc6600"><b>⚠ macOS:</b> WebHID has an upstream Chromium engine bug — no browser can reliably flash back to stock here (the 92&nbsp;KB stock image stalls; Firefox and Safari don't support WebHID at all). Use the desktop flasher (GUI) instead.</p>
 <section>
 <label>Firmware image (.bin)
@@ -217,7 +217,7 @@ async function startFlash() {
   if (!navigator.hid) { log("WebHID unavailable. Use Chrome/Edge or serve this page from localhost."); return; }
   if (!selectedFirmware) return;
   if (!confirm("Before flashing, make sure you have a recovery path:\n\n" +
-               "• A full dump from the desktop flasher (Dump tab) — pfu-bootloader.bin + pfu-full-flash-with-prober.bin\n" +
+               "• A full backup from the desktop flasher (Backup tab) — pfu-bootloader.bin + pfu-full-flash-with-prober.bin\n" +
                "• Your current firmware .bin (to restore if needed)\n" +
                "• You can reach the bootloader (hold Esc / DIP 6)\n\n" +
                "Continue flashing?")) return;
