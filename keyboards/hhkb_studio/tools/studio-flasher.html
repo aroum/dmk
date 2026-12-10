@@ -22,6 +22,7 @@
 <progress id="progress" value="0" max="1"></progress>
 </section>
 <button id="clearLogButton" onclick="clearLog()">Clear log</button>
+<button id="exportLogButton" onclick="exportLog()">Export log</button>
 <pre id="log" role="status" aria-live="polite">studio-flasher v1.0</pre>
 <script>
 "use strict";
@@ -31,6 +32,16 @@ const SUFFIX_HEADER = [0xFF,0xFF,0x11,0xDF,0x83,0x04,0x00,0x01,0x55,0x46,0x44,0x
 const $ = id => document.getElementById(id);
 const log = m => { $("log").textContent += "\n" + m; $("log").scrollTop = $("log").scrollHeight; };
 const clearLog = () => { $("log").textContent = "studio-flasher v1.0"; };
+const exportLog = () => {
+  const header = "HHKB Studio Flasher (WebHID)\n" + navigator.userAgent + "\nExported " + new Date().toISOString() + "\n\n";
+  const blob = new Blob([header + $("log").textContent], {type: "text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "hhkb-studio-flasher.log";
+  a.click();
+  URL.revokeObjectURL(url);
+};
 
 // zlib.crc32(data) ^ 0xFFFFFFFF: init 0xFFFFFFFF, reflected, no final XOR.
 function crc32(data) {

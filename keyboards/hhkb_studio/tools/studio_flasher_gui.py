@@ -12,11 +12,13 @@ Package into a standalone app with PyInstaller (no Python needed on target):
 """
 
 import os
+import platform
 import queue
 import re
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 import zlib
 
@@ -39,6 +41,7 @@ REPORT_SIZE = firmup.REPORT_SIZE
 CHUNK_SIZE = firmup.CHUNK_SIZE
 BOOT_INTERFACES = firmup.BOOT_INTERFACES
 APP_INTERFACES = firmup.APP_INTERFACES
+APP_VERSION = "1.0"
 
 
 def find_device(hidmod, identities):
@@ -187,8 +190,8 @@ def flash_flow(image, events):
             dev.close()
         log("Done. The keyboard reboots into the new firmware.")
         events.put(("done", True))
-    except Exception as exc:  # noqa: BLE001 - surface any failure to the user
-        log("ERROR: %s" % exc)
+    except Exception:
+        log(traceback.format_exc())
         events.put(("done", False))
 
 
@@ -437,8 +440,8 @@ def dump_flow(out_dir, restore_image, events):
             dev.close()
         log("Done. The board reboots into your firmware.")
         events.put(("done", True))
-    except Exception as exc:  # noqa: BLE001
-        log("ERROR: %s" % exc)
+    except Exception:
+        log(traceback.format_exc())
         events.put(("done", False))
 
 
@@ -517,6 +520,8 @@ class FlasherApp:
         self.refresh_btn.pack(side=tk.LEFT)
         self.clear_log_btn = ttk.Button(toolbar, text="Clear log", command=self.clear_log)
         self.clear_log_btn.pack(side=tk.LEFT, padx=(8, 0))
+        self.export_log_btn = ttk.Button(toolbar, text="Export log", command=self.export_log)
+        self.export_log_btn.pack(side=tk.LEFT, padx=(8, 0))
 
         log_frame = ttk.LabelFrame(root, text="Log")
         log_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(6, 12))
@@ -526,6 +531,9 @@ class FlasherApp:
         self.log.configure(yscrollcommand=scroll.set)
         scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.log.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self._append_log("HHKB Studio Flasher v" + APP_VERSION)
+        self._append_log("Python " + platform.python_version() + " · " + platform.platform())
 
         self._poll()
 
@@ -539,6 +547,22 @@ class FlasherApp:
         self.log.configure(state=tk.NORMAL)
         self.log.delete("1.0", tk.END)
         self.log.configure(state=tk.DISABLED)
+
+    def export_log(self):
+        path = filedialog.asksaveasfilename(
+            title="Export log",
+            defaultextension=".log",
+            initialfile="hhkb-studio-flasher.log",
+            filetypes=[("Log file", "*.log"), ("Text", "*.txt"), ("All files", "*.*")])
+        if not path:
+            return
+        header = ("HHKB Studio Flasher v" + APP_VERSION + "\n"
+                  "Python " + platform.python_version() + " · " + platform.platform() + "\n"
+                  "Exported " + time.strftime("%Y-%m-%d %H:%M:%S") + "\n\n")
+        with open(path, "w") as f:
+            f.write(header)
+            f.write(self.log.get("1.0", tk.END))
+        self._append_log("Log exported to " + path)
 
     def _poll(self):
         try:
