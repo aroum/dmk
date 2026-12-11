@@ -161,10 +161,10 @@ static void test_scroll_direction_gap(void) {
     assert(report_pan > 0);
 
     report_wheel = report_pan = 0;
-    feed(0, 127, 8, 12); // vertical during the gap: swallowed
+    feed(0, 127, 24, 12); // vertical during the 24-tick gap: swallowed
     assert(report_wheel == 0 && report_pan == 0);
 
-    feed(0, 127, 3, 44); // after the gap: vertical -> wheel
+    feed(0, 127, 4, 120); // after the gap: vertical -> wheel
     assert(report_wheel < 0 && report_pan == 0);
     held_buttons = 0;
 }
@@ -186,9 +186,11 @@ static void test_scroll_idle_axis_reset(void) {
     feed(127, 0, 12, 4);
     assert(report_pan > 0);
 
-    // Opposite vertical motion emits promptly (stale residual was cleared).
+    // Opposite vertical motion emits promptly (stale residual was cleared),
+    // after the longer horizontal -> vertical gap.
     report_wheel = report_pan = 0;
-    feed(0, -127, 12, 56);
+    feed(0, -127, 24, 56); // 24-tick gap (horizontal -> vertical)
+    feed(0, -127, 4, 160); // after the gap -> wheel
     assert(report_wheel > 0 && report_pan == 0);
     held_buttons = 0;
 }

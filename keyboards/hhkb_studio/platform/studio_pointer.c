@@ -272,7 +272,10 @@ void keyboard_platform_tick(TickType_t now) {
                 else if (sy && !sx)
                     axis = -1;
                 if (axis && scroll_axis && axis != scroll_axis) {
-                    scroll_gap_ticks = 8;  // ~32 ms
+                    // Browsers hold horizontal momentum longer than vertical,
+                    // so switching to vertical gets a longer gap to release the
+                    // host's scroll-axis lock.
+                    scroll_gap_ticks = (axis == -1) ? 24 : 8;  // ~96 ms / ~32 ms
                     scroll_acc_x = scroll_acc_y = 0;
                 }
                 if (axis)
