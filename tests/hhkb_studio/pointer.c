@@ -177,6 +177,20 @@ static void test_scroll_idle_axis_reset(void) {
     held_buttons = 0;
 }
 
+static void test_scroll_diagonal(void) {
+    // Diagonal stick motion emits vertical wheel and horizontal pan in the
+    // same report, so both axes scroll simultaneously.
+    studio_pointer_set_scroll_speed(1000, 1000);
+    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    report_wheel = report_pan = 0;
+    studio_pointing_motion(128, 128);
+    keyboard_platform_tick(0); // x=127, y=127 -> accumulators below one notch
+    keyboard_platform_tick(4); // x=1, y=1 -> both cross a notch
+    assert(report_wheel == -1 && report_pan == 1);
+    assert((report_buttons & 4) == 0);
+    held_buttons = 0;
+}
+
 static void test_scroll_speed(void) {
     // Must match STUDIO_SCROLL_UNITS_PER_NOTCH in studio_pointer.c.
     const int units_per_notch = 128;
@@ -279,6 +293,7 @@ int main(void) {
     test_dispatch();
     test_scroll_axis_switch();
     test_scroll_idle_axis_reset();
+    test_scroll_diagonal();
     test_scroll_speed();
     test_cursor_speed();
     test_deadzone();
