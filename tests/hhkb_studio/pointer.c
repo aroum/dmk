@@ -20,11 +20,15 @@ void mouse_move(int8_t x, int8_t y) {
     y_report = y;
 }
 
-static int8_t wheel_report, pan_report;
+static uint8_t report_buttons;
+static int8_t report_wheel, report_pan;
 
-void mouse_scroll(int8_t wheel, int8_t pan) {
-    wheel_report = wheel;
-    pan_report = pan;
+void mouse_report(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pan) {
+    (void)dx;
+    (void)dy;
+    report_buttons = buttons;
+    report_wheel = wheel;
+    report_pan = pan;
 }
 
 static uint8_t held_buttons;
@@ -119,6 +123,32 @@ static void test_stick_click(void) {
     assert(injected_count == 2);
 }
 
+static void test_scroll_axis_switch(void) {
+    // One middle-button hold must scroll any direction: vertical first, then
+    // horizontal, without the axis locking to the first direction. The held
+    // middle button is masked from every scroll report.
+    studio_pointer_set_scroll_speed(1000, 1000);
+    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    report_wheel = report_pan = 0;
+
+    // Vertical first: 128 raw Y units -> one wheel notch.
+    studio_pointing_motion(0, 128);
+    keyboard_platform_tick(0); // y=127
+    keyboard_platform_tick(4); // y=1 -> wheel notch
+    assert(report_wheel == -1 && report_pan == 0);
+    assert((report_buttons & 4) == 0);
+
+    // Switch to horizontal without releasing the middle button.
+    report_wheel = report_pan = 0;
+    studio_pointing_motion(128, 0);
+    keyboard_platform_tick(8);  // x=127
+    keyboard_platform_tick(12); // x=1 -> pan notch
+    assert(report_wheel == 0 && report_pan == 1);
+    assert((report_buttons & 4) == 0);
+
+    held_buttons = 0;
+}
+
 static void test_scroll_speed(void) {
     // Must match STUDIO_SCROLL_UNITS_PER_NOTCH in studio_pointer.c.
     const int units_per_notch = 128;
@@ -126,19 +156,21 @@ static void test_scroll_speed(void) {
     // 1x: units_per_notch raw units produce one notch (127 + 1 across two ticks).
     studio_pointer_set_scroll_speed(1000, 1000);
     held_buttons = 4; // MOUSE_BTN_MIDDLE
+    report_wheel = report_pan = 0;
     studio_pointing_motion(0, units_per_notch);
     keyboard_platform_tick(0); // y=127, accumulator below one notch
-    assert(wheel_report == 0 && pan_report == 0);
+    assert(report_wheel == 0 && report_pan == 0);
     keyboard_platform_tick(4); // y=1, accumulator crosses the notch
-    assert(wheel_report == -1 && pan_report == 0);
+    assert(report_wheel == -1 && report_pan == 0);
+    assert((report_buttons & 4) == 0); // held middle button is masked from scroll
 
     // 0.1x: the same raw delta is a tenth of a notch and stays unemitted.
     studio_pointer_set_scroll_speed(100, 100);
     studio_pointing_motion(0, units_per_notch);
-    wheel_report = 0;
+    report_wheel = 0;
     keyboard_platform_tick(8);  // y=127 -> acc 1270 < 12800
     keyboard_platform_tick(12); // y=1   -> acc 1280 < 12800
-    assert(wheel_report == 0 && pan_report == 0);
+    assert(report_wheel == 0 && report_pan == 0);
     held_buttons = 0;
 }
 
@@ -172,10 +204,10 @@ static void test_deadzone(void) {
 
     // The stick deadzone also gates the scroll path (middle held).
     held_buttons = 4; // MOUSE_BTN_MIDDLE
-    wheel_report = pan_report = 0;
+    report_wheel = report_pan = 0;
     studio_pointing_motion(8, 0);   // x=8 < 12 -> dropped
     keyboard_platform_tick(12);
-    assert(wheel_report == 0 && pan_report == 0);
+    assert(report_wheel == 0 && report_pan == 0);
     held_buttons = 0;
 
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, 0);
@@ -217,6 +249,7 @@ int main(void) {
     test_ps2();
     test_pads();
     test_dispatch();
+    test_scroll_axis_switch();
     test_scroll_speed();
     test_cursor_speed();
     test_deadzone();

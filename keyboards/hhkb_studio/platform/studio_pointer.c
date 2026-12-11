@@ -252,7 +252,13 @@ void keyboard_platform_tick(TickType_t now) {
                                                1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
                 last_wheel = wheel;
                 last_pan = pan;
-                mouse_scroll(wheel, pan);
+                if (wheel || pan) {
+                    // TrackPoint scroll is a local modifier: report pure scroll
+                    // (wheel/pan) without the held middle button so hosts don't
+                    // treat it as a middle-button autoscroll and lock the scroll
+                    // axis until the button is released.
+                    mouse_report(mouse_get_buttons() & ~MOUSE_BTN_MIDDLE, 0, 0, wheel, pan);
+                }
             } else {
                 mouse_move(scale_accum(sx, pointer_speed, &cursor_acc_x, 1000),
                            scale_accum(sy, pointer_speed, &cursor_acc_y, 1000));
