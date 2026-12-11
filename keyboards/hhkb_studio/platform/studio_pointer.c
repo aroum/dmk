@@ -246,6 +246,10 @@ void keyboard_platform_tick(TickType_t now) {
         const int8_t sy = (dzy && (int32_t)y * y < (int32_t)dzy * dzy) ? 0 : y;
         if (sx || sy) {
             if (mouse_get_buttons() & MOUSE_BTN_MIDDLE) {
+                // Reset an idle axis's accumulator so a stale fractional
+                // residual from a previous direction doesn't delay the new one.
+                if (!sx) scroll_acc_x = 0;
+                if (!sy) scroll_acc_y = 0;
                 const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
                                                  1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
                 const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,

@@ -149,6 +149,34 @@ static void test_scroll_axis_switch(void) {
     held_buttons = 0;
 }
 
+static void test_scroll_idle_axis_reset(void) {
+    // A stale fractional residual on an idle axis must not delay the next
+    // direction: while one axis scrolls, the other axis's accumulator is reset.
+    studio_pointer_set_scroll_speed(1000, 1000);
+    held_buttons = 4; // MOUSE_BTN_MIDDLE
+
+    // Build a vertical residual (127 units, below one notch) in scroll_acc_y.
+    report_wheel = report_pan = 0;
+    studio_pointing_motion(0, 127);
+    keyboard_platform_tick(0); // y=127 -> acc_y=-127000, no notch yet
+    assert(report_wheel == 0 && report_pan == 0);
+
+    // Horizontal motion resets the idle vertical accumulator (sy == 0).
+    studio_pointing_motion(128, 0);
+    keyboard_platform_tick(4); // x=127
+    keyboard_platform_tick(8); // x=1 -> pan notch
+    assert(report_wheel == 0 && report_pan == 1);
+
+    // Opposite vertical motion now emits within two ticks (stale residual gone).
+    report_wheel = report_pan = 0;
+    studio_pointing_motion(0, -128);
+    keyboard_platform_tick(12); // y=-127 -> acc_y=+127000, no notch yet
+    keyboard_platform_tick(16); // y=-1   -> acc_y=+128000, wheel=+1
+    assert(report_wheel == 1 && report_pan == 0);
+
+    held_buttons = 0;
+}
+
 static void test_scroll_speed(void) {
     // Must match STUDIO_SCROLL_UNITS_PER_NOTCH in studio_pointer.c.
     const int units_per_notch = 128;
@@ -250,6 +278,7 @@ int main(void) {
     test_pads();
     test_dispatch();
     test_scroll_axis_switch();
+    test_scroll_idle_axis_reset();
     test_scroll_speed();
     test_cursor_speed();
     test_deadzone();
