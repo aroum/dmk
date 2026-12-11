@@ -41,6 +41,7 @@
 
 - Renders the physical key layout from `layouts.keymap`.
 - Polls travel and actuation state over VIA Raw HID while the tester tab is visible. Hover over a key to see its current travel.
+- For analog matrices, **Key Tester** has a **% / mm** switch. With **Calibration → Travel curve** enabled, DMK firmware applies the curve and its configured maximum travel before reporting the result. DIA converts the reported value at 0.04 mm per step. VIA snapshots cap the reading at 4.00 mm, so deeper travel is displayed as 4.00 mm.
 - The HID console stream is a manual fallback and also shows `raw / base / peak`.
 - Includes an offline **Simulate Travel** button for UI testing.
 

@@ -610,12 +610,14 @@
   :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.is-compact .key-legend { font-size: 10px; }
-  #kbdTravel.is-analog .keycap .key-legend { transition: visibility 0s linear 120ms; }
-  #kbdTravel.is-analog .keycap.is-down .key-legend { visibility: hidden; transition-delay: 0s; }
+  #kbdTravel.is-analog .keycap .key-legend { transition: opacity 180ms ease-out 1s; }
+  #kbdTravel.is-analog .keycap.is-down .key-legend { opacity: 0; transition: none; }
   #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel.is-analog .keycap { container-type: inline-size; }
   #kbdTravel .keycap .pct {
-    position: absolute; bottom: 7px; right: 10px;
-    font-variant-numeric: tabular-nums;
+    position: absolute; bottom: 7px; inset-inline: 2px;
+    text-align: center; font-size: min(10px, 28cqi);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   #kbdTravel .keycap .pct:empty { display: none; }
 </style>
@@ -776,6 +778,7 @@
     <div class="statbar tester-bar"><div class="toolbar tester-tools">
       <button id="testerReset">Reset</button>
       <label class="toolbar">Keyboard matrix<span class="via-toggle"><input id="testerMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <label id="testerTravelUnits" class="toolbar" hidden>%<span class="via-toggle"><input id="testerTravelMm" type="checkbox" role="switch" aria-label="Show travel in millimetres"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span>mm</label>
       </div><div class="tester-readout"><span id="testerHost"></span>
       <span id="travelInspector">Hover or press any key to inspect its travel.</span></div>
       <div class="toolbar tester-actions">
@@ -2260,6 +2263,10 @@ const localKeymap = new LocalKeymap();
 function keymapBackend() { return state.keyboard || localKeymap; }
 
 function renderKeyboard(containerId, definition = state.def) {
+  if (containerId === "kbdTravel") {
+    inspectedTravelKey = null;
+    $("travelInspector").textContent = "Hover or press any key to inspect its travel.";
+  }
   const el = $(containerId);
   el.innerHTML = "";
   const rows = definition?.layouts?.keymap || [];
@@ -2388,7 +2395,7 @@ function renderKeyboard(containerId, definition = state.def) {
       if (secondary) cap.classList.add("has-secondary");
       else if ([...legend].length === 1) cap.children[1].classList.add("key-short");
       cap.onmouseenter = () => {
-        if (cap.dataset.info) $("travelInspector").textContent = cap.dataset.info;
+        if (cap.dataset.travelPercent !== undefined) inspectTesterTravel(cap);
       };
       el.appendChild(cap);
       const primarySpan = cap.children[1].children[0];
@@ -2411,6 +2418,24 @@ function renderKeyboard(containerId, definition = state.def) {
   el.style.height = `${Math.max(0, Math.ceil((maxY - originY) * U - G))}px`;
 }
 
+let inspectedTravelKey = null;
+
+function formatTesterTravel(percent) {
+  // Firmware reports travel in steps of 10 counts, with 250 counts per mm.
+  return $("testerTravelMm").checked ? `${(Number(percent) / 25).toFixed(2)} mm` : `${percent}%`;
+}
+
+function renderTesterTravel(cap) {
+  const percent = cap.dataset.travelPercent;
+  cap.querySelector(".pct").textContent = Number(percent) > 0 ? formatTesterTravel(percent) : "";
+}
+
+function inspectTesterTravel(cap) {
+  inspectedTravelKey = cap;
+  $("travelInspector").textContent =
+    `${cap.dataset.travelInfo} · travel=${formatTesterTravel(cap.dataset.travelPercent)}${cap.dataset.travelStatus}`;
+}
+
 // --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
 function handleConsoleLine(line) {
   // [ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82%
@@ -2422,9 +2447,11 @@ function handleConsoleLine(line) {
     if (cap) {
       cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
       if (action) markTesterKey(cap, action === "DN");
-      cap.querySelector(".pct").textContent = Number(pct) > 0 ? `${pct}%` : "";
-      cap.dataset.info = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} travel=${pct}%${action ? action === "DN" ? " · Pressed" : " · Released" : ""}`;
-      $("travelInspector").textContent = cap.dataset.info;
+      cap.dataset.travelPercent = pct;
+      cap.dataset.travelInfo = `R${r} C${c} · raw=${raw} base=${base} peak=${peak}`;
+      cap.dataset.travelStatus = action ? (action === "DN" ? " · Pressed" : " · Released") : "";
+      renderTesterTravel(cap);
+      inspectTesterTravel(cap);
     }
     return;
   }
@@ -4399,6 +4426,7 @@ function updateTester() {
   const analog = state.board.sensing === "analog";
   $("kbdTravel").classList.toggle("is-analog", analog);
   $("travelInspector").hidden = !analog;
+  $("testerTravelUnits").hidden = !analog;
   $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
     !state.def || Boolean(definitionId(state.def));
   $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
@@ -4458,8 +4486,11 @@ async function pollAnalogSnapshot() {
       const down = Boolean(value & 0x80);
       markTesterKey(cap, down);
       cap.querySelector(".fill").style.height = `${percent}%`;
-      cap.querySelector(".pct").textContent = percent ? `${percent}%` : "";
-      cap.dataset.info = `R${row} C${col} · travel=${percent}% · ${down ? "Pressed" : "Released"}`;
+      cap.dataset.travelPercent = percent;
+      cap.dataset.travelInfo = `R${row} C${col}`;
+      cap.dataset.travelStatus = down ? " · Pressed" : " · Released";
+      renderTesterTravel(cap);
+      if (cap === inspectedTravelKey) inspectTesterTravel(cap);
     }
   } catch (error) {
     if (active()) {
@@ -4495,6 +4526,10 @@ async function pollTesterMatrix() {
   } finally { updateTester(); }
 }
 
+$("testerTravelMm").onchange = () => {
+  $("kbdTravel").querySelectorAll(".keycap[data-travel-percent]").forEach(renderTesterTravel);
+  if (inspectedTravelKey?.isConnected) inspectTesterTravel(inspectedTravelKey);
+};
 $("testerMatrix").onchange = () => {
   updateTester();
   renderKeyboard("kbdTravel");
@@ -4652,7 +4687,7 @@ $("btnSimTravel").onclick = () => {
     keys.forEach((rc, i) => {
       const [r, c] = rc.split(",");
       const pct = Math.round((Math.sin(t + i) * 0.5 + 0.5) * 100);
-      const travel = pct * 0.45;
+      const travel = pct * 0.4;
       const actuation = state.values.get("id_hhkb_actuation") ?? 20;
       const hysteresis = state.values.get("id_hhkb_classic_hysteresis") ?? 8;
       const rapid = Boolean(state.values.get("id_hhkb_rapid_trigger"));
