@@ -18,10 +18,31 @@ Ranges are start-inclusive and end-exclusive (STM32L433RCT6, 256 KiB Flash, 64 K
 | **PFU Bootloader**        | `0x08000000–0x08008400`     | PFU bootloader code and 16-byte application record at `0x08008000` (keep outside DMK image)                 |
 | **DMK / Stock `MAIN`**    | `0x08008400–0x0802F000`     | Application vector table and firmware (`B0.09` stock `MAIN` payload is 92,750 bytes including trailer)      |
 | **Settings (provisional)**| `0x0802F000` / `0x0802F108` | Stock settings references (treat `0x0802F000` as provisional upper bound for DMK)                           |
-| **External I²C EEPROM**   | I²C `0x54`                  | External EEPROM accessed by stock firmware                                                                  |
+| **External I²C EEPROM**   | I²C `0x54`, offsets `0x0000–0x7FFF` on JIS A4 | Stock persistent data, including the keymap |
 
 - The stock update container holds six payloads: `MAIN` (STM32), `BT` (Nordic nRF52 radio), and `TP1`–`TP4` (gesture controllers). DMK targets `MAIN` only.
 - The A2 dossier records a successful PFU HID update to a custom prober and return to stock `B0.09` via the prober's bootloader handoff. Local backups include the PFU loader and a 226,616-byte flash dump (covering less than the full 262,144-byte flash address space); stock restore after an application that fails before handoff remains unverified.
+
+### JIS and ANSI EEPROM Differences
+
+The available external EEPROM dump is from a JIS **PD-ID120B rev A4**. U5 is on I²C1 (`PB9` SDA, `PB8` SCL) at 7-bit address `0x54` and takes a two-byte memory address. Two independent reads matched and the address wrapped at `0x8000`, confirming 32 KiB. The stock firmware version at the time of the dump is unknown. No ANSI EEPROM dump was available for comparison.
+
+| EEPROM byte offsets (inclusive) | JIS A4 dump | ANSI PD-ID100 evidence |
+| --- | --- | --- |
+| `0x0000–0x0035` | Data before the keymap. Field meanings and integrity checks are unverified. | Offsets and contents unverified. |
+| `0x0036–0x0125` | Base keymap, 120 big-endian 16-bit entries. 115 entries match the B2.09 default at the same coordinates. | B0.09 has a distinct Base keymap in `MAIN`. Placement in EEPROM is unverified. |
+| `0x0126–0x0215` | Fn1 keymap, identified by comparison with B2.09 defaults. | EEPROM offset unverified. |
+| `0x0216–0x0305` | Fn2 keymap, identified by comparison with B2.09 defaults. | EEPROM offset unverified. |
+| `0x0306–0x03F5` | Fn3 keymap, identified by comparison with B2.09 defaults. | EEPROM offset unverified. |
+| `0x03F6–0x7FFF` | Unmapped. Preserve these bytes as part of a full backup. | Unmapped. |
+
+Each JIS layer has an 8 × 15 logical matrix in row-major order. The offset of a key is `0x0036 + layer * 0xF0 + 2 * (row * 15 + column)`, with zero-based layer, row, and column. The stock defaults embedded in `MAIN` use little-endian entries and start at STM32 flash address `0x0801DC74` for JIS B2.09 and `0x0801DB70` for ANSI B0.09. These images provide the logical matrix geometry and default assignments. The ANSI image alone does not establish the external EEPROM record layout.
+
+### External EEPROM Backup and Writes
+
+- The JIS backup used the patched prober's `AT+EEREAD` to save all 32 KiB. The external EEPROM is separate from the STM32 flash, so keep its backup alongside the flash backup. It may contain board-specific data or Bluetooth pairing material. Keep the raw dump private.
+- For stock keymap changes, use the PFU Keymap Tool. Direct writes and full EEPROM restoration have not been verified. The page-write behavior, metadata, and integrity fields need confirmation from before-and-after dumps before documenting a raw write procedure. Keep JIS and ANSI backups tied to the original board.
+- DMK persists its VIA/Vial keymap and settings in internal STM32 flash starting at `0x0802F000`. Its settings writer does not write to U5. Flashing a stock `MAIN` image does not restore an external EEPROM backup.
 
 ## Backup
 
