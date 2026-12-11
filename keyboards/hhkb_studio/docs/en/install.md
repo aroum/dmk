@@ -13,6 +13,19 @@ Use the packaged `.main.bin` image for PFU HID transfers. Select the image match
 
 ## Installation
 
+### Desktop flasher (recommended)
+
+`keyboards/hhkb_studio/tools/studio_flasher_gui.py` is a double-clickable flasher. PyInstaller bundles Python, hidapi and Tk, so end users install nothing:
+
+- Build it with `keyboards/hhkb_studio/tools/build_flasher.sh` on the target OS (macOS `.app`, Windows `.exe`, Linux binary) — see [Build](build.md).
+- Or run from source: `python3 keyboards/hhkb_studio/tools/studio_flasher_gui.py` (Python 3 with Tk and `hidapi`).
+
+The app detects the running firmware: from stock it enters the bootloader automatically; from DMK it prints the `Esc` / DIP 6 steps. It flashes stock ↔ DMK in both directions and reports size, DFU suffix, CRC and percentage progress. A **Backup** tab saves `pfu-bootloader.bin`, `pfu-full-flash-with-prober.bin` and a copy of your firmware (the bootloader plus a full-flash snapshot for hard-brick recovery — the flash is captured after the prober replaces the firmware) and then restores the firmware you selected in that tab — make one before flashing.
+
+### WebHID page
+
+`keyboards/hhkb_studio/tools/studio-flasher.html` flashes a `.main.bin` from Chrome/Edge with nothing to install. Its reply/timeout handling is hardened so a slow bootloader reply can't trigger a spurious timeout. Stock ↔ DMK works in both directions (WebHID needs a Chromium browser — Firefox and Safari don't support WebHID).
+
 ### Install via `firmup.py`
 
 Both USB subcommands require the Python `hidapi` package:

@@ -5,7 +5,9 @@
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
+#include "hooks.h"
 #include "keyboard.h"
+#include "keys.h"
 #include "mouse.h"
 #include "task.h"
 
@@ -42,9 +44,8 @@ int16_t studio_pad_step(const uint8_t frame[STUDIO_PAD_FRAME_SIZE]) {
 
 static int16_t pending_x, pending_y;
 
-// Pointing-stick cursor speed in tenths of a percent (1000 = 100.0 = 1x).
-// Exposed through the VIAL custom-value protocol so DIA can tune it to one
-// decimal place.
+// Pointing-stick cursor speed as a raw integer (1000 = 1x, 2000 = 2x).
+// Exposed through the VIAL custom-value protocol.
 static uint16_t pointer_speed = 1000;
 
 void studio_pointer_set_speed(uint16_t speed) {
@@ -55,9 +56,9 @@ uint16_t studio_pointer_get_speed(void) {
     return pointer_speed;
 }
 
-// Deadzones in tenths (30 = 3.0): two for the pointing stick axes and four for
-// the gesture-pad sliders. Sub-threshold deltas are zeroed so at-rest jitter
-// and tiny movements don't register.
+// Deadzones as raw integers (0-200 stick, 0-50 slider): two for the pointing
+// stick axes and four for the gesture-pad sliders. Sub-threshold deltas are
+// zeroed so at-rest jitter and tiny movements don't register.
 static uint16_t deadzones[STUDIO_DZ_COUNT] = {0, 0, 0, 0, 0, 0};
 
 void studio_pointer_set_deadzone(uint8_t which, uint16_t value) {
@@ -69,10 +70,10 @@ uint16_t studio_pointer_get_deadzone(uint8_t which) {
     return which < STUDIO_DZ_COUNT ? deadzones[which] : 0;
 }
 
-// Convert a stick deadzone in tenths (0.0-20.0) to raw per-tick units (0-80),
-// so 10.0 covers roughly half of the ~80 raw/tick peak.
-static uint8_t deadzone_raw(uint16_t tenths) {
-    return (uint8_t)((tenths * 4U + 5U) / 10U);
+// Convert a stick deadzone value (0-200) to raw per-tick units (0-80), so 100
+// covers roughly half of the ~80 raw/tick peak.
+static uint8_t deadzone_raw(uint16_t value) {
+    return (uint8_t)((value * 4U + 5U) / 10U);
 }
 
 // Gesture pad index (0..3) -> its slider deadzone slot.
@@ -85,16 +86,16 @@ static uint8_t slider_deadzone_slot(uint8_t pad) {
     }
 }
 
-// Raw slide-unit threshold (0 = off) for a gesture pad: tenths / 10, so 3.0
+// Raw slide-unit threshold (0 = off) for a gesture pad: value / 10, so 30
 // filters deltas below 3 (the slide delta range is -64..64). Values above the
-// 0.0-5.0 range are stale (old 0.0-20.0 scale) and treated as off.
+// 0-50 range are stale (old 0-200 scale) and treated as off.
 uint8_t studio_pointer_slider_deadzone_raw(uint8_t pad) {
     const uint16_t v = deadzones[slider_deadzone_slot(pad)];
     return v > 50 ? 0 : (uint8_t)(v / 10U);
 }
 
-// TrackPoint-scroll speed in tenths of a percent (1000 = 100.0 = 1x), separate
-// for the horizontal (X) and vertical (Y) axes.
+// TrackPoint-scroll speed as a raw integer (1000 = 1x), separate for the
+// horizontal (X) and vertical (Y) axes.
 static uint16_t scroll_speed_x = 1000;
 static uint16_t scroll_speed_y = 1000;
 
@@ -157,11 +158,11 @@ static int8_t take_delta(int16_t *pending) {
     return result;
 }
 
-// Scale a raw delta by a speed (in tenths of a percent) into integer report
-// units, with a fractional accumulator so slow speeds stay smooth instead of
-// dropping sub-unit motion. `step` is the number of (raw x speed) units per
-// report unit: 1000 for cursor pixels (1:1 at 100.0), 1000 *
-// STUDIO_SCROLL_UNITS_PER_NOTCH for the much finer wheel notches.
+// Scale a raw delta by a speed value (1000 = 1x) into integer report units,
+// with a fractional accumulator so slow speeds stay smooth instead of dropping
+// sub-unit motion. `step` is the number of (raw x speed) units per report unit:
+// 1000 for cursor pixels (1:1 at speed 1000), 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH
+// for the much finer wheel notches.
 static int8_t scale_accum(int16_t value, uint16_t speed, int32_t *acc, int32_t step) {
     *acc += (int32_t)value * (int32_t)speed;
     const int32_t out = *acc / step;
@@ -181,6 +182,45 @@ static int32_t cursor_acc_x;
 static int32_t cursor_acc_y;
 static int32_t scroll_acc_x;
 static int32_t scroll_acc_y;
+static uint8_t scroll_gap_ticks;   // ticks left to suppress scroll after an axis switch
+static int8_t scroll_axis;         // 0 = unset, 1 = horizontal, -1 = vertical
+static bool middle_scroll_held;      // physical middle button held (scroll modifier)
+static bool middle_scroll_consumed;  // stick moved while middle held -> cancel the click
+
+// Reset scroll accumulators and axis-switch state (used by tests/diagnostics).
+void studio_pointer_scroll_reset(void) {
+    scroll_acc_x = scroll_acc_y = 0;
+    scroll_gap_ticks = 0;
+    scroll_axis = 0;
+    middle_scroll_held = false;
+    middle_scroll_consumed = false;
+}
+
+// The physical middle button is consumed as a TrackPoint scroll modifier: while
+// it is held the stick scrolls instead of moving the cursor, and the button
+// event is cancelled. A tap without stick motion still emits a middle click.
+void studio_pointer_middle_button(bool pressed) {
+    if (pressed) {
+        middle_scroll_held = true;
+        middle_scroll_consumed = false;
+    } else {
+        middle_scroll_held = false;
+        if (!middle_scroll_consumed) {
+            mouse_button_set(MOUSE_BTN_MIDDLE, true);
+            mouse_button_set(MOUSE_BTN_MIDDLE, false);
+        }
+        middle_scroll_consumed = false;
+    }
+}
+
+static bool process_middle_button(uint32_t key, bool pressed) {
+    if ((key & 0xFFFF) != HID_KEY_MOUSE_BTN3)
+        return false;
+    studio_pointer_middle_button(pressed);
+    return true;
+}
+
+DMK_HOOK_SUBSCRIBER(studio_middle_button_hooks, .process_key = process_middle_button);
 
 // Calibration diagnostics (GET-only, id 78): peak raw stick delta since the
 // last read and the most recent emitted scroll report.
@@ -227,6 +267,10 @@ void keyboard_platform_tick(TickType_t now) {
         pending_pad_gesture[i] = 0;
     }
     taskEXIT_CRITICAL();
+    // Time-based gap countdown: after a scroll-axis switch we briefly stop
+    // emitting so the host's scroll-gesture recognition releases its axis lock.
+    if (scroll_gap_ticks)
+        --scroll_gap_ticks;
     // TrackPoint-style scroll: while the middle button is held, the pointing
     // stick's motion becomes scroll (Y -> vertical wheel, X -> horizontal pan)
     // instead of cursor movement.
@@ -246,14 +290,47 @@ void keyboard_platform_tick(TickType_t now) {
         const int8_t sx = (dzx && (int32_t)x * x < (int32_t)dzx * dzx) ? 0 : x;
         const int8_t sy = (dzy && (int32_t)y * y < (int32_t)dzy * dzy) ? 0 : y;
         if (sx || sy) {
-            if (mouse_get_buttons() & MOUSE_BTN_MIDDLE) {
-                const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
-                                                 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
-                                               1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                last_wheel = wheel;
-                last_pan = pan;
-                mouse_scroll(wheel, pan);
+            if (middle_scroll_held) {
+                // The stick moved while the middle button was held: consume the
+                // button as a scroll modifier (no middle click on release).
+                middle_scroll_consumed = true;
+
+                // Reset an idle axis's accumulator so a stale fractional
+                // residual from a previous direction doesn't delay the new one.
+                if (!sx) scroll_acc_x = 0;
+                if (!sy) scroll_acc_y = 0;
+
+                // Track the current pure scroll axis and open a short gap when
+                // it changes (horizontal <-> vertical).
+                int8_t axis = 0;
+                if (sx && !sy)
+                    axis = 1;
+                else if (sy && !sx)
+                    axis = -1;
+                if (axis && scroll_axis && axis != scroll_axis) {
+                    // Browsers hold horizontal momentum longer than vertical,
+                    // so switching to vertical gets a longer gap to release the
+                    // host's scroll-axis lock.
+                    scroll_gap_ticks = (axis == -1) ? 24 : 8;  // ~96 ms / ~32 ms
+                    scroll_acc_x = scroll_acc_y = 0;
+                }
+                if (axis)
+                    scroll_axis = axis;
+
+                if (scroll_gap_ticks == 0) {
+                    const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
+                                                     1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
+                                                   1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    last_wheel = wheel;
+                    last_pan = pan;
+                    if (wheel || pan) {
+                        // Report pure scroll: the middle button is a local
+                        // modifier and was already consumed by the hook, so it
+                        // is never sent to the host.
+                        mouse_report(mouse_get_buttons(), 0, 0, wheel, pan);
+                    }
+                }
             } else {
                 mouse_move(scale_accum(sx, pointer_speed, &cursor_acc_x, 1000),
                            scale_accum(sy, pointer_speed, &cursor_acc_y, 1000));

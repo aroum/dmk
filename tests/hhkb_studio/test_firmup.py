@@ -53,6 +53,14 @@ class FirmupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CRC"):
             firmup.validate_image(corrupted)
 
+    def test_extract_main_from_container(self):
+        image = firmup.pack_image(application(33))
+        container = b"MAIN" + bytes(8) + len(image).to_bytes(4, "big") + image
+        self.assertEqual(firmup.extract_main_from_container(container), image)
+        self.assertIsNone(firmup.extract_main_from_container(image))
+        self.assertIsNone(firmup.extract_main_from_container(b"MAIN" + bytes(12)))
+        self.assertIsNone(firmup.extract_main_from_container(b"BT" + bytes(32)))
+
     def test_rejects_invalid_vectors_and_protected_ranges(self):
         for raw in (
             b"MAIN" + bytes(512),

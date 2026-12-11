@@ -35,15 +35,17 @@ Note that driving `PA14` for RGB LED rail gate makes `SWCLK` (`PA14`) unavailabl
 
 ## Restore
 
-### `firmup.py` / PFU Updater
+### Flasher tools
+
+The desktop app (`studio_flasher_gui.py`) and the WebHID page (`studio-flasher.html`) wrap the same PFU HID transfer as `firmup.py`; see [Install](install.md). The PFU bootloader enumerates as `04FE:0015` on the A2 revision and `04FE:0016` on earlier revisions (usage page `0xFF00`, usage `0x0001`); all flashers support both.
 
 > [!NOTE]
 > `firmup.py enter` uses the boot HID interface, which Paranoid Mode (DIP 1 `ON`) disables. With DIP 1 `ON`, use `Esc` or DIP 6 at startup instead.
 
 To return to stock firmware from running DMK:
 
-1. Run `python3 keyboards/hhkb_studio/tools/firmup.py enter` — this sends vendor HID command `0x0B` (`0xFF60`/`0x0061`), calling `platform_bootloader_jump()` to reboot into the PFU bootloader (`04FE:0015` on A2, `04FE:0016` on earlier revisions; usage page `0xFF00`, usage `0x0001`).
-2. Flash the standalone stock `MAIN` image using `python3 keyboards/hhkb_studio/tools/firmup.py flash <stock.main.bin>` or the official PFU updater.
+1. Enter the bootloader. From stock, `firmup.py enter` sends vendor HID command `0x0B` (`0xFF60`/`0x0061`) to call `platform_bootloader_jump()`. From DMK, `Esc` held at startup or DIP 6 is more reliable than the warm `0B 02` handoff.
+2. Flash the standalone stock `MAIN` image using the desktop app, the WebHID page, or `firmup.py flash <stock.main.bin>`.
 
 ### `Esc` / DIP 6 at Startup / Fault Recovery
 
