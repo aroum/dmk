@@ -32,7 +32,7 @@ Studio follows the Hybrid output policy, using the Studio's stock UART radio pro
 
 DMK stores its unified Vial buffer (keymap + settings) in the **internal STM32 flash** at `0x0802F000` (pages 94+, 2 KiB each on the L433), above the app image region `0x08008400..0x0802F000`. Saving settings erases and reprograms only those pages.
 
-The **stock firmware** keeps its user settings in the **external I²C EEPROM at 7-bit `0x54`** (`PB8`/`PB9` on `I2C1`, `PB7` write-protect). DMK has no code path that reads or writes that EEPROM. This boundary is hardware-verified on an ANSI `PD-ID100B`: after saving a VIA/Vial setting in DMK, the internal page at `0x0802F000` holds DMK's Vial buffer (magic `0x44aad049`), while a dump of `0x54` is byte-identical before and after the save. Both stock `MAIN` images reference the internal flash literals `0x0802F000` and `0x0802F108`, but that region is blank on stock — DMK owns those pages for its Vial buffer, and the stock's settings live in the EEPROM `0x54`.
+The **stock firmware** keeps its user settings in the **external I²C EEPROM at 7-bit `0x54`** (`PB8`/`PB9` on `I2C1`, `PB7` write-protect). DMK has no code path that reads or writes that EEPROM. This boundary is hardware-verified on an ANSI `PD-ID100B`: after saving a VIA/Vial setting in DMK, the internal page at `0x0802F000` holds DMK's Vial buffer (magic `0x44aad049`), while a 32 KiB dump of `0x54` is byte-identical before the save, after the save, and after reflashing stock (sha256 `ba963142…`). Both stock `MAIN` images reference the internal flash literals `0x0802F000` and `0x0802F108`, but that region is blank on stock — DMK owns those pages for its Vial buffer, and the stock's settings live in the EEPROM `0x54`.
 
 ### Stock EEPROM (ANSI `PD-ID100B`, read-only dump)
 
@@ -63,7 +63,7 @@ The map and boundary are captured by booting the prober (the same image the flas
 4. Dump the internal flash page: `AT+DUMP=0802F000,1000` — blank on stock, non-blank (Vial buffer, magic `0x44aad049`) after a DMK save.
 5. Restore DMK: `AT+BOOT` then `firmup.py flash <dmk main image>`.
 
-**Round-trip check:** save a VIA/Vial setting in DMK (wait ~2 s for the deferred Vial write), then re-dump the EEPROM. It must be byte-identical to the baseline taken before the DMK save — that proves DMK never writes `0x54`, so reflashing stock later reads the same settings.
+**Round-trip check:** save a VIA/Vial setting in DMK (wait ~2 s for the deferred Vial write), re-dump the EEPROM, then reflash stock and re-dump again. Both dumps must be byte-identical to the baseline taken before the DMK save — that proves DMK never writes `0x54`, and returning to stock reads the same unchanged settings.
 
 ### Boot-time recovery
 

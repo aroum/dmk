@@ -42,7 +42,7 @@ EEPROM offsets above include both endpoints. Each layer is 16-bit big-endian in 
 
 Use the PFU Keymap Tool to change stock assignments. Direct EEPROM writes and full EEPROM restoration are unverified. Keep EEPROM backups tied to the original board.
 
-DMK saves VIA/Vial settings to internal STM32 flash starting at `0x0802F000`. The external I²C EEPROM is outside that write path. Both stock MAIN images reference `0x0802F000` and `0x0802F108` in internal flash; that flash region is blank on stock, and the stock's settings live in the external EEPROM `0x54`. DMK's settings save erases only the `0x0802F000` pages, and the `0x54` EEPROM is byte-identical before and after (verified on ANSI).
+DMK saves VIA/Vial settings to internal STM32 flash starting at `0x0802F000`. The external I²C EEPROM is outside that write path. Both stock MAIN images reference `0x0802F000` and `0x0802F108` in internal flash; that flash region is blank on stock, and the stock's settings live in the external EEPROM `0x54`. DMK's settings save erases only the `0x0802F000` pages, and the `0x54` EEPROM is byte-identical before the save, after the save, and after reflashing stock (verified on ANSI, sha256 `ba963142…`).
 
 ## Backup
 
