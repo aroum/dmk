@@ -23,7 +23,7 @@ See [Models](docs/en/models.md) for the full list of variants, colorways, and pa
 - [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) and Vial definitions (`via.json`, `vial.json`).
 - ANSI and provisional JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
 - USB HID keyboard, mouse, and media reports (`CAFE:4015` for ANSI, `CAFE:4016` for JIS).
-- PS/2 pointing stick and three physical mouse buttons (center button sends middle-click).
+- PS/2 pointing stick and three physical mouse buttons; the center button is a TrackPoint scroll modifier (hold it and move the stick to scroll, tap it for a middle click).
 - Four I²C gesture pads (side strips scroll vertically, front strips scroll horizontally).
 - Bluetooth HID through the stock nRF52, with pairing and selection of four profiles via remappable custom keycodes (`0x7E02`–`0x7E10`).
 - Battery voltage reporting to the radio and USB peripheral shutdown when VBUS is absent.

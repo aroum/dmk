@@ -41,6 +41,8 @@ Power off and sleep keycodes are reserved but not implemented because their nRF5
 - **Power saving** (`id_studio_power_saving`), **Sleep after inactivity (minutes, 0 = off)** (`id_studio_sleep_minutes`), **Wake on key press** (`id_studio_matrix_wake`).
 - **Reset now** (`id_studio_reset`): resets the keymap and pointer settings to defaults.
 
-Physical mouse buttons send left, middle, and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
+**TrackPoint scroll:** while the center mouse button is held, the pointing stick scrolls instead of moving the cursor — vertical stick motion is the vertical wheel, horizontal motion is horizontal pan, and diagonal motion scrolls both axes together. The center-button press is cancelled during scroll (no middle click is sent to the host); a tap without stick motion still emits a middle click. A short pause is inserted when the scroll direction changes so the host's scroll-gesture recognition releases its axis lock.
+
+Physical mouse buttons otherwise send left and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
 
 ### Debug
