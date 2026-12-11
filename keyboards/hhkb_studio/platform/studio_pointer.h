@@ -53,6 +53,7 @@ uint8_t studio_pointer_slider_deadzone_raw(uint8_t pad);
 void studio_pointer_set_scroll_speed(uint16_t x_speed, uint16_t y_speed);
 uint16_t studio_pointer_get_scroll_x_speed(void);
 uint16_t studio_pointer_get_scroll_y_speed(void);
+void studio_pointer_scroll_reset(void);
 void studio_pointer_diagnostics(uint8_t data[6]);
 void studio_ps2_start(void);
 void studio_pads_start(void);

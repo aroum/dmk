@@ -180,6 +180,15 @@ static int32_t cursor_acc_x;
 static int32_t cursor_acc_y;
 static int32_t scroll_acc_x;
 static int32_t scroll_acc_y;
+static uint8_t scroll_gap_ticks;   // ticks left to suppress scroll after an axis switch
+static int8_t scroll_axis;         // 0 = unset, 1 = horizontal, -1 = vertical
+
+// Reset scroll accumulators and axis-switch state (used by tests/diagnostics).
+void studio_pointer_scroll_reset(void) {
+    scroll_acc_x = scroll_acc_y = 0;
+    scroll_gap_ticks = 0;
+    scroll_axis = 0;
+}
 
 // Calibration diagnostics (GET-only, id 78): peak raw stick delta since the
 // last read and the most recent emitted scroll report.
@@ -226,6 +235,10 @@ void keyboard_platform_tick(TickType_t now) {
         pending_pad_gesture[i] = 0;
     }
     taskEXIT_CRITICAL();
+    // Time-based gap countdown: after a scroll-axis switch we briefly stop
+    // emitting so the host's scroll-gesture recognition releases its axis lock.
+    if (scroll_gap_ticks)
+        --scroll_gap_ticks;
     // TrackPoint-style scroll: while the middle button is held, the pointing
     // stick's motion becomes scroll (Y -> vertical wheel, X -> horizontal pan)
     // instead of cursor movement.
@@ -250,18 +263,35 @@ void keyboard_platform_tick(TickType_t now) {
                 // residual from a previous direction doesn't delay the new one.
                 if (!sx) scroll_acc_x = 0;
                 if (!sy) scroll_acc_y = 0;
-                const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
-                                                 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
-                                               1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                last_wheel = wheel;
-                last_pan = pan;
-                if (wheel || pan) {
-                    // TrackPoint scroll is a local modifier: report pure scroll
-                    // (wheel/pan) without the held middle button so hosts don't
-                    // treat it as a middle-button autoscroll and lock the scroll
-                    // axis until the button is released.
-                    mouse_report(mouse_get_buttons() & ~MOUSE_BTN_MIDDLE, 0, 0, wheel, pan);
+
+                // Track the current pure scroll axis and open a short gap when
+                // it changes (horizontal <-> vertical).
+                int8_t axis = 0;
+                if (sx && !sy)
+                    axis = 1;
+                else if (sy && !sx)
+                    axis = -1;
+                if (axis && scroll_axis && axis != scroll_axis) {
+                    scroll_gap_ticks = 8;  // ~32 ms
+                    scroll_acc_x = scroll_acc_y = 0;
+                }
+                if (axis)
+                    scroll_axis = axis;
+
+                if (scroll_gap_ticks == 0) {
+                    const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
+                                                     1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
+                                                   1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    last_wheel = wheel;
+                    last_pan = pan;
+                    if (wheel || pan) {
+                        // TrackPoint scroll is a local modifier: report pure scroll
+                        // (wheel/pan) without the held middle button so hosts don't
+                        // treat it as a middle-button autoscroll and lock the scroll
+                        // axis until the button is released.
+                        mouse_report(mouse_get_buttons() & ~MOUSE_BTN_MIDDLE, 0, 0, wheel, pan);
+                    }
                 }
             } else {
                 mouse_move(scale_accum(sx, pointer_speed, &cursor_acc_x, 1000),
