@@ -66,6 +66,14 @@
 #define STUDIO_STORAGE_WORDS ((sizeof(vial_storage_data_t) + 3U) / 4U)
 #define STUDIO_STORAGE_PAGES ((sizeof(vial_storage_data_t) + STUDIO_FLASH_PAGE_SIZE - 1U) / STUDIO_FLASH_PAGE_SIZE)
 
+// The app image reserves 0x08008400..0x0802F000; storage lives at 0x0802F000
+// through the end of the 256 KiB flash. Guard both the alignment and the size
+// at compile time so a settings save can never erase the app or overflow flash.
+_Static_assert((STUDIO_VIAL_STORAGE_ADDR - STUDIO_FLASH_BASE) % STUDIO_FLASH_PAGE_SIZE == 0,
+               "Studio Vial storage address must be flash-page aligned");
+_Static_assert(STUDIO_STORAGE_PAGES * STUDIO_FLASH_PAGE_SIZE <= 0x08040000UL - STUDIO_VIAL_STORAGE_ADDR,
+               "Studio Vial storage exceeds the reserved flash region");
+
 static void flash_unlock(void) {
     if (FLASH->CR & FLASH_CR_LOCK) {
         FLASH->KEYR = 0x45670123UL;
@@ -83,7 +91,10 @@ static void flash_clear_flags(void) {
                 FLASH_SR_WRPERR;
 }
 
-static void flash_erase_storage(void) {
+// Erase the DMK-owned settings pages at 0x0802F000. This never touches the
+// stock external I2C EEPROM at 0x54, so stock settings survive. Callable at
+// boot before FreeRTOS starts (register-level flash only).
+void studio_storage_erase_early(void) {
     flash_unlock();
     flash_wait();
     for (unsigned p = 0; p < STUDIO_STORAGE_PAGES; ++p) {
@@ -169,7 +180,7 @@ void vial_platform_storage_save_now(void) {
     vial_storage.data.magic = vial_eeprom_magic();
     if (memcmp((const void *)STUDIO_VIAL_STORAGE_ADDR, &vial_storage.data, sizeof(vial_storage_data_t)) == 0)
         return;
-    flash_erase_storage();
+    studio_storage_erase_early();
     flash_program_storage();
 }
 

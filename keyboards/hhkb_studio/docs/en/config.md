@@ -29,3 +29,12 @@ Studio follows the Hybrid output policy, using the Studio's stock UART radio pro
 ## Flash and RAM Usage
 
 ## EEPROM Storage
+
+DMK stores its unified Vial buffer (keymap + settings) in the **internal STM32 flash** at `0x0802F000` (pages 94+, 2 KiB each on the L433), above the app image region `0x08008400..0x0802F000`. Saving settings erases and reprograms only those pages.
+
+The **stock firmware** keeps its user settings in the **external I²C EEPROM at 7-bit `0x54`** (`PB8`/`PB9` on `I2C1`, `PB7` write-protect). DMK has no code path that reads or writes that EEPROM, so the external EEPROM is expected to survive a DMK install, a VIA/Vial save, and a return to stock — this round-trip still needs a hardware check. Both stock `MAIN` images reference the internal flash literals `0x0802F000` and `0x0802F108`, so treat the internal page as shared by both firmwares and confirm the boundary on hardware before relying on it.
+
+### Boot-time recovery
+
+- **Esc held at boot** or **DIP 6 (SW6) on at boot** enters the PFU bootloader and preserves settings.
+- **DIP 5 + DIP 6 (SW5 + SW6) on at boot** erases only the DMK-owned flash pages at `0x0802F000` and then enters the PFU bootloader. The stock external EEPROM (`0x54`) is left untouched.
