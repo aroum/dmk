@@ -5,7 +5,9 @@
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
+#include "hooks.h"
 #include "keyboard.h"
+#include "keys.h"
 #include "mouse.h"
 #include "task.h"
 
@@ -182,13 +184,43 @@ static int32_t scroll_acc_x;
 static int32_t scroll_acc_y;
 static uint8_t scroll_gap_ticks;   // ticks left to suppress scroll after an axis switch
 static int8_t scroll_axis;         // 0 = unset, 1 = horizontal, -1 = vertical
+static bool middle_scroll_held;      // physical middle button held (scroll modifier)
+static bool middle_scroll_consumed;  // stick moved while middle held -> cancel the click
 
 // Reset scroll accumulators and axis-switch state (used by tests/diagnostics).
 void studio_pointer_scroll_reset(void) {
     scroll_acc_x = scroll_acc_y = 0;
     scroll_gap_ticks = 0;
     scroll_axis = 0;
+    middle_scroll_held = false;
+    middle_scroll_consumed = false;
 }
+
+// The physical middle button is consumed as a TrackPoint scroll modifier: while
+// it is held the stick scrolls instead of moving the cursor, and the button
+// event is cancelled. A tap without stick motion still emits a middle click.
+void studio_pointer_middle_button(bool pressed) {
+    if (pressed) {
+        middle_scroll_held = true;
+        middle_scroll_consumed = false;
+    } else {
+        middle_scroll_held = false;
+        if (!middle_scroll_consumed) {
+            mouse_button_set(MOUSE_BTN_MIDDLE, true);
+            mouse_button_set(MOUSE_BTN_MIDDLE, false);
+        }
+        middle_scroll_consumed = false;
+    }
+}
+
+static bool process_middle_button(uint32_t key, bool pressed) {
+    if ((key & 0xFFFF) != HID_KEY_MOUSE_BTN3)
+        return false;
+    studio_pointer_middle_button(pressed);
+    return true;
+}
+
+DMK_HOOK_SUBSCRIBER(studio_middle_button_hooks, .process_key = process_middle_button);
 
 // Calibration diagnostics (GET-only, id 78): peak raw stick delta since the
 // last read and the most recent emitted scroll report.
@@ -258,7 +290,11 @@ void keyboard_platform_tick(TickType_t now) {
         const int8_t sx = (dzx && (int32_t)x * x < (int32_t)dzx * dzx) ? 0 : x;
         const int8_t sy = (dzy && (int32_t)y * y < (int32_t)dzy * dzy) ? 0 : y;
         if (sx || sy) {
-            if (mouse_get_buttons() & MOUSE_BTN_MIDDLE) {
+            if (middle_scroll_held) {
+                // The stick moved while the middle button was held: consume the
+                // button as a scroll modifier (no middle click on release).
+                middle_scroll_consumed = true;
+
                 // Reset an idle axis's accumulator so a stale fractional
                 // residual from a previous direction doesn't delay the new one.
                 if (!sx) scroll_acc_x = 0;
@@ -289,11 +325,10 @@ void keyboard_platform_tick(TickType_t now) {
                     last_wheel = wheel;
                     last_pan = pan;
                     if (wheel || pan) {
-                        // TrackPoint scroll is a local modifier: report pure scroll
-                        // (wheel/pan) without the held middle button so hosts don't
-                        // treat it as a middle-button autoscroll and lock the scroll
-                        // axis until the button is released.
-                        mouse_report(mouse_get_buttons() & ~MOUSE_BTN_MIDDLE, 0, 0, wheel, pan);
+                        // Report pure scroll: the middle button is a local
+                        // modifier and was already consumed by the hook, so it
+                        // is never sent to the host.
+                        mouse_report(mouse_get_buttons(), 0, 0, wheel, pan);
                     }
                 }
             } else {

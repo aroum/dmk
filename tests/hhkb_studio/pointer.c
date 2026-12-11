@@ -1,6 +1,7 @@
 #include <assert.h>
 
 #include "FreeRTOS.h"
+#include "mouse.h"
 #include "studio_pointer.h"
 
 void keyboard_platform_init(void);
@@ -32,9 +33,20 @@ void mouse_report(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t pa
 }
 
 static uint8_t held_buttons;
+static unsigned middle_click_count;
 
 uint8_t mouse_get_buttons(void) {
-    return held_buttons; // 1 << 2 (MOUSE_BTN_MIDDLE) during the scroll test
+    return held_buttons;
+}
+
+void mouse_button_set(uint8_t mask, bool pressed) {
+    if (pressed) {
+        held_buttons |= mask;
+        if (mask & MOUSE_BTN_MIDDLE)
+            ++middle_click_count;
+    } else {
+        held_buttons &= ~mask;
+    }
 }
 
 // Synthetic-key injection mocks: verify each virtual slot resolves through
@@ -135,7 +147,7 @@ static void test_scroll_axis_switch(void) {
     // horizontal, without the axis locking to the first direction.
     studio_pointer_scroll_reset();
     studio_pointer_set_scroll_speed(1000, 1000);
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
     report_wheel = report_pan = 0;
 
     feed(0, 127, 3, 0); // vertical -> wheel notch
@@ -146,7 +158,7 @@ static void test_scroll_axis_switch(void) {
     feed(127, 0, 12, 12); // horizontal after the 8-tick gap -> pan notch
     assert(report_wheel == 0 && report_pan > 0);
     assert((report_buttons & 4) == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
 }
 
 static void test_scroll_direction_gap(void) {
@@ -154,7 +166,7 @@ static void test_scroll_direction_gap(void) {
     // releases its scroll-axis lock before the new direction starts.
     studio_pointer_scroll_reset();
     studio_pointer_set_scroll_speed(1000, 1000);
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
     report_wheel = report_pan = 0;
 
     feed(127, 0, 3, 0); // horizontal -> pan
@@ -166,7 +178,7 @@ static void test_scroll_direction_gap(void) {
 
     feed(0, 127, 4, 120); // after the gap: vertical -> wheel
     assert(report_wheel < 0 && report_pan == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
 }
 
 static void test_scroll_idle_axis_reset(void) {
@@ -174,7 +186,7 @@ static void test_scroll_idle_axis_reset(void) {
     // residual from a previous direction never delays the next one.
     studio_pointer_scroll_reset();
     studio_pointer_set_scroll_speed(1000, 1000);
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
 
     // Leave a vertical residual below one notch.
     report_wheel = report_pan = 0;
@@ -192,7 +204,7 @@ static void test_scroll_idle_axis_reset(void) {
     feed(0, -127, 24, 56); // 24-tick gap (horizontal -> vertical)
     feed(0, -127, 4, 160); // after the gap -> wheel
     assert(report_wheel > 0 && report_pan == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
 }
 
 static void test_scroll_diagonal(void) {
@@ -200,12 +212,34 @@ static void test_scroll_diagonal(void) {
     // same report, so both axes scroll simultaneously.
     studio_pointer_scroll_reset();
     studio_pointer_set_scroll_speed(1000, 1000);
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
     report_wheel = report_pan = 0;
     feed(127, 127, 3, 0);
     assert(report_wheel < 0 && report_pan > 0);
     assert((report_buttons & 4) == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
+}
+
+static void test_middle_button_scroll_cancel(void) {
+    // While the middle button is held, moving the stick consumes it as a
+    // scroll modifier: no middle click is emitted on release. A tap without
+    // stick motion still emits a middle click.
+    studio_pointer_scroll_reset();
+    studio_pointer_set_scroll_speed(1000, 1000);
+    middle_click_count = 0;
+
+    // Press -> scroll -> release: consumed, no click.
+    studio_pointer_middle_button(true);
+    report_wheel = report_pan = 0;
+    feed(0, 127, 3, 0); // vertical scroll marks the button as consumed
+    assert(report_wheel < 0);
+    studio_pointer_middle_button(false);
+    assert(middle_click_count == 0);
+
+    // Press -> release without moving the stick: a middle click.
+    studio_pointer_middle_button(true);
+    studio_pointer_middle_button(false);
+    assert(middle_click_count == 1);
 }
 
 static void test_scroll_speed(void) {
@@ -215,7 +249,7 @@ static void test_scroll_speed(void) {
 
     // 1x: units_per_notch raw units produce one notch (127 + 1 across two ticks).
     studio_pointer_set_scroll_speed(1000, 1000);
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
     report_wheel = report_pan = 0;
     studio_pointing_motion(0, units_per_notch);
     keyboard_platform_tick(0); // y=127, accumulator below one notch
@@ -231,7 +265,7 @@ static void test_scroll_speed(void) {
     keyboard_platform_tick(8);  // y=127 -> acc 1270 < 12800
     keyboard_platform_tick(12); // y=1   -> acc 1280 < 12800
     assert(report_wheel == 0 && report_pan == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
 }
 
 static void test_cursor_speed(void) {
@@ -263,12 +297,12 @@ static void test_deadzone(void) {
     assert(x_report == 12 && y_report == 0);
 
     // The stick deadzone also gates the scroll path (middle held).
-    held_buttons = 4; // MOUSE_BTN_MIDDLE
+    studio_pointer_middle_button(true);
     report_wheel = report_pan = 0;
     studio_pointing_motion(8, 0);   // x=8 < 12 -> dropped
     keyboard_platform_tick(12);
     assert(report_wheel == 0 && report_pan == 0);
-    held_buttons = 0;
+    studio_pointer_middle_button(false);
 
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, 0);
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, 0);
@@ -313,6 +347,7 @@ int main(void) {
     test_scroll_direction_gap();
     test_scroll_idle_axis_reset();
     test_scroll_diagonal();
+    test_middle_button_scroll_cancel();
     test_scroll_speed();
     test_cursor_speed();
     test_deadzone();
