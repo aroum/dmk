@@ -2433,7 +2433,7 @@ function renderTesterTravel(cap) {
 function inspectTesterTravel(cap) {
   inspectedTravelKey = cap;
   $("travelInspector").textContent =
-    `${cap.dataset.travelInfo} · travel=${formatTesterTravel(cap.dataset.travelPercent)}${cap.dataset.travelStatus}`;
+    `${cap.dataset.travelInfo}travel=${formatTesterTravel(cap.dataset.travelPercent)}${cap.dataset.travelStatus}`;
 }
 
 // --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
@@ -2448,7 +2448,7 @@ function handleConsoleLine(line) {
       cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
       if (action) markTesterKey(cap, action === "DN");
       cap.dataset.travelPercent = pct;
-      cap.dataset.travelInfo = `R${r} C${c} · raw=${raw} base=${base} peak=${peak}`;
+      cap.dataset.travelInfo = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} `;
       cap.dataset.travelStatus = action ? (action === "DN" ? " · Pressed" : " · Released") : "";
       renderTesterTravel(cap);
       inspectTesterTravel(cap);
@@ -4487,7 +4487,7 @@ async function pollAnalogSnapshot() {
       markTesterKey(cap, down);
       cap.querySelector(".fill").style.height = `${percent}%`;
       cap.dataset.travelPercent = percent;
-      cap.dataset.travelInfo = `R${row} C${col}`;
+      cap.dataset.travelInfo = `R${row} C${col} · `;
       cap.dataset.travelStatus = down ? " · Pressed" : " · Released";
       renderTesterTravel(cap);
       if (cap === inspectedTravelKey) inspectTesterTravel(cap);
