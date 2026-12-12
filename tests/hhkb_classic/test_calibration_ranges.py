@@ -20,7 +20,6 @@ class CalibrationRangesTest(unittest.TestCase):
 #define MATRIX_COLS 15
 #define MATRIX_ROWS ROWS
 #define NUM_KEYS (ROWS==5 ? 69 : 60)
-#define HHKB_CAL_BASE_MIN 20u
 #define DEBUG_FLAG_CAL 8
 static bool s_calibration_mode=true,s_custom_calibration;
 static unsigned dirty;
@@ -56,16 +55,16 @@ int main(void){
   s_capture_base[c][r]=99;s_capture_peak[c][r]=2500;
   unsigned i=c*ROWS+r;s_calibrated_mask[i/32]|=1u<<(i%32);
  }
- s_capture_base[0][0]=19; // rejected floor
+ s_capture_base[0][0]=0; // boundary 0 is valid
  s_capture_base[1][0]=2001; // rejected ceiling
  s_capture_peak[2][0]=200; // rejected range
  s_capture_peak[3][0]=4096; // rejected ADC peak
- s_capture_base[4][0]=20; // boundary is valid
+ s_capture_base[4][0]=2000; // boundary 2000 is valid
  hhkb_calibration_finish();assert(!s_calibration_mode && s_custom_calibration && dirty==1);
- assert(s_cal_baseline[0][0]==800 && s_cal_baseline[1][0]==800);
+ assert(s_cal_baseline[0][0]==0 && s_cal_baseline[1][0]==800);
  assert(s_cal_baseline[2][0]==800 && s_cal_baseline[3][0]==800);
- assert(s_cal_baseline[4][0]==20 && s_cal_baseline[5][0]==99);
- hhkb_cal_print_keys();assert(strstr(output,"unchanged: R0 C0 R0 C1 R0 C2 R0 C3"));
+ assert(s_cal_baseline[4][0]==2000 && s_cal_baseline[5][0]==99);
+ hhkb_cal_print_keys();assert(strstr(output,"unchanged: R0 C1 R0 C2 R0 C3"));
  memset(s_calibrated_mask,0,sizeof(s_calibrated_mask));output[0]=0;s_calibration_mode=true;
  hhkb_cal_print_keys();assert(strstr(output,"missing:"));
  unsigned count=0;for(char *p=output;*p;p++)if(*p=='R' && p[1]>='0' && p[1]<='9')++count;

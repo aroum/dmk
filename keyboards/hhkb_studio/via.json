@@ -1,0 +1,446 @@
+{
+  "name": "DMK HHKB Studio ANSI",
+  "vendorId": "0xCAFE",
+  "productId": "0x4015",
+  "customKeycodes": [
+    {
+      "name": "Reserved 0",
+      "title": "Unused",
+      "shortName": "Unused"
+    },
+    {
+      "name": "Reserved 1",
+      "title": "Unused",
+      "shortName": "Unused"
+    },
+    {
+      "name": "BLE 1",
+      "title": "Select BLE profile 1",
+      "shortName": "BLE 1"
+    },
+    {
+      "name": "BLE 2",
+      "title": "Select BLE profile 2",
+      "shortName": "BLE 2"
+    },
+    {
+      "name": "BLE 3",
+      "title": "Select BLE profile 3",
+      "shortName": "BLE 3"
+    },
+    {
+      "name": "BLE 4",
+      "title": "Select BLE profile 4",
+      "shortName": "BLE 4"
+    },
+    {
+      "name": "BLE Pair 1",
+      "title": "Pair BLE profile 1",
+      "shortName": "BLE Pair 1"
+    },
+    {
+      "name": "BLE Pair 2",
+      "title": "Pair BLE profile 2",
+      "shortName": "BLE Pair 2"
+    },
+    {
+      "name": "BLE Pair 3",
+      "title": "Pair BLE profile 3",
+      "shortName": "BLE Pair 3"
+    },
+    {
+      "name": "BLE Pair 4",
+      "title": "Pair BLE profile 4",
+      "shortName": "BLE Pair 4"
+    },
+    {
+      "name": "BT Battery",
+      "title": "Show battery level on the status LEDs",
+      "shortName": "Battery"
+    },
+    {
+      "name": "Reserved 2",
+      "title": "Unused",
+      "shortName": "Unused"
+    },
+    {
+      "name": "Reserved 3",
+      "title": "Unused",
+      "shortName": "Unused"
+    },
+    {
+      "name": "BLE Pair Last",
+      "title": "Re-pair the most recently used BLE profile",
+      "shortName": "BLE Pair Last"
+    },
+    {
+      "name": "BLE Profile",
+      "title": "Flash the active BLE profile on the status LEDs",
+      "shortName": "BLE Profile"
+    },
+    {
+      "name": "BLE Profile Next",
+      "title": "Select the next BLE profile",
+      "shortName": "BLE Profile Next"
+    },
+    {
+      "name": "BT / USB",
+      "title": "Switch between Bluetooth and USB output",
+      "shortName": "BT / USB"
+    }
+  ],
+  "matrix": {
+    "rows": 6,
+    "cols": 15
+  },
+  "menus": [
+    {
+      "label": "Studio",
+      "content": [
+        {
+          "label": "Pointing Stick",
+          "content": [
+            {
+              "label": "Cursor speed (0-2000, 1000 = 1x)",
+              "type": "range",
+              "options": [
+                0,
+                2000
+              ],
+              "content": [
+                "id_studio_pointer_speed",
+                0,
+                70
+              ]
+            },
+            {
+              "label": "X-scroll speed (0-2000, 1000 = 1x)",
+              "type": "range",
+              "options": [
+                0,
+                2000
+              ],
+              "content": [
+                "id_studio_scroll_x_speed",
+                0,
+                76
+              ]
+            },
+            {
+              "label": "Y-scroll speed (0-2000, 1000 = 1x)",
+              "type": "range",
+              "options": [
+                0,
+                2000
+              ],
+              "content": [
+                "id_studio_scroll_y_speed",
+                0,
+                77
+              ]
+            },
+            {
+              "label": "Pointing Stick horizontal deadzone (0-200, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_h_deadzone",
+                0,
+                79
+              ]
+            },
+            {
+              "label": "Pointing Stick vertical deadzone (0-200, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                200
+              ],
+              "content": [
+                "id_studio_stick_v_deadzone",
+                0,
+                80
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Gesture Pads",
+          "content": [
+            {
+              "label": "Gesture Pad Left deadzone (0-50, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_left_deadzone",
+                0,
+                81
+              ]
+            },
+            {
+              "label": "Gesture Pad Right deadzone (0-50, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_right_deadzone",
+                0,
+                82
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Left deadzone (0-50, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_left_deadzone",
+                0,
+                83
+              ]
+            },
+            {
+              "label": "Gesture Pad Bottom Right deadzone (0-50, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                50
+              ],
+              "content": [
+                "id_studio_slider_bottom_right_deadzone",
+                0,
+                84
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Power & Sleep",
+          "content": [
+            {
+              "label": "Power saving",
+              "type": "toggle",
+              "content": [
+                "id_studio_power_saving",
+                0,
+                73
+              ]
+            },
+            {
+              "label": "Sleep after inactivity (minutes, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                120
+              ],
+              "content": [
+                "id_studio_sleep_minutes",
+                0,
+                74
+              ]
+            },
+            {
+              "label": "Wake on key press",
+              "type": "toggle",
+              "content": [
+                "id_studio_matrix_wake",
+                0,
+                75
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Reset & Recovery",
+          "content": [
+            {
+              "label": "Reset keymap & pointer to defaults",
+              "type": "label",
+              "content": [
+                "Restores the stock keymap and pointer settings (cursor speed, scroll speed, deadzone)."
+              ]
+            },
+            {
+              "label": "Reset now",
+              "type": "button",
+              "options": [
+                1
+              ],
+              "content": [
+                "id_studio_reset",
+                0,
+                71
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "layouts": {
+    "labels": [
+      [
+        "Layout",
+        "ANSI"
+      ]
+    ],
+    "keymap": [
+      [
+        "5,8\nLUp\n\n0,0",
+        {
+          "x": 0.25
+        },
+        "0,0\nEsc\n\n0,0",
+        "0,1\n!\n1\n0,0",
+        "0,2\n@\n2\n0,0",
+        "0,3\n#\n3\n0,0",
+        "0,4\n$\n4\n0,0",
+        "0,5\n%\n5\n0,0",
+        "0,6\n^\n6\n0,0",
+        "0,7\n&\n7\n0,0",
+        "0,8\n*\n8\n0,0",
+        "0,9\n(\n9\n0,0",
+        "0,10\n)\n0\n0,0",
+        "0,11\n_\n-\n0,0",
+        "0,12\n+\n=\n0,0",
+        "0,13\n|\n\\\n0,0",
+        "0,14\n~\n`\n0,0",
+        {
+          "x": 0.25
+        },
+        "5,10\nRUp\n\n0,0"
+      ],
+      [
+        "5,9\nLDn\n\n0,0",
+        {
+          "x": 0.25
+        },
+        {
+          "w": 1.5
+        },
+        "1,0\nTab\n\n0,0",
+        "1,1\nQ\n\n0,0",
+        "1,2\nW\n\n0,0",
+        "1,3\nE\n\n0,0",
+        "1,4\nR\n\n0,0",
+        "1,5\nT\n\n0,0",
+        "1,6\nY\n\n0,0",
+        "1,7\nU\n\n0,0",
+        "1,8\nI\n\n0,0",
+        "1,9\nO\n\n0,0",
+        "1,10\nP\n\n0,0",
+        "1,11\n{\n[\n0,0",
+        "1,12\n}\n]\n0,0",
+        {
+          "w": 1.5
+        },
+        "1,13\nDelete\n\n0,0",
+        {
+          "x": 0.25
+        },
+        "5,11\nRDn\n\n0,0"
+      ],
+      [
+        {
+          "x": 1.25
+        },
+        {
+          "w": 1.75
+        },
+        "2,0\nCtrl\n\n0,0",
+        "2,1\nA\n\n0,0",
+        "2,2\nS\n\n0,0",
+        "2,3\nD\n\n0,0",
+        "2,4\nF\n\n0,0",
+        "2,5\nG\n\n0,0",
+        "2,6\nH\n\n0,0",
+        "2,7\nJ\n\n0,0",
+        "2,8\nK\n\n0,0",
+        "2,9\nL\n\n0,0",
+        "2,10\n:\n;\n0,0",
+        "2,11\n\"\n'\n0,0",
+        {
+          "w": 2.25
+        },
+        "2,14\nEnter\n\n0,0"
+      ],
+      [
+        {
+          "x": 1.25
+        },
+        {
+          "w": 2.25
+        },
+        "3,0\nShift\n\n0,0",
+        "3,1\nZ\n\n0,0",
+        "3,2\nX\n\n0,0",
+        "3,3\nC\n\n0,0",
+        "3,4\nV\n\n0,0",
+        "3,5\nB\n\n0,0",
+        "3,6\nN\n\n0,0",
+        "3,7\nM\n\n0,0",
+        "3,8\n<\n,\n0,0",
+        "3,9\n>\n.\n0,0",
+        "3,10\n?\n/\n0,0",
+        {
+          "w": 1.75
+        },
+        "3,13\nShift\n\n0,0",
+        "3,14\nFn\n\n0,0"
+      ],
+      [
+        {
+          "x": 3.0
+        },
+        "4,2\nAlt\n\n0,0",
+        {
+          "w": 1.5
+        },
+        "4,3\nGUI\n\n0,0",
+        {
+          "w": 5.75
+        },
+        "4,5\nSpace\n\n0,0",
+        {
+          "w": 1.5
+        },
+        "4,8\nGUI\n\n0,0",
+        "4,9\nAlt\n\n0,0"
+      ],
+      [
+        {
+          "x": 4.375
+        },
+        "4,10\nBLL\n\n0,0",
+        "4,11\nBLR\n\n0,0",
+        {
+          "w": 1.5
+        },
+        "5,4\nL\n\n0,0",
+        "5,5\nM\n\n0,0",
+        {
+          "w": 1.5
+        },
+        "5,6\nR\n\n0,0",
+        "4,12\nBRL\n\n0,0",
+        "4,13\nBRR\n\n0,0"
+      ],
+      [
+        {
+          "x": 7.875
+        },
+        "5,7\nStick\n\n0,0"
+      ]
+    ]
+  }
+}

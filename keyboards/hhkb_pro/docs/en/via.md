@@ -81,7 +81,7 @@ Capacitance rise in Topre electro-capacitive switches can be non-linear. To accu
 - **In VIA:** use **Configure → HHKB Settings → Calibration**. Switching tabs does not reset calibration: open **Key Tester → Test Matrix** to see pressed keys (or use **Print status to HID Console**), then return to **Calibration** and click **Finish and save**. Text statuses (such as `Curve status`) do not auto-poll in VIA — switch submenus or refresh the page to read the latest value.
 
 1. In **VIA**, enable **Use custom calibration** (in **DIA** this toggle is enabled automatically when starting calibration) and ensure all keys are released.
-2. Click **Start calibration** (or the start button on DIA's **Calibration** tab) — the keyboard captures baseline (16 scan cycles; at 1000 Hz target rate, calibration caps at 500 Hz to service USB/VIA). Calibration accepts baselines from 20 to 2000 ADC counts; peak must be ≤ 4095 and exceed baseline by more than 150 counts.
+2. Click **Start calibration** (or the start button on DIA's **Calibration** tab) — the keyboard captures baseline (16 scan cycles; at 1000 Hz target rate, calibration caps at 500 Hz to service USB/VIA). Calibration accepts baselines from 0 to 2000 ADC counts; peak must be ≤ 4095 and exceed baseline by more than 150 counts.
 3. Between **Start calibration** and **Finish and save**, key presses are not sent as USB or Bluetooth input. Press every key to bottom-out with normal force.
 4. Release all keys (in **VIA**, optionally check `[CAL] missing:` via **Print status to HID Console**) and click **Finish and save** (only positions with valid travel are updated).
 
@@ -155,7 +155,7 @@ Open **HHKB Settings → SOCD** in VIA or DIA. Disabled by default. When enabled
 
 - **Firmware Version:** displays firmware version (`DMK_FW_VERSION`, separate from HFB container version like `A4.50`).
 - **Diagnostic Channels & SOF Lock:** toggles for `Analog Matrix Diagnostics`, `Calibration Diagnostics`, `Polling Rate Diagnostics`, `VIA Telemetry Diagnostics`, `USB Report Diagnostics`, `EEPROM Write Diagnostics`, and session `USB SOF phase lock` — formats and tools are documented in [Debug & Diagnostics](debug.md).
-- **Reset DMK Data & Return to Stock Bank 1:** set `SW6` to `OFF`, enable **Arm reset / stock recovery**, and choose:
-  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the SW5+SW6 routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
-  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as `SW6` recovery).
+- **Reset DMK Data & Return to Stock Bank 1:** set `DIP 6` to `OFF`, enable **Arm reset / stock recovery**, and choose:
+  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the DIP 5+DIP 6 routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
+  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as `DIP 6` recovery).
   - To clear settings and return to stock, click **Erase DMK EEPROM and restart** first, reconnect in VIA/DIA after reboot, re-arm, and click **Return to stock Bank 1**. Executes 150 ms after confirmation.

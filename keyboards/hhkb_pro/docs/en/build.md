@@ -85,7 +85,7 @@ HFB container formats and CRC-16/MCRF4XX checksums are documented in [Before Fla
 Pre-built firmware and binaries are published on [GitHub Releases](https://github.com/aroum/dmk/releases) and in CI artifacts:
 
 - **Classic models:** ready-to-flash `.hfb` containers (`AHHX01`, `AHHS01`, `AHKS01`).
-- **Hybrid models:** open STM32 binaries (`dmk_hhkb_pro_stm32l072.bin` for ANSI and JIS), [HTML patcher](../../tools/hhkb-flasher-patcher.html), and `via.json`.
+- **Hybrid models:** open STM32 binaries (`dmk_hhkb_pro_stm32l072.bin` for ANSI and JIS), [HTML patcher](../../tools/hhkb_pro-flasher-patcher.html), and `via.json`.
 
 [Workflow Build Firmware](../../../../.github/workflows/build_test.yml) runs on `push` and `pull_request` to `main`/`master` and can be triggered manually via **Actions → Build Firmware → Run workflow**. Download the matching archive under **Artifacts**:
 
@@ -132,7 +132,7 @@ Thus, a clean HFB without a valid nRF52832 image cannot be booted by the stock b
 
 ### The Only Proven Working Solution — Local Patching
 
-To satisfy Bank 1 validation without redistributing proprietary nRF52832 code, local patching tools ([hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) or `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`) are used:
+To satisfy Bank 1 validation without redistributing proprietary nRF52832 code, local patching tools ([hhkb_pro-flasher-patcher.html](../../tools/hhkb_pro-flasher-patcher.html) or `keyboards/hhkb_pro/tools/patch_hybrid_hfb.py`) are used:
 
 1. Download the official update from [PFU downloads](https://happyhackingkb.com/download/) (`HHKB800_FW_A048.hfb` for ANSI or `HHKB820_FW_JP_A249.hfb` for JIS).
 2. The patcher takes the open DMK binary (`dmk_hhkb_pro_stm32l072.bin`), replaces **only the first 64 KB STM32 section**, leaves the valid factory nRF52832 section untouched, and recalculates outer container checksums.
@@ -142,7 +142,7 @@ To satisfy Bank 1 validation without redistributing proprietary nRF52832 code, l
 
 ### Hybrid: Local HTML Patching and Browser Flashing
 
-Download [hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) and open it in a Chromium-based browser. Patching works offline. The Flash keyboard tab uses WebHID with a device permission prompt. Some browsers require serving the page via localhost. Re-select the PFU interface after the recovery reboot. Keep SW6 OFF. Transfer errors stop the update and appear in the log.
+Download [hhkb_pro-flasher-patcher.html](../../tools/hhkb_pro-flasher-patcher.html) and open it in a Chromium-based browser. Patching works offline. The Flash keyboard tab uses WebHID with a device permission prompt. Some browsers require serving the page via localhost. Re-select the PFU interface after the recovery reboot. Keep DIP 6 OFF. Transfer errors stop the update and appear in the log.
 
 For **Hybrid and Hybrid Type-S**, this HTML page prepares the update without Python:
 
@@ -159,7 +159,7 @@ Theoretically, clean DMK images could work without local patching by patching th
 1. **Step 1 (Temporary firmware):** Flash a dummy valid nRF52832 image so Bank 1 boots temporary STM32 code in Bank 2, which patches Bank 1's nRF52832 status check to always succeed.
 2. **Step 2 (Restore Bluetooth):** Flash the official PFU update to restore factory nRF52832 firmware.
 3. **Step 3 (Install clean DMK):** Flash clean DMK with an invalid nRF52832 section; nRF52832 preserves factory BLE firmware while patched Bank 1 boots DMK.
-4. **Step 4 (Rollback):** Entering recovery via SW6 restores Bank 1's original check.
+4. **Step 4 (Rollback):** Entering recovery via DIP 6 restores Bank 1's original check.
 
 > [!CAUTION]
 > **Critical risk:**

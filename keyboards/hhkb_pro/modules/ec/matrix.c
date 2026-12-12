@@ -320,7 +320,8 @@ void matrix_task(void *pvParameters) {
         bool critical = hhkb_hybrid_critical_battery();
         bool disconnected_due = minutes != 0 && !hhkb_is_calibrating() && hhkb_hybrid_disconnected_sleep_due(now);
         if (!sleeping && (critical || manual_sleep || disconnected_due ||
-                          (minutes != 0 && now - last_activity >= pdMS_TO_TICKS((uint32_t)minutes * 60000U)))) {
+                          (hhkb_hybrid_output_bluetooth() && minutes != 0 &&
+                           now - last_activity >= pdMS_TO_TICKS((uint32_t)minutes * 60000U)))) {
             // Without key wake there is no intermediate sleep state.
             // Critical-battery warning keeps its separate, USB-only safety path.
             if (!critical && !hhkb_bt_matrix_wake()) {

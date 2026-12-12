@@ -11,8 +11,8 @@
 <label>Original PFU update (.hfb)<input id="stock" type="file" accept=".hfb"><small id="stockInfo">No original firmware selected.</small></label>
 <label>DMK STM32 firmware (.bin)<input id="app" type="file" accept=".bin"><small id="appInfo">No DMK firmware selected.</small></label>
 <p id="patchStatus">Select two compatible Hybrid files.</p><button id="patchButton" disabled>Patch and download</button></section>
-<section id="flashPane" role="tabpanel" aria-labelledby="flashTab" hidden><h2>Flash Classic or Hybrid</h2><p>Supports Classic, Classic Type-S and Hybrid (ANSI/JIS where supported). Requires Chrome or Edge with WebHID permission. Keep SW6 OFF. The keyboard must expose the PFU update interface. Back up both chips before testing Hybrid updates.</p>
-<label>Firmware update (.hfb)<input id="firmware" type="file" accept=".hfb"><small id="firmwareInfo">No update selected.</small></label><p id="targetInfo">Target is verified before recovery and again before writing.</p><button id="flashButton" disabled>Connect and flash</button><progress id="progress" value="0" max="1"></progress></section>
+<section id="flashPane" role="tabpanel" aria-labelledby="flashTab" hidden><h2>Flash Classic or Hybrid</h2><p>Supports Classic, Classic Type-S and Hybrid (ANSI/JIS where supported). Requires Chrome or Edge with WebHID permission. Keep DIP 6 OFF. The keyboard must expose the PFU update interface. Back up both chips before testing Hybrid updates.</p>
+<label>Firmware update (.hfb)<input id="firmware" type="file" accept=".hfb"><small id="firmwareInfo">No update selected.</small></label><label><input id="bootloaderOnly" type="checkbox"> Enter bootloader only (DMK via VIA)</label><p id="targetInfo">Target is verified before recovery and again before writing.</p><button id="flashButton" disabled>Connect and flash</button><progress id="progress" value="0" max="1"></progress></section>
 <pre id="log" role="status" aria-live="polite">Ready.</pre>
 <script>
 "use strict";
@@ -121,12 +121,19 @@ async function inspectPatch() {
   selectedStock=stock;selectedApp=app;$("patchStatus").textContent="Compatible Hybrid files. Ready to patch.";$("patchButton").disabled=busy;
  } else $("patchStatus").textContent="Select a supported original Hybrid HFB and a DMK binary with embedded model/version metadata.";
 }
+function updateFlashButton() {
+ const enter = $("bootloaderOnly").checked;
+ $("flashButton").textContent = enter ? "Enter bootloader" : "Connect and flash";
+ $("flashButton").disabled = busy || (!enter && !selectedFirmware);
+}
+$("bootloaderOnly").onchange = updateFlashButton;
 async function inspectFirmware() {
  const revision=++firmwareRevision;$("flashButton").disabled=true;selectedFirmware=null;$("targetInfo").textContent="Target is verified before recovery and again before writing.";
  try {const data=await readFile("firmware"),m=await verifyFlashImage(data),meta=identity(data.slice(4,65540));if(revision!==firmwareRevision)return;
   $("firmwareInfo").textContent=modelNames[m]+" · PFU "+versionOf(data)+(meta?" · DMK "+meta.version: " · official PFU SHA-256 verified")+" · CRCs verified";
-  selectedFirmware=data;$("flashButton").disabled=busy;
+  selectedFirmware=data;
  } catch(e) {if(revision===firmwareRevision)$("firmwareInfo").textContent=e.message;}
+ finally {if(revision===firmwareRevision)updateFlashButton();}
 }
 $("patchTab").onclick=()=>show(true);$("flashTab").onclick=()=>show(false);
 $("stock").onchange=inspectPatch;$("app").onchange=inspectPatch;$("firmware").onchange=inspectFirmware;
@@ -134,7 +141,7 @@ $("patchButton").onclick=async()=>{
  if(busy || !selectedStock || !selectedApp)return;
  busy=true;$("patchButton").disabled=true;$("flashButton").disabled=true;
  try {const result=await patchFirmware(selectedStock,selectedApp),link=document.createElement("a"),url=URL.createObjectURL(new Blob([result]));link.href=url;link.download="dmk-"+modelOf(result)+".hfb";link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);log("Patched "+modelNames[modelOf(result)]+". Both CRCs verified. Download requested.");}
- catch(e){log(e.message);}finally{busy=false;await inspectPatch();if(selectedFirmware)$("flashButton").disabled=false;}
+ catch(e){log(e.message);}finally{busy=false;await inspectPatch();updateFlashButton();}
 };
 function channel(device,usagePage=0xff00,usage=1) {for(const c of device.collections)if(c.usagePage===usagePage&&c.usage===usage&&c.inputReports?.[0]&&c.outputReports?.[0])return{input:c.inputReports[0].reportId,output:c.outputReports[0].reportId};throw Error(usagePage===0xff60?"VIA Raw HID interface unavailable":"PFU vendor HID interface unavailable");}
 async function selectDevice(bank1Only=false) {const filters=bank1Only?[{vendorId:0x04fe,usagePage:0xff00,usage:1}]:[{vendorId:0x04fe,usagePage:0xff00,usage:1},{vendorId:0xcafe,productId:0x4014,usagePage:0xff00,usage:1}];const devices=await navigator.hid.requestDevice({filters});if(!devices.length)throw Error("No device selected");const d=devices[0];await d.open();return d;}
@@ -191,11 +198,48 @@ async function verifyDmkDevice() {
   log("Verified DMK (0xCAFE:0x4014) · VIA protocol 0x"+proto);
  } finally {clearTimeout(timer);waiting=null;d.removeEventListener("inputreport",onInput);if(d.opened)await d.close();}
 }
+async function enterViaBootloader() {
+ const [device] = await navigator.hid.requestDevice({filters:[
+  {vendorId:0xcafe,productId:0x4014,usagePage:0xff60,usage:0x61}
+ ]});
+ if(!device)throw Error("No DMK device selected");
+ const ids=channel(device,0xff60,0x61);
+ await device.open();
+ const exchange=async(command,control,value=0)=>{
+  const packet=new Uint8Array(32);
+  packet.set([command,0,control,value]);
+  let timer, listener;
+  const response=new Promise((resolve,reject)=>{
+   listener=e=>{
+    if(e.reportId!==ids.input)return;
+    const reply=new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength);
+    if(reply.length===32 && packet.subarray(0,3).every((byte,i)=>byte===reply[i]))resolve(reply[3]);
+   };
+   device.addEventListener("inputreport",listener);
+   timer=setTimeout(()=>reject(Error("VIA recovery unavailable. Check DMK support and keep DIP 6 OFF.")),2000);
+  });
+  try {return await Promise.all([device.sendReport(ids.output,packet),response]).then(([,reply])=>reply);}
+  finally {clearTimeout(timer);device.removeEventListener("inputreport",listener);}
+ };
+ try {
+  await exchange(0x08,64);
+  try {
+   await exchange(0x07,37,1);
+   if(await exchange(0x08,37)!==1)throw Error("VIA recovery did not arm");
+   await exchange(0x07,64,1);
+  } catch(error) {
+   if(device.opened)await exchange(0x07,37,0).catch(()=>{});
+   throw error;
+  }
+  log("Bank 1 recovery requested. Uncheck Enter bootloader only to flash an HFB.");
+ } finally {if(device.opened)await device.close();}
+}
 async function startFlash() {
- if(busy||!selectedFirmware)return;
+ const enter=$("bootloaderOnly").checked;
+ if(busy||(!enter&&!selectedFirmware))return;
  if(!navigator.hid){log("WebHID unavailable. Use Chrome/Edge or serve this page from localhost.");return;}
- busy=true;$("patchButton").disabled=true;$("flashButton").disabled=true;$("firmware").disabled=true;
- try {await flash(selectedFirmware);if(identity(selectedFirmware.slice(4,65540)))await verifyDmkDevice();}catch(e){log(e.message);}finally{busy=false;$("firmware").disabled=false;$("flashButton").textContent="Connect and flash";$("flashButton").onclick=startFlash;await inspectFirmware();await inspectPatch();}
+ busy=true;$("patchButton").disabled=true;$("flashButton").disabled=true;$("firmware").disabled=true;$("bootloaderOnly").disabled=true;
+ try {if(enter)await enterViaBootloader();else {await flash(selectedFirmware);if(identity(selectedFirmware.slice(4,65540)))await verifyDmkDevice();}}catch(e){log(e.message);}finally{busy=false;$("firmware").disabled=false;$("bootloaderOnly").disabled=false;$("flashButton").onclick=startFlash;await inspectFirmware();await inspectPatch();}
 }
 $("flashButton").onclick=startFlash;show(true);
 </script></html>

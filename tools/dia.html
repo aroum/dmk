@@ -282,7 +282,7 @@
     text-align: center;
   }
   #startChoice[hidden] { display: none; }
-  #startChoice:not([hidden]) + main { display: none; }
+  #startChoice:not([hidden]) + main > :not(#tab-design) { display: none; }
   #startChoice .toolbar {
     justify-content: center;
     flex-wrap: wrap;
@@ -552,7 +552,7 @@
     border: 1px solid var(--border); border-radius: 12px; padding: 18px;
   }
   #keycodeDialog h2, #modComboDialog h2 { margin: 0 0 8px; font-size: 17px; }
-  #keycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
+  #keycodeDialog .toolbar, #anyKeycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
   #keycodeDialog::backdrop, #modComboDialog::backdrop { background: #0008; }
   .mod-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
   .mod-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
@@ -610,12 +610,14 @@
   :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.is-compact .key-legend { font-size: 10px; }
-  #kbdTravel.is-analog .keycap .key-legend { transition: visibility 0s linear 120ms; }
-  #kbdTravel.is-analog .keycap.is-down .key-legend { visibility: hidden; transition-delay: 0s; }
+  #kbdTravel.is-analog .keycap .key-legend { transition: opacity 180ms ease-out 1s; }
+  #kbdTravel.is-analog .keycap.is-down .key-legend { opacity: 0; transition: none; }
   #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel.is-analog .keycap { container-type: inline-size; }
   #kbdTravel .keycap .pct {
-    position: absolute; bottom: 7px; right: 10px;
-    font-variant-numeric: tabular-nums;
+    position: absolute; bottom: 7px; inset-inline: 2px;
+    text-align: center; font-size: min(10px, 28cqi);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   #kbdTravel .keycap .pct:empty { display: none; }
 </style>
@@ -671,6 +673,7 @@
     <div class="toolbar">
       <button id="startConnect" class="primary">Connect keyboard</button>
       <button id="startDemo">Try demo</button>
+      <button id="startDesign">Load VIA JSON</button>
     </div>
   </div>
 </section>
@@ -737,8 +740,8 @@
   <section id="tab-lighting" class="tab-panel" hidden><div class="grid" id="lightingGrid"></div></section>
   <section id="tab-backup" class="tab-panel" hidden>
     <div class="card">
-      <div class="ctrl-row"><span>Save all keyboard settings</span><button id="exportBackup">Save</button></div>
-      <div class="ctrl-row"><span>Load all keyboard settings</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
+      <div class="ctrl-row"><span>Save keymap, controls and macros</span><button id="exportBackup">Save</button></div>
+      <div class="ctrl-row"><span>Load keymap, controls and macros</span><label class="btn">Load<input id="importBackup" type="file" accept=".json"></label></div>
       <div class="ctrl-row"><span>Reset all keyboard settings</span><button id="resetBackup">Reset</button></div>
       <div class="ctrl-row"><span>Enter bootloader</span><button id="bootloaderBackup">Bootloader</button></div>
       <output id="backupStatus" aria-live="polite"></output>
@@ -775,6 +778,7 @@
     <div class="statbar tester-bar"><div class="toolbar tester-tools">
       <button id="testerReset">Reset</button>
       <label class="toolbar">Keyboard matrix<span class="via-toggle"><input id="testerMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <label id="testerTravelUnits" class="toolbar" hidden>%<span class="via-toggle"><input id="testerTravelMm" type="checkbox" role="switch" aria-label="Show travel in millimetres"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span>mm</label>
       </div><div class="tester-readout"><span id="testerHost"></span>
       <span id="travelInspector">Hover or press any key to inspect its travel.</span></div>
       <div class="toolbar tester-actions">
@@ -825,6 +829,311 @@
 <!-- Snapshot of keyboards/hhkb_pro/via.json for offline file:// demos. -->
 <script type="application/json" id="kabargaVialDefinition">{"name":"Kabarga DMK","vendorId":"0xCafe","productId":"0x4010","lighting":"qmk_rgblight","matrix":{"rows":7,"cols":6},"layouts":{"labels":["5-Column (Mini)"],"keymap":[[{"y":0.13,"x":3,"c":"#f7f2ea"},"0,3",{"x":8.25},"3,2"],[{"y":-0.75,"x":2},"0,2",{"x":1},"0,4",{"x":6.25},"3,1",{"x":1},"3,3"],[{"y":-0.88,"x":5},"0,5",{"x":4.25},"3,0"],[{"y":-0.75,"x":1},"0,1",{"x":12.25},"3,4"],[{"y":-0.87,"c":"#909596"},"0,0\n\n\n0,0",{"x":14.25},"3,5\n\n\n0,0"],[{"y":-0.75,"x":3,"c":"#f7f2ea"},"1,3",{"x":8.25},"4,2"],[{"y":-0.75,"x":2},"1,2",{"x":1,"n":true},"1,4",{"x":6.25,"n":true},"4,1",{"x":1},"4,3"],[{"y":-0.88,"x":5},"1,5",{"x":4.25},"4,0"],[{"y":-0.75,"x":1},"1,1",{"x":12.25},"4,4"],[{"y":-0.87,"c":"#909596"},"1,0\n\n\n0,0",{"x":14.25},"4,5\n\n\n0,0"],[{"y":-0.75,"x":3,"c":"#f7f2ea"},"2,3",{"x":8.25},"5,2"],[{"y":-0.75,"x":2},"2,2",{"x":1},"2,4",{"x":6.25},"5,1",{"x":1},"5,3"],[{"y":-0.88,"x":5},"2,5",{"x":4.25},"5,0"],[{"y":-0.75,"x":1},"2,1",{"x":12.25},"5,4"],[{"y":-0.87,"c":"#909596"},"2,0\n\n\n0,0",{"x":14.25},"5,5\n\n\n0,0"],[{"y":-0.5,"x":4},"6,3",{"x":6.25},"6,2"],[{"y":-0.88,"x":5,"n":true},"6,4",{"x":4.25,"n":true},"6,1"],[{"y":-0.87,"x":6},"6,5",{"x":2.25},"6,0"]]}}</script>
 <script type="application/json" id="hhkbDemoDefinition">{"name":"HHKB Professional","vendorId":"0xCAFE","productId":"0x4014","customKeycodes":[{"name":"Reserved 0","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"Reserved 1","title":"Unused; assign DF from Layers","shortName":"Unused"},{"name":"BT Select 1","title":"Select Bluetooth profile 1 (Hybrid)","shortName":"Select 1"},{"name":"BT Select 2","title":"Select Bluetooth profile 2 (Hybrid)","shortName":"Select 2"},{"name":"BT Select 3","title":"Select Bluetooth profile 3 (Hybrid)","shortName":"Select 3"},{"name":"BT Select 4","title":"Select Bluetooth profile 4 (Hybrid)","shortName":"Select 4"},{"name":"BT Pair 1","title":"Pair Bluetooth profile 1 (Hybrid)","shortName":"Pair 1"},{"name":"BT Pair 2","title":"Pair Bluetooth profile 2 (Hybrid)","shortName":"Pair 2"},{"name":"BT Pair 3","title":"Pair Bluetooth profile 3 (Hybrid)","shortName":"Pair 3"},{"name":"BT Pair 4","title":"Pair Bluetooth profile 4 (Hybrid)","shortName":"Pair 4"},{"name":"BT Battery","title":"Show battery level on the orange LED (Hybrid)","shortName":"Battery"},{"name":"BT Power","title":"Turn Hybrid off; hold PC5 to turn it on","shortName":"Power"},{"name":"BT Sleep","title":"Enter Hybrid sleep mode","shortName":"Sleep"},{"name":"BT Pair Last","title":"Pair the last Bluetooth profile","shortName":"Pair Last"},{"name":"BT Profile","title":"Flash the active Bluetooth profile number","shortName":"Profile"},{"name":"BT Next","title":"Select the next Bluetooth profile","shortName":"Next"},{"name":"BT / USB","title":"Switch between the last Bluetooth profile and USB","shortName":"BT / USB"}],"matrix":{"rows":5,"cols":15},"menus":[{"label":"HHKB Settings","content":[{"label":"Scan Rate","content":[{"label":"Target scan rate","type":"dropdown","options":[["50 Hz",0],["125 Hz",1],["250 Hz",2],["500 Hz",3],["1000 Hz",4]],"content":["id_hhkb_scan_rate",0,13]},{"label":"At 1000 Hz ADC uses 1x;","type":"label","content":["4x resumes at 500 Hz or less."]},{"label":"ADC oversampling (4x)","type":"toggle","content":["id_hhkb_adc_oversampling",0,18]},{"label":"Battery ADC oversampling 4x","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_oversampling",0,54]}]},{"label":"Behavior","content":[{"label":"Hold-Tap","type":"label","content":["Dual-role key timing (Mod-Tap / Layer-Tap)."]},{"label":"Tapping term (10 ms units)","type":"range","options":[5,50],"content":["id_hhkb_tapping_term",0,14]},{"label":"Permissive hold","type":"toggle","content":["id_hhkb_permissive_hold",0,15]},{"label":"Tap preferred","type":"toggle","content":["id_hhkb_tap_preferred",0,16]},{"label":"Quick tap (10 ms units; 0 disables)","type":"range","options":[0,50],"content":["id_hhkb_quick_tap",0,17]},{"label":"Grave Escape","type":"label","content":["Assign KC_GESC in Keymap > Special > Any."]},{"label":"Ignore modifier in reports","type":"dropdown","options":[["None",0],["Alt",1],["Ctrl",2],["GUI",3]],"content":["id_hhkb_gesc_ignore",0,66]},{"label":"Always Escape with Alt","type":"toggle","content":["id_hhkb_gesc_alt",0,57]},{"label":"Always Escape with Ctrl","type":"toggle","content":["id_hhkb_gesc_ctrl",0,58]},{"label":"Always Escape with GUI","type":"toggle","content":["id_hhkb_gesc_gui",0,59]},{"label":"Always Escape with Shift","type":"toggle","content":["id_hhkb_gesc_shift",0,60]}]},{"label":"Calibration","content":[{"label":"Use travel curve","type":"toggle","content":["id_ec_curve_enabled",0,30]},{"label":"ADC at 1 mm (%)","type":"dropdown","options":[["2%",2],["3%",3],["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94]],"content":["id_ec_curve_31",0,31],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 2 mm (%)","type":"dropdown","options":[["4%",4],["5%",5],["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96]],"content":["id_ec_curve_32",0,32],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"ADC at 3 mm (%)","type":"dropdown","options":[["6%",6],["7%",7],["8%",8],["9%",9],["10%",10],["11%",11],["12%",12],["13%",13],["14%",14],["15%",15],["16%",16],["17%",17],["18%",18],["19%",19],["20%",20],["21%",21],["22%",22],["23%",23],["24%",24],["25%",25],["26%",26],["27%",27],["28%",28],["29%",29],["30%",30],["31%",31],["32%",32],["33%",33],["34%",34],["35%",35],["36%",36],["37%",37],["38%",38],["39%",39],["40%",40],["41%",41],["42%",42],["43%",43],["44%",44],["45%",45],["46%",46],["47%",47],["48%",48],["49%",49],["50%",50],["51%",51],["52%",52],["53%",53],["54%",54],["55%",55],["56%",56],["57%",57],["58%",58],["59%",59],["60%",60],["61%",61],["62%",62],["63%",63],["64%",64],["65%",65],["66%",66],["67%",67],["68%",68],["69%",69],["70%",70],["71%",71],["72%",72],["73%",73],["74%",74],["75%",75],["76%",76],["77%",77],["78%",78],["79%",79],["80%",80],["81%",81],["82%",82],["83%",83],["84%",84],["85%",85],["86%",86],["87%",87],["88%",88],["89%",89],["90%",90],["91%",91],["92%",92],["93%",93],["94%",94],["95%",95],["96%",96],["97%",97],["98%",98]],"content":["id_ec_curve_33",0,33],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Maximum travel","type":"dropdown","options":[["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_ec_curve_depth",0,34],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Smoothing","type":"dropdown","options":[["0.0",0],["0.1",1],["0.2",2],["0.3",3],["0.4",4],["0.5",5],["0.6",6],["0.7",7],["0.8",8],["0.9",9],["1.0",10]],"content":["id_ec_curve_smooth",0,35],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"Curve status","type":"label","content":["id_ec_curve_status",0,36],"showIf":"{id_ec_curve_enabled} == 1"},{"label":"1. Prepare","type":"label","content":["Enable custom calibration and release all keys."]},{"label":"2. Measure","type":"label","content":["Press Start, then fully press the keys you want to calibrate."]},{"label":"3. Save","type":"label","content":["Press Finish. Disable custom calibration to use defaults."]},{"label":"Use custom calibration","type":"toggle","content":["id_hhkb_calibration",0,2]},{"label":"Live updates","type":"label","content":["Use HID Console for live progress."]},{"label":"Start calibration","type":"button","options":[1],"content":["id_hhkb_cal_start",0,7]},{"label":"Print status to HID Console","type":"button","options":[1],"content":["id_hhkb_cal_refresh",0,27]},{"label":"Finish and save","type":"button","options":[1],"content":["id_hhkb_cal_finish",0,8]},{"label":"Actuation point","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_actuation",0,1]},{"label":"Hysteresis","type":"label","content":["Classic mode: release travel below the actuation point."]},{"label":"With Rapid Trigger","type":"label","content":["Use RT release sensitivity instead of hysteresis."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release hysteresis","type":"dropdown","showIf":"{id_hhkb_rapid_trigger} == 0","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_classic_hysteresis",0,5]}]},{"label":"Rapid Trigger","content":[{"label":"Rapid Trigger","type":"label","content":["After the actuation point, release and re-press follow key movement without returning to the top."]},{"label":"Rapid Trigger","type":"toggle","content":["id_hhkb_rapid_trigger",0,3]},{"label":"Press sensitivity","type":"label","content":["Downward travel required to re-press after release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT press sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_press",0,4],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Release sensitivity","type":"label","content":["Upward travel from the deepest point required to release."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"RT release sensitivity","type":"dropdown","options":[["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10],["1.1 mm",11],["1.2 mm",12],["1.3 mm",13],["1.4 mm",14],["1.5 mm",15],["1.6 mm",16],["1.7 mm",17],["1.8 mm",18],["1.9 mm",19],["2.0 mm",20],["2.1 mm",21],["2.2 mm",22],["2.3 mm",23],["2.4 mm",24],["2.5 mm",25],["2.6 mm",26],["2.7 mm",27],["2.8 mm",28],["2.9 mm",29],["3.0 mm",30],["3.1 mm",31],["3.2 mm",32],["3.3 mm",33],["3.4 mm",34],["3.5 mm",35],["3.6 mm",36],["3.7 mm",37],["3.8 mm",38],["3.9 mm",39],["4.0 mm",40],["4.1 mm",41],["4.2 mm",42],["4.3 mm",43],["4.4 mm",44],["4.5 mm",45]],"content":["id_hhkb_rt_release",0,11],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Bottom dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6],["0.7 mm",7],["0.8 mm",8],["0.9 mm",9],["1.0 mm",10]],"content":["id_hhkb_bottom_dz",0,65],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"label","content":["Returning here releases the key and disarms Rapid Trigger."],"showIf":"{id_hhkb_rapid_trigger} == 1"},{"label":"Top dead zone","type":"dropdown","options":[["0.0 mm",0],["0.1 mm",1],["0.2 mm",2],["0.3 mm",3],["0.4 mm",4],["0.5 mm",5],["0.6 mm",6]],"content":["id_hhkb_reset",0,6],"showIf":"{id_hhkb_rapid_trigger} == 1"}],"showIf":"{id_firmware_version} == 2 || {id_firmware_version} == 4"},{"label":"LED","content":[{"label":"Blue LED (PA8)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_0",0,9]},{"label":"Orange LED (PA9)","type":"dropdown","options":[["Off",0],["Debug heartbeat",1],["Caps Lock",2],["Fn layer",3],["Default layer 2",4]],"content":["id_hhkb_led_1",0,10]},{"label":"Show battery level on orange LED","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_led",0,46]},{"label":"Blink orange on low battery","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_low_battery_led",0,47]},{"label":"Blink blue while pairing","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_pairing_led",0,48]},{"label":"Blink blue for active profile","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_profile_led",0,49]}]},{"label":"Power","content":[{"label":"Power Saving Mode","type":"toggle","content":["id_hhkb_power_saving",0,29]},{"label":"Description","type":"label","content":["Powers down sensors, matrix scan, and LEDs when disconnected from USB host."]},{"label":"Sleep after inactivity (min, 0 disables)","type":"range","showIf":"{id_hhkb_hybrid} == 1","options":[0,60],"content":["id_hhkb_bt_sleep",0,40]},{"label":"Wake with matrix","type":"toggle","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_matrix_wake",0,41]},{"label":"Power off after sleep (minutes)","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","type":"dropdown","options":[["Never",0],["1",1],["3",3],["5",5],["10",10],["20",20],["30",30],["40",40],["50",50],["60",60]],"content":["id_hhkb_bt_deep_minutes",0,55]},{"label":"Sleep matrix scan rate (Hz)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1 && {id_hhkb_bt_matrix_wake} == 1","options":[["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]],"content":["id_hhkb_bt_sleep_hz",0,56]},{"label":"Battery level (%)","type":"label","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_battery_level",0,50]},{"label":"Show battery now","type":"button","showIf":"{id_hhkb_hybrid} == 1","content":["id_hhkb_bt_show_battery",0,51]},{"label":"PC5 short press (0–0.5 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["No action",0],["Show connected profile",1],["Show battery level",2],["Sleep",3],["Next Bluetooth profile",4],["Last Bluetooth profile / USB",5]],"content":["id_hhkb_bt_button_short",0,52]},{"label":"PC5 long press (2 s)","type":"dropdown","showIf":"{id_hhkb_hybrid} == 1","options":[["Power off (stock)",0],["Sleep",1],["Pair last Bluetooth profile",2]],"content":["id_hhkb_bt_button_long",0,53]}]},{"label":"Bluetooth","showIf":"{id_hhkb_hybrid} == 1","content":[{"label":"Hybrid support","type":"toggle","content":["id_hhkb_hybrid",0,44],"showIf":"{id_hhkb_hybrid} == 2"},{"label":"Select paired profile","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_slot",0,42]},{"label":"Start pairing (replaces selected profile)","type":"dropdown","options":[["Choose profile",0],["Profile 1",1],["Profile 2",2],["Profile 3",3],["Profile 4",4]],"content":["id_hhkb_bt_pair",0,43]}]},{"label":"SOCD","content":[{"label":"SOCD","type":"toggle","content":["id_socd_enabled",0,68]},{"label":"SOCD mode","type":"dropdown","showIf":"{id_socd_enabled} == 1","options":[["Last Input Priority",0],["Absolute Priority",1],["Neutral",2]],"content":["id_socd_mode",0,69]},{"label":"Vertical priority (W / S)","type":"dropdown","showIf":"{id_socd_enabled} == 1 && {id_socd_mode} == 1","options":[["W over S",0],["S over W",1]],"content":["id_socd_vertical",0,70]},{"label":"Horizontal priority (A / D)","type":"dropdown","showIf":"{id_socd_enabled} == 1 && {id_socd_mode} == 1","options":[["A over D",0],["D over A",1]],"content":["id_socd_horizontal",0,71]},{"label":"Switch delay (ms)","type":"range","showIf":"{id_socd_enabled} == 1","options":[0,31],"content":["id_socd_delay",0,72]}]},{"label":"Debug","content":[{"label":"__dmk_meta","type":"dropdown","options":[["@board|sensing=analog",0],["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms",1],["@ctrl|id=id_hhkb_quick_tap|scale=10|step=10|unit=ms",2],["@ctrl|id=id_hhkb_bt_sleep|scale=1|step=1|unit=min",3],["@ctrl|id=id_ec_curve_31|ui=slider_num",4],["@ctrl|id=id_ec_curve_32|ui=slider_num",5],["@ctrl|id=id_ec_curve_33|ui=slider_num",6],["@ctrl|id=id_ec_curve_depth|ui=slider_num",7],["@ctrl|id=id_ec_curve_smooth|ui=slider_num",8],["@ctrl|id=id_hhkb_actuation|ui=slider_num",9],["@ctrl|id=id_hhkb_classic_hysteresis|ui=slider_num",10],["@ctrl|id=id_hhkb_press|ui=slider_num",11],["@ctrl|id=id_hhkb_rt_release|ui=slider_num",12],["@ctrl|id=id_hhkb_bottom_dz|ui=slider_num",13],["@ctrl|id=id_hhkb_reset|ui=slider_num",14],["@ctrl|id=id_hhkb_bt_sleep_hz|ui=slider_num|unit=Hz",15],["@ctrl|id=id_socd_delay|unit=ms",16]],"content":["id_dia_metadata",255,255],"showIf":"{id_kbd_debug_analog} == 256"},{"label":"Firmware Version","type":"label","content":["id_hhkb_fw_version",0,28]},{"label":"Analog Matrix Diagnostics","type":"toggle","content":["id_kbd_debug_analog",0,19]},{"label":"USB Report Diagnostics","type":"toggle","content":["id_hhkb_debug_usb",0,62]},{"label":"VIA Telemetry Diagnostics","type":"toggle","content":["id_hhkb_debug_via",0,23]},{"label":"USB SOF phase lock (this session)","type":"toggle","content":["id_hhkb_sof_lock",0,61]},{"label":"Polling Rate Diagnostics","type":"toggle","content":["id_hhkb_debug_rate",0,24]},{"label":"Calibration Diagnostics","type":"toggle","content":["id_hhkb_debug_cal",0,25]},{"label":"EEPROM Write Diagnostics","type":"toggle","content":["id_hhkb_debug_eeprom",0,67]},{"label":"Reset and recovery","type":"label","content":["Erase DMK settings or return to Bank 1."]},{"label":"Arm reset / stock recovery","type":"toggle","content":["id_dmk_reset_arm",0,37]},{"label":"Erase DMK EEPROM and restart","type":"button","options":[1],"content":["id_dmk_reset_execute",0,38],"showIf":"{id_dmk_reset_arm} == 1"},{"label":"Return to stock Bank 1","type":"button","options":[1],"content":["id_hhkb_recovery_execute",0,64],"showIf":"{id_dmk_reset_arm} == 1"}]}]}],"layouts":{"labels":[["Layout","ANSI","JIS"]],"keymap":[["1,0\nesc\n\n0,0","1,3\n!\n1\n0,0","1,1\n@\n2\n0,0","1,2\n#\n3\n0,0","1,4\n$\n4\n0,0","1,5\n%\n5\n0,0","1,6\n^\n6\n0,0","1,7\n&\n7\n0,0","1,11\n*\n8\n0,0","1,8\n(\n9\n0,0","1,9\n)\n0\n0,0","1,10\n_\n-\n0,0","1,12\n+\n=\n0,0","1,14\n|\n\\\n0,0","1,13\n~\n`\n0,0"],[{"w":1.5},"2,0\nTab\n\n0,0","2,3\nQ\n\n0,0","2,1\nW\n\n0,0","2,2\nE\n\n0,0","2,4\nR\n\n0,0","2,5\nT\n\n0,0","2,7\nY\n\n0,0","2,11\nU\n\n0,0","2,8\nI\n\n0,0","2,9\nO\n\n0,0","2,10\nP\n\n0,0","2,12\n{\n[\n0,0","2,14\n}\n]\n0,0",{"w":1.5},"2,13\nDelete\n\n0,0"],[{"w":1.75},"3,0\nCtrl\n\n0,0","3,3\nA\n\n0,0","3,1\nS\n\n0,0","3,2\nD\n\n0,0","0,5\nF\n\n0,0","2,6\nG\n\n0,0","3,7\nH\n\n0,0","3,11\nJ\n\n0,0","3,8\nK\n\n0,0","3,9\nL\n\n0,0","3,10\n:\n;\n0,0","3,12\n\"\n'\n0,0",{"w":2.25},"3,14\nReturn\n\n0,0"],[{"w":2.25},"0,0\nShift\n\n0,0","0,1\nZ\n\n0,0","0,2\nX\n\n0,0","3,4\nC\n\n0,0","3,5\nV\n\n0,0","3,6\nB\n\n0,0","0,7\nN\n\n0,0","0,11\nM\n\n0,0","0,8\n\u003c\n,\n0,0","0,9\n>\n.\n0,0","0,12\n?\n/\n0,0",{"w":1.75},"0,14\nShift\n\n0,0","3,13\nFn\n\n0,0"],[{"x":1.5,"w":1},"0,3\nOption\n\n0,0",{"w":1.5},"0,4\n⌘\n\n0,0",{"w":6},"0,6\nSpace\n\n0,0",{"w":1.5},"0,10\n⌘\n\n0,0",{"w":1},"0,13\nOption\n\n0,0"],[{"y":1},"4,0\nEsc\n\n0,1","4,3\n1\n\n0,1","4,2\n2\n\n0,1","4,4\n3\n\n0,1","4,5\n4\n\n0,1","4,6\n5\n\n0,1","4,7\n6\n\n0,1","4,11\n7\n\n0,1","4,8\n8\n\n0,1","4,9\n9\n\n0,1","4,10\n0\n\n0,1","4,12\n-\n\n0,1","4,14\n^\n\n0,1","4,13\n¥\n\n0,1","2,13\nBackspace\n\n0,1"],[{"w":1.5},"2,0\nTab\n\n0,1","2,3\nQ\n\n0,1","2,2\nW\n\n0,1","2,4\nE\n\n0,1","2,5\nR\n\n0,1","2,6\nT\n\n0,1","2,7\nY\n\n0,1","2,11\nU\n\n0,1","2,8\nI\n\n0,1","2,9\nO\n\n0,1","2,10\nP\n\n0,1","2,12\n@\n\n0,1","2,14\n[\n\n0,1",{"x":0.25,"w":1.25,"h":2,"x2":-0.25,"w2":1.5,"h2":1},"0,13\nEnter\n\n0,1"],[{"w":1.75},"0,0\nCtrl\n\n0,1","0,3\nA\n\n0,1","0,2\nS\n\n0,1","0,4\nD\n\n0,1","0,5\nF\n\n0,1","0,6\nG\n\n0,1","0,7\nH\n\n0,1","0,11\nJ\n\n0,1","0,8\nK\n\n0,1","0,9\nL\n\n0,1","0,10\n;\n\n0,1","0,12\n:\n\n0,1","0,14\n]\n\n0,1"],[{"w":2},"3,0\nShift\n\n0,1","3,3\nZ\n\n0,1","3,2\nX\n\n0,1","3,4\nC\n\n0,1","3,5\nV\n\n0,1","3,6\nB\n\n0,1","3,7\nN\n\n0,1","3,11\nM\n\n0,1","3,8\n,\n\n0,1","3,9\n.\n\n0,1","3,10\n/\n\n0,1","3,12\nRo\n\n0,1","3,14\n↑\n\n0,1","3,13\nShift\n\n0,1"],["4,1\nFn\n\n0,1",{"x":0.25},"1,1\n半/全\n\n0,1","1,3\nGUI\n\n0,1","0,1\nAlt\n\n0,1","3,1\nMuhenkan\n\n0,1",{"w":2.5},"1,6\nSpace\n\n0,1","1,11\nHenkan\n\n0,1","1,8\nKana\n\n0,1","1,9\nAlt\n\n0,1","1,10\nFn\n\n0,1",{"x":0.25},"1,12\n←\n\n0,1","1,14\n↓\n\n0,1","1,13\n→\n\n0,1"]]}}</script>
+<!--
+  Embedded lzma v2.3.2 decoder-only (https://github.com/LZMA-JS/LZMA-JS)
+  Licensed under MIT:
+© 2016 Nathan Rugg <nmrugg@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+  Embedded xz-decompress v0.2.3 (https://github.com/httptoolkit/xz-decompress)
+  Licensed under MIT (contains xzwasm MIT, walloc MIT, xz-embedded Public Domain)
+-->
+<script id="lzmaDecoderScript">
+var e=function(){"use strict";function r(e,r){postMessage({action:nr,cbn:r,result:e})}function o(e){var r=[];return r[e-1]=void 0,r}function n(e,r){return i(e[0]+r[0],e[1]+r[1])}function t(e,r){var o,n;return e[0]==r[0]&&e[1]==r[1]?0:(o=0>e[1],n=0>r[1],o&&!n?-1:!o&&n?1:d(e,r)[1]<0?-1:1)}function i(e,r){var o,n;for(r%=0x10000000000000000,e%=0x10000000000000000,o=r%ir,n=Math.floor(e/ir)*ir,r=r-o+n,e=e-n+o;0>e;)e+=ir,r-=ir;for(;e>4294967295;)e-=ir,r+=ir;for(r%=0x10000000000000000;r>0x7fffffff00000000;)r-=0x10000000000000000;for(;-0x8000000000000000>r;)r+=0x10000000000000000;return[e,r]}function u(e){return e>=0?[e,0]:[e+ir,-ir]}function s(e){return e[0]>=2147483648?~~Math.max(Math.min(e[0]-ir,2147483647),-2147483648):~~Math.max(Math.min(e[0],2147483647),-2147483648)}function d(e,r){return i(e[0]-r[0],e[1]-r[1])}function c(e,r){return e.ab=r,e.cb=0,e.O=r.length,e}function m(e){return e.cb>=e.O?-1:255&e.ab[e.cb++]}function a(e){return e.ab=o(32),e.O=0,e}function _(e){var r=e.ab;return r.length=e.O,r}function f(e,r,o,n){p(r,o,e.ab,e.O,n),e.O+=n}function p(e,r,o,n,t){for(var i=0;t>i;++i)o[n+i]=e[r+i]}function D(e,r,o){var n,t,i,s,d="",c=[];for(t=0;5>t;++t){if(i=m(r),-1==i)throw Error("truncated input");c[t]=i<<24>>24}if(n=N({}),!z(n,c))throw Error("corrupted input");for(t=0;64>t;t+=8){if(i=m(r),-1==i)throw Error("truncated input");i=i.toString(16),1==i.length&&(i="0"+i),d=i+""+d}/^0+$|^f+$/i.test(d)?e.N=ur:(s=parseInt(d,16),e.N=s>4294967295?ur:u(s)),e.Q=B(n,r,o,e.N)}function l(e,r){return e.S=a({}),D(e,c({},r),e.S),e}function g(e,r,o){var n=e.D-r-1;for(0>n&&(n+=e.c);0!=o;--o)n>=e.c&&(n=0),e.x[e.D++]=e.x[n++],e.D>=e.c&&w(e)}function v(e,r){(null==e.x||e.c!=r)&&(e.x=o(r)),e.c=r,e.D=0,e.w=0}function w(e){var r=e.D-e.w;r&&(f(e.V,e.x,e.w,r),e.D>=e.c&&(e.D=0),e.w=e.D)}function R(e,r){var o=e.D-r-1;return 0>o&&(o+=e.c),e.x[o]}function h(e,r){e.x[e.D++]=r,e.D>=e.c&&w(e)}function P(e){w(e),e.V=null}function C(e){return e-=2,4>e?e:3}function S(e){return 4>e?0:10>e?e-3:e-6}function M(e,r){return e.h=r,e.bb=null,e.X=1,e}function L(e){if(!e.X)throw Error("bad state");if(e.bb)throw Error("No encoding");return y(e),e.X}function y(e){var r=I(e.h);if(-1==r)throw Error("corrupted input");e.$=ur,e.Z=e.h.d,(r||t(e.h.U,sr)>=0&&t(e.h.d,e.h.U)>=0)&&(w(e.h.b),P(e.h.b),e.h.a.K=null,e.X=0)}function B(e,r,o,n){return e.a.K=r,P(e.b),e.b.V=o,b(e),e.f=0,e.l=0,e.T=0,e.R=0,e._=0,e.U=n,e.d=sr,e.I=0,M({},e)}function I(e){var r,o,i,d,c,m;if(m=s(e.d)&e.P,Q(e.a,e.q,(e.f<<4)+m)){if(Q(e.a,e.E,e.f))i=0,Q(e.a,e.s,e.f)?(Q(e.a,e.u,e.f)?(Q(e.a,e.r,e.f)?(o=e._,e._=e.R):o=e.R,e.R=e.T):o=e.T,e.T=e.l,e.l=o):Q(e.a,e.n,(e.f<<4)+m)||(e.f=7>e.f?9:11,i=1),i||(i=x(e.o,e.a,m)+2,e.f=7>e.f?8:11);else if(e._=e.R,e.R=e.T,e.T=e.l,i=2+x(e.C,e.a,m),e.f=7>e.f?7:10,c=q(e.j[C(i)],e.a),c>=4){if(d=(c>>1)-1,e.l=(2|1&c)<<d,14>c)e.l+=J(e.J,e.l-c-1,e.a,d);else if(e.l+=U(e.a,d-4)<<4,e.l+=F(e.t,e.a),0>e.l)return-1==e.l?1:-1}else e.l=c;if(t(u(e.l),e.d)>=0||e.l>=e.m)return-1;g(e.b,e.l,i),e.d=n(e.d,u(i)),e.I=R(e.b,0)}else r=Z(e.k,s(e.d),e.I),e.I=7>e.f?T(r,e.a):$(r,e.a,R(e.b,e.l)),h(e.b,e.I),e.f=S(e.f),e.d=n(e.d,dr);return 0}function N(e){e.b={},e.a={},e.q=o(192),e.E=o(12),e.s=o(12),e.u=o(12),e.r=o(12),e.n=o(192),e.j=o(4),e.J=o(114),e.t=K({},4),e.C=G({}),e.o=G({}),e.k={};for(var r=0;4>r;++r)e.j[r]=K({},6);return e}function b(e){e.b.w=0,e.b.D=0,X(e.q),X(e.n),X(e.E),X(e.s),X(e.u),X(e.r),X(e.J),H(e.k);for(var r=0;4>r;++r)X(e.j[r].B);A(e.C),A(e.o),X(e.t.B),V(e.a)}function z(e,r){var o,n,t,i,u,s,d;if(5>r.length)return 0;for(d=255&r[0],t=d%9,s=~~(d/9),i=s%5,u=~~(s/5),o=0,n=0;4>n;++n)o+=(255&r[1+n])<<8*n;return o>99999999||!W(e,t,i,u)?0:O(e,o)}function O(e,r){return 0>r?0:(e.z!=r&&(e.z=r,e.m=Math.max(e.z,1),v(e.b,Math.max(e.m,4096))),1)}function W(e,r,o,n){if(r>8||o>4||n>4)return 0;E(e.k,o,r);var t=1<<n;return k(e.C,t),k(e.o,t),e.P=t-1,1}function k(e,r){for(;r>e.e;++e.e)e.G[e.e]=K({},3),e.H[e.e]=K({},3)}function x(e,r,o){if(!Q(r,e.M,0))return q(e.G[o],r);var n=8;return n+=Q(r,e.M,1)?8+q(e.L,r):q(e.H[o],r)}function G(e){return e.M=o(2),e.G=o(16),e.H=o(16),e.L=K({},8),e.e=0,e}function A(e){X(e.M);for(var r=0;e.e>r;++r)X(e.G[r].B),X(e.H[r].B);X(e.L.B)}function E(e,r,n){var t,i;if(null==e.F||e.g!=n||e.y!=r)for(e.y=r,e.Y=(1<<r)-1,e.g=n,i=1<<e.g+e.y,e.F=o(i),t=0;i>t;++t)e.F[t]=j({})}function Z(e,r,o){return e.F[((r&e.Y)<<e.g)+((255&o)>>>8-e.g)]}function H(e){var r,o;for(o=1<<e.g+e.y,r=0;o>r;++r)X(e.F[r].v)}function T(e,r){var o=1;do o=o<<1|Q(r,e.v,o);while(256>o);return o<<24>>24}function $(e,r,o){var n,t,i=1;do if(t=o>>7&1,o<<=1,n=Q(r,e.v,(1+t<<8)+i),i=i<<1|n,t!=n){for(;256>i;)i=i<<1|Q(r,e.v,i);break}while(256>i);return i<<24>>24}function j(e){return e.v=o(768),e}function K(e,r){return e.A=r,e.B=o(1<<r),e}function q(e,r){var o,n=1;for(o=e.A;0!=o;--o)n=(n<<1)+Q(r,e.B,n);return n-(1<<e.A)}function F(e,r){var o,n,t=1,i=0;for(n=0;e.A>n;++n)o=Q(r,e.B,t),t<<=1,t+=o,i|=o<<n;return i}function J(e,r,o,n){var t,i,u=1,s=0;for(i=0;n>i;++i)t=Q(o,e,r+u),u<<=1,u+=t,s|=t<<i;return s}function Q(e,r,o){var n,t=r[o];return n=(e.i>>>11)*t,(-2147483648^n)>(-2147483648^e.p)?(e.i=n,r[o]=t+(2048-t>>>5)<<16>>16,-16777216&e.i||(e.p=e.p<<8|m(e.K),e.i<<=8),0):(e.i-=n,e.p-=n,r[o]=t-(t>>>5)<<16>>16,-16777216&e.i||(e.p=e.p<<8|m(e.K),e.i<<=8),1)}function U(e,r){var o,n,t=0;for(o=r;0!=o;--o)e.i>>>=1,n=e.p-e.i>>>31,e.p-=e.i&n-1,t=t<<1|1-n,-16777216&e.i||(e.p=e.p<<8|m(e.K),e.i<<=8);return t}function V(e){e.p=0,e.i=-1;for(var r=0;5>r;++r)e.p=e.p<<8|m(e.K)}function X(e){for(var r=e.length-1;r>=0;--r)e[r]=1024}function Y(e){for(var r,o,n,t=0,i=0,u=e.length,s=[],d=[];u>t;++t,++i){if(r=255&e[t],128&r)if(192==(224&r)){if(t+1>=u)return e;if(o=255&e[++t],128!=(192&o))return e;d[i]=(31&r)<<6|63&o}else{if(224!=(240&r))return e;if(t+2>=u)return e;if(o=255&e[++t],128!=(192&o))return e;if(n=255&e[++t],128!=(192&n))return e;d[i]=(15&r)<<12|(63&o)<<6|63&n}else{if(!r)return e;d[i]=r}16383==i&&(s.push(String.fromCharCode.apply(String,d)),i=-1)}return i>0&&(d.length=i,s.push(String.fromCharCode.apply(String,d))),s.join("")}function er(e){return e[1]+e[0]}function rr(e,o,n){function t(){try{for(var e,r=0,u=(new Date).getTime();L(c.d.Q);)if(++r%1e3==0&&(new Date).getTime()-u>200)return s&&(i=er(c.d.Q.h.d)/d,n(i)),tr(t,0),0;n(1),e=Y(_(c.d.S)),tr(o.bind(null,e),0)}catch(m){o(null,m)}}var i,u,s,d,c={},m=void 0===o&&void 0===n;if("function"!=typeof o&&(u=o,o=n=0),n=n||function(e){return void 0!==u?r(s?e:-1,u):void 0},o=o||function(e,r){return void 0!==u?postMessage({action:or,cbn:u,result:e,error:r}):void 0},m){for(c.d=l({},e);L(c.d.Q););return Y(_(c.d.S))}try{c.d=l({},e),d=er(c.d.N),s=d>-1,n(0)}catch(a){return o(null,a)}tr(t,0)}var or=2,nr=3,tr="function"==typeof setImmediate?setImmediate:setTimeout,ir=4294967296,ur=[4294967295,-ir],sr=[0,0],dr=[1,0];return"undefined"==typeof onmessage||"undefined"!=typeof window&&void 0!==window.document||!function(){onmessage=function(r){r&&r.W&&r.W.action==or&&e.decompress(r.W.W,r.W.cbn)}}(),{decompress:rr}}();this.LZMA=this.LZMA_WORKER=e;
+</script>
+<script id="xzDecoderScript">
+/*!
+ * Based on xzwasm (c) Steve Sanderson. License: MIT - https://github.com/SteveSanderson/xzwasm
+ * Contains xz-embedded by Lasse Collin and Igor Pavlov. License: Public domain - https://tukaani.org/xz/embedded.html
+ * and walloc (c) 2020 Igalia, S.L. License: MIT - https://github.com/wingo/walloc
+ */
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(typeof exports === 'object' && typeof module === 'object')
+		module.exports = factory(require("stream/web"));
+	else if(typeof define === 'function' && define.amd)
+		define(["stream/web"], factory);
+	else if(typeof exports === 'object')
+		exports["xz-decompress"] = factory(require("stream/web"));
+	else
+		root["xz-decompress"] = factory(root["stream/web"]);
+})(this, (__WEBPACK_EXTERNAL_MODULE__2__) => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	"use strict";
+/******/ 	var __webpack_modules__ = ([
+/* 0 */,
+/* 1 */
+/***/ ((module) => {
+
+module.exports = "data:application/wasm;base64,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ACABQX9qIgENAAsgAkJ/hSECCyACC8oQAgx/An4CQAJAIAAoAiRFDQAgACgCACECDAELQQAhAiAAQQA6ACggAEIANwMAIABCADcDGCAAQcgAakEAQeQAEIaAgIAAGiAAQawBakEMNgIACyAAIAEoAgQiAzYCECAAQeAAaiEEIABByABqIQUgAEG2AWohBiAAQbABaiEHIABBqAFqIQggASgCECEJAkACQAJAAkADQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQCACDgoBAgAEBQYHCAkKDwsgASgCACEKIAAoAqgBIQIgACgCrAEhCyABKAIEIQwgASgCCCENDAILIAcgACgCqAEiDGogASgCACABKAIEIgJqIAEoAgggAmsiAiAAKAKsASAMayIMIAIgDEkbIgIQh4CAgAAaIAEgASgCBCACajYCBEEAIQwgAEEAIAAoAqgBIAJqIgIgAiAAKAKsASILRhs2AqgBIAIgC0cNESAAQQE2AgACQCAHQaiIgIAAQQYQhICAgABFDQBBBSEMDBILIAZBAkEAEI2AgIAAIAAoALgBRw0QQQYhDCAGLQAADREgACAALQC3ASICNgIgIAJBBEsNEUEBIAJ0QRNxRQ0RCyABKAIEIgwgASgCCCINRg0OAkAgASgCACIKIAxqLQAAIgsNACAAIAw2AhAgASAMQQFqNgIEQQYhAgwMC0EAIQIgAEEANgKoASAAQQI2AgAgACALQQJ0QQRqIgs2AqwBIAAgCzYCQAsgByACaiAKIAxqIA0gDGsiDCALIAJrIgIgDCACSRsiAhCHgICAABogASABKAIEIAJqNgIEQQAhDCAAQQAgACgCqAEgAmoiAiACIAAoAqwBIgtGGzYCqAEgAiALRw0PIAAgAkF8aiICNgKsAUEHIQwgByACQQAQjYCAgAAgByAAKAKsASICaigAAEcNDyAAQQI2AqgBIAAtALEBIgtBP3ENDAJAAkAgC0HAAHFFDQAgACAHIAggAhCRgICAAEEBRw0RIAAgACkDCDcDMCAAKAKsASECIAAtALEBIQsMAQsgAEJ/NwMwC0J/IQ4CQCALwEF/Sg0AIAAgByAIIAIQkYCAgABBAUcNECAAKAKsASECIAApAwghDgsgACAONwM4IAIgACgCqAEiC2tBAkkNDyAAIAtBAWoiCjYCqAEgCCALakEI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AA8LIAEgA0EBaiIFNgIEAkAgASgCACADai0AACAAKQMYIAAoAgQiA62Ip0H/AXFGDQBBBw8LIAAgA0EIaiIGNgIEIAUhAyAGIAJJDQALIABBADYCBCAAQgA3AxhBAQtvAQF/QQchAQJAIABBugFqLwAAQdm0AUcNACAAQbQBakEGQQAQjYCAgAAgAEGwAWooAABHDQAgAEGAAWopAwBCAoggADUAtAFSDQAgAEG4AWotAAANAEEBQQcgACgCICAAQbkBai0AAEYbIQELIAELwAIBA38CQAJAAkAgACgCJA0AIABBADoAKCAAQQA2AgBBASECDAELAkAgACgCAEEKRw0AQQAhAwwCC0ECIQMMAQtBASEDCwJAAkADQAJAAkACQAJAIAMOAwABAwMLIAEoAgQiAyABKAIIIgRGDQQgASgCACEFAkADQCAFIANqLQAADQEgASADQQFqIgM2AgQgACAAKAIEQQFqQQNxNgIEIAQgA0YNBgwACwsCQCAAKAIERQ0AQQcPCyAAKAIkRQ0BIABBADoAKCAAQQA2AgBBASEDDAMLIABCADcDGCAAQQA2AgQgAEHIAGpBAEHkABCGgICAABogAEGsAWpBDDYCAAtBAiEDDAELIAAgARCQgICAACIDQQFHDQIgAEEKNgIAQQAhAwwACwsCQCACDQBBAA8LQQdBASAAKAIEGyEDCyADC3UBAX8CQEG4CRCAgICAACICRQ0AIAIgADYCJCACIAAgARCbgICAACIANgKwCQJAIABFDQAgAkEAOgAoIAJCADcDACACQgA3AxggAkHIAGpBAEHkABCGgICAABogAkGsAWpBDDYCACACDwsgAhCCgICAAAtBAAseAAJAIABFDQAgACgCsAkQnYCAgAAgABCCgICAAAsL3RABCn8gAEHo3QFqIQIgAEHUAGohAyAAQRxqIgRBCGohBQJAAkADQCAAKAJAIQYCQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkAgASgCBCIHIAEoAghJDQAgBkEHRg0BDBELIAYOCQECAwQFBgcACQ4LIAAoAkwhBgwHC0EBIQYgASAHQQFqNgIEIAEoAgAgB2otAAAiB0UNCAJAAkAgB0HfAUsNACAHQQFHDQELIABBgAI7AVACQCAAKAI8DQAgACABKAIMIAEoAhAiBmo2AhggACABKAIUIAZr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";
+
+/***/ }),
+/* 2 */
+/***/ ((module) => {
+
+module.exports = __WEBPACK_EXTERNAL_MODULE__2__;
+
+/***/ })
+/******/ 	]);
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __webpack_require__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			// no module.id needed
+/******/ 			// no module.loaded needed
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	/* webpack/runtime/define property getters */
+/******/ 	(() => {
+/******/ 		// define getter functions for harmony exports
+/******/ 		__webpack_require__.d = (exports, definition) => {
+/******/ 			for(var key in definition) {
+/******/ 				if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 					Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
+/******/ 				}
+/******/ 			}
+/******/ 		};
+/******/ 	})();
+/******/ 	
+/******/ 	/* webpack/runtime/hasOwnProperty shorthand */
+/******/ 	(() => {
+/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
+/******/ 	})();
+/******/ 	
+/******/ 	/* webpack/runtime/make namespace object */
+/******/ 	(() => {
+/******/ 		// define __esModule on exports
+/******/ 		__webpack_require__.r = (exports) => {
+/******/ 			if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
+/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+/******/ 			}
+/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 		};
+/******/ 	})();
+/******/ 	
+/************************************************************************/
+var __webpack_exports__ = {};
+// This entry need to be wrapped in an IIFE because it need to be isolated against other modules in the chunk.
+(() => {
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   XzReadableStream: () => (/* binding */ XzReadableStream)
+/* harmony export */ });
+/* harmony import */ var _dist_native_xz_decompress_wasm__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1);
+
+
+const ReadableStream = globalThis.ReadableStream
+    // Node < 18 support web streams, but it's not available as a global, so we need to require it.
+    // This won't be reached in modern browsers, and bundlers will ignore due to 'browser' field in package.json:
+    || (__webpack_require__(2).ReadableStream);
+
+const XZ_OK = 0;
+const XZ_STREAM_END = 1;
+
+class XzContext {
+    constructor(moduleInstance) {
+        this.exports = moduleInstance.exports;
+        this.memory = this.exports.memory;
+        this.ptr = this.exports.create_context();
+        this._refresh();
+        this.bufSize = this.mem32[0];
+        this.inStart = this.mem32[1] - this.ptr;
+        this.inEnd = this.inStart + this.bufSize;
+        this.outStart = this.mem32[4] - this.ptr;
+    }
+
+    supplyInput(sourceDataUint8Array) {
+        this._refresh();
+        const inBuffer = this.mem8.subarray(this.inStart, this.inEnd);
+        inBuffer.set(sourceDataUint8Array, 0);
+        this.exports.supply_input(this.ptr, sourceDataUint8Array.byteLength);
+        this._refresh();
+    }
+
+    getNextOutput() {
+        const result = this.exports.get_next_output(this.ptr);
+        this._refresh();
+        if (result !== XZ_OK && result !== XZ_STREAM_END) {
+            throw new Error(`get_next_output failed with error code ${result}`);
+        }
+        const outChunk = this.mem8.slice(this.outStart, this.outStart + /* outPos */ this.mem32[5]);
+        return { outChunk, finished: result === XZ_STREAM_END };
+    }
+
+    needsMoreInput() {
+        return /* inPos */ this.mem32[2] === /* inSize */ this.mem32[3];
+    }
+
+    outputBufferIsFull() {
+        return /* outPos */ this.mem32[5] === this.bufSize;
+    }
+
+    resetOutputBuffer() {
+        this.outPos = this.mem32[5] = 0;
+    }
+
+    dispose() {
+        this.exports.destroy_context(this.ptr);
+        this.exports = null;
+    }
+
+    _refresh() {
+        if (this.memory.buffer !== this.mem8?.buffer) {
+            this.mem8 = new Uint8Array(this.memory.buffer, this.ptr);
+            this.mem32 = new Uint32Array(this.memory.buffer, this.ptr);
+        }
+    }
+}
+
+// Simple mutex to serialize context creation and prevent resource exhaustion
+class ContextMutex {
+    constructor() {
+        this.locked = false;
+        this.waitQueue = [];
+    }
+
+    async acquire() {
+        if (!this.locked) {
+            this.locked = true;
+            return;
+        }
+
+        // Wait in queue
+        return new Promise((resolve) => {
+            this.waitQueue.push(resolve);
+        });
+    }
+
+    release() {
+        if (this.waitQueue.length > 0) {
+            const next = this.waitQueue.shift();
+            next();
+        } else {
+            this.locked = false;
+        }
+    }
+}
+
+class XzReadableStream extends ReadableStream {
+    static _moduleInstancePromise;
+    static _moduleInstance;
+    static _contextMutex = new ContextMutex();
+
+    static async _getModuleInstance() {
+        const base64Wasm = _dist_native_xz_decompress_wasm__WEBPACK_IMPORTED_MODULE_0__.replace('data:application/wasm;base64,', '');
+        const wasmBytes = Uint8Array.from(atob(base64Wasm), c => c.charCodeAt(0)).buffer;
+        const wasmOptions = {};
+        const module = await WebAssembly.instantiate(wasmBytes, wasmOptions);
+        XzReadableStream._moduleInstance = module.instance;
+    }
+
+    constructor(compressedStream) {
+        let xzContext;
+        let unconsumedInput = null;
+        const compressedReader = compressedStream.getReader();
+
+        super({
+            async start(controller) {
+                await XzReadableStream._contextMutex.acquire();
+
+                try {
+                    if (!XzReadableStream._moduleInstance) {
+                        await (XzReadableStream._moduleInstancePromise || (XzReadableStream._moduleInstancePromise = XzReadableStream._getModuleInstance()));
+                    }
+                    xzContext = new XzContext(XzReadableStream._moduleInstance);
+                } catch (error) {
+                    XzReadableStream._contextMutex.release();
+                    throw error;
+                }
+            },
+
+            async pull(controller) {
+                try {
+                    if (xzContext.needsMoreInput()) {
+                        if (unconsumedInput === null || unconsumedInput.byteLength === 0) {
+                            const { done, value } = await compressedReader.read();
+                            if (!done) {
+                                unconsumedInput = value;
+                            }
+                        }
+                        const nextInputLength = Math.min(xzContext.bufSize, unconsumedInput.byteLength);
+                        xzContext.supplyInput(unconsumedInput.subarray(0, nextInputLength));
+                        unconsumedInput = unconsumedInput.subarray(nextInputLength);
+                    }
+
+                    const nextOutputResult = xzContext.getNextOutput();
+                    controller.enqueue(nextOutputResult.outChunk);
+                    xzContext.resetOutputBuffer();
+
+                    if (nextOutputResult.finished) {
+                        xzContext.dispose();
+                        XzReadableStream._contextMutex.release();
+                        controller.close();
+                    }
+                } catch (error) {
+                    if (xzContext) {
+                        xzContext.dispose();
+                    }
+                    XzReadableStream._contextMutex.release();
+                    throw error;
+                }
+            },
+            cancel() {
+                try {
+                    if (xzContext) {
+                        xzContext.dispose();
+                    }
+                    return compressedReader.cancel();
+                } finally {
+                    XzReadableStream._contextMutex.release();
+                }
+            }
+        });
+    }
+}
+
+})();
+
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+</script>
 <script>
 // --- VIA v3 & DMK Console WebHID Protocol (no external dependencies) ---
 const VIA_UP = 0xFF60, VIA_U = 0x61;
@@ -843,8 +1152,14 @@ const VIA_CMD = {
   MACRO_SIZE: 0x0D,
   MACRO_GET: 0x0E,
   MACRO_SET: 0x0F,
-  LAYER_COUNT: 0x11
+  LAYER_COUNT: 0x11,
+  GET_ENCODER: 0x14,
+  SET_ENCODER: 0x15
 };
+const VIAL_CMD = {PREFIX: 0xFE, VERSION: 0x00, DEFINITION_SIZE: 0x01,
+  DEFINITION_PAGE: 0x02, GET_ENCODER: 0x03, SET_ENCODER: 0x04, DYNAMIC_ENTRY: 0x0D};
+const COMBO = {prefix: VIAL_CMD.PREFIX, command: VIAL_CMD.DYNAMIC_ENTRY, count: 0, read: 3, write: 4};
+let vialDecoderPromise = null;
 
 const BUILTIN_MENUS = {
   qmk_backlight: {
@@ -886,7 +1201,7 @@ const BUILTIN_MENUS = {
 const state = {
   viaDev: null,
   conDev: null,
-  viaIds: null,
+  keyboard: null, // One protocol session per physical connection.
   def: null,
   board: { sensing: "digital", caps: new Set() },
   ctrlMeta: new Map(), // id -> { unit, scale, step, ui, req }
@@ -902,7 +1217,9 @@ const state = {
   layerCount: 4,
   activeLayer: 0,
   selectedKey: null, // { r, c }
+  selectedEncoder: null, // { id, clockwise }
   keymap: new Map(), // "layer:r,c" -> uint16
+  encoderMap: new Map(), // "layer:id:clockwise" -> uint16
   macroCount: 16,
   macros: Array(16).fill("")
 };
@@ -920,7 +1237,6 @@ function isDemoProfile() {
   return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
 }
 function recordConsoleLine(line) {
-  consoleLines.push(line);
   logConsole(line);
 }
 function emitDemoLine(line) {
@@ -958,6 +1274,7 @@ function simulateButtonCommand(id) {
   }
 }
 function logConsole(line) {
+  consoleLines.push(line);
   const pre = $("consoleOut");
   const atBottom = pre.scrollHeight - pre.clientHeight - pre.scrollTop < 12;
   pre.textContent += line + "\n";
@@ -973,104 +1290,343 @@ function findChannels(dev, up, usage) {
   return null;
 }
 
-let viaWait = null;
-let viaQueue = Promise.resolve();
-function viaCommand(bytes, timeout = 1500, active) {
-  const result = viaQueue.then(() => !active || active() ? exchangeVia(bytes, timeout) : null);
-  viaQueue = result.catch(() => {});
-  return result;
+// --- Raw HID transport (shared by VIA, Vial and DMK) ---
+class HidTransport {
+  constructor(device, channels) {
+    if (!channels) throw Error("Keyboard has no VIA HID channel.");
+    this.device = device;
+    this.channels = channels;
+    this.queue = Promise.resolve();
+    this.pending = null;
+    this.closed = false;
+    this.onReport = (event) => {
+      if (!this.closed && event.reportId === this.channels.input && this.pending) {
+        this.pending.resolve(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength).slice());
+      }
+    };
+    device.addEventListener("inputreport", this.onReport);
+  }
+  assertOpen() {
+    if (this.closed || !this.device.opened) throw Error("VIA device not connected");
+  }
+  request(bytes, timeout = 1500, active) {
+    const packet = Uint8Array.from(bytes);
+    const result = this.queue.then(() => {
+      if (active && !active()) return null;
+      this.assertOpen();
+      return this.exchange(packet, timeout);
+    });
+    this.queue = result.catch(() => {});
+    return result;
+  }
+  async exchange(bytes, timeout) {
+    if (bytes.length > 32) throw Error("VIA report is too long.");
+    const packet = new Uint8Array(32);
+    packet.set(bytes);
+    let timer;
+    const reply = new Promise((resolve, reject) => {
+      this.pending = {resolve, reject};
+      timer = setTimeout(() => reject(Error("VIA timeout")), timeout);
+    });
+    try {
+      const [, response] = await Promise.all([
+        Promise.resolve().then(() => { this.assertOpen(); return this.device.sendReport(this.channels.output, packet); }), reply
+      ]);
+      this.assertOpen();
+      return response;
+    } finally {
+      clearTimeout(timer);
+      this.pending = null;
+    }
+  }
+  dispose() {
+    if (this.closed) return;
+    this.closed = true;
+    this.device.removeEventListener("inputreport", this.onReport);
+    this.pending?.reject(Error("VIA device not connected"));
+  }
 }
-async function exchangeVia(bytes, timeout) {
-  if (!state.viaDev?.opened || !state.viaIds) throw Error("VIA device not connected");
-  if (bytes.length > 32) throw Error("VIA report is too long.");
-  const pkt = Uint8Array.from([...bytes, ...Array(32 - bytes.length).fill(0)]);
-  let timer;
-  const p = new Promise((resolve, reject) => {
-    viaWait = resolve;
-    timer = setTimeout(() => { viaWait = null; reject(Error("VIA timeout")); }, timeout);
+
+// --- Protocol API: Vial extends the VIA-compatible command set ---
+function checkedReply(reply, command, minLength, message) {
+  if (!reply || reply.length < minLength || reply[0] !== command) throw Error(message);
+  return reply;
+}
+function uint16BE(bytes, offset) { return (bytes[offset] << 8) | bytes[offset + 1]; }
+function pack16BE(value) { return [(value >> 8) & 255, value & 255]; }
+function vialUint32(reply) {
+  if (!reply || reply.length < 4) throw Error("Invalid Vial response.");
+  return new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
+}
+class KeyboardSession {
+  constructor(transport) {
+    this.transport = transport;
+    this.device = transport.device;
+    this.protocol = {via: 0, vial: 0};
+    // Preserve the original DMK VID fallback until definitions advertise paging explicitly.
+    this.capabilities = {vial: false, onboardDefinition: false, pagedMatrix: this.device.vendorId === 0xCAFE, combos: null};
+  }
+  request(bytes, timeout, active) { return this.transport.request(bytes, timeout, active); }
+  async via(command, args = [], minLength = 1, message = `VIA command 0x${command.toString(16)} failed.`) {
+    return checkedReply(await this.request([command, ...args]), command, minLength, message);
+  }
+  vial(command, args = [], timeout) { return this.request([VIAL_CMD.PREFIX, command, ...args], timeout); }
+  async negotiate() {
+    this.protocol.via = uint16BE(await this.via(VIA_CMD.PROTO, [], 3), 1);
+    if (this.protocol.via === 9) {
+      this.protocol.vial = vialUint32(await this.vial(VIAL_CMD.VERSION));
+      if (this.protocol.vial < 1 || this.protocol.vial > 6) throw Error("Unsupported Vial protocol.");
+      Object.assign(this.capabilities, {vial: true, onboardDefinition: true, pagedMatrix: false});
+    } else if (this.protocol.via < 11) throw Error("DIA requires VIA v3 or Vial firmware.");
+    return this.protocol;
+  }
+  async getKeycode(layer, row, col) {
+    return uint16BE(await this.via(VIA_CMD.GET_KEYCODE, [layer, row, col], 6, "Keycode read was not acknowledged."), 4);
+  }
+  async setKeycode(layer, row, col, code) {
+    await this.via(VIA_CMD.SET_KEYCODE, [layer, row, col, ...pack16BE(code)], 6, "Keycode write was not acknowledged.");
+    return code;
+  }
+  async getEncoder(layer, id, clockwise) {
+    if (this.capabilities.vial) {
+      const reply = await this.vial(VIAL_CMD.GET_ENCODER, [layer, id]);
+      if (reply.length < 4) throw Error("Invalid Vial encoder reply.");
+      return uint16BE(reply, clockwise ? 2 : 0);
+    }
+    return uint16BE(await this.via(VIA_CMD.GET_ENCODER, [layer, id, Number(clockwise)], 6, "VIA encoder read was not acknowledged."), 4);
+  }
+  async setEncoder(layer, id, clockwise, code) {
+    const args = [layer, id, Number(clockwise), ...pack16BE(code)];
+    if (this.capabilities.vial) await this.vial(VIAL_CMD.SET_ENCODER, args);
+    else await this.via(VIA_CMD.SET_ENCODER, args, 1, "VIA encoder write was not acknowledged.");
+    const actual = await this.getEncoder(layer, id, clockwise);
+    if (actual !== code) throw Error(`Keyboard kept ${fmtKeycode(actual)} instead of ${fmtKeycode(code)} for encoder ${id} ${clockwise ? "CW" : "CCW"}.`);
+    return actual;
+  }
+  async combo(operation, args = [], timeout) {
+    const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [operation, ...args], timeout);
+    return checkedReply(reply, 0, operation === COMBO.read ? 11 : operation === COMBO.count ? 2 : 1,
+      "This firmware does not support the requested combo operation.");
+  }
+  async probeCombos() {
+    try {
+      const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [COMBO.count], 450);
+      this.capabilities.combos = reply[0] === 0 && reply.length >= 2 ? reply[1] : 0;
+    }
+    catch (_) { this.capabilities.combos = null; }
+    return this.capabilities.combos;
+  }
+  async readMatrix({rows, cols}, active) {
+    const bytes = Math.ceil(cols / 8);
+    const vial = this.capabilities.vial;
+    const start = vial ? 2 : 3;
+    const perReport = Math.floor((vial ? 30 : 28) / bytes);
+    if (!perReport) throw Error("Matrix exceeds a VIA report.");
+    if (rows > perReport && !this.capabilities.pagedMatrix) throw Error("This keyboard does not expose a paged DMK matrix.");
+    const matrix = new Uint8Array(rows * cols);
+    for (let offset = 0; offset < rows; offset += perReport) {
+      const reply = await this.request(vial ? [VIA_CMD.GET_KEYBOARD_VALUE, 3] : [VIA_CMD.GET_KEYBOARD_VALUE, 3, offset], 1500, active);
+      if (!reply || (active && !active())) return null;
+      const count = Math.min(perReport, rows - offset);
+      if (reply[0] !== VIA_CMD.GET_KEYBOARD_VALUE || reply[1] !== 3 || reply.length < start + count * bytes)
+        throw Error("Keyboard matrix is unavailable.");
+      for (let r = 0; r < count; r++) for (let c = 0; c < cols; c++) {
+        const index = start + r * bytes + bytes - 1 - (c >> 3);
+        matrix[(offset + r) * cols + c] = Number(Boolean(reply[index] & (1 << (c & 7))));
+      }
+    }
+    return matrix;
+  }
+  async macroCount() { return (await this.via(VIA_CMD.MACRO_COUNT, [], 2))[1]; }
+  async macroSize() { return uint16BE(await this.via(VIA_CMD.MACRO_SIZE, [], 3), 1); }
+  async readMacroBytes() {
+    const size = await this.macroSize();
+    const data = [];
+    for (let offset = 0; offset < size; offset += 28) {
+      const count = Math.min(28, size - offset);
+      const reply = await this.via(VIA_CMD.MACRO_GET, [...pack16BE(offset), count], 4 + count);
+      data.push(...reply.slice(4, 4 + count));
+    }
+    return data;
+  }
+  async writeMacroBytes(data, size) {
+    if (data.length > size) throw Error("Macros exceed the keyboard buffer.");
+    for (let offset = 0; offset < size; offset += 28) {
+      const count = Math.min(28, size - offset);
+      const chunk = Array.from({length: count}, (_, i) => data[offset + i] ?? 0);
+      await this.via(VIA_CMD.MACRO_SET, [...pack16BE(offset), count, ...chunk], 1, `Unable to write macros at byte ${offset}.`);
+    }
+  }
+}
+function requireKeyboard() {
+  const keyboard = state.keyboard;
+  if (!keyboard) throw Error("VIA device not connected");
+  keyboard.transport.assertOpen();
+  return keyboard;
+}
+function assertCurrentKeyboard(keyboard) {
+  if (keyboard !== state.keyboard) throw Error("Keyboard connection changed.");
+  keyboard?.transport.assertOpen();
+}
+function clearKeyboardSession() {
+  state.keyboard?.transport.dispose();
+  state.keyboard = null;
+  state.viaDev = null;
+  state.comboCount = null;
+}
+// Low-level escape hatch for existing DMK-specific commands.
+function viaCommand(bytes, timeout = 1500, active) {
+  if (active && !active()) return Promise.resolve(null);
+  try { return requireKeyboard().request(bytes, timeout, active); }
+  catch (error) { return Promise.reject(error); }
+}
+
+async function decompressVialDefinition(bytes) {
+  const first = bytes.find((byte) => ![0x09, 0x0A, 0x0D, 0x20].includes(byte));
+  if (first === 0x7B) return bytes;
+  const isXz = bytes.length >= 6 && bytes[0] === 0xFD && bytes[1] === 0x37 &&
+    bytes[2] === 0x7A && bytes[3] === 0x58 && bytes[4] === 0x5A && bytes[5] === 0x00;
+  if (isXz) {
+    const xz = (typeof window !== "undefined" ? window["xz-decompress"] : null) || globalThis["xz-decompress"];
+    if (!xz?.XzReadableStream) throw Error("XZ decoder is unavailable.");
+    const stream = new xz.XzReadableStream(new ReadableStream({
+      start(controller) { controller.enqueue(bytes); controller.close(); }
+    }));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  const decoder = typeof LZMA !== "undefined" ? LZMA : window.LZMA;
+  if (!decoder?.decompress) throw Error("LZMA decoder is unavailable.");
+  return new Promise((resolve, reject) => {
+    decoder.decompress(bytes, (result, error) => {
+      if (error) return reject(error);
+      resolve(typeof result === "string" ? new TextEncoder().encode(result) : new Uint8Array(result));
+    });
   });
-  try { return await Promise.all([state.viaDev.sendReport(state.viaIds.output, pkt), p]).then(([, reply]) => reply); }
-  finally { clearTimeout(timer); viaWait = null; }
+}
+
+async function readVialDefinition(keyboard) {
+  const device = keyboard.device;
+  const deviceId = definitionId(device);
+  const size = vialUint32(await keyboard.vial(VIAL_CMD.DEFINITION_SIZE));
+  if (!size || size > 65535) throw Error(`Invalid Vial definition size: ${size}.`);
+
+  const definitionBytes = new Uint8Array(size);
+  for (let page = 0, offset = 0; offset < size; page++, offset += 32) {
+    const reply = await keyboard.vial(VIAL_CMD.DEFINITION_PAGE, [page & 0xFF, page >> 8]);
+    const count = Math.min(32, size - offset);
+    if (reply.length < count) throw Error("Incomplete Vial definition page.");
+    definitionBytes.set(reply.subarray(0, count), offset);
+  }
+
+  const decodedBytes = await decompressVialDefinition(definitionBytes);
+  const definition = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(decodedBytes));
+  definition.name ||= device.productName || `Vial Keyboard ${deviceId}`;
+  definition.vendorId ??= device.vendorId;
+  definition.productId ??= device.productId;
+  validateDefinition(definition, true);
+  if (definitionId(definition) !== deviceId) {
+    throw Error(`Vial definition ID ${definitionId(definition)} does not match keyboard ${deviceId}.`);
+  }
+  delete definition.diaPreviewV2;
+  assertCurrentKeyboard(keyboard);
+  return definition;
 }
 
 async function syncDeviceState({ includeLayerCount = false, includeCombos = true } = {}) {
+  const keyboard = requireKeyboard();
   if (includeLayerCount) {
     try {
-      const lc = await viaCommand([VIA_CMD.LAYER_COUNT]);
+      const lc = await keyboard.via(VIA_CMD.LAYER_COUNT, [], 2);
+      assertCurrentKeyboard(keyboard);
       if (lc[1] > 0) state.layerCount = lc[1];
     } catch (_) {}
   }
+  assertCurrentKeyboard(keyboard);
   await refreshKeymapLayer(state.activeLayer);
+  assertCurrentKeyboard(keyboard);
   await refreshAllControls();
+  assertCurrentKeyboard(keyboard);
   try { await loadMacros(); } catch (error) { logConsole(error.message); }
+  assertCurrentKeyboard(keyboard);
   if (includeCombos) {
-    state.comboCount = null;
-    try {
-      const reply = await viaCommand([0xFE, 0x0D, 0], 450);
-      state.comboCount = reply[0] === 0 ? reply[1] : 0;
-    } catch (_) {}
+    const count = await keyboard.probeCombos();
+    assertCurrentKeyboard(keyboard);
+    state.comboCount = count;
   }
   renderAll();
 }
 
+let connectingKeyboard = false;
 async function connectWebHID() {
   if (!navigator.hid) return alert("WebHID is unavailable in this browser.");
-  const viaList = await navigator.hid.requestDevice({
-    filters: [{ usagePage: VIA_UP, usage: VIA_U }]
-  });
-  if (!viaList.length) return;
-  const nextDevice = viaList[0];
-  if (nextDevice === state.viaDev && nextDevice.opened) return;
-  if (state.viaDev?.opened) await state.viaDev.close();
-  state.viaDev = nextDevice;
-  if (demoConsoleActive) {
-    demoConsoleActive = false;
-    consoleRunning = false;
-    $("consoleStatus").textContent = "Stopped";
-  }
-  if (!state.viaDev.opened) await state.viaDev.open();
-  state.viaIds = findChannels(state.viaDev, VIA_UP, VIA_U);
-  state.viaDev.addEventListener("inputreport", (e) => {
-    if (viaWait && e.currentTarget === state.viaDev && e.reportId === state.viaIds.input) {
-      const fn = viaWait; viaWait = null;
-      fn(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice());
-    }
-  });
-  const id = definitionId(nextDevice);
-  if (definitionId(state.def) !== id) useDefinition((savedDefinitions()[id]?.diaPreviewV2 ? null : savedDefinitions()[id]) || null);
-  if (state.def) rememberDefinition(state.def);
+  if (connectingKeyboard) return;
+  connectingKeyboard = true;
+  let nextDevice, keyboard;
   try {
-    const proto = await viaCommand([VIA_CMD.PROTO]);
-    const version = (proto[1] << 8) | proto[2];
-    state.vialProtocol = 0;
-    if (version === 9) {
-      const reply = await viaCommand([0xFE, 0x00]);
-      state.vialProtocol = new DataView(reply.buffer, reply.byteOffset, reply.byteLength).getUint32(0, true);
-      if (state.vialProtocol < 1 || state.vialProtocol > 6) throw Error("Unsupported Vial protocol.");
+    const viaList = await navigator.hid.requestDevice({filters: [{usagePage: VIA_UP, usage: VIA_U}]});
+    if (!viaList.length) return;
+    nextDevice = viaList[0];
+    if (nextDevice === state.viaDev && nextDevice.opened && state.keyboard) return;
+    const previous = state.viaDev;
+    clearKeyboardSession();
+    if (previous?.opened) await previous.close();
+    if (demoConsoleActive) {
+      demoConsoleActive = false;
+      consoleRunning = false;
+      $("consoleStatus").textContent = "Stopped";
+    }
+    if (!nextDevice.opened) await nextDevice.open();
+    keyboard = new KeyboardSession(new HidTransport(nextDevice, findChannels(nextDevice, VIA_UP, VIA_U)));
+    state.viaDev = nextDevice;
+    state.keyboard = keyboard;
+    const id = definitionId(nextDevice);
+    const savedDefinition = savedDefinitions()[id];
+    useDefinition(definitionId(state.def) === id ? state.def : savedDefinition && !savedDefinition.diaPreviewV2 ? savedDefinition : null);
+    state.layerCount = 4;
+    state.macroCount = 16;
+    state.macros = Array(16).fill("");
+    if (state.def) rememberDefinition(state.def);
+    const {via: version, vial} = await keyboard.negotiate();
+    assertCurrentKeyboard(keyboard);
+    if (keyboard.capabilities.onboardDefinition) {
       if (isKabarga(nextDevice)) {
         useDefinition(JSON.parse($("kabargaVialDefinition").textContent));
         await refreshKabargaLayout();
+      } else if (!state.def) {
+        try {
+          const definition = await readVialDefinition(keyboard);
+          rememberDefinition(definition);
+          useDefinition(definition);
+          logConsole(`[DIA] Loaded Vial layout from keyboard (${definition.matrix.rows}x${definition.matrix.cols})`);
+        } catch (error) { logConsole(`[DIA] Could not load Vial keyboard definition: ${error.message}`); }
       }
-    } else if (version < 11) {
-      throw Error("DIA requires VIA v3 or Vial firmware.");
     }
-    logConsole(`[DIA] Connected ${nextDevice.productName} (${state.vialProtocol ? `Vial v${state.vialProtocol}` : `VIA v${version}`})`);
+    assertCurrentKeyboard(keyboard);
+    logConsole(`[DIA] Connected ${nextDevice.productName} (${vial ? `Vial v${vial}` : `VIA v${version}`})`);
+    renderConnection();
+    try { await refreshConsoleDevices(); }
+    catch (error) { $("consoleStatus").textContent = error.message; }
+    assertCurrentKeyboard(keyboard);
+    $("btnToggleEcDiag").disabled = !state.conDev?.opened;
+    $("btnReadMacros").disabled = false;
+    $("btnWriteMacros").disabled = false;
+    if (!state.def) {
+      renderAll();
+      switchTab("design");
+      designStatus(`Upload a VIA v3 JSON definition for ${nextDevice.productName || id}.`);
+      return;
+    }
+    await syncDeviceState({includeLayerCount: true, includeCombos: true});
   } catch (error) {
-    await nextDevice.close();
-    state.viaDev = null;
-    state.viaIds = null;
+    if (keyboard === state.keyboard || (!keyboard && !state.keyboard)) clearKeyboardSession();
+    if (nextDevice?.opened && !state.keyboard) {
+      try { await nextDevice.close(); } catch (_) {}
+    }
+    $("btnReadMacros").disabled = !state.keyboard;
+    $("btnWriteMacros").disabled = !state.keyboard;
     renderAll();
     throw error;
-  }
-  renderConnection();
-
-  try { await refreshConsoleDevices(); }
-  catch (error) { $("consoleStatus").textContent = error.message; }
-
-  $("btnToggleEcDiag").disabled = !state.conDev?.opened;
-  $("btnReadMacros").disabled = false;
-  $("btnWriteMacros").disabled = false;
-  await syncDeviceState({ includeLayerCount: true, includeCombos: true });
+  } finally { connectingKeyboard = false; }
 }
 
 // Hidden __dmk_meta dropdown options provide DIA-only tags. Keep the VIA IDs and
@@ -1152,7 +1708,9 @@ function renderConnection() {
   status.textContent = connected ? "Connected" : demo ? "Demo" : "Disconnected";
   status.title = connected ? state.viaDev.productName || "Keyboard connected" : "";
   $("startChoice").hidden = !showStart;
-  $("tabBar").inert = showStart;
+  document.querySelectorAll("#tabBar button").forEach((button) => {
+    button.disabled = showStart && button.dataset.tab !== "design";
+  });
 }
 function renderTabAvailability() {
   renderConnection();
@@ -1187,10 +1745,10 @@ function controls(includeLabels = false) {
     .filter((control) => control.type !== "button" && (includeLabels || control.type !== "label"))
     .map(binding).filter(Boolean);
 }
-async function readControl({id, address, wide, color, text}) {
-  const reply = await viaCommand([VIA_CMD.GET_CUSTOM, ...address]);
+async function readControl({id, address, wide, color, text}, keyboard = requireKeyboard()) {
   const offset = 1 + address.length;
-  if (reply[0] !== VIA_CMD.GET_CUSTOM) throw Error(`Cannot read ${id}`);
+  const reply = await keyboard.via(VIA_CMD.GET_CUSTOM, address, offset + (wide || color ? 2 : 1), `Cannot read ${id}`);
+  assertCurrentKeyboard(keyboard);
   if (text) {
     const end = reply.indexOf(0, offset);
     state.labels.set(id, new TextDecoder().decode(reply.subarray(offset, end < 0 ? reply.length : end)));
@@ -1199,28 +1757,32 @@ async function readControl({id, address, wide, color, text}) {
   state.values.set(id, color ? [reply[offset], reply[offset + 1]] :
     wide ? (reply[offset] << 8) | reply[offset + 1] : reply[offset]);
 }
-async function writeControl({id, address, wide, color}, value) {
-  if (state.viaDev?.opened) {
-    const bytes = color ? value : wide ? [value >> 8, value & 255] : [value];
-    const reply = await viaCommand([VIA_CMD.SET_CUSTOM, ...address, ...bytes]);
-    if (reply[0] !== VIA_CMD.SET_CUSTOM) throw Error(`Cannot write ${id}`);
+async function writeControl({id, address, wide, color}, value, keyboard = state.keyboard) {
+  if (keyboard) {
+    const bytes = color ? value : wide ? pack16BE(value) : [value];
+    await keyboard.via(VIA_CMD.SET_CUSTOM, [...address, ...bytes], 1, `Cannot write ${id}`);
   }
+  assertCurrentKeyboard(keyboard);
   state.values.set(id, value);
 }
 async function refreshAllControls(strict = false) {
-  if (!state.viaDev?.opened) return;
+  if (!state.keyboard) return;
+  const keyboard = requireKeyboard();
   if (JSON.stringify(state.def?.menus || []).includes("{id_firmware_version}")) {
     state.values.delete("id_firmware_version");
     try {
-      const reply = await viaCommand([0x02, 0x04]);
+      const reply = await keyboard.request([VIA_CMD.GET_KEYBOARD_VALUE, 0x04]);
+      assertCurrentKeyboard(keyboard);
       if (reply.length >= 6 && reply[0] === 0x02 && reply[1] === 0x04) {
         state.values.set("id_firmware_version", reply[2] * 0x1000000 + reply[3] * 0x10000 + reply[4] * 0x100 + reply[5]);
       }
     } catch (error) { logConsole(`[ERR] Firmware version: ${error.message}`); }
   }
+  assertCurrentKeyboard(keyboard);
   state.labels.clear();
   for (const item of controls(true)) {
-    try { await readControl(item); } catch (error) { if (strict && !item.text) throw error; }
+    assertCurrentKeyboard(keyboard);
+    try { await readControl(item, keyboard); } catch (error) { if (strict && !item.text) throw error; }
   }
 }
 
@@ -1532,11 +2094,11 @@ function renderSettings() {
       const rawVal = state.values.get(ctrlId) ?? (c.type === "color" ? [0, 0] :
         Array.isArray(firstOption) ? firstOption[1] : typeof firstOption === "number" ? firstOption : 0);
       const sendVal = async (value) => {
-        const device = state.viaDev;
+        const keyboard = state.keyboard;
         try {
           if (c.type === "button") await runButtonCommand(item, value);
-          else await writeControl(item, value);
-          if (device?.opened && device === state.viaDev && c.type !== "button") await viaCommand([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
+          else await writeControl(item, value, keyboard);
+          if (keyboard && keyboard === state.keyboard && c.type !== "button") await keyboard.request([VIA_CMD.SAVE_CUSTOM, item.address[0]]);
         }
         catch (error) { logConsole(`[ERR] ${error.message}`); alert(error.message); }
         if (ctrlId.startsWith("id_ec_curve_")) renderTravelCurve();
@@ -1675,16 +2237,42 @@ function isKabarga(device) {
 
 async function refreshKabargaLayout() {
   const reply = await viaCommand([VIA_CMD.GET_KEYBOARD_VALUE, 0x02]);
-  if (reply.length >= 6 && reply[0] === VIA_CMD.GET_KEYBOARD_VALUE && reply[1] === 0x02)
+  if (reply.length >= 6 && reply[0] === VIA_CMD.GET_KEYBOARD_VALUE && reply[1] === 0x02) {
     state.layoutOpt = reply[5] & 1;
+    rememberLayoutOption(state.def, state.layoutOpt);
+  }
 }
 
+function encoderMeta(item) {
+  if (typeof item !== "string") return null;
+  const lines = item.split("\n");
+  if (lines[9]?.trim().toLowerCase() !== "e") return null;
+  const [id, direction] = (lines[0] || "").split(",").map(Number);
+  if (!Number.isInteger(id) || !Number.isInteger(direction) || direction > 1) return null;
+  return {id, clockwise: direction === 1};
+}
+
+// The UI uses the same keymap interface in demo/offline and HID modes.
+class LocalKeymap {
+  async getKeycode(layer, row, col) { return state.keymap.get(`${layer}:${row},${col}`) ?? 0; }
+  async setKeycode(layer, row, col, code) { return code; }
+  async getEncoder(layer, id, clockwise) { return state.encoderMap.get(`${layer}:${id}:${Number(clockwise)}`) ?? 0; }
+  async setEncoder(layer, id, clockwise, code) { return code; }
+}
+const localKeymap = new LocalKeymap();
+function keymapBackend() { return state.keyboard || localKeymap; }
+
 function renderKeyboard(containerId, definition = state.def) {
+  if (containerId === "kbdTravel") {
+    inspectedTravelKey = null;
+    $("travelInspector").textContent = "Hover or press any key to inspect its travel.";
+  }
   const el = $(containerId);
   el.innerHTML = "";
   const rows = definition?.layouts?.keymap || [];
   const U = 50, G = 4;
-  let y = 0, minX = Infinity, maxX = 0, maxY = 0;
+  let y = 0, rotation = 0, resetX = 0, resetY = 0;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const caps = [];
   const modifierCounts = new Map();
   const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
@@ -1696,18 +2284,26 @@ function renderKeyboard(containerId, definition = state.def) {
       return !/^0,\d+$/.test(spec) || Number(spec.split(",")[1]) === state.layoutOpt;
     };
     if (!isKabarga(definition) && !row.some(belongs)) continue;
-    let x = 0, w = 1, h = 1;
+    let x = resetX, w = 1, h = 1;
     for (const [index, item] of row.entries()) {
       if (item && typeof item === "object") {
-        if (item.x) x += item.x;
+        if (item.r != null) rotation = item.r;
+        if (item.rx != null) resetX = item.rx;
+        if (item.ry != null) resetY = item.ry;
+        if (item.rx != null || item.ry != null) {
+          x = resetX;
+          y = resetY;
+        }
+        if (item.x != null) x += item.x;
         // The first row of an alternate KLE layout can start with a gallery spacer.
-        if (item.y && (maxY || index)) y += item.y;
-        if (item.w) w = item.w;
-        if (item.h) h = item.h;
+        if (item.y != null && (Number.isFinite(maxY) || index || item.r != null || item.rx != null || item.ry != null)) y += item.y;
+        if (item.w != null) w = item.w;
+        if (item.h != null) h = item.h;
         continue;
       }
       const lines = String(item).split("\n");
       const rc = lines[0];
+      const encoder = encoderMeta(item);
       const optSpec = lines[3]; // e.g. "0,0" or "0,1" for ANSI vs JIS in HHKB via.json
       if (optSpec) {
         const [grp, val] = optSpec.split(",").map(Number);
@@ -1717,16 +2313,36 @@ function renderKeyboard(containerId, definition = state.def) {
         }
       }
       const [r, c] = rc.split(",").map(Number);
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x + w);
-      maxY = Math.max(maxY, y + h);
+      const angle = rotation * Math.PI / 180;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const centerX = x + w / 2, centerY = y + h / 2;
+      const dx = centerX - resetX, dy = centerY - resetY;
+      const rotatedCenterX = resetX + dx * cos - dy * sin;
+      const rotatedCenterY = resetY + dx * sin + dy * cos;
+      const left = rotatedCenterX - w / 2, top = rotatedCenterY - h / 2;
+      const corners = [
+        [-w / 2, -h / 2], [w / 2, -h / 2],
+        [-w / 2, h / 2], [w / 2, h / 2],
+      ].map(([cx, cy]) => [
+        rotatedCenterX + cx * cos - cy * sin,
+        rotatedCenterY + cx * sin + cy * cos,
+      ]);
+      for (const [cx, cy] of corners) {
+        minX = Math.min(minX, cx);
+        minY = Math.min(minY, cy);
+        maxX = Math.max(maxX, cx);
+        maxY = Math.max(maxY, cy);
+      }
       const cap = document.createElement("div");
       cap.className = "keycap";
       cap.dataset.rc = `${r},${c}`;
-      caps.push([cap, x]);
-      cap.style.top = `calc(var(--case-gap) + ${y * U}px)`;
+      caps.push({cap, left, top, angle: rotation});
       cap.style.width = `${w * U - G}px`;
       cap.style.height = `${h * U - G}px`;
+      if (rotation) {
+        cap.style.transform = `rotate(${rotation}deg)`;
+        cap.style.transformOrigin = "center";
+      }
       let legend = lines[1] || rc, secondary = "";
       if (containerId === "kbdDesign") legend = $("designMatrix").checked ? rc : (lines[1] || "");
       if (containerId === "kbdTravel") {
@@ -1739,21 +2355,35 @@ function renderKeyboard(containerId, definition = state.def) {
         cap.dataset.keycode = String(code ?? testerLegendKeycode(lines, modifierIndex, hhkbVariant));
       }
       if (containerId === "kbdKeymap") {
-        const code = state.keymap.get(`${state.activeLayer}:${r},${c}`);
+        const code = encoder
+          ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
+          : state.keymap.get(`${state.activeLayer}:${r},${c}`);
         [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
+        if (encoder) legend = code == null ? (encoder.clockwise ? "Encoder CW" : "Encoder CCW") : fmtKeycode(code);
         cap.style.cursor = "pointer";
         if (code === 0x0029 || code === 0x0028) cap.classList.add("accent-cap");
         else if (w > 1.25 || (code >= 0x00E0 && code <= 0x00E7) || (code >= 0x5200 && code <= 0x529F) || code === 0x002B || code === 0x0039) {
           if (code !== 0x002C) cap.classList.add("mod");
         }
-        if (state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
+        if (encoder && state.selectedEncoder?.id === encoder.id && state.selectedEncoder?.clockwise === encoder.clockwise) {
+          cap.classList.add("selected");
+        } else if (!encoder && state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
           cap.classList.add("selected");
         }
         cap.onclick = () => {
-          state.selectedKey = { r, c };
-          const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
-          $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
-          renderHoldTap(cur);
+          if (encoder) {
+            state.selectedKey = null;
+            state.selectedEncoder = encoder;
+            const cur = state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`) ?? 0;
+            $("selectedKeyInfo").textContent = `Selected Encoder ${encoder.id} ${encoder.clockwise ? "CW" : "CCW"} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            renderHoldTap(cur);
+          } else {
+            state.selectedEncoder = null;
+            state.selectedKey = { r, c };
+            const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
+            $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            renderHoldTap(cur);
+          }
           renderKeyboard("kbdKeymap");
         };
       }
@@ -1765,7 +2395,7 @@ function renderKeyboard(containerId, definition = state.def) {
       if (secondary) cap.classList.add("has-secondary");
       else if ([...legend].length === 1) cap.children[1].classList.add("key-short");
       cap.onmouseenter = () => {
-        if (cap.dataset.info) $("travelInspector").textContent = cap.dataset.info;
+        if (cap.dataset.travelPercent !== undefined) inspectTesterTravel(cap);
       };
       el.appendChild(cap);
       const primarySpan = cap.children[1].children[0];
@@ -1775,14 +2405,35 @@ function renderKeyboard(containerId, definition = state.def) {
       }
       x += w; w = 1; h = 1;
     }
+    x = resetX;
     y += 1;
   }
   const originX = Number.isFinite(minX) ? minX : 0;
-  for (const [cap, cx] of caps) {
-    cap.style.left = `calc(var(--case-gap) + ${(cx - originX) * U}px)`;
+  const originY = Number.isFinite(minY) ? minY : 0;
+  for (const {cap, left, top} of caps) {
+    cap.style.left = `calc(var(--case-gap) + ${(left - originX) * U}px)`;
+    cap.style.top = `calc(var(--case-gap) + ${(top - originY) * U}px)`;
   }
   el.style.width = `${Math.max(0, Math.ceil((maxX - originX) * U - G))}px`;
-  el.style.height = `${Math.max(0, Math.ceil(maxY * U - G))}px`;
+  el.style.height = `${Math.max(0, Math.ceil((maxY - originY) * U - G))}px`;
+}
+
+let inspectedTravelKey = null;
+
+function formatTesterTravel(percent) {
+  // Firmware reports travel in steps of 10 counts, with 250 counts per mm.
+  return $("testerTravelMm").checked ? `${(Number(percent) / 25).toFixed(2)} mm` : `${percent}%`;
+}
+
+function renderTesterTravel(cap) {
+  const percent = cap.dataset.travelPercent;
+  cap.querySelector(".pct").textContent = Number(percent) > 0 ? formatTesterTravel(percent) : "";
+}
+
+function inspectTesterTravel(cap) {
+  inspectedTravelKey = cap;
+  $("travelInspector").textContent =
+    `${cap.dataset.travelInfo}travel=${formatTesterTravel(cap.dataset.travelPercent)}${cap.dataset.travelStatus}`;
 }
 
 // --- Console Telemetry Parser ([ANALOG] & [CAL]) ---
@@ -1796,9 +2447,11 @@ function handleConsoleLine(line) {
     if (cap) {
       cap.querySelector(".fill").style.height = `${Math.min(100, Number(pct))}%`;
       if (action) markTesterKey(cap, action === "DN");
-      cap.querySelector(".pct").textContent = Number(pct) > 0 ? `${pct}%` : "";
-      cap.dataset.info = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} travel=${pct}%${action ? action === "DN" ? " · Pressed" : " · Released" : ""}`;
-      $("travelInspector").textContent = cap.dataset.info;
+      cap.dataset.travelPercent = pct;
+      cap.dataset.travelInfo = `R${r} C${c} · raw=${raw} base=${base} peak=${peak} `;
+      cap.dataset.travelStatus = action ? (action === "DN" ? " · Pressed" : " · Released") : "";
+      renderTesterTravel(cap);
+      inspectTesterTravel(cap);
     }
     return;
   }
@@ -2369,14 +3022,25 @@ function parseKeycode(str) {
 }
 
 async function refreshKeymapLayer(layer) {
-  if (!state.viaDev?.opened || !state.def?.layouts?.keymap) return;
-  for (const row of state.def.layouts.keymap) {
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  if (!keyboard || !definition?.layouts?.keymap) return;
+  const active = () => keyboard === state.keyboard && definition === state.def;
+  const seen = new Set();
+  for (const row of definition.layouts.keymap) {
     for (const item of row) {
+      if (!active()) return;
       if (typeof item !== "string") continue;
+      const encoder = encoderMeta(item);
       const [r, c] = item.split("\n")[0].split(",").map(Number);
+      const key = encoder ? `${layer}:${encoder.id}:${Number(encoder.clockwise)}` : `${layer}:${r},${c}`;
+      const unique = `${encoder ? "e" : "k"}:${key}`;
+      if (seen.has(unique)) continue;
+      seen.add(unique);
       try {
-        const res = await viaCommand([VIA_CMD.GET_KEYCODE, layer, r, c]);
-        state.keymap.set(`${layer}:${r},${c}`, (res[4] << 8) | res[5]);
+        const code = encoder ? await keyboard.getEncoder(layer, encoder.id, encoder.clockwise) : await keyboard.getKeycode(layer, r, c);
+        if (!active()) return;
+        (encoder ? state.encoderMap : state.keymap).set(key, code);
       } catch (_) {}
     }
   }
@@ -2483,6 +3147,7 @@ function renderStageSelectors() {
     });
     sel.onchange = async () => {
       state.layoutOpt = Number(sel.value);
+      rememberLayoutOption(state.def, state.layoutOpt);
       if (state.viaDev?.opened) {
         try { await viaCommand([0x03, 0x02, 0, 0, 0, state.layoutOpt]); } catch (_) {}
       }
@@ -2515,6 +3180,7 @@ function renderKeymapBar() {
 }
 $("selDisplayLayout").onchange = () => {
   state.displayLayout = $("selDisplayLayout").value;
+  preference("displayLayout", state.displayLayout);
   renderKeyboard("kbdKeymap");
   renderKeymapPalette();
 };
@@ -2573,11 +3239,12 @@ function parameterChoices(kind) {
     .filter(([, code]) => !dmkRejectsKeycode(code));
 }
 function openKeycodeDialog(kind) {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   const choices = parameterChoices(kind);
   if (!choices.length) return;
   const dialog = $("keycodeDialog");
   const target = state.selectedKey;
+  const encoderTarget = state.selectedEncoder;
   const layer = state.activeLayer;
   $("keycodeDialogTitle").textContent = kind === "OSM" ? "OSM · One-shot modifier" : `${kind} · ${layerLabels[kind]}`;
   $("keycodeOptionLabel").textContent = kind === "OSM" ? "Modifier" : "Layer";
@@ -2591,12 +3258,12 @@ function openKeycodeDialog(kind) {
   }
   dialog.returnValue = "";
   dialog.onclose = () => {
-    if (dialog.returnValue === "apply" && state.selectedKey === target && state.activeLayer === layer) submitKeycode(Number(select.value));
+    if (dialog.returnValue === "apply" && state.selectedKey === target && state.selectedEncoder === encoderTarget && state.activeLayer === layer) submitKeycode(Number(select.value));
   };
   dialog.showModal();
 }
 function openAnyKeycode() {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   $("anyKeycodeInput").value = "";
   $("anyKeycodeInput").setCustomValidity("");
   $("anyKeycodeDialog").showModal();
@@ -2616,30 +3283,40 @@ $("anyKeycodeForm").onsubmit = (event) => {
 };
 $("anyKeycodeInput").oninput = (event) => event.target.setCustomValidity("");
 const modComboPresets = [
-  ["Mod + Key", 0x01], ["LC(...)", 0x01], ["LS(...)", 0x02], ["LA(...)", 0x04], ["LG(...)", 0x08],
-  ["RC(...)", 0x11], ["RS(...)", 0x12], ["RA(...)", 0x14], ["RG(...)", 0x18], ["MEH(...)", 0x07], ["HYPER(...)", 0x0F],
+  ["Mod + Key", 0x01, "Custom modifier + key combination", "mod combo ctrl shift alt gui"],
+  ["LC(...)", 0x01, "Left Ctrl + Key · LCTL(kc)", "lctl ctrl left"],
+  ["LS(...)", 0x02, "Left Shift + Key · LSFT(kc)", "lsft shift left"],
+  ["LA(...)", 0x04, "Left Alt + Key · LALT(kc)", "lalt alt option left"],
+  ["LG(...)", 0x08, "Left GUI + Key · LGUI(kc)", "lgui gui win cmd left"],
+  ["RC(...)", 0x11, "Right Ctrl + Key · RCTL(kc)", "rctl ctrl right"],
+  ["RS(...)", 0x12, "Right Shift + Key · RSFT(kc)", "rsft shift right"],
+  ["RA(...)", 0x14, "Right Alt + Key · RALT(kc)", "ralt alt option right"],
+  ["RG(...)", 0x18, "Right GUI + Key · RGUI(kc)", "rgui gui win cmd right"],
+  ["MEH(...)", 0x07, "Ctrl + Shift + Alt + Key · MEH(kc)", "meh ctrl shift alt"],
+  ["HYPER(...)", 0x0F, "Ctrl + Shift + Alt + GUI + Key · HYPR(kc)", "hyper hypr ctrl shift alt gui"],
 ];
 function buildModComboCode(mask, key) {
   if (!(mask & 0x0F)) return key;
   return ((mask & 0x1F) << 8) | (key & 0xFF);
 }
 function openModComboDialog(presetMask = 0x01) {
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   $("modCtrl").checked = Boolean(presetMask & 0x01);
   $("modShift").checked = Boolean(presetMask & 0x02);
   $("modAlt").checked = Boolean(presetMask & 0x04);
   $("modGui").checked = Boolean(presetMask & 0x08);
   $("modRight").checked = Boolean(presetMask & 0x10);
   const select = $("modComboKey");
-  if (!select.options.length) {
-    for (const [code, label] of KEY_CATALOG) {
-      if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
-      const option = document.createElement("option");
-      option.value = String(code);
-      option.textContent = label;
-      select.append(option);
-    }
+  const prev = select.value;
+  select.replaceChildren();
+  for (const [code, label] of KEY_CATALOG) {
+    if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
+    const option = document.createElement("option");
+    option.value = String(code);
+    option.textContent = label;
+    select.append(option);
   }
+  if (prev && [...select.options].some((o) => o.value === prev)) select.value = prev;
   $("modComboDialog").showModal();
 }
 $("modComboCancel").onclick = () => $("modComboDialog").close();
@@ -2698,7 +3375,7 @@ function keycodeFeature(feature) {
 }
 function submitKeycode(code) {
   if (dmkRejectsKeycode(code)) return alert("This keycode is unsupported by DMK.");
-  if (!state.selectedKey) return alert("Select a key on the keyboard first.");
+  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   return assignSelectedKey(code).catch((error) => alert(error.message));
 }
 function searchScore(query, candidate) {
@@ -2819,12 +3496,20 @@ function renderKeymapPalette() {
   $("macroEditor").hidden = Boolean(query) || state.activeCat !== "MACRO";
   $("holdTap").hidden = Boolean(query) || state.activeCat !== "HOLD / TAP";
   $("comboEditor").hidden = Boolean(query) || state.activeCat !== "COMBOS";
-  const codeEntry = (code, category) => ({
-    code, category, label: fmtKeycode(code),
-    aliases: [KEY_SYMBOLS[code], searchAliases[code], `0x${code.toString(16).padStart(4, "0")}`].filter(Boolean).join(" "),
-  });
+  const codeEntry = (code, category) => {
+    const hex = `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
+    const custom = state.def?.customKeycodes?.[code - 0x7E00];
+    const customDesc = code >= 0x7E00 && custom ? (custom.title || custom.name) : "";
+    const macroDesc = code >= 0x7700 && code <= 0x771F ? `Macro ${code - 0x7700}` : "";
+    const title = customDesc ? `${customDesc} (${hex})` : macroDesc ? `${macroDesc} (${hex})` : KEY_SYMBOLS[code] ? `${KEY_SYMBOLS[code]} (${hex})` : hex;
+    return {
+      code, category, label: fmtKeycode(code), title,
+      aliases: [KEY_SYMBOLS[code], custom?.name, custom?.title, searchAliases[code], hex.toLowerCase()].filter(Boolean).join(" "),
+    };
+  };
   const actionEntry = (kind) => ({
     kind, label: kind, category: kind === "OSM" ? "OSM" : "LAYERS",
+    title: kind === "OSM" ? "One-shot modifier" : layerLabels[kind],
     aliases: layerLabels[kind] || "one shot modifier ctrl shift alt gui",
   });
   let entries = (categories[state.activeCat] || []).map((code) => codeEntry(code, state.activeCat));
@@ -2834,7 +3519,7 @@ function renderKeymapPalette() {
   }
   if (state.activeCat === "MODIFIERS") {
     entries = [
-      ...modComboPresets.map(([label, mask]) => ({ label, category: "MODIFIERS", aliases: "mod combo ctrl shift alt gui", onClick: () => openModComboDialog(mask) })),
+      ...modComboPresets.map(([label, mask, title, aliases]) => ({ label, category: "MODIFIERS", title, aliases, onClick: () => openModComboDialog(mask) })),
       actionEntry("OSM"),
       ...entries,
     ];
@@ -2854,7 +3539,7 @@ function renderKeymapPalette() {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     button.textContent = entry.label;
-    button.title = `${entry.category} · ${entry.aliases}`;
+    button.title = `${entry.category} · ${entry.title || entry.aliases}`;
     button.onclick = () => assign(entry);
     pal.append(button);
   }
@@ -2862,6 +3547,7 @@ function renderKeymapPalette() {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     button.textContent = "Any";
+    button.title = "SPECIAL · Enter any keycode or QMK expression";
     button.onclick = openAnyKeycode;
     pal.append(button);
   }
@@ -2883,7 +3569,6 @@ $("keycodeSearch").onkeydown = (event) => {
 };
 
 // Vial dynamic entries over the same Raw HID interface used by VIA.
-const COMBO = {prefix: 0xFE, command: 0x0D, count: 0, read: 3, write: 4};
 let comboDevice;
 let comboSlotLoaded = -1;
 function comboButtons(enabled) {
@@ -2899,8 +3584,9 @@ function addComboOption(select, code, label) {
 }
 async function comboRequest(device, operation, ...args) {
   if (!device?.opened || device !== state.viaDev) throw Error("Connect the keyboard first.");
-  const reply = await viaCommand([COMBO.prefix, COMBO.command, operation, ...args]);
-  if (device !== state.viaDev || reply[0] !== 0) throw Error("This firmware does not support the requested combo operation.");
+  const keyboard = requireKeyboard();
+  const reply = await keyboard.combo(operation, args);
+  assertCurrentKeyboard(keyboard);
   return reply;
 }
 async function readComboSlot() {
@@ -2944,6 +3630,7 @@ $("comboRead").onclick = () => comboAction(async () => {
   slot.disabled = true;
   const reply = await comboRequest(comboDevice, COMBO.count);
   state.comboCount = reply[1];
+  requireKeyboard().capabilities.combos = reply[1];
   if (!reply[1]) { renderKeymapPalette(); throw Error("This firmware reports no editable combo slots."); }
   for (let index = 0; index < reply[1]; index++) addComboOption(slot, index, `Combo ${index + 1}`);
   slot.disabled = false;
@@ -2987,7 +3674,7 @@ function renderHoldTap(code) {
   const isHT = code >= 0x2000 && code <= 0x4FFF;
   hold.value = isHT ? String(code & 0xFF00) : code === undefined ? oldHold || "" : "";
   tap.value = isHT ? String(code & 255) : code === undefined ? oldTap || "" : "";
-  $("htApply").disabled = !state.selectedKey;
+  $("htApply").disabled = !state.selectedKey && !state.selectedEncoder;
 }
 $("htApply").onclick = async () => {
   const hold = $("htHold").value, tap = $("htTap").value;
@@ -2997,15 +3684,28 @@ $("htApply").onclick = async () => {
 };
 
 async function assignSelectedKey(code) {
-  if (!state.selectedKey || code == null) return;
+  if ((!state.selectedKey && !state.selectedEncoder) || code == null) return;
   if (dmkRejectsKeycode(code)) throw Error("This keycode is unsupported by DMK.");
-  const { r, c } = state.selectedKey;
   const layer = state.activeLayer;
-  if (state.viaDev?.opened) {
-    await viaCommand([VIA_CMD.SET_KEYCODE, layer, r, c, (code >> 8) & 0xFF, code & 0xFF]);
+  const backend = keymapBackend();
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  if (state.selectedEncoder) {
+    const {id, clockwise} = state.selectedEncoder;
+    const direction = clockwise ? 1 : 0;
+    await backend.setEncoder(layer, id, clockwise, code);
+    assertCurrentKeyboard(keyboard);
+    if (definition !== state.def) return;
+    state.encoderMap.set(`${layer}:${id}:${direction}`, code);
+    $("selectedKeyInfo").textContent = `Encoder ${id} ${clockwise ? "CW" : "CCW"} (L${layer}) → ${fmtKeycode(code)}`;
+  } else {
+    const { r, c } = state.selectedKey;
+    await backend.setKeycode(layer, r, c, code);
+    assertCurrentKeyboard(keyboard);
+    if (definition !== state.def) return;
+    state.keymap.set(`${layer}:${r},${c}`, code);
+    $("selectedKeyInfo").textContent = `R${r} C${c} (L${layer}) → ${fmtKeycode(code)}`;
   }
-  state.keymap.set(`${layer}:${r},${c}`, code);
-  $("selectedKeyInfo").textContent = `R${r} C${c} (L${layer}) → ${fmtKeycode(code)}`;
   renderKeyboard("kbdKeymap");
 }
 
@@ -3055,30 +3755,67 @@ function encodeMacro(text) {
       [...keys.flatMap((key) => [1, 2, key]), ...keys.reverse().flatMap((key) => [1, 3, key])];
   });
 }
-async function loadMacros() {
-  const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
-  state.macroCount = count[1];
-  state.macros = splitMacros(await readMacroBytes(), count[1]).map(macroText);
+async function loadMacros(keyboard = requireKeyboard()) {
+  const count = await keyboard.macroCount();
+  const data = await keyboard.readMacroBytes();
+  assertCurrentKeyboard(keyboard);
+  state.macroCount = count;
+  state.macros = splitMacros(data, count).map(macroText);
   renderKeymapBar();
 }
 $("btnReadMacros").onclick = () => loadMacros().catch((error) => alert(error.message));
 $("btnWriteMacros").onclick = async () => {
   try {
     const index = Number($("selMacro").value);
-    const count = await viaCommand([VIA_CMD.MACRO_COUNT]);
-    const buffer = await readMacroBytes();
-    const slots = splitMacros(buffer, count[1]);
+    const text = $("txtMacro").value;
+    const keyboard = requireKeyboard();
+    const count = await keyboard.macroCount();
+    const buffer = await keyboard.readMacroBytes();
+    const slots = splitMacros(buffer, count);
     if (index >= slots.length) throw Error("Read macros from the keyboard first.");
-    slots[index] = encodeMacro($("txtMacro").value);
-    await writeMacroBytes(slots.flatMap((bytes) => [...bytes, 0]), buffer.length);
-    await loadMacros();
+    slots[index] = encodeMacro(text);
+    await keyboard.writeMacroBytes(slots.flatMap((bytes) => [...bytes, 0]), buffer.length);
+    await loadMacros(keyboard);
   } catch (error) { alert(error.message); }
 };
 
 const definitionStorage = "dia-via-definitions-v1";
+const layoutOptionStorage = "dia-via-layout-options-v1";
 function definitionId(definition) {
   const vendor = Number(definition?.vendorId), product = Number(definition?.productId);
   return vendor > 0 && product >= 0 ? `${vendor}:${product}` : "";
+}
+function layoutOptionKey(definition) {
+  const id = definitionId(definition);
+  if (id) return definition.diaPreviewV2 ? id + ":v2" : id;
+  return definition?.name ? `demo:${definition.name}` : "";
+}
+function layoutOptionCount(definition) {
+  const labels = definition?.layouts?.labels?.[0];
+  if (Array.isArray(labels) && labels.length > 1) return labels.length - 1;
+  if (typeof labels === "string" && labels.trim()) return 2;
+  return 0;
+}
+function savedLayoutOptions() {
+  try { return JSON.parse(localStorage.getItem(layoutOptionStorage)) || {}; }
+  catch { return {}; }
+}
+function savedLayoutOption(definition) {
+  const key = layoutOptionKey(definition);
+  const count = layoutOptionCount(definition);
+  if (!key || !count) return 0;
+  const raw = Number(savedLayoutOptions()[key]);
+  return Number.isInteger(raw) && raw >= 0 && raw < count ? raw : 0;
+}
+function rememberLayoutOption(definition, value) {
+  const key = layoutOptionKey(definition);
+  const count = layoutOptionCount(definition);
+  if (!key || !count) return;
+  const option = Number(value);
+  if (!Number.isInteger(option) || option < 0 || option >= count) return;
+  try {
+    localStorage.setItem(layoutOptionStorage, JSON.stringify({...savedLayoutOptions(), [key]: option}));
+  } catch (error) { logConsole(`Cannot save layout option: ${error.message}`); }
 }
 function savedDefinitions() {
   try { return JSON.parse(localStorage.getItem(definitionStorage)) || {}; }
@@ -3095,14 +3832,18 @@ function rememberDefinition(definition) {
 }
 function resetEditorState() {
   state.values.clear();
+  state.labels.clear();
   state.keymap.clear();
+  state.encoderMap.clear();
   state.selectedKey = null;
+  state.selectedEncoder = null;
   state.activeLayer = 0;
   state.layoutOpt = 0;
 }
 function useDefinition(definition) {
   state.def = definition;
   resetEditorState();
+  state.layoutOpt = savedLayoutOption(definition);
   state.controlPage = {};
   parseMetaFromDef(definition || {});
 }
@@ -3111,54 +3852,40 @@ function backupIdentity() {
   if (!state.def) throw Error("Load a keyboard definition first.");
   return [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
 }
-async function saveControls() {
+async function saveControls(keyboard = requireKeyboard()) {
   const channels = new Set(controls().map(({address}) => address[0]));
-  for (const channel of channels) await viaCommand([VIA_CMD.SAVE_CUSTOM, channel]);
-}
-async function macroBufferSize() {
-  const reply = await viaCommand([VIA_CMD.MACRO_SIZE]);
-  return (reply[1] << 8) | reply[2];
-}
-async function readMacroBytes() {
-  const size = await macroBufferSize();
-  const data = [];
-  for (let offset = 0; offset < size; offset += 28) {
-    const count = Math.min(28, size - offset);
-    const reply = await viaCommand([VIA_CMD.MACRO_GET, offset >> 8, offset & 255, count]);
-    data.push(...reply.slice(4, 4 + count));
-  }
-  return data;
-}
-async function writeMacroBytes(data, size) {
-  if (data.length > size) throw Error("Macros exceed the keyboard buffer.");
-  for (let offset = 0; offset < size; offset += 28) {
-    const count = Math.min(28, size - offset);
-    const chunk = Array.from({length: count}, (_, i) => data[offset + i] ?? 0);
-    const reply = await viaCommand([VIA_CMD.MACRO_SET, offset >> 8, offset & 255, count, ...chunk]);
-    if (reply[0] !== VIA_CMD.MACRO_SET) throw Error(`Unable to write macros at byte ${offset}.`);
+  for (const channel of channels) {
+    assertCurrentKeyboard(keyboard);
+    await keyboard.request([VIA_CMD.SAVE_CUSTOM, channel]);
   }
 }
+
 function matrixKeys() {
   const {rows, cols} = state.def?.matrix || {};
   if (Number.isInteger(rows) && Number.isInteger(cols) && rows > 0 && cols > 0 && rows <= 255 && cols <= 255) {
     return Array.from({length: rows * cols}, (_, i) => `${Math.floor(i / cols)},${i % cols}`);
   }
-  return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string")
+  return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string" && !encoderMeta(item))
     .map((item) => item.split("\n")[0]).filter((item) => /^\d+,\d+$/.test(item)))];
 }
 async function exportBackup() {
   const device = backupIdentity();
+  const keyboard = state.keyboard;
+  const definition = state.def;
   let macroBytes;
-  if (state.viaDev?.opened) {
+  if (keyboard) {
     await refreshAllControls(true);
     for (let layer = 0; layer < state.layerCount; layer++) {
       for (const key of matrixKeys()) {
         const [row, col] = key.split(",").map(Number);
-        const reply = await viaCommand([VIA_CMD.GET_KEYCODE, layer, row, col]);
-        state.keymap.set(`${layer}:${key}`, (reply[4] << 8) | reply[5]);
+        const code = await keyboard.getKeycode(layer, row, col);
+        assertCurrentKeyboard(keyboard);
+        if (definition !== state.def) throw Error("Keyboard definition changed.");
+        state.keymap.set(`${layer}:${key}`, code);
       }
     }
-    macroBytes = await readMacroBytes();
+    macroBytes = await keyboard.readMacroBytes();
+    assertCurrentKeyboard(keyboard);
   }
   const payload = {format: "dia-backup", version: 1, device, layers: state.layerCount,
     keymap: Object.fromEntries(state.keymap), controls: Object.fromEntries(state.values),
@@ -3193,25 +3920,29 @@ async function importBackup(data) {
   }
   if (!Array.isArray(data.macros) || !data.macros.every((s) => typeof s === "string") ||
       (data.macroBytes !== undefined && !bytes(data.macroBytes))) throw Error("Invalid macro data.");
-  const connected = state.viaDev?.opened;
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  const connected = Boolean(keyboard);
   if (connected && (mapping.length !== keys.size * state.layerCount || settings.length !== controls().length)) {
     throw Error("The backup must include every layer and all settings for this definition.");
   }
-  const size = connected ? await macroBufferSize() : 0;
+  const size = connected ? await keyboard.macroSize() : 0;
+  assertCurrentKeyboard(keyboard);
   if (connected && data.macroBytes?.length !== size) throw Error("A complete backup with the keyboard’s macro buffer is required.");
   if (connected && !confirm(`Restore this backup to ${state.def.name}?`)) return "Restore cancelled.";
   for (const {key, layer, position, code} of mapping) {
     if (connected) {
-      const reply = await viaCommand([VIA_CMD.SET_KEYCODE, layer, ...position, code >> 8, code & 255]);
-      if (reply[0] !== VIA_CMD.SET_KEYCODE) throw Error(`Unable to restore key ${key}.`);
+      await keyboard.setKeycode(layer, ...position, code);
+      assertCurrentKeyboard(keyboard);
+      if (definition !== state.def) throw Error("Keyboard definition changed.");
     }
     state.keymap.set(key, code);
   }
-  for (const item of settings) await writeControl(item, data.controls[item.id]);
+  for (const item of settings) await writeControl(item, data.controls[item.id], keyboard);
   if (connected) {
-    await writeMacroBytes(data.macroBytes, size);
-    await saveControls();
-    await loadMacros();
+    await keyboard.writeMacroBytes(data.macroBytes, size);
+    await saveControls(keyboard);
+    await loadMacros(keyboard);
   } else {
     state.macros = data.macros;
     state.macroCount = data.macros.length;
@@ -3228,9 +3959,11 @@ async function backupAction(action) {
   finally { panel.inert = false; }
 }
 async function resetBackup() {
-  if (!state.viaDev) throw Error("Connect a keyboard first.");
-  await viaCommand([VIA_CMD.EEPROM_RESET]);
+  const keyboard = requireKeyboard();
+  await keyboard.request([VIA_CMD.EEPROM_RESET]);
+  assertCurrentKeyboard(keyboard);
   state.keymap.clear();
+  state.encoderMap.clear();
   state.values.clear();
   await syncDeviceState({ includeLayerCount: false, includeCombos: false });
   return "Settings reset to defaults.";
@@ -3304,6 +4037,27 @@ $("consoleChoose").onclick = async () => {
     renderConsoleDevices(devices.find((device) => consoleDevices.has(device)));
   } catch (error) { $("consoleStatus").textContent = error.message; }
 };
+async function openConsoleReader(device) {
+  if (!device.opened) await device.open();
+  state.conDev = device;
+  demoConsoleActive = false;
+  if (!consoleReaders.has(device)) {
+    consoleReaders.add(device);
+    const reports = new Set(consoleInputIds(device));
+    const decoder = new TextDecoder();
+    let pending = "";
+    device.addEventListener("inputreport", (event) => {
+      if (device !== state.conDev || !reports.has(event.reportId)) { pending = ""; return; }
+      pending += decoder.decode(event.data, {stream: true}).replace(/\0+$/, "");
+      const lines = pending.split(/\r?\n/);
+      pending = lines.pop();
+      for (const line of lines) {
+        if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
+        if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
+      }
+    });
+  }
+}
 $("consoleStart").onclick = async () => {
   if (consoleRunning) {
     consoleRunning = false;
@@ -3322,26 +4076,8 @@ $("consoleStart").onclick = async () => {
     }
     const device = [...consoleDevices][Number($("consoleDevice").value)];
     if (!device) throw Error("Select a debug device.");
-    if (!device.opened) await device.open();
-    state.conDev = device;
-    demoConsoleActive = false;
+    await openConsoleReader(device);
     consoleRunning = true;
-    if (!consoleReaders.has(device)) {
-      consoleReaders.add(device);
-      const reports = new Set(consoleInputIds(device));
-      const decoder = new TextDecoder();
-      let pending = "";
-      device.addEventListener("inputreport", (event) => {
-        if (device !== state.conDev || !reports.has(event.reportId)) { pending = ""; return; }
-        pending += decoder.decode(event.data, {stream: true}).replace(/\0+$/, "");
-        const lines = pending.split(/\r?\n/);
-        pending = lines.pop();
-        for (const line of lines) {
-          if (consoleRunning && !demoConsoleActive) recordConsoleLine(line);
-          if (device.vendorId === state.viaDev?.vendorId && device.productId === state.viaDev?.productId) handleConsoleLine(line);
-        }
-      });
-    }
     renderConsoleDevices();
     updateTester();
     $("consoleStatus").textContent = "Recording";
@@ -3361,8 +4097,14 @@ $("consoleSave").onclick = () => {
 $("consoleCopy").onclick = async () => {
   try {
     const text = exportedConsoleText();
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (_) {}
+    }
+    if (!copied) {
       const field = document.createElement("textarea");
       field.value = text;
       document.body.append(field);
@@ -3387,8 +4129,7 @@ navigator.hid?.addEventListener("disconnect", ({device}) => {
     $("comboFields").replaceChildren();
   }
   if (device === state.viaDev) {
-    state.viaDev = null;
-    state.viaIds = null;
+    clearKeyboardSession();
     for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart", "btnCalFinish"]) $(id).disabled = true;
     renderAll();
   }
@@ -3421,15 +4162,43 @@ function calibrationCommand(name) {
   return null;
 }
 async function runButtonCommand(item, value) {
+  const keyboard = state.keyboard;
   const start = item.id === "id_hhkb_cal_start";
   const finish = item.id === "id_hhkb_cal_finish";
   const diagnostics = (start || finish) && controls().find(({id}) => id === "id_hhkb_debug_cal");
   const customCal = start && controls().find(({id}) => id === "id_hhkb_calibration");
-  if (start && diagnostics) await writeControl(diagnostics, 1);
-  if (customCal) await writeControl(customCal, 1);
-  await writeControl(item, value);
+  if (start && diagnostics && state.viaDev?.opened) {
+    const viaDevice = state.viaDev;
+    const matches = (device) => device.vendorId === viaDevice.vendorId &&
+      device.productId === viaDevice.productId && consoleInputIds(device).length;
+    let device = [...consoleDevices].find(matches);
+    if (!device && !consoleInputIds(viaDevice).length) {
+      const devices = await navigator.hid.requestDevice({filters: [{
+        vendorId: viaDevice.vendorId, productId: viaDevice.productId,
+        usagePage: CON_UP, usage: CON_U,
+      }]});
+      device = devices.find(matches);
+    }
+    assertCurrentKeyboard(keyboard);
+    device ||= consoleInputIds(viaDevice).length ? viaDevice : null;
+    if (device) {
+      consoleDevices.add(device);
+      await openConsoleReader(device);
+      assertCurrentKeyboard(keyboard);
+      renderConsoleDevices(device);
+    }
+  }
+  if (start && diagnostics) await writeControl(diagnostics, 1, keyboard);
+  if (customCal) await writeControl(customCal, 1, keyboard);
+  if (start) {
+    state.calDone.clear();
+    renderKeyboard("kbdCal");
+    delete $("calStatus").dataset.error;
+    $("calStatus").textContent = "Calibrated keys: 0";
+  }
+  await writeControl(item, value, keyboard);
   simulateButtonCommand(item.id);
-  if (finish && diagnostics) await writeControl(diagnostics, 0);
+  if (finish && diagnostics) await writeControl(diagnostics, 0, keyboard);
   if (start || finish) updateCalibrationStatus();
 }
 for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
@@ -3543,6 +4312,9 @@ function renderDesign() {
         const next = savedDefinitions();
         delete next[id];
         localStorage.setItem(definitionStorage, JSON.stringify(next));
+        const nextLayoutOptions = savedLayoutOptions();
+        delete nextLayoutOptions[id];
+        localStorage.setItem(layoutOptionStorage, JSON.stringify(nextLayoutOptions));
         renderDesign();
       } catch (error) { designStatus(error.message, true); }
     };
@@ -3582,9 +4354,9 @@ $("fileVia").onchange = async (event) => {
     const matches = !state.viaDev?.opened || definitionId(state.viaDev) === designSelected;
     if (matches && !v2) {
       useDefinition(definition);
-      await refreshKeymapLayer(state.activeLayer);
-      await refreshAllControls();
-      renderAll();
+      if (state.viaDev?.opened)
+        await syncDeviceState({includeLayerCount: true, includeCombos: true});
+      else renderAll();
     }
     designStatus(`Loaded ${file.name}${v2 ? " for V2 preview" : ""}.`);
   } catch (error) { designStatus(`${file.name}\n${error.message}`, true); }
@@ -3654,6 +4426,7 @@ function updateTester() {
   const analog = state.board.sensing === "analog";
   $("kbdTravel").classList.toggle("is-analog", analog);
   $("travelInspector").hidden = !analog;
+  $("testerTravelUnits").hidden = !analog;
   $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
     !state.def || Boolean(definitionId(state.def));
   $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
@@ -3673,13 +4446,14 @@ function updateTester() {
   }
 }
 async function pollAnalogSnapshot() {
-  const device = state.viaDev;
+  const keyboard = state.keyboard;
+  const device = keyboard?.device;
   const definition = state.def;
-  const active = () => device === state.viaDev && definition === state.def && rawTravelActive();
+  const active = () => keyboard && keyboard === state.keyboard && definition === state.def && rawTravelActive();
   if (!active() || snapshotPolling) return;
   snapshotPolling = true;
   try {
-    const begin = await viaCommand([8, 0xAC, 1], 450, active);
+    const begin = await keyboard.request([8, 0xAC, 1], 450, active);
     if (!begin || !active()) return;
     snapshotDevice = device;
     snapshotSupported = begin[0] === 8 && begin[1] === 0xAC && begin[2] === 1 && begin[3] === 1;
@@ -3690,7 +4464,7 @@ async function pollAnalogSnapshot() {
     for (let offset = 0; offset < values.length; offset += 26) {
       let ready = false;
       for (let attempt = 0; attempt < 4 && active(); ++attempt) {
-        const page = await viaCommand([8, 0xAC, 2, offset], 450, active);
+        const page = await keyboard.request([8, 0xAC, 2, offset], 450, active);
         if (!page || !active()) return;
         if (page[0] !== 8 || page[1] !== 0xAC || page[2] !== 2 || page[3] !== offset || page[4] !== 1)
           throw Error("Invalid analog snapshot reply.");
@@ -3712,8 +4486,11 @@ async function pollAnalogSnapshot() {
       const down = Boolean(value & 0x80);
       markTesterKey(cap, down);
       cap.querySelector(".fill").style.height = `${percent}%`;
-      cap.querySelector(".pct").textContent = percent ? `${percent}%` : "";
-      cap.dataset.info = `R${row} C${col} · travel=${percent}% · ${down ? "Pressed" : "Released"}`;
+      cap.dataset.travelPercent = percent;
+      cap.dataset.travelInfo = `R${row} C${col} · `;
+      cap.dataset.travelStatus = down ? " · Pressed" : " · Released";
+      renderTesterTravel(cap);
+      if (cap === inspectedTravelKey) inspectTesterTravel(cap);
     }
   } catch (error) {
     if (active()) {
@@ -3728,34 +4505,31 @@ async function pollAnalogSnapshot() {
 }
 
 async function pollTesterMatrix() {
-  const device = state.viaDev;
+  const keyboard = state.keyboard;
   const definition = state.def;
-  if (!device?.opened || !definition?.matrix) return;
+  if (!keyboard || !definition?.matrix) return;
   const {rows, cols} = definition.matrix;
-  const bytes = Math.ceil(cols / 8);
-  const vial = Boolean(state.vialProtocol);
-  const start = vial ? 2 : 3;
-  const perReport = Math.floor((vial ? 30 : 28) / bytes);
+  const active = () => keyboard === state.keyboard && definition === state.def &&
+    !$("tab-travel").hidden && $("testerMatrix").checked;
   try {
-    if (!perReport) throw Error("Matrix exceeds a VIA report.");
-    for (let offset = 0; offset < rows; offset += perReport) {
-      if (offset && (vial || device.vendorId !== 0xCAFE)) throw Error("This keyboard does not expose a paged DMK matrix.");
-      const reply = await viaCommand(vial ? [2, 3] : [2, 3, offset]);
-      if (reply[0] !== 2 || reply[1] !== 3) throw Error("Keyboard matrix is unavailable.");
-      if (device !== state.viaDev || definition !== state.def || $("tab-travel").hidden || !$("testerMatrix").checked) return;
-      for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
-        const [r, c] = cap.dataset.rc.split(",").map(Number);
-        if (r < offset || r >= offset + perReport) continue;
-        const index = start + (r - offset) * bytes + bytes - 1 - (c >> 3);
-        markTesterKey(cap, Boolean(reply[index] & (1 << (c & 7))));
-      }
+    const matrix = await keyboard.readMatrix(definition.matrix, active);
+    if (!matrix || !active()) return;
+    for (const cap of $("kbdTravel").querySelectorAll(".keycap")) {
+      const [r, c] = cap.dataset.rc.split(",").map(Number);
+      markTesterKey(cap, r >= 0 && r < rows && c >= 0 && c < cols && Boolean(matrix[r * cols + c]));
     }
   } catch (error) {
-    $("testerMatrix").checked = false;
-    $("testerHost").textContent = error.message;
-  }
-  updateTester();
+    if (active()) {
+      $("testerMatrix").checked = false;
+      $("testerHost").textContent = error.message;
+    }
+  } finally { updateTester(); }
 }
+
+$("testerTravelMm").onchange = () => {
+  $("kbdTravel").querySelectorAll(".keycap[data-travel-percent]").forEach(renderTesterTravel);
+  if (inspectedTravelKey?.isConnected) inspectTesterTravel(inspectedTravelKey);
+};
 $("testerMatrix").onchange = () => {
   updateTester();
   renderKeyboard("kbdTravel");
@@ -3859,6 +4633,7 @@ function loadDemo(analog) {
     };
     state.values.set("id_hhkb_tapping_term", 18);
   }
+  state.layoutOpt = savedLayoutOption(state.def);
   state.macroCount = 16;
   state.layerCount = 4;
   state.comboCount = null;
@@ -3869,6 +4644,7 @@ function loadDemo(analog) {
   renderAll();
 }
 
+$("startDesign").onclick = () => switchTab("design");
 $("startConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
 $("startDemo").onclick = () => {
   $("demoEnabled").checked = true;
@@ -3911,7 +4687,7 @@ $("btnSimTravel").onclick = () => {
     keys.forEach((rc, i) => {
       const [r, c] = rc.split(",");
       const pct = Math.round((Math.sin(t + i) * 0.5 + 0.5) * 100);
-      const travel = pct * 0.45;
+      const travel = pct * 0.4;
       const actuation = state.values.get("id_hhkb_actuation") ?? 20;
       const hysteresis = state.values.get("id_hhkb_classic_hysteresis") ?? 8;
       const rapid = Boolean(state.values.get("id_hhkb_rapid_trigger"));
@@ -3962,6 +4738,11 @@ function preference(key, value) {
     localStorage.setItem("dia-" + key, value);
   } catch {}
 }
+const savedDisplayLayout = preference("displayLayout");
+if (savedDisplayLayout && [...($("selDisplayLayout").options || [])].some((o) => o.value === savedDisplayLayout)) {
+  state.displayLayout = savedDisplayLayout;
+}
+$("selDisplayLayout").value = state.displayLayout;
 $("themeSelect").value = preference("theme") || "midnight";
 $("themeSelect").onchange = () => {
   document.documentElement.dataset.theme = $("themeSelect").value;

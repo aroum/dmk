@@ -47,8 +47,6 @@ static uint16_t s_cal_press_start_peak[MATRIX_COLS][MATRIX_ROWS];
 static uint16_t s_capture_base[MATRIX_COLS][MATRIX_ROWS];
 static uint16_t s_capture_peak[MATRIX_COLS][MATRIX_ROWS];
 
-#define HHKB_CAL_BASE_MIN 20u
-
 static uint8_t s_gesc_overrides, s_gesc_ignore;
 
 static rt_cfg_t s_rt_cfg = {
@@ -156,7 +154,7 @@ static uint16_t get_factory_baseline(uint8_t col, uint8_t row) {
     const uint16_t *base = (const uint16_t *)HHKB_FACTORY_BASELINE_ADDR;
     uint8_t idx = (col << 3) | (row & 7);
     uint16_t val = base[idx];
-    return (val >= HHKB_CAL_BASE_MIN && val <= 2000) ? val : 0;
+    return (val >= 20u && val <= 2000) ? val : 0;
 #endif
 }
 
@@ -426,10 +424,8 @@ void hhkb_calibration_load(void) {
             for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
                 uint16_t def_b = get_default_baseline(col, row);
                 uint16_t def_p = get_default_peak(col, row);
-                s_cal_baseline[col][row] = (s_custom_calibration && cal->baseline[col][row] >= HHKB_CAL_BASE_MIN &&
-                                            cal->baseline[col][row] <= 2000)
-                                               ? cal->baseline[col][row]
-                                               : def_b;
+                s_cal_baseline[col][row] =
+                    (s_custom_calibration && cal->baseline[col][row] <= 2000) ? cal->baseline[col][row] : def_b;
                 s_cal_peak[col][row] =
                     (s_custom_calibration && cal->peak[col][row] > s_cal_baseline[col][row] + RT_MIN_RANGE &&
                      cal->peak[col][row] <= 4095)
@@ -578,7 +574,7 @@ void hhkb_calibration_finish(void) {
             uint8_t k_idx = c * MATRIX_ROWS + r;
             bool was_actuated = (s_calibrated_mask[k_idx / 32] & (1U << (k_idx % 32))) != 0;
             // Do not save a range that the loader would reject after reboot.
-            if (was_actuated && s_capture_base[c][r] >= HHKB_CAL_BASE_MIN && s_capture_base[c][r] <= 2000 &&
+            if (was_actuated && s_capture_base[c][r] <= 2000 &&
                 s_capture_peak[c][r] > s_capture_base[c][r] + RT_MIN_RANGE && s_capture_peak[c][r] <= 4095) {
                 s_cal_baseline[c][r] = s_capture_base[c][r];
                 s_cal_peak[c][r] = s_capture_peak[c][r];
@@ -990,7 +986,7 @@ void hhkb_get_cal_status_str(char *buf, size_t max_len) {
                 continue;
             uint16_t base = saved_base[c][r];
             uint16_t peak = saved_peak[c][r];
-            if (base >= HHKB_CAL_BASE_MIN && base <= 2000 && peak > base + RT_MIN_RANGE && peak <= 4095 &&
+            if (base <= 2000 && peak > base + RT_MIN_RANGE && peak <= 4095 &&
                 (base != get_default_baseline(c, r) || peak != get_default_peak(c, r))) {
                 custom_count++;
             }

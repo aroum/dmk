@@ -21,9 +21,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run Editor and DIA Unit Tests
+      - name: Run Editor, DIA and Studio WebHID Unit Tests
         run: |
-          node --test tests/test_editor.js tests/test_dia.js
+          node --test tests/test_editor.js tests/test_dia.js tests/hhkb_studio/test_webhid.js
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3

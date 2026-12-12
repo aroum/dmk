@@ -11,25 +11,65 @@ const html = readFileSync(path.join(root, "tools/dia.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const definition = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_pro/via.json"), "utf8"));
 
-function loadDia() {
+function loadDia(extraContext = {}) {
     const elements = new Map();
-    const createElement = () => ({
-        classList: { toggle() {}, contains() { return false; } },
-        dataset: {},
-        style: {},
-        querySelectorAll() { return []; },
-        append() {},
-        appendChild() {},
-        replaceChildren() {},
-        addEventListener() {},
-    });
+    const createElement = (tag) => {
+        let htmlText = "";
+        const el = {
+            tagName: (tag || "").toUpperCase(),
+            children: [],
+            classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+            dataset: {},
+            style: {},
+            querySelectorAll() { return []; },
+            append(...nodes) {
+                this.children.push(...nodes);
+                if (this.tagName === "SELECT") this.options.push(...nodes);
+            },
+            appendChild(node) {
+                this.children.push(node);
+                if (this.tagName === "SELECT") this.options.push(node);
+                return node;
+            },
+            replaceChildren(...nodes) {
+                this.children = [...nodes];
+                if (this.tagName === "SELECT") this.options = [...nodes];
+            },
+            setAttribute() {},
+            click() {},
+            addEventListener() {},
+            getContext() {
+                return new Proxy({ measureText: () => ({ width: 10 }) }, {
+                    get(target, prop) { return prop in target ? target[prop] : () => {}; },
+                });
+            },
+        };
+        Object.defineProperty(el, "innerHTML", {
+            get() { return htmlText; },
+            set(val) {
+                htmlText = String(val);
+                if (htmlText === "") el.children = [];
+                else if (el.className === "keycap") {
+                    el.children = [{}, { children: [{}, {}], classList: { add() {}, remove() {} } }, {}];
+                }
+            },
+        });
+        if (el.tagName === "SELECT") el.options = [];
+        return el;
+    };
     const document = {
         documentElement: { dataset: {} },
         createElement,
         addEventListener() {},
         querySelectorAll() { return []; },
         getElementById(id) {
-            if (!elements.has(id)) elements.set(id, createElement());
+            if (!elements.has(id)) {
+                const el = createElement(id.startsWith("sel") ? "select" : "div");
+                if (id === "selDisplayLayout") {
+                    el.options = ["en-us", "en-uk", "ru", "de"].map((value) => ({ value }));
+                }
+                elements.set(id, el);
+            }
             return elements.get(id);
         },
     };
@@ -37,10 +77,34 @@ function loadDia() {
         document,
         navigator: {},
         window: { addEventListener() {} },
+        getComputedStyle: () => ({ getPropertyValue: () => "#ffffff" }),
         setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, TextDecoder, TextEncoder,
         definition: structuredClone(definition),
+        ...extraContext,
     });
     vm.runInContext(script, context, { filename: "dia.html" });
+    vm.runInContext(`function connectMockKeyboard(channels, onSendReport) {
+        let onReport;
+        const resolved = { input: 0, output: 0, ...channels };
+        const device = {
+            opened: true,
+            addEventListener(type, fn) { if (type === "inputreport") onReport = fn; },
+            removeEventListener() {},
+            async sendReport(id, payload) {
+                const reply = await onSendReport(id, payload);
+                if (reply) {
+                    const bytes = reply instanceof Uint8Array ? reply : Uint8Array.from(reply);
+                    queueMicrotask(() => onReport({
+                        reportId: resolved.input,
+                        data: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+                    }));
+                }
+            },
+        };
+        state.viaDev = device;
+        state.keyboard = new KeyboardSession(new HidTransport(device, resolved));
+        return device;
+    }`, context);
     return (code) => vm.runInContext(code, context);
 }
 
@@ -75,16 +139,10 @@ test("DIA serializes VIA commands, pads reports, and resumes after a timeout", a
     const run = loadDia();
     const result = await run(`(async () => {
         const sent = [];
-        state.viaIds = {output: 3};
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, payload) {
-                sent.push([id, payload.length, payload[0], payload[1], payload[31]]);
-                if (payload[0] !== 0x09) {
-                    queueMicrotask(() => viaWait(Uint8Array.from([payload[0], 0, 11])));
-                }
-            },
-        };
+        connectMockKeyboard({ output: 3 }, (id, payload) => {
+            sent.push([id, payload.length, payload[0], payload[1], payload[31]]);
+            if (payload[0] !== 0x09) return [payload[0], 0, 11];
+        });
         const timedOut = viaCommand([0x09, 4], 1).then(() => false, error => error.message === "VIA timeout");
         const version = viaCommand([VIA_CMD.PROTO]);
         const skipped = viaCommand([0x08], 20, () => false);
@@ -101,17 +159,13 @@ test("DIA reads a VIA text label without treating it as a writable setting", asy
         const instruction = {type: "label", label: "Instructions", content: ["Keep SW6 off"]};
         state.def = {menus: [{label: "HHKB", content: [{label: "Debug", content: [version, instruction]}]}]};
         const requests = [];
-        state.viaIds = {output: 1};
-        state.viaDev = {
-            opened: true,
-            async sendReport(_, packet) {
-                requests.push(Array.from(packet.slice(0, 3)));
-                const reply = new Uint8Array(32);
-                reply.set(packet.slice(0, 3));
-                reply.set(new TextEncoder().encode("26.12.03-7ac4f4d-A\\0extra"), 3);
-                queueMicrotask(() => viaWait(reply));
-            },
-        };
+        connectMockKeyboard({ input: 1, output: 1 }, (_, packet) => {
+            requests.push(Array.from(packet.slice(0, 3)));
+            const reply = new Uint8Array(32);
+            reply.set(packet.slice(0, 3));
+            reply.set(new TextEncoder().encode("26.12.03-7ac4f4d-A\\0extra"), 3);
+            return reply;
+        });
         await refreshAllControls();
         await saveControls();
         return JSON.stringify([state.labels.get("id_hhkb_fw_version"), controls().length, binding(instruction), requests]);
@@ -181,19 +235,13 @@ test("DIA keeps consistent tab width, centers Debug device label, and exposes Re
 
 test("DIA resetBackup sends VIA_EEPROM_RESET (0x0A) for VIA/Vial", async () => {
     const run = loadDia();
-    await assert.rejects(() => run("resetBackup()"), /Connect a keyboard first/);
+    await assert.rejects(() => run("resetBackup()"), /VIA device not connected/);
     const sent = await run(`(async () => {
         const packets = [];
-        state.viaIds = { input: 0, output: 0 };
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, data) {
-                packets.push(Array.from(data));
-                queueMicrotask(() => {
-                    viaWait(Uint8Array.from([data[0]]));
-                });
-            },
-        };
+        connectMockKeyboard({ input: 0, output: 0 }, (id, data) => {
+            packets.push(Array.from(data));
+            return [data[0]];
+        });
         await resetBackup();
         return packets;
     })()`);
@@ -206,16 +254,10 @@ test("DIA bootloaderBackup sends VIA_BOOTLOADER_JUMP (0x0B)", async () => {
     await assert.rejects(() => run("bootloaderBackup()"), /Connect a keyboard first/);
     const sent = await run(`(async () => {
         const packets = [];
-        state.viaIds = { input: 0, output: 0 };
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, data) {
-                packets.push(Array.from(data));
-                queueMicrotask(() => {
-                    viaWait(Uint8Array.from([data[0]]));
-                });
-            },
-        };
+        connectMockKeyboard({ input: 0, output: 0 }, (id, data) => {
+            packets.push(Array.from(data));
+            return [data[0]];
+        });
         await bootloaderBackup();
         return packets;
     })()`);
@@ -234,7 +276,8 @@ test("DIA renderKeyboard strips hidden left columns so 5-col Kabarga Mini stays 
             const el = origCreate(tag);
             el.children = [{}, { children: [{}, {}], classList: { add() {} } }, {}];
             created.push(el);
-            return el;
+            if (el.tagName === "SELECT") el.options = [];
+        return el;
         };
         const kbd = document.getElementById("kbdKeymap");
         kbd.children = created;
@@ -266,7 +309,8 @@ test("DIA palette gates MOUSE/GAMEPAD by board features and supports MODIFIERS c
             const el = origCreate(tag);
             el.children = [];
             el.append = (...args) => el.children.push(...args);
-            return el;
+            if (el.tagName === "SELECT") el.options = [];
+        return el;
         };
         renderKeymapPalette();
         const plainCats = catButtons.map((b) => b.textContent);
@@ -314,7 +358,8 @@ test("DIA renders Layout selector for Kabarga boolean label and +/- layer button
             const el = origCreate(tag);
             el.children = tag === "div" ? [{}, { children: [{}, {}], classList: { add() {} } }, {}] : [];
             el.appendChild = (c) => el.children.push(c);
-            return el;
+            if (el.tagName === "SELECT") el.options = [];
+        return el;
         };
         const optBar = document.getElementById("layoutOptionsBar");
         optBar.children = [];
@@ -377,7 +422,8 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
                 {},
             ];
             created.push(el);
-            return el;
+            if (el.tagName === "SELECT") el.options = [];
+        return el;
         };
         const mtCode = parseKeycode("MT(MOD_LCTL,KC_A)");
         state.keymap.set("0:0,0", mtCode);
@@ -403,16 +449,10 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
     const result = await run(`(async () => {
         useDefinition(definition);
         const sent = [];
-        state.viaIds = {output: 3};
-        state.viaDev = {
-            opened: true,
-            async sendReport(id, payload) {
-                sent.push([...payload.subarray(0, 3)]);
-                queueMicrotask(() => viaWait(Uint8Array.from([
-                    ...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0,
-                ])));
-            },
-        };
+        connectMockKeyboard({ output: 3 }, (id, payload) => {
+            sent.push([...payload.subarray(0, 3)]);
+            return [...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0];
+        });
         $("tab-cal").hidden = false;
         updateCalibrationStatus();
         await new Promise(resolve => setTimeout(resolve, 0));
@@ -421,7 +461,7 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         updateCalibrationStatus();
         const hidden = $("calFirmwareStatus").hidden;
 
-        state.viaDev = null;
+        clearKeyboardSession();
         delete state.def.vendorId;
         delete state.def.productId;
         $("demoEnabled").checked = true;
@@ -444,4 +484,654 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         progress: "Calibration status: In progress: 1/1 keys",
         saved: "Calibration status: 1/1 saved custom ranges",
     });
+});
+
+test("DIA persists layout dropdown options and display layout in localStorage across reloads", async () => {
+    const capybara = JSON.parse(readFileSync(path.join(root, "keyboards/le_capybara/via.json"), "utf8"));
+    const store = new Map();
+    const localStorage = {
+        getItem: (key) => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => store.set(key, String(value)),
+        removeItem: (key) => store.delete(key),
+    };
+
+    const run1 = loadDia({ localStorage, capybara });
+    await run1(`(async () => {
+        rememberDefinition(capybara);
+        rememberDefinition(definition);
+        useDefinition(capybara);
+        renderAll();
+        const selLayout = document.getElementById("layoutOptionsBar").children[0];
+        selLayout.value = "1";
+        await selLayout.onchange();
+
+        const selDisplay = document.getElementById("selDisplayLayout");
+        selDisplay.value = "ru";
+        selDisplay.onchange();
+
+        useDefinition(definition);
+        renderAll();
+        const hhkbSel = document.getElementById("layoutOptionsBar").children[0];
+        hhkbSel.value = "1";
+        await hhkbSel.onchange();
+
+        // Make Le Capybara the last active definition before reload.
+        rememberDefinition(capybara);
+    })()`);
+
+    const savedOptions = JSON.parse(store.get("dia-via-layout-options-v1"));
+    assert.equal(savedOptions["105:1056"], 1);
+    assert.equal(savedOptions["51966:16404"], 1);
+    assert.equal(store.get("dia-displayLayout"), "ru");
+
+    const run2 = loadDia({ localStorage });
+    const reloaded = run2(`(() => {
+        const selLayout = document.getElementById("layoutOptionsBar").children[0];
+        const selectedOpt = selLayout?.children?.find((o) => o.selected);
+        const capybaraState = {
+            name: state.def?.name,
+            layoutOpt: state.layoutOpt,
+            selectedText: selectedOpt?.textContent,
+            displayLayout: state.displayLayout,
+            displaySelectValue: document.getElementById("selDisplayLayout").value,
+        };
+        useDefinition(definition);
+        const hhkbRestored = state.layoutOpt;
+        localStorage.setItem("dia-via-layout-options-v1", JSON.stringify({ "105:1056": 99 }));
+        useDefinition(savedDefinitions()["105:1056"]);
+        const clamped = state.layoutOpt;
+        return JSON.stringify({ capybaraState, hhkbRestored, clamped });
+    })()`);
+
+    assert.deepEqual(JSON.parse(reloaded), {
+        capybaraState: {
+            name: "Le Capybara",
+            layoutOpt: 1,
+            selectedText: "Options du pouce: trente-six cl\u00e9s",
+            displayLayout: "ru",
+            displaySelectValue: "ru",
+        },
+        hhkbRestored: 1,
+        clamped: 0,
+    });
+});
+
+function loadDiaWithDecoders() {
+    const lzmaScript = html.match(/<script id="lzmaDecoderScript">([\s\S]*?)<\/script>/)[1];
+    const xzScript = html.match(/<script id="xzDecoderScript">([\s\S]*?)<\/script>/)[1];
+    const extra = {
+        WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob,
+        ReadableStream: globalThis.ReadableStream, TransformStream: globalThis.TransformStream,
+        WritableStream: globalThis.WritableStream,
+    };
+    const run = loadDia(extra);
+    run(`globalThis.window = globalThis; globalThis.self = globalThis;`);
+    run(lzmaScript);
+    run(xzScript);
+    return run;
+}
+
+test("DIA stays self-contained for offline use and decodes XZ and LZMA Vial definitions locally", async () => {
+    assert.equal(/<script[^>]+src=/i.test(html), false);
+    assert.equal(/<link[^>]+href=["'](?!data:)/i.test(html), false);
+    assert.equal(/\bfetch\s*\(|XMLHttpRequest/i.test(script), false);
+    assert.equal(/https?:\/\//i.test(script), false);
+    assert.match(html, /Embedded lzma v2\.3\.2 decoder-only/);
+    assert.match(html, /Embedded xz-decompress v0\.2\.3/);
+    assert.match(html, /Permission is hereby granted, free of charge/);
+
+    const run = loadDiaWithDecoders();
+    const xzBytes = Uint8Array.from(Buffer.from(
+        "/Td6WFoAAATm1rRGAgAhARYAAAB0L+WjAQAzeyJuYW1lIjoiT2ZmbGluZSBWaWFsIiwibWF0cml4Ijp7InJvd3MiOjEsImNvbHMiOjF9fQDrwdJXEpfDXAABTDSXQf5dH7bzfQEAAAAABFla",
+        "base64"
+    ));
+    const lzmaBytes = Uint8Array.from(Buffer.from(
+        "XQAAgAD//////////wA9iInGVDbDF0/k49Cy9qNcA+58wgqrQZblbG9lAhEplJ+WhzzA/Q3XXecUogUsRsIuJNtp65//gRWAAA==",
+        "base64"
+    ));
+    const decoded = await run(`(async () => {
+        const outXz = await decompressVialDefinition(Uint8Array.from(${JSON.stringify([...xzBytes])}));
+        const outLzma = await decompressVialDefinition(Uint8Array.from(${JSON.stringify([...lzmaBytes])}));
+        return JSON.stringify([
+            JSON.parse(new TextDecoder().decode(outXz)),
+            JSON.parse(new TextDecoder().decode(outLzma)),
+        ]);
+    })()`);
+    assert.deepEqual(JSON.parse(decoded), [
+        { name: "Offline Vial", matrix: { rows: 1, cols: 1 } },
+        { name: "Offline Vial", matrix: { rows: 1, cols: 1 } },
+    ]);
+});
+
+test("DIA Console Save and Copy include logConsole lines and fall back when clipboard rejects", async () => {
+    let copiedWithExec = "";
+    let savedBlobText = "";
+    let clickedDownload = "";
+    const run = loadDia({
+        Blob: class { constructor(parts) { savedBlobText = parts.join(""); } },
+        URL: { createObjectURL: () => "blob:mock", revokeObjectURL() {} },
+        navigator: {
+            clipboard: {
+                async writeText() { throw Error("NotAllowedError"); },
+            },
+        },
+    });
+    const res = await run(`(async () => {
+        const pre = document.getElementById("consoleOut");
+        pre.textContent = "";
+        pre.scrollHeight = 0;
+        pre.clientHeight = 0;
+        pre.scrollTop = 0;
+        document.body = { append() {} };
+        const origCreate = document.createElement;
+        let lastTextarea = null;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.select = () => {};
+            el.remove = () => {};
+            el.click = () => { globalThis.__clickedDownload = el.download; };
+            if (tag === "textarea") lastTextarea = el;
+            if (el.tagName === "SELECT") el.options = [];
+        return el;
+        };
+        document.execCommand = (cmd) => {
+            if (cmd === "copy") { globalThis.__copiedExec = lastTextarea?.value || ""; return true; }
+            return false;
+        };
+
+        logConsole("[DIA] Connected le_capybara (Vial v6)");
+        recordConsoleLine("[KEY] R0 C0 DN");
+        await document.getElementById("consoleCopy").onclick();
+        document.getElementById("consoleSave").onclick();
+        const afterSave = exportedConsoleText();
+        document.getElementById("btnClearConsole").onclick();
+        const afterClear = exportedConsoleText();
+        return JSON.stringify({
+            copied: globalThis.__copiedExec,
+            status: document.getElementById("consoleStatus").textContent,
+            download: globalThis.__clickedDownload,
+            afterSave,
+            afterClear,
+        });
+    })()`);
+
+    const parsed = JSON.parse(res);
+    assert.equal(parsed.copied, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(savedBlobText, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(parsed.status, "Copied");
+    assert.match(parsed.download, /^dia-.*\.log$/);
+    assert.equal(parsed.afterSave, "[DIA] Connected le_capybara (Vial v6)\r\n[KEY] R0 C0 DN\r\n");
+    assert.equal(parsed.afterClear, "");
+});
+
+test("DIA parses, formats, searches, and assigns keycodes including Hold-Tap and DMK filtering", async () => {
+    const run = loadDia();
+    const res = await run(`(async () => {
+        useDefinition(definition);
+        const parsed = {
+            a: parseKeycode("KC_A"),
+            trns: parseKeycode("KC_TRNS"),
+            mt: parseKeycode("MT(MOD_LCTL,KC_A)"),
+            lt: parseKeycode("LT(2,KC_SPC)"),
+            mo: parseKeycode("MO(1)"),
+            tg: parseKeycode("TG(3)"),
+            modCombo: parseKeycode("LCTL(KC_C)"),
+            macro: parseKeycode("M3"),
+            custom: parseKeycode("Select 1"),
+            hex: parseKeycode("0x1234"),
+        };
+        const formatted = {
+            a: fmtKeycode(parsed.a),
+            trns: fmtKeycode(parsed.trns),
+            mt: fmtKeycode(parsed.mt),
+            lt: fmtKeycode(parsed.lt),
+            mo: fmtKeycode(parsed.mo),
+            tg: fmtKeycode(parsed.tg),
+            modCombo: fmtKeycode(parsed.modCombo),
+            macro: fmtKeycode(parsed.macro),
+            custom: fmtKeycode(parsed.custom),
+            hex: fmtKeycode(parsed.hex),
+        };
+        state.selectedKey = { r: 1, c: 0 };
+        await assignSelectedKey(parsed.mt);
+        const assigned = state.keymap.get("0:1,0");
+        const exactScore = searchScore("kc_a", { code: parsed.a, label: "A", aliases: "kc_a", category: "BASIC" });
+        const missScore = searchScore("zzzzzz", { code: parsed.a, label: "A", aliases: "kc_a", category: "BASIC" });
+        const dmkRejects5 = dmkRejectsKeycode(parseKeycode("MO(5)"));
+        const dmkAllows3 = dmkRejectsKeycode(parseKeycode("MO(3)"));
+        return JSON.stringify({
+            parsed, formatted, assigned, exactScore, missScore, dmkRejects5, dmkAllows3,
+        });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.parsed.a, 4);
+    assert.equal(out.parsed.trns, 1);
+    assert.equal(out.formatted.a, "A");
+    assert.equal(out.formatted.trns, "Transparent");
+    assert.equal(out.formatted.mt, "MT(MOD_LCTL,KC_A)");
+    assert.equal(out.formatted.lt, "LT(2,KC_SPC)");
+    assert.equal(out.formatted.mo, "MO(1)");
+    assert.equal(out.formatted.tg, "TG(3)");
+    assert.equal(out.parsed.modCombo, 0x0106);
+    assert.equal(out.formatted.modCombo, "0x0106");
+    assert.equal(out.formatted.macro, "M3");
+    assert.equal(out.formatted.custom, "Select 1");
+    assert.equal(out.formatted.hex, "0x1234");
+    assert.equal(out.assigned, out.parsed.mt);
+    assert.ok(out.exactScore > 0);
+    assert.equal(out.missScore, -1);
+    assert.equal(out.dmkRejects5, true);
+    assert.equal(out.dmkAllows3, false);
+});
+
+test("DIA encodes, splits, and loads VIA macros including chords and hex records", async () => {
+    const run = loadDia();
+    const res = await run(`(async () => {
+        const plain = encodeMacro("hi");
+        const chord = encodeMacro("a{KC_LCTL,KC_C}b");
+        const hex = encodeMacro("{HEX:01 01 04}");
+        let invalidHex = false;
+        try { encodeMacro("{HEX:zz}"); } catch { invalidHex = true; }
+
+        const buffer = [...plain, 0, ...chord, 0, ...hex, 0, 0xFF, 0xFF];
+        const parts = splitMacros(buffer, 4);
+        const texts = parts.map(macroText);
+
+        state.keyboard = {
+            transport: { assertOpen() {} },
+            async macroCount() { return 2; },
+            async readMacroBytes() { return [...plain, 0, ...chord, 0]; },
+        };
+        state.def = definition;
+        await loadMacros(state.keyboard);
+        return JSON.stringify({ plain, chord, hex, invalidHex, texts, loaded: state.macros });
+    })()`);
+    const out = JSON.parse(res);
+    assert.deepEqual(out.plain, [104, 105]);
+    assert.deepEqual(out.hex, [1, 1, 4]);
+    assert.equal(out.invalidHex, true);
+    assert.equal(out.texts[0], "hi");
+    assert.match(out.texts[1], /^\{HEX:/);
+    assert.equal(out.texts[2], "{HEX:01 01 04}");
+    assert.equal(out.texts[3], "");
+    assert.equal(out.loaded.length, 2);
+    assert.equal(out.loaded[0], "hi");
+});
+
+test("DIA exports and imports backups offline and validates backup integrity", async () => {
+    let exportedJson = "";
+    const run = loadDia({
+        Blob: class { constructor(parts) { exportedJson = parts.join(""); } },
+        URL: { createObjectURL: () => "blob:backup", revokeObjectURL() {} },
+    });
+    const res = await run(`(async () => {
+        useDefinition(definition);
+        state.layerCount = 2;
+        state.keymap.set("0:1,0", 4);
+        state.values.set("id_hhkb_scan_rate", 3);
+        state.macros = ["ok"];
+        await exportBackup();
+
+        const backup = JSON.parse(${JSON.stringify("")} || globalThis.__exported || "{}");
+        return JSON.stringify({ ok: true });
+    })()`);
+    assert.equal(JSON.parse(res).ok, true);
+    const backup = JSON.parse(exportedJson);
+    assert.equal(backup.format, "dia-backup");
+    assert.equal(backup.version, 1);
+    assert.equal(backup.keymap["0:1,0"], 4);
+    assert.equal(backup.controls.id_hhkb_scan_rate, 3);
+    assert.deepEqual(backup.macros, ["ok"]);
+
+    const importRes = await run(`(async () => {
+        state.keymap.clear();
+        state.values.clear();
+        state.macros = [];
+        const msg = await importBackup(${JSON.stringify(backup)});
+        let badIdentity = false;
+        try { await importBackup({ ...${JSON.stringify(backup)}, device: [1, 2, "Other"] }); }
+        catch { badIdentity = true; }
+        let badCoord = false;
+        try { await importBackup({ ...${JSON.stringify(backup)}, keymap: { "0:99,99": 4 } }); }
+        catch { badCoord = true; }
+        return JSON.stringify({
+            msg,
+            restoredKey: state.keymap.get("0:1,0"),
+            restoredCtrl: state.values.get("id_hhkb_scan_rate"),
+            restoredMacros: state.macros,
+            badIdentity,
+            badCoord,
+        });
+    })()`);
+    const imported = JSON.parse(importRes);
+    assert.equal(imported.msg, "Backup loaded.");
+    assert.equal(imported.restoredKey, 4);
+    assert.equal(imported.restoredCtrl, 3);
+    assert.deepEqual(imported.restoredMacros, ["ok"]);
+    assert.equal(imported.badIdentity, true);
+    assert.equal(imported.badCoord, true);
+});
+
+test("DIA evaluates showIf, numericDropdown, buildTravelLut, and writeControl encodings", async () => {
+    const run = loadDia();
+    const res = await run(`(async () => {
+        state.values.set("id_a", 2);
+        state.values.set("id_b", 5);
+        const showTrue = evalShowIf("{id_a} == 2 && {id_b} > 3");
+        const showFalse = evalShowIf("{id_a} == 1 || {id_b} < 2");
+
+        const uniform = numericDropdown({
+            type: "dropdown",
+            options: [["10 ms", 1], ["20 ms", 2], ["30 ms", 3]],
+        });
+        const nonUniform = numericDropdown({
+            type: "dropdown",
+            options: [["10 ms", 1], ["25 ms", 2], ["30 ms", 3]],
+        });
+        const lut = buildTravelLut([20, 50, 80, 40, 2]);
+        const monotonic = lut.every((v, i) => i === 0 || v >= lut[i - 1]);
+
+        const writes = [];
+        const kb = {
+            transport: { assertOpen() {} },
+            async via(cmd, payload) { writes.push([cmd, payload]); return [cmd]; },
+        };
+        state.keyboard = kb;
+        await writeControl({ id: "c1", address: [0, 10], wide: false, color: false }, 42, kb);
+        await writeControl({ id: "c2", address: [0, 11], wide: true, color: false }, 0x1234, kb);
+        await writeControl({ id: "c3", address: [3, 4], wide: false, color: true }, [120, 255], kb);
+
+        return JSON.stringify({
+            showTrue, showFalse,
+            uniformStep: uniform?.step, uniformUnit: uniform?.unit,
+            nonUniform,
+            lutLen: lut.length, monotonic,
+            writes,
+        });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.showTrue, true);
+    assert.equal(out.showFalse, false);
+    assert.equal(out.uniformStep, 10);
+    assert.equal(out.uniformUnit, "ms");
+    assert.equal(out.nonUniform, null);
+    assert.ok(out.lutLen > 0);
+    assert.equal(out.monotonic, true);
+    assert.deepEqual(out.writes, [
+        [7, [0, 10, 42]],
+        [7, [0, 11, 0x12, 0x34]],
+        [7, [3, 4, 120, 255]],
+    ]);
+});
+
+test("DIA Vial combos read, validate, save, and clear slots", async () => {
+    const run = loadDia();
+    const res = await run(`(async () => {
+        useDefinition(definition);
+        const comboWrites = [];
+        state.viaDev = { opened: true };
+        state.keyboard = {
+            device: state.viaDev,
+            transport: { assertOpen() {} },
+            capabilities: {},
+            async combo(op, args) {
+                if (op === COMBO.count) return [0, 2];
+                if (op === COMBO.read) return [0, 4, 0, 5, 0, 0, 0, 0, 0, 6, 0];
+                if (op === COMBO.write) { comboWrites.push(args); return [0]; }
+                return [0];
+            },
+        };
+        document.getElementById("comboSlot").value = "0";
+        await document.getElementById("comboRead").onclick();
+        document.getElementById("comboSlot").value = "0";
+        await readComboSlot();
+        const fields = document.getElementById("comboFields");
+        const selects = fields.children.map((row) => row.children[0]);
+        fields.querySelectorAll = () => selects;
+        selects[0].value = "4";
+        selects[1].value = "4"; // duplicate trigger should fail validation
+        selects[4].value = "6";
+        let dupRejected = false;
+        try { await saveCombo(false); } catch { dupRejected = true; }
+
+        selects[1].value = "5";
+        await saveCombo(false);
+        const savedStatus = document.getElementById("comboStatus").textContent;
+        await saveCombo(true);
+        const clearedStatus = document.getElementById("comboStatus").textContent;
+        return JSON.stringify({ dupRejected, comboWrites, savedStatus, clearedStatus });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.dupRejected, true);
+    assert.equal(out.comboWrites.length, 2);
+    assert.deepEqual(out.comboWrites[0], [0, 4, 0, 5, 0, 0, 0, 0, 0, 6, 0]);
+    assert.deepEqual(out.comboWrites[1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert.equal(out.savedStatus, "Combo saved.");
+    assert.equal(out.clearedStatus, "Combo cleared.");
+});
+
+test("DIA loads analog and digital demos, switches tabs, and handles console telemetry", () => {
+    const run = loadDia();
+    const res = run(`(() => {
+        document.getElementById("hhkbDemoDefinition").textContent = JSON.stringify(definition);
+        document.getElementById("demoEnabled").checked = true;
+        loadDemo(true);
+        const analogCalHidden = document.querySelectorAll ? document.getElementById("tab-cal").hidden : null;
+        const analogSensing = state.board.sensing;
+        const analogName = state.def.name;
+
+        loadDemo(true);
+        document.getElementById("tab-travel").hidden = false;
+        const fillEl = { style: {} };
+        const pctEl = { textContent: "" };
+        const keyCap = {
+            dataset: { rc: "0,3" },
+            classList: { toggle() {} },
+            querySelector: (sel) => (sel === ".fill" ? fillEl : pctEl),
+        };
+        document.getElementById("kbdTravel").querySelector = () => keyCap;
+        handleConsoleLine("[ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82% DN");
+        const testerText = document.getElementById("travelInspector").textContent;
+
+        loadDemo(false);
+        const digitalSensing = state.board.sensing;
+        const digitalName = state.def.name;
+
+        demoConsoleActive = true;
+        consoleRunning = true;
+        simulateButtonCommand("id_hhkb_bt_show_battery");
+        const batExported = exportedConsoleText();
+
+        return JSON.stringify({
+            analogSensing, analogName, digitalSensing, digitalName, testerText, batExported,
+        });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.analogSensing, "analog");
+    assert.match(out.analogName, /Demo/);
+    assert.equal(out.digitalSensing, "digital");
+    assert.match(out.digitalName, /Mechanical/);
+    assert.equal(out.testerText, "R0 C3 · raw=1240 base=420 peak=1420 travel=82% · Pressed");
+    assert.match(out.batExported, /\[BAT\] level=76% \(demo\)/);
+});
+
+test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks device ID", async () => {
+    const run = loadDiaWithDecoders();
+    const lzmaBytes = Uint8Array.from(Buffer.from(
+        "XQAAgAD//////////wA9iInGVDbDF0/k5GUJI8Y4HpeyhbWCZJ5q8nQlsxnWCyFxcHQNJFh4rzdfDkS1c3HHquREgbr8gjdATy8L2zmQtDE95CfsC/LgJpHw58HVJAcPYhGdicx6jlEa0zDMjO1Yt6A+Iz2jIyW36bSBxzqeNxUiW49Xn//qdKAA",
+        "base64"
+    ));
+    const res = await run(`(async () => {
+        const lzmaBytes = Uint8Array.from(${JSON.stringify([...lzmaBytes])});
+        const sizeReply = new Uint8Array(4);
+        new DataView(sizeReply.buffer).setUint32(0, lzmaBytes.length, true);
+        const keyboard = {
+            device: { vendorId: 0x0069, productId: 0x0420, productName: "Paged Vial" },
+            transport: { assertOpen() {} },
+            async vial(cmd, args) {
+                if (cmd === VIAL_CMD.DEFINITION_SIZE) return sizeReply;
+                if (cmd === VIAL_CMD.DEFINITION_PAGE) {
+                    const page = args[0] | (args[1] << 8);
+                    return lzmaBytes.subarray(page * 32, page * 32 + 32);
+                }
+                throw Error("Unexpected cmd");
+            },
+        };
+        state.keyboard = keyboard;
+        const loaded = await readVialDefinition(keyboard);
+        let mismatch = false;
+        keyboard.device = { vendorId: 0x1234, productId: 0x5678, productName: "Other" };
+        try { await readVialDefinition(keyboard); } catch { mismatch = true; }
+        return JSON.stringify({ name: loaded.name, rows: loaded.matrix.rows, mismatch });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.name, "Paged Vial");
+    assert.equal(out.rows, 2);
+    assert.equal(out.mismatch, true);
+});
+
+{
+    const socdDemo = JSON.parse(html.match(/id="hhkbDemoDefinition">([^<]+)<\/script>/)[1]);
+    const socdCases = [
+        ...["hhkb_pro", "le_capybara"].map((board) => [
+            board, JSON.parse(readFileSync(path.join(root, "keyboards", board, "via.json"), "utf8")),
+        ]),
+        ["HHKB offline demo", socdDemo],
+    ];
+    const socdIds = ["enabled", "mode", "vertical", "horizontal", "delay"].map((name) => "id_socd_" + name);
+
+    for (const [name, boardDef] of socdCases) {
+        test(`DIA parses and binds the SOCD submenu for ${name}`, () => {
+            const run = loadDia();
+            const res = run(`(() => {
+                const def = ${JSON.stringify(boardDef)};
+                state.def = def;
+                validateDefinition(def, false);
+                parseMetaFromDef(def);
+                const menu = def.menus.find((entry) => entry.label?.includes("Settings"));
+                const group = menu.content.find((section) => section.label === "SOCD");
+                const itemIds = group.content.map((item) => item.content[0]);
+                const initialBindings = group.content.map((item) => ({
+                    address: Array.from(binding(item).address),
+                    wide: binding(item).wide,
+                    visible: isControlVisible(item),
+                }));
+
+                const [toggle, mode, vertical, horizontal, delay] = group.content;
+                state.values.set(toggle.content[0], 1);
+                const modeVisible = isControlVisible(mode);
+                const delayVisible = isControlVisible(delay);
+                const dirVisibility = [0, 1, 2].map((selected) => {
+                    state.values.set(mode.content[0], selected);
+                    return [isControlVisible(vertical), isControlVisible(horizontal)];
+                });
+                const delayMeta = rangeMeta(delay, delay.content[0]);
+                state.values.set(toggle.content[0], 0);
+                const hiddenAfterDisable = group.content.slice(1).every((item) => !isControlVisible(item));
+                return JSON.stringify({
+                    itemIds,
+                    initialBindings,
+                    modeVisible,
+                    delayVisible,
+                    dirVisibility,
+                    delayType: delay.type,
+                    delayOptions: delay.options,
+                    delayMeta: {
+                        label: delayMeta.label,
+                        scale: delayMeta.scale,
+                        step: delayMeta.step,
+                        unit: delayMeta.unit,
+                    },
+                    hiddenAfterDisable,
+                });
+            })()`);
+
+            const out = JSON.parse(res);
+            assert.deepEqual(out.itemIds, socdIds);
+            out.initialBindings.forEach((b, index) => {
+                assert.deepEqual(b.address, [0, 68 + index]);
+                assert.equal(b.wide, false);
+                assert.equal(b.visible, index === 0);
+            });
+            assert.ok(out.modeVisible);
+            assert.ok(out.delayVisible);
+            assert.deepEqual(out.dirVisibility, [[false, false], [true, true], [false, false]]);
+            assert.equal(out.delayType, "range");
+            assert.deepEqual(out.delayOptions, [0, 31]);
+            assert.deepEqual(out.delayMeta, { label: "Switch delay", scale: 1, step: 1, unit: "ms" });
+            assert.ok(out.hiddenAfterDisable);
+        });
+    }
+}
+
+test("DIA palette tooltips and modComboDialog handle MODIFIERS, CUSTOM, SPECIAL, and encoders", () => {
+    const run = loadDia();
+    const res = run(`(() => {
+        const origCreate = document.createElement;
+        document.createElement = (tag) => {
+            const el = origCreate(tag);
+            el.children = [];
+            el.options = [];
+            el.append = (...args) => {
+                el.children.push(...args);
+                if (el.tagName === "SELECT") el.options.push(...args);
+            };
+            el.replaceChildren = () => { el.children.length = 0; el.options.length = 0; };
+            return el;
+        };
+        const pal = document.getElementById("keycodePalette");
+        const palButtons = [];
+        pal.replaceChildren = () => { palButtons.length = 0; };
+        pal.append = (...args) => palButtons.push(...args);
+
+        useDefinition(definition);
+        state.activeCat = "MODIFIERS";
+        renderKeymapPalette();
+        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.title]));
+
+        state.activeCat = "SPECIAL";
+        renderKeymapPalette();
+        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.title;
+
+        state.activeCat = "CUSTOM";
+        renderKeymapPalette();
+        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.title;
+
+        state.selectedKey = null;
+        state.selectedEncoder = { id: 0, clockwise: true };
+        document.getElementById("modComboDialog").showModal = () => {};
+        state.board.caps = new Set();
+        const modSelect = document.getElementById("modComboKey");
+        modSelect.options = [];
+        modSelect.replaceChildren = () => { modSelect.options.length = 0; };
+        modSelect.append = (...args) => modSelect.options.push(...args);
+        openModComboDialog(0x11);
+        const countNoMouse = modSelect.options.length;
+        const rightChecked = document.getElementById("modRight").checked;
+        const ctrlChecked = document.getElementById("modCtrl").checked;
+        state.board.caps = new Set(["mouse"]);
+        openModComboDialog(0x07);
+        const countWithMouse = modSelect.options.length;
+        const mehChecks = [
+            document.getElementById("modCtrl").checked,
+            document.getElementById("modShift").checked,
+            document.getElementById("modAlt").checked,
+            document.getElementById("modGui").checked,
+            document.getElementById("modRight").checked,
+        ];
+        return JSON.stringify({ modTitles, anyTitle, customTitle, countNoMouse, countWithMouse, rightChecked, ctrlChecked, mehChecks });
+    })()`);
+    const out = JSON.parse(res);
+    assert.equal(out.modTitles["Mod + Key"], "MODIFIERS · Custom modifier + key combination");
+    assert.equal(out.modTitles["LC(...)"], "MODIFIERS · Left Ctrl + Key · LCTL(kc)");
+    assert.equal(out.modTitles["RC(...)"], "MODIFIERS · Right Ctrl + Key · RCTL(kc)");
+    assert.equal(out.modTitles["MEH(...)"], "MODIFIERS · Ctrl + Shift + Alt + Key · MEH(kc)");
+    assert.equal(out.modTitles["HYPER(...)"], "MODIFIERS · Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
+    assert.equal(out.modTitles["OSM"], "OSM · One-shot modifier");
+    assert.equal(out.anyTitle, "SPECIAL · Enter any keycode or QMK expression");
+    assert.equal(out.customTitle, "CUSTOM · Select Bluetooth profile 1 (Hybrid) (0x7E02)");
+    assert.ok(out.countWithMouse > out.countNoMouse);
+    assert.equal(out.rightChecked, true);
+    assert.equal(out.ctrlChecked, true);
+    assert.deepEqual(out.mehChecks, [true, true, true, false, false]);
 });

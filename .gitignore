@@ -19,3 +19,8 @@ keyboards/hhkb_pro/docs/dev/
 keyboards/hhkb_pro/local/
 keyboards/hhkb_hybrid/binaries/
 keyboards/hhkb_classic/binaries/
+
+# HHKB Studio flasher GUI build artifacts (the .spec is committed; these are not)
+keyboards/hhkb_studio/tools/.flasher-build-venv/
+keyboards/hhkb_studio/tools/dist/
+keyboards/hhkb_studio/tools/build/

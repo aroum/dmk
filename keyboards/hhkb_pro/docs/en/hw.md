@@ -39,7 +39,7 @@ The HHKB Pro HYBRID architecture is identical to HHKB Pro Classic, supplemented 
 
 ## DIP Switches, LEDs, and Factory Calibration
 
-- **DIP switches:** `PA3`–`PA7` and `PC4`, active-low (`SW1` = Paranoid Mode, `SW6` = Bank 1 recovery, `SW5+SW6` = erase DMK EEPROM + Bank 1; `SW2`–`SW5` have no fixed layout actions).
+- **DIP switches:** `PA3`–`PA7` and `PC4`, active-low (`DIP 1` = Paranoid Mode, `DIP 6` = Bank 1 recovery, `DIP 5+DIP 6` = erase DMK EEPROM + Bank 1; `DIP 2`–`DIP 5` have no fixed layout actions).
 - **LEDs:** `PA8` (blue, default Caps Lock) and `PA9` (orange, default Fn layer). Both reassignable in VIA/DIA.
 - **Factory calibration:** classic-mode factory thresholds are loaded from EEPROM at boot, preserving per-board thresholds with a single DMK image. User calibration stores per-key base and peak in [compressed EEPROM snapshots](config.md#compressed-eeprom-storage).
 

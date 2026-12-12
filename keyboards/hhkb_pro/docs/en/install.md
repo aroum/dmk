@@ -34,7 +34,7 @@ Download pre-built files from [GitHub Releases](https://github.com/aroum/dmk/rel
 The table shows the PFU-compatible version of the resulting DMK HFB (ending in `.50`), not the DMK CalVer/commit shown in VIA/DIA. Source Hybrid templates remain stock `A0.48` (ANSI) and `A2.49` (JIS).
 
 - **Classic / Classic Type-S (65,570 bytes):** `0x0000–0x0001` outer CRC-16/MCRF4XX over `[0x0002:]`, `0x0002–0x0003` inner CRC over STM32 `[0x0004:0x10004]`, `0x0004–0x10003` 64 KiB STM32 Bank 2 image (`0x08010000`, `0xFF`-padded), `0x10004–0x10011` 14×`0xFF`, `0x10012–0x10017` model ID, `0x10018–0x1001B` version bytes (e.g. `0A 04 05 00`), `0x1001C–0x10021` 6×`0xFF`. Built by `make_hfb.py`.
-- **Hybrid / Hybrid Type-S (282,672 bytes):** `0x0000–0x0003` CRC, `0x0004–0x10003` 64 KiB STM32 image, `0x10004–0x4501F` preserved Nordic nRF52832 data and firmware, `0x45020–0x45025` model ID (`AHUX01`/`AHJX01`), `0x45026–0x45029` version bytes, `0x4502A–0x4502F` 6×`0xFF`. Patched by `hhkb-flasher-patcher.html` / `patch_hybrid_hfb.py`.
+- **Hybrid / Hybrid Type-S (282,672 bytes):** `0x0000–0x0003` CRC, `0x0004–0x10003` 64 KiB STM32 image, `0x10004–0x4501F` preserved Nordic nRF52832 data and firmware, `0x45020–0x45025` model ID (`AHUX01`/`AHJX01`), `0x45026–0x45029` version bytes, `0x4502A–0x4502F` 6×`0xFF`. Patched by `hhkb_pro-flasher-patcher.html` / `patch_hybrid_hfb.py`.
 
 > **Upgrading from an earlier DMK version.** After flashing, clear DMK settings once via **Debug → Erase DMK EEPROM and restart** in VIA/DIA. This is required when upgrading from legacy DMK1/DMK2 keymaps or separate calibration/settings records, as the compact format does not import them. Valid compact snapshots continue to load.
 
@@ -42,17 +42,17 @@ The table shows the PFU-compatible version of the resulting DMK HFB (ending in `
 > Download [via.json](../../via.json) along with the firmware and load it into [VIA/DIA](via.md#loading-viajson) to configure keymaps, Rapid Trigger, calibration, and diagnostics.
 
 > [!WARNING]
-> Before flashing, make sure SW6 is OFF!
+> Before flashing, make sure DIP 6 is OFF!
 
-DMK uses a different USB ID, so **HHKB Keymap Tool** cannot flash it directly: if DMK is already installed and you use Keymap Tool, return to Bank 1 first. With the keyboard powered off (on Hybrid, also remove batteries), flip `SW6` to `ON`, connect power, wait for the Bank 1 USB device to appear, and return `SW6` to `OFF`. Keep `SW5` `OFF` for normal updates; `SW5 + SW6` `ON` additionally [erases recognized DMK settings in EEPROM](backup-restore.md#sw5--sw6) (factory calibration and PFU BT pairing records are preserved). When `SW6` is `OFF`, neither recovery nor EEPROM erase triggers regardless of `SW5`. See [SW6 Recovery](backup-restore.md#sw6). Then flash the `.hfb` with the stock updater or `hhkb_flasher.py` and replug the keyboard.
+DMK uses a different USB ID, so **HHKB Keymap Tool** cannot flash it directly: if DMK is already installed and you use Keymap Tool, return to Bank 1 first. With the keyboard powered off (on Hybrid, also remove batteries), flip `DIP 6` to `ON`, connect power, wait for the Bank 1 USB device to appear, and return `DIP 6` to `OFF`. Keep `DIP 5` `OFF` for normal updates; `DIP 5 + DIP 6` `ON` additionally [erases recognized DMK settings in EEPROM](backup-restore.md#sw5--sw6) (factory calibration and PFU BT pairing records are preserved). When `DIP 6` is `OFF`, neither recovery nor EEPROM erase triggers regardless of `DIP 5`. See [DIP 6 Recovery](backup-restore.md#sw6). Then flash the `.hfb` with the stock updater or `hhkb_flasher.py` and replug the keyboard.
 
 > Resetting clears recognized DMK settings, keymaps, macros, combos, and user calibration. Factory sensor data and PFU Bluetooth records are preserved. After reboot, restore a compatible keymap if needed and run full user calibration. See [VIA/DIA Debug](via.md#9-debug).
 
-If stock PFU firmware is currently running, the PFU update interface is already active: **do not use SW6**.
+If stock PFU firmware is currently running, the PFU update interface is already active: **do not use DIP 6**.
 
-**Updating without SW6 (all models).** Classic and Hybrid images built with `HHKB_PFU_CHANNEL=1` (default) keep the stock vendor interface (UsagePage `0xFF00`, Usage `0x01`, 64-byte reports) under DMK's VID/PID. On `0x02`, it replies with the EEPROM identity (model, revision, serial) and DMK version `A0.00`; on `0xE0`, it hands over to the stock Bank 1 bootloader just like PFU firmware: the vector page is preserved and Bank 1 accepts the update. The official **HHKB Keymap Tool** still cannot see the keyboard due to different VID/PID (`cafe:4014` vs PFU `0x04FE`), but third-party tools — including `hhkb_flasher.py` and the HTML flasher — detect this interface and allow updating DMK or returning to stock without `SW6`. Additionally, `hhkb_flasher.py` has `--via-bank1` to automatically switch running DMK into Bank 1 over VIA/DIA. All other PFU commands are rejected so DMK retains keymaps and settings. In practice, `SW6` is a fallback option or for updating the earliest DMK builds without `HHKB_PFU_CHANNEL` and VIA/DIA recovery.
+**Updating without DIP 6 (all models).** Classic and Hybrid images built with `HHKB_PFU_CHANNEL=1` (default) keep the stock vendor interface (UsagePage `0xFF00`, Usage `0x01`, 64-byte reports) under DMK's VID/PID. On `0x02`, it replies with the EEPROM identity (model, revision, serial) and DMK version `A0.00`; on `0xE0`, it hands over to the stock Bank 1 bootloader just like PFU firmware: the vector page is preserved and Bank 1 accepts the update. The official **HHKB Keymap Tool** still cannot see the keyboard due to different VID/PID (`cafe:4014` vs PFU `0x04FE`), but third-party tools — including `hhkb_flasher.py` and the HTML flasher — detect this interface and allow updating DMK or returning to stock without `DIP 6`. Additionally, `hhkb_flasher.py` has `--via-bank1` to automatically switch running DMK into Bank 1 over VIA/DIA. All other PFU commands are rejected so DMK retains keymaps and settings. In practice, `DIP 6` is a fallback option or for updating the earliest DMK builds without `HHKB_PFU_CHANNEL` and VIA/DIA recovery.
 
-**Paranoid Mode (`SW1 = ON`).** When `SW1` is `ON` at boot, DMK disables VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU channel (`0xFF00`) USB interfaces and does not start their tasks, exposing only the standard keyboard HID interface. This prevents software or websites from altering firmware, keymaps, or settings. Toggling `SW1` takes effect on reboot / cable replug. Set `SW1` to `OFF` to use VIA/DIA, Vial, or the PFU channel.
+**Paranoid Mode (`DIP 1 = ON`).** When `DIP 1` is `ON` at boot, DMK disables VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU channel (`0xFF00`) USB interfaces and does not start their tasks, exposing only the standard keyboard HID interface. This prevents software or websites from altering firmware, keymaps, or settings. Toggling `DIP 1` takes effect on reboot / cable replug. Set `DIP 1` to `OFF` to use VIA/DIA, Vial, or the PFU channel.
 
 ## Installation
 
@@ -60,7 +60,7 @@ The installation procedure is identical for Classic and Hybrid: the prepared `.h
 
 1. **[HHKB Keymap Tool](#install-via-hhkb-keymap-tool)** (Official PFU updater)
 2. **[DMK Flasher Utility (`hhkb_flasher.py`)](#install-via-dmk-flasher-utility)** (Cross-platform Python CLI)
-3. **[Browser Flashing (HTML / WebHID)](#install-via-browser-webhid)** (Directly in a Chromium-based browser via `hhkb-flasher-patcher.html`)
+3. **[Browser Flashing (HTML / WebHID)](#install-via-browser-webhid)** (Directly in a Chromium-based browser via `hhkb_pro-flasher-patcher.html`)
 
 Or raw binaries via **[DFU and SWD](#dfu-and-swd)**.
 
@@ -94,7 +94,7 @@ Flash `.hfb` when the keyboard is already in Bank 1:
 uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py build/hhkb-pro-script/<firmware>.hfb
 ```
 
-Switch running DMK into Bank 1 over VIA/DIA (keep `SW6` `OFF`) and flash `.hfb` while preserving DMK settings; if the running firmware lacks this, use `SW6`:
+Switch running DMK into Bank 1 over VIA/DIA (keep `DIP 6` `OFF`) and flash `.hfb` while preserving DMK settings; if the running firmware lacks this, use `DIP 6`:
 
 ```bash
 uv run --with hidapi python3 keyboards/hhkb_pro/tools/hhkb_flasher.py --via-bank1 build/hhkb-pro-script/<firmware>.hfb
@@ -130,8 +130,12 @@ The HHKB firmware update protocol over USB Raw HID is fully verified on hardware
 
 Prepared `.hfb` containers (both Classic and Hybrid) can be flashed directly from a browser without installing Python or extra tools.
 
-1. Open [hhkb-flasher-patcher.html](../../tools/hhkb-flasher-patcher.html) in a Chromium-based browser (WebHID is required).
-2. Connect the keyboard via USB. If DMK is already installed and lacks `HHKB_PFU_CHANNEL`, [return to Bank 1 via SW6](backup-restore.md#sw6). Keep SW6 OFF before flashing.
+For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Safari lack WebHID support.
+
+To enter Bank 1 from running DMK without writing firmware, select **Enter bootloader only (DMK via VIA)**. Keep DIP 6 OFF.
+
+1. Open [hhkb_pro-flasher-patcher.html](../../tools/hhkb_pro-flasher-patcher.html) in a Chromium-based browser (WebHID is required).
+2. Connect the keyboard via USB. If DMK is already installed and lacks `HHKB_PFU_CHANNEL`, [return to Bank 1 via DIP 6](backup-restore.md#sw6). Keep DIP 6 OFF before flashing.
 3. Open **Flash keyboard** and select the `.hfb` file (ready from releases for Classic, or locally patched for Hybrid).
 4. Click **Connect and flash** and grant USB/HID access in the browser prompt.
 5. The page switches the device into Bank 1 recovery, pauses ~10 seconds for USB re-enumeration, prompts for the recovery interface, and writes the firmware. Do not unplug until complete.
@@ -151,7 +155,7 @@ Connect the keyboard with a USB data cable, including Hybrid (Bluetooth alone is
 1. Open `chrome://device-log`, unplug and replug the keyboard, and look for new USB/HID entries or errors. For VIA issues, keep the log open and retry **Authorize device** in [VIA](https://www.usevia.app/).
 2. Open `chrome://usb-internals` and look for **HHKB Professional** (`cafe:4014`).
 
-**HHKB Keymap Tool does not recognize running DMK**, because DMK uses VID/PID `cafe:4014` instead of PFU `0x04FE`. This is expected; use the Bank 1 / `SW6` return flow above to restore the stock interface.
+**HHKB Keymap Tool does not recognize running DMK**, because DMK uses VID/PID `cafe:4014` instead of PFU `0x04FE`. This is expected; use the Bank 1 / `DIP 6` return flow above to restore the stock interface.
 
 If the browser does not list the keyboard, check OS USB tools (**System Information → USB** on macOS, **Device Manager** on Windows, `lsusb` on Linux) and try another cable/port.
 

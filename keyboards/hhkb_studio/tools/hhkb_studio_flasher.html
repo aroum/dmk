@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>HHKB Studio Flasher</title>
+<style>
+:root{font:16px system-ui;color:#e9edf4;background:#10141c}body{max-width:760px;margin:8vh auto;padding:24px}h1{font-size:36px;letter-spacing:-1px}p{color:#a9b4c6;line-height:1.6}button{font:inherit;background:#8ab4fa;color:#10141c;border:0;border-radius:10px;padding:12px 22px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}section{background:#18202d;border:1px solid #303c50;border-radius:18px;padding:28px}label{display:block;margin:22px 0}input{display:block;margin-top:10px;max-width:100%}pre{white-space:pre-wrap;background:#0c111a;padding:18px;border-radius:12px;max-height:280px;overflow:auto;font-size:13px}progress{width:100%;margin-top:24px}small{display:block;margin-top:10px;color:#b9c9df;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>HHKB Studio Flasher</h1>
+<p>Flash a Studio <b>MAIN</b> image (stock or DMK) over USB WebHID. Works both directions: stock&nbsp;→&nbsp;DMK and DMK&nbsp;→&nbsp;stock. Requires Chrome or Edge with WebHID permission. The image is validated locally before anything is written.</p>
+<p>For a full 256&nbsp;KiB flash backup use the desktop flasher's <b>Backup</b> tab, which bundles the prober from <a href="https://github.com/larandar/hhkb-studio-re">larandar/hhkb-studio-re</a> (BSD 3-Clause).</p>
+<section>
+<label>Firmware image (.bin)
+<input id="firmware" type="file" accept=".bin">
+<small id="firmwareInfo">No image selected.</small>
+</label>
+<label><input id="bootloaderOnly" type="checkbox"> Enter bootloader only</label>
+<p id="targetInfo">The MAIN suffix and CRC are checked before writing.</p>
+<button id="flashButton" disabled>Connect and flash</button>
+<progress id="progress" value="0" max="1"></progress>
+</section>
+<button id="clearLogButton" onclick="clearLog()">Clear log</button>
+<button id="exportLogButton" onclick="exportLog()">Export log</button>
+<pre id="log" role="status" aria-live="polite">studio-flasher v1.0</pre>
+<script>
+"use strict";
+const APP_BASE = 0x08008400;
+const TRAILER_SIZE = 22;
+const SUFFIX_HEADER = [0xFF,0xFF,0x11,0xDF,0x83,0x04,0x00,0x01,0x55,0x46,0x44,0x10]; // ...UFD
+const $ = id => document.getElementById(id);
+const log = m => { $("log").textContent += "\n" + m; $("log").scrollTop = $("log").scrollHeight; };
+const clearLog = () => { $("log").textContent = "studio-flasher v1.0"; };
+const exportLog = () => {
+  const header = "HHKB Studio Flasher (WebHID)\n" + navigator.userAgent + "\nExported " + new Date().toISOString() + "\n\n";
+  const blob = new Blob([header + $("log").textContent], {type: "text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "hhkb-studio-flasher.log";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+// zlib.crc32(data) ^ 0xFFFFFFFF: init 0xFFFFFFFF, reflected, no final XOR.
+function crc32(data) {
+  let crc = 0xFFFFFFFF;
+  for (const b of data) {
+    crc ^= b;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
+  }
+  return crc >>> 0;
+}
+function checksum(data) {
+  let s = 0;
+  for (const b of data) s += b;
+  return s & 0xFF;
+}
+function validateImage(data) {
+  if (data.length < 0x18C + TRAILER_SIZE) throw Error("Image is too small to be a Studio MAIN.");
+  if (data.length > 0x0802F000 - APP_BASE) throw Error("Image overlaps the reserved settings region.");
+  const app = data.subarray(0, data.length - TRAILER_SIZE);
+  const dv = new DataView(app.buffer, app.byteOffset, app.byteLength);
+  const sp = dv.getUint32(0, true), reset = dv.getUint32(4, true);
+  if (!(sp > 0x20000000 && sp <= 0x2000FFF0 && sp % 8 === 0)) throw Error("Invalid stack pointer in vector table.");
+  if (!(reset & 1) || reset - 1 < APP_BASE + 0x18C || reset - 1 >= APP_BASE + app.length)
+    throw Error("Invalid reset vector in vector table.");
+  for (let i = 0; i < SUFFIX_HEADER.length; i++)
+    if (data[data.length - TRAILER_SIZE + i] !== SUFFIX_HEADER[i]) throw Error("Studio MAIN suffix missing.");
+  const body = data.subarray(0, data.length - 10);
+  const want = crc32(body);
+  const got = (data[data.length-10] | (data[data.length-9]<<8) | (data[data.length-8]<<16) | (data[data.length-7]<<24)) >>> 0;
+  if (got !== want) throw Error("Studio MAIN CRC mismatch (expected 0x" + want.toString(16) + ", got 0x" + got.toString(16) + ").");
+  return true;
+}
+function describeImage(data) {
+  const suffix = data.subarray(data.length - 22, data.length - 10);
+  const ufd = String.fromCharCode(suffix[8], suffix[9], suffix[10]);
+  const crc = (data[data.length-10] | (data[data.length-9]<<8) | (data[data.length-8]<<16) | (data[data.length-7]<<24)) >>> 0;
+  return data.length + " bytes, suffix " + ufd + ", CRC 0x" + crc.toString(16).padStart(8, "0");
+}
+function extractMainFromContainer(data) {
+  // 6-section PFU container: first record is tagged "MAIN"; header offset 12
+  // holds the payload length (big-endian uint32); the payload starts at 16.
+  if (data.length < 16 || data[0] !== 0x4D || data[1] !== 0x41 || data[2] !== 0x49 || data[3] !== 0x4E)
+    return null;
+  const length = ((data[12] << 24) | (data[13] << 16) | (data[14] << 8) | data[15]) >>> 0;
+  if (16 + length > data.length) return null;
+  return data.slice(16, 16 + length);
+}
+function collection(device, usagePage, usage) {
+  for (const c of device.collections)
+    if (c.usagePage === usagePage && c.usage === usage && c.inputReports && c.inputReports[0] && c.outputReports && c.outputReports[0])
+      return { input: c.inputReports[0].reportId, output: c.outputReports[0].reportId };
+  return null;
+}
+function classify(device) {
+  if (collection(device, 0xFF00, 1)) return "bootloader";
+  if (collection(device, 0xFF60, 0x61)) return "stock-app";
+  if (collection(device, 0xFF63, 0x61)) return "dmk-app";
+  return null;
+}
+let selectedFirmware = null;
+let busy = false;
+const appFilters = [
+  {vendorId: 0x04FE, productId: 0x0016, usagePage: 0xFF60, usage: 0x61},
+  {vendorId: 0xCAFE, productId: 0x4015, usagePage: 0xFF63, usage: 0x61},
+  {vendorId: 0xCAFE, productId: 0x4016, usagePage: 0xFF63, usage: 0x61},
+];
+const bootloaderFilters = [0x0015, 0x0016].map(productId => (
+  {vendorId: 0x04FE, productId, usagePage: 0xFF00, usage: 1}
+));
+
+async function requestBootloader(device, kind) {
+  const ids = collection(device, kind === "stock-app" ? 0xFF60 : 0xFF63, 0x61);
+  if (!ids) throw Error("Studio bootloader request interface is unavailable.");
+  const packet = new Uint8Array(32);
+  packet.set([0x0B, 0x02]);
+  await device.sendReport(ids.output, packet);
+}
+
+async function inspectFirmware() {
+  $("flashButton").disabled = true;
+  selectedFirmware = null;
+  try {
+    const f = $("firmware").files[0];
+    if (!f) throw Error("Select a .bin file first.");
+    const raw = new Uint8Array(await f.arrayBuffer());
+    const extracted = extractMainFromContainer(raw);
+    if (extracted) {
+      log("Detected the official update container (6 sections: MAIN, BT, touchpads).");
+      log("Extracting the STM32 MAIN image (" + extracted.length + " bytes) — only MAIN is flashed.");
+    }
+    const data = extracted || raw;
+    validateImage(data);
+    selectedFirmware = data;
+    const summary = describeImage(data);
+    $("firmwareInfo").textContent = "OK: " + summary + " — valid";
+    log("Image loaded: " + summary + " — suffix + CRC valid");
+  } catch (e) {
+    $("firmwareInfo").textContent = e.message;
+    log("Image invalid: " + e.message);
+  } finally { resetFlashButton(); }
+}
+
+async function flash(device, image) {
+  const ids = collection(device, 0xFF00, 1);
+  if (!ids) throw Error("Selected device is not the PFU bootloader (0xFF00/1).");
+  let waiting = null;
+  const onInput = e => {
+    if (waiting && e.reportId === ids.input) {
+      const w = waiting; waiting = null;
+      w.resolve(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice());
+    }
+  };
+  const onDisconnect = () => {
+    if (waiting) { const w = waiting; waiting = null; w.reject(Error("Device disconnected mid-flash (it may have re-enumerated). Re-enter the bootloader and retry.")); }
+  };
+  device.addEventListener("inputreport", onInput);
+  device.addEventListener("disconnect", onDisconnect);
+  const hdr = (dir, cmd) => [dir, cmd, cmd ^ 0xFF, 0];
+  async function command(request, expected) {
+    const replyPromise = new Promise((resolve, reject) => {
+      waiting = {resolve, reject};
+    });
+    let writeComplete = false;
+    let timer;
+    let reply;
+    try {
+      const write = device.sendReport(ids.output, Uint8Array.from([...request, ...Array(64 - request.length).fill(0)]))
+        .then(() => { writeComplete = true; });
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error(writeComplete
+          ? "Timeout waiting for bootloader reply"
+          : "Write to bootloader timed out")), 5000);
+      });
+      [reply] = await Promise.race([Promise.all([replyPromise, write]), timeout]);
+    } finally {
+      clearTimeout(timer);
+      waiting = null;
+    }
+    if (reply.length < expected.length) throw Error("Short bootloader reply.");
+    for (let i = 0; i < expected.length; i++)
+      if (reply[i] !== expected[i]) throw Error("Bad reply to command 0x" + request[1].toString(16) + ".");
+    return reply;
+  }
+  $("flashButton").textContent = "Flashing";
+  $("flashButton").disabled = true;
+  try {
+    const start = [APP_BASE>>>24, (APP_BASE>>>16)&255, (APP_BASE>>>8)&255, APP_BASE&255,
+                   image.length>>>16, (image.length>>>8)&255, image.length&255];
+    await command([...hdr(0xF7,0x31), ...start], [...hdr(0xF6,0x41), ...start]);
+    log("Image: " + describeImage(image));
+    log("Found the PFU bootloader — flashing " + image.length + " bytes…");
+    const totalChunks = Math.ceil(image.length / 56);
+    let done = 0, lastBucket = 0;
+    for (let off = 0; off < image.length; off += 56) {
+      const chunk = image.slice(off, off + 56);
+      const ck = checksum(chunk);
+      const req = [...hdr(0xF7,0x33), off>>>16, (off>>>8)&255, off&255, ck, ...chunk];
+      const next = off + chunk.length;
+      const exp = [...hdr(0xF6,0x42), next>>>16, (next>>>8)&255, next&255, ck];
+      await command(req, exp);
+      done++;
+      $("progress").value = next / image.length;
+      const pct = Math.floor(done * 100 / totalChunks);
+      const bucket = Math.floor(pct / 10);
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        log("Flashing… " + pct + "% (" + done + "/" + totalChunks + " chunks)");
+      }
+    }
+    const ck = checksum(image);
+    await command([...hdr(0xF7,0x34), ck], [...hdr(0xF6,0x44), ck]);
+    await device.sendReport(ids.output, Uint8Array.from([...hdr(0xF7,0x63), ...Array(60).fill(0)]));
+    log("Done. The keyboard reboots into the new firmware.");
+  } finally {
+    device.removeEventListener("inputreport", onInput);
+    device.removeEventListener("disconnect", onDisconnect);
+    waiting = null;
+    resetFlashButton();
+  }
+}
+
+function resetFlashButton() {
+  const enter = $("bootloaderOnly").checked;
+  $("flashButton").textContent = enter ? "Enter bootloader" : "Connect and flash";
+  $("flashButton").onclick = startFlash;
+  $("flashButton").disabled = busy || (!enter && !selectedFirmware);
+}
+
+function setBusy(value) {
+  busy = value;
+  $("flashButton").disabled = value;
+  $("bootloaderOnly").disabled = value;
+  $("firmware").disabled = value;
+}
+
+async function selectBootloaderAndFlash() {
+  setBusy(true);
+  let device;
+  try {
+    [device] = await navigator.hid.requestDevice({filters: bootloaderFilters});
+    if (!device) throw Error("No bootloader selected");
+    await device.open();
+    await flash(device, selectedFirmware);
+  } catch (error) {
+    log(error.message);
+  } finally {
+    try { if (device?.opened) await device.close(); }
+    finally { setBusy(false); resetFlashButton(); }
+  }
+}
+
+async function startFlash() {
+  const enter = $("bootloaderOnly").checked;
+  if (busy || (!enter && !selectedFirmware)) return;
+  if (!navigator.hid) { log("WebHID unavailable. Use Chrome/Edge or serve this page from localhost."); return; }
+  if (!enter && !confirm("Before flashing, have a full backup, your current firmware image, and a recovery route (Esc or DIP 6). Continue flashing?")) return;
+
+  let device;
+  let selectBootloader = false;
+  setBusy(true);
+  try {
+    const filters = enter ? appFilters : [...bootloaderFilters, ...appFilters];
+    [device] = await navigator.hid.requestDevice({filters});
+    if (!device) throw Error("No device selected");
+    const kind = classify(device);
+    await device.open();
+    if (kind === "bootloader" && !enter) {
+      await flash(device, selectedFirmware);
+    } else if (kind === "dmk-app" || kind === "stock-app") {
+      try {
+        await requestBootloader(device, kind);
+        log("PFU bootloader requested.");
+      } catch (error) {
+        log("Bootloader request failed: " + error.message);
+        log("On DMK, hold the physical Esc key while reconnecting USB, or use DIP 6 ON.");
+      }
+      selectBootloader = !enter;
+    } else {
+      throw Error("Unrecognized HHKB Studio interface.");
+    }
+  } catch (error) {
+    log(error.message);
+  } finally {
+    try { if (device?.opened) await device.close(); }
+    finally {
+      setBusy(false);
+      resetFlashButton();
+      if (selectBootloader) {
+        $("flashButton").textContent = "Select bootloader";
+        $("flashButton").onclick = selectBootloaderAndFlash;
+        log("After reconnecting, click 'Select bootloader'. If it does not appear, use physical Esc or DIP 6 ON on DMK.");
+      }
+    }
+  }
+}
+
+$("bootloaderOnly").onchange = resetFlashButton;
+$("firmware").onchange = inspectFirmware;
+$("flashButton").onclick = startFlash;
+</script>
+</body>
+</html>
