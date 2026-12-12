@@ -48,4 +48,6 @@ Builds a self-contained flasher (PyInstaller bundles Python, hidapi and Tk, so e
 
 Open [Build Firmware](https://github.com/aroum/dmk/actions/workflows/build_test.yml), select a completed run, and download the **hhkb-studio-flasher-desktop** artifact for your OS. Extract the artifact, then extract its `.tar.gz` to retain the bundled files and executable permissions. Open `HHKB Studio Flasher.app` on macOS or launch the executable inside the `HHKB Studio Flasher` directory on Windows or Linux. Keep that directory intact.
 
-The desktop flasher and the firmware image are separate downloads. Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published Studio images. If a release has no matching Studio image, build the ANSI or JIS `.main.bin` using the commands above.
+The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhkb-studio-jis** artifacts. Each contains a packaged `.main.bin` for its layout. The build uses open-source dependencies and needs no stock PFU firmware image.
+
+Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published releases. For CI builds, download the firmware artifact matching your layout and the flasher artifact matching your OS separately.

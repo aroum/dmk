@@ -308,6 +308,44 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  build-hhkb-studio:
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile && !inputs.hhkb_scan_compare }}
+    name: Build HHKB Studio ${{ matrix.layout }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - layout: ansi
+            defines: ''
+            target_suffix: ''
+          - layout: jis
+            defines: STUDIO_JIS
+            target_suffix: _studio_jis
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout TinyUSB dependencies
+        run: git submodule update --init --recursive platforms/raspberrypi/pico-sdk
+      - name: Set up pinned HHKB compiler
+        uses: ./.github/actions/setup-hhkb-toolchain
+      - name: Build and verify Studio MAIN image
+        env:
+          STUDIO_LAYOUT: ${{ matrix.layout }}
+          STUDIO_DEFINES: ${{ matrix.defines }}
+          STUDIO_TARGET_SUFFIX: ${{ matrix.target_suffix }}
+        run: |
+          ./build_all.sh -b hhkb_studio -d "$STUDIO_DEFINES" --build-dir build/hhkb-studio
+          image="build/hhkb-studio/dmk_hhkb_studio_stm32l433${STUDIO_TARGET_SUFFIX}.main.bin"
+          python3 keyboards/hhkb_studio/tools/firmup.py inspect "$image"
+          cp "$image" "build/hhkb-studio/dmk-hhkb-studio-${STUDIO_LAYOUT}.main.bin"
+      - name: Upload Studio MAIN image
+        uses: actions/upload-artifact@v7
+        with:
+          name: dmk-hhkb-studio-${{ matrix.layout }}
+          path: build/hhkb-studio/dmk-hhkb-studio-${{ matrix.layout }}.main.bin
+          if-no-files-found: error
+
   build-hhkb-studio-desktop-flasher:
     if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile && !inputs.hhkb_scan_compare }}
     name: Build HHKB Studio desktop flasher (${{ matrix.os }})
