@@ -365,11 +365,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Build desktop flasher
+      - name: Install desktop flasher dependencies
+        run: python -m pip install hidapi pyserial pyinstaller
+      - name: Test desktop flasher
+        working-directory: ${{ github.workspace }}
         run: |
-          python -c "import tkinter"
-          python -m pip install hidapi pyserial pyinstaller
-          python -m PyInstaller --noconfirm hhkb_studio_flasher_desktop.spec
+          python -c "import hid, tkinter"
+          python -m unittest tests.hhkb_studio.test_desktop_flasher tests.hhkb_studio.test_flasher_desktop
+      - name: Build desktop flasher
+        run: python -m PyInstaller --noconfirm hhkb_studio_flasher_desktop.spec
       - name: Verify and archive the application
         env:
           ARCHIVE: hhkb-studio-flasher-desktop-${{ matrix.os }}.tar.gz

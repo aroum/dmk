@@ -143,5 +143,51 @@ class StartDetectionTests(unittest.TestCase):
             self.assertFalse(first.is_alive())
 
 
+class DetectionUiTests(unittest.TestCase):
+    def test_refresh_enumerates_off_ui_thread_and_poll_applies_result(self):
+        app = make_app()
+        app.root = mock.Mock()
+        ui_thread = threading.current_thread()
+        enumeration_threads = []
+        widget_threads = []
+
+        def enumerate_hid(vid, pid):
+            enumeration_threads.append(threading.current_thread())
+            return make_hid([boot_dev()]).enumerate(vid, pid)
+
+        app.status_var.set.side_effect = lambda _: widget_threads.append(threading.current_thread())
+        hid = mock.Mock(enumerate=enumerate_hid)
+        with mock.patch.object(gui, "hid", hid), mock.patch.object(gui, "detect_prober") as prober:
+            app.refresh()
+            app.detect_worker.join(timeout=5)
+            self.assertFalse(app.detect_worker.is_alive())
+            self.assertTrue(enumeration_threads)
+            self.assertTrue(all(thread is app.detect_worker for thread in enumeration_threads))
+            prober.assert_not_called()
+            app.status_var.set.assert_not_called()
+
+        app._poll()
+        self.assertEqual(widget_threads, [ui_thread])
+        self.assertEqual(app._last_device_state, "bootloader")
+        app.root.after.assert_called_once_with(50, app._poll)
+
+    def test_backup_preflight_uses_cached_state_for_mismatch(self):
+        app = make_app()
+        app.worker = None
+        app._last_device_state = "dmk-app"
+        app.dump_image = b"stock firmware"
+        with mock.patch.object(gui, "hid", object()), \
+                mock.patch.object(gui, "detect_state") as detect, \
+                mock.patch.object(gui, "detect_prober") as prober, \
+                mock.patch.object(gui, "is_stock_image", return_value=True), \
+                mock.patch.object(gui, "messagebox", create=True) as dialog:
+            app.dump()
+        detect.assert_not_called()
+        prober.assert_not_called()
+        dialog.showwarning.assert_called_once()
+        self.assertEqual(dialog.showwarning.call_args.args[0], "Firmware mismatch")
+        dialog.askyesno.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
