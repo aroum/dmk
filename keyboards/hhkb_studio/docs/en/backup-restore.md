@@ -27,22 +27,22 @@ Ranges are start-inclusive and end-exclusive (STM32L433RCT6, 256 KiB Flash, 64 K
 
 | Field | ANSI PD-ID100 | JIS PD-ID120B A4 |
 | --- | --- | --- |
-| EEPROM interface | I²C address `0x54` | U5 on I²C1 (`PB9` SDA, `PB8` SCL), 7-bit address `0x54`, two-byte memory address |
-| EEPROM capacity | Unverified | 32 KiB (`0x0000–0x7FFF`) |
+| EEPROM interface | I²C `0x54` on I²C1 (`PB9` SDA, `PB8` SCL), two-byte memory address | U5 on I²C1 (`PB9` SDA, `PB8` SCL), 7-bit address `0x54`, two-byte memory address |
+| EEPROM capacity | **32 KiB (24C256)** | 32 KiB (`0x0000–0x7FFF`) |
 | Stock default keymap in STM32 flash | `0x0801DB70` (B0.09) | `0x0801DC74` (B2.09) |
-| EEPROM Base keymap | Offset unverified | `0x0036–0x0125` |
-| EEPROM Fn1 keymap | Offset unverified | `0x0126–0x0215` |
-| EEPROM Fn2 keymap | Offset unverified | `0x0216–0x0305` |
-| EEPROM Fn3 keymap | Offset unverified | `0x0306–0x03F5` |
-| Other EEPROM fields | Unmapped | `0x0000–0x0035` and `0x03F6–0x7FFF` are unmapped |
+| EEPROM Base keymap | `0x0036–0x00E9` | `0x0036–0x0125` |
+| EEPROM Fn1 keymap | `0x00EA–0x019D` | `0x0126–0x0215` |
+| EEPROM Fn2 keymap | `0x019E–0x0251` | `0x0216–0x0305` |
+| EEPROM Fn3 keymap | `0x0252–0x0305` | `0x0306–0x03F5` |
+| Other EEPROM fields | header `0x0000–0x0035`; backup copies at `0x0f00`/`0x1e00`/`0x2d00`; board identity `0x7f58–0x7fc6` | `0x0000–0x0035` and `0x03F6–0x7FFF` are unmapped |
 
-EEPROM offsets above include both endpoints. Each JIS layer has 8 × 15 big-endian 16-bit entries in row-major order. The byte offset of a key is `0x0036 + layer * 0xF0 + 2 * (row * 15 + column)`, with zero-based indices. The defaults in STM32 flash use little-endian entries.
+EEPROM offsets above include both endpoints. Each layer is 16-bit big-endian in row-major order: ANSI 6 × 15 = 90 entries (Base at `0x0036`, 0xB4 bytes per layer), JIS 8 × 15 = 120 entries (Base at `0x0036`, 0xF0 bytes per layer). The byte offset of a key is `0x0036 + layer * stride + 2 * (row * 15 + column)` with `stride` = 0xB4 (ANSI) or 0xF0 (JIS), zero-based indices. The defaults in STM32 flash use little-endian entries.
 
 ### EEPROM and DMK Settings Writes
 
 Use the PFU Keymap Tool to change stock assignments. Direct EEPROM writes and full EEPROM restoration are unverified. Keep EEPROM backups tied to the original board.
 
-DMK saves VIA/Vial settings to internal STM32 flash starting at `0x0802F000`. The external I²C EEPROM is outside that write path. Both stock MAIN images reference `0x0802F000` and `0x0802F108` in internal flash. A DMK settings save erases the page containing both addresses, so preservation of stock data in that flash page is unverified.
+DMK saves VIA/Vial settings to internal STM32 flash starting at `0x0802F000`. The external I²C EEPROM is outside that write path. Both stock MAIN images reference `0x0802F000` and `0x0802F108` in internal flash; that flash region is blank on stock, and the stock's settings live in the external EEPROM `0x54`. DMK's settings save erases only the `0x0802F000` pages, and the `0x54` EEPROM is byte-identical before the save, after the save, and after reflashing stock (verified on ANSI, sha256 `ba963142…`).
 
 ## Backup
 

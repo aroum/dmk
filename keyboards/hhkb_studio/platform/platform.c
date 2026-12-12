@@ -11,6 +11,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+extern void studio_storage_erase_early(void);
+
 #define STUDIO_APP_BASE 0x08008400UL
 #define WATCHDOG_OWNER (*(volatile uint32_t *)0x2000FFF0UL)
 #define WATCHDOG_COOKIE 0x53545744UL
@@ -172,23 +174,32 @@ void platform_init(void) {
     // of the DMK matrix, so they are sampled explicitly here on one row drive.
     // DIP 6 (column 5 = PC10) requests the PFU bootloader as a fallback when
     // Esc cannot be used (Classic SW6 convention). DIP 1 (column 0 = PC15)
-    // enables Paranoid Mode (Classic SW1 convention); both are active-low.
+    // enables Paranoid Mode (Classic SW1 convention). DIP 5 + DIP 6 erases the
+    // DMK-owned settings flash before entering the bootloader, leaving the
+    // stock external EEPROM (0x54) untouched. All are active-low.
     const pin_t dip_row = STUDIO_PIN_A(15);
     const pin_t dip_recovery_col = STUDIO_PIN_C(10); // column 5 = DIP 6
     const pin_t dip_paranoid_col = STUDIO_PIN_C(15); // column 0 = DIP 1
+    const pin_t dip_erase_col = STUDIO_PIN_C(11);    // column 4 = DIP 5
     hal_gpio_init(dip_recovery_col);
     hal_gpio_pull_up(dip_recovery_col);
     hal_gpio_init(dip_paranoid_col);
     hal_gpio_pull_up(dip_paranoid_col);
+    hal_gpio_init(dip_erase_col);
+    hal_gpio_pull_up(dip_erase_col);
     hal_gpio_init(dip_row);
     hal_gpio_set_dir(dip_row, true);
     hal_gpio_put(dip_row, false);
     hal_sleep_us(100);
     s_paranoid_mode = !hal_gpio_get(dip_paranoid_col);
     const bool dip_recovery = !hal_gpio_get(dip_recovery_col);
+    const bool dip_erase = !hal_gpio_get(dip_erase_col);
     hal_gpio_put(dip_row, true);
-    if (dip_recovery)
+    if (dip_recovery) {
+        if (dip_erase)
+            studio_storage_erase_early();
         platform_bootloader_jump();
+    }
 
     // PA11/PA12 are USB DM/DP (AF10) on the L433.
     GPIOA->AFR[1] = (GPIOA->AFR[1] & ~(0xFFUL << 12)) | (0xAAUL << 12);
