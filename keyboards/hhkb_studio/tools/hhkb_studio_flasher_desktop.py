@@ -466,6 +466,7 @@ class FlasherApp:
         self.image = None
         self.dump_image = None
         self.worker = None
+        self.detect_worker = None
         self._last_device_state = None
 
         root.title("HHKB Studio Flasher")
@@ -600,6 +601,8 @@ class FlasherApp:
                 kind, payload = self.events.get_nowait()
                 if kind == "log":
                     self._append_log(payload)
+                elif kind == "device":
+                    self._show_device_state(payload)
                 elif kind == "progress":
                     done, total, label = payload
                     self.progress["maximum"] = total
@@ -673,30 +676,51 @@ class FlasherApp:
             self._append_log("Image invalid: %s" % exc)
             self.dump_btn.config(state=tk.DISABLED)
 
-    def _detect_once(self):
-        if hid is None:
-            return
-        state, _ = detect_state(hid)
-        if state is None and detect_prober():
-            state = "prober"
-        label = {
-            "bootloader": "PFU bootloader (ready to flash)",
-            "stock-app": "stock firmware (will auto-enter the bootloader)",
-            "dmk-app": "DMK firmware (enter the bootloader via physical Esc / DIP 6)",
-            "prober": "the prober (backup state — needs recovery)",
-            None: "no Studio device (plug in, or hold Esc while plugging in)",
-        }.get(state)
+    _DEVICE_LABELS = {
+        "bootloader": "PFU bootloader (ready to flash)",
+        "stock-app": "stock firmware (will auto-enter the bootloader)",
+        "dmk-app": "DMK firmware (enter the bootloader via physical Esc / DIP 6)",
+        "prober": "the prober (backup state — needs recovery)",
+        None: "no Studio device (plug in, or hold Esc while plugging in)",
+    }
+
+    def _detect_worker(self):
+        """Detect the device state off the main thread.
+
+        hid.enumerate() on macOS can run a CFRunLoop; calling it on the Tk
+        main thread lets a Tk display callback re-enter Python while the GIL
+        is still held, which aborts the interpreter (PyEval_RestoreThread).
+        Detect in a worker and post the result back for the main loop.
+        """
+        try:
+            state = None
+            if hid is not None:
+                state, _ = detect_state(hid)
+            if state is None and detect_prober():
+                state = "prober"
+        except Exception as exc:  # detection failures must stay non-fatal
+            self.events.put(("log", "Device detection error: %s" % exc))
+            state = None
+        self.events.put(("device", state))
+
+    def _show_device_state(self, state):
+        label = self._DEVICE_LABELS.get(state)
         if state != self._last_device_state:
             self._last_device_state = state
             self._append_log("Detected: " + label)
         self.status_var.set("Device: " + label)
 
+    def _start_detection(self):
+        if not (self.detect_worker and self.detect_worker.is_alive()):
+            self.detect_worker = threading.Thread(target=self._detect_worker, daemon=True)
+            self.detect_worker.start()
+
     def _auto_detect(self):
-        self._detect_once()
+        self._start_detection()
         self.root.after(1000, self._auto_detect)
 
     def refresh(self):
-        self._detect_once()
+        self._start_detection()
 
     def flash(self):
         if not self.image or (self.worker and self.worker.is_alive()):
@@ -729,9 +753,10 @@ class FlasherApp:
 
         # Tell the user what the board is currently running, and make sure the
         # selected restore image matches it so the backup restores the right thing.
-        state, _ = (detect_state(hid) if hid else (None, None))
-        if state is None and detect_prober():
-            state = "prober"
+        # Use the background detector's cached state: a fresh hid.enumerate()
+        # here runs a CFRunLoop on the Tk main thread and can abort the
+        # interpreter (re-entrant GIL acquisition).
+        state = self._last_device_state
         if state in ("stock-app", "dmk-app"):
             current_kind = "stock" if state == "stock-app" else "DMK"
             selected_kind = "stock" if is_stock_image(self.dump_image) else "DMK"
