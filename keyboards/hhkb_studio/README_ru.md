@@ -22,7 +22,6 @@
 
 - [Сборка и проверка прошивки](docs/en/build.md)
 - [Описание аппаратной части](docs/en/hw.md)
-- [План реализации](docs/en/implementation-plan.md)
 
 **Целевая платформа:** многоконтроллерная механическая архитектура (STMicroelectronics STM32L4 + Nordic nRF52 + контроллеры тач-панелей + TrackPoint).
 

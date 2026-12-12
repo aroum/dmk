@@ -39,4 +39,3 @@ Pending features: deep sleep and wake, DIP switches, and full RGB status LED mod
 - **FCC ID Official Internal Photos (PDF):** [FCC ID Internal Photographs (fccid.io)](https://fccid.io/m/c43d7d2438f06f734587671a0ccda4a33eedf70136552befb534f8075f53212a.pdf) — high-resolution teardown photographs of internal PCBs, wireless antennas, trackpoint daughterboards, and component layouts.
 - **Qiita Teardown & Disassembly Walkthrough (Japanese):** [目覚めるとHHKB Studioのポッチから霊圧が消えていた #分解 (FrozenVoice / Qiita)](https://qiita.com/FrozenVoice/items/1d7dbad19d621e8d434c)
 - **Reddit Modding & PCB Discussion:** [Modding HHKB Studio (r/HHKB)](https://www.reddit.com/r/HHKB/comments/1khi71b/modding_hhkb_studio/)
-- **DMK Bring-up Notes:** [DMK implementation plan](docs/en/implementation-plan.md)

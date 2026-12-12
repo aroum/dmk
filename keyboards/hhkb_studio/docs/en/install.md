@@ -5,7 +5,7 @@
 # Installation
 
 > [!WARNING]
-> Early development firmware. Before the first DMK write, complete the recovery check in the [implementation plan](implementation-plan.md). Confirm the board revision, a complete backup or an independently verified recovery route, and a standalone stock `MAIN` image for that board.
+> Early development firmware. The ANSI build has been tested on a physical keyboard. We expect the JIS build to work, and hardware verification is still pending. Before flashing, establish a way to restore stock firmware if the DMK application fails to start.
 
 ## Before Flashing
 
