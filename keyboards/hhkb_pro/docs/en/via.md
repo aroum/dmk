@@ -155,7 +155,7 @@ Open **HHKB Settings → SOCD** in VIA or DIA. Disabled by default. When enabled
 
 - **Firmware Version:** displays firmware version (`DMK_FW_VERSION`, separate from HFB container version like `A4.50`).
 - **Diagnostic Channels & SOF Lock:** toggles for `Analog Matrix Diagnostics`, `Calibration Diagnostics`, `Polling Rate Diagnostics`, `VIA Telemetry Diagnostics`, `USB Report Diagnostics`, `EEPROM Write Diagnostics`, and session `USB SOF phase lock` — formats and tools are documented in [Debug & Diagnostics](debug.md).
-- **Reset DMK Data & Return to Stock Bank 1:** set `SW6` to `OFF`, enable **Arm reset / stock recovery**, and choose:
-  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the SW5+SW6 routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
-  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as `SW6` recovery).
+- **Reset DMK Data & Return to Stock Bank 1:** set `DIP 6` to `OFF`, enable **Arm reset / stock recovery**, and choose:
+  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the DIP 5+DIP 6 routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
+  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as `DIP 6` recovery).
   - To clear settings and return to stock, click **Erase DMK EEPROM and restart** first, reconnect in VIA/DIA after reboot, re-arm, and click **Return to stock Bank 1**. Executes 150 ms after confirmation.

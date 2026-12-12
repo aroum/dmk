@@ -158,17 +158,17 @@ In **Debug**, two actions are available:
 python3 keyboards/hhkb_pro/tools/hhkb_flasher.py --via-bank1 path/to/stock.hfb
 ```
 
-### SW6
+### DIP 6
 
-`SW6` recovery is enabled by default for Classic and Hybrid, including ANSI and JIS, and has been verified on hardware. Return `SW6` to `OFF` after entering Bank 1.
+`DIP 6` recovery is enabled by default for Classic and Hybrid, including ANSI and JIS, and has been verified on hardware. Return `DIP 6` to `OFF` after entering Bank 1.
 
-With `HHKB_SW6_REBOOT_TO_BANK1=1`, booting DMK with `SW6` `ON` invalidates Bank 2, erases its first 128-byte vector page, and resets the MCU into Bank 1. Because the initial stack pointer and reset vector are erased, Bank 1 stays in recovery mode across power cycles until a full compatible firmware image is flashed again via PFU updater, DFU, or SWD.
+With `HHKB_SW6_REBOOT_TO_BANK1=1`, booting DMK with `DIP 6` `ON` invalidates Bank 2, erases its first 128-byte vector page, and resets the MCU into Bank 1. Because the initial stack pointer and reset vector are erased, Bank 1 stays in recovery mode across power cycles until a full compatible firmware image is flashed again via PFU updater, DFU, or SWD.
 
-### SW5 + SW6
+### DIP 5 + DIP 6
 
-For normal updates preserving DMK settings, use **SW5 OFF + SW6 ON**. With **SW5 ON + SW6 ON**, boot first clears recognized DMK records in EEPROM, then performs normal Bank 1 entry. Both switches must stay `ON` through the debounce window; `SW5` alone erases nothing.
+For normal updates preserving DMK settings, use **DIP 5 OFF + DIP 6 ON**. With **DIP 5 ON + DIP 6 ON**, boot first clears recognized DMK records in EEPROM, then performs normal Bank 1 entry. Both switches must stay `ON` through the debounce window; `DIP 5` alone erases nothing.
 
-| SW5 | SW6 | Recovery / Erase Action                                |
+| DIP 5 | DIP 6 | Recovery / Erase Action                                |
 | --- | --- | ------------------------------------------------------ |
 | OFF | OFF | Normal DMK boot; no EEPROM erase and no Bank 1 entry   |
 | ON  | OFF | Normal DMK boot; no EEPROM erase and no Bank 1 entry   |
@@ -176,8 +176,8 @@ For normal updates preserving DMK settings, use **SW5 OFF + SW6 ON**. With **SW5
 | ON  | ON  | Erase recognized DMK records, then enter Bank 1        |
 
 1. Unplug USB; on Hybrid, also remove batteries for a full MCU power cycle.
-2. Set `SW5` and `SW6` ON, then connect USB.
-3. Do not disconnect power until the PFU Bank 1 USB device appears. Then return `SW6` to `OFF` and `SW5` to normal before flashing.
+2. Set `DIP 5` and `DIP 6` ON, then connect USB.
+3. Do not disconnect power until the PFU Bank 1 USB device appears. Then return `DIP 6` to `OFF` and `DIP 5` to normal before flashing.
 
 This removes DMK-owned compressed slots, ownership header, legacy DMK1/DMK2 keymap records, and DMK settings/calibration records. Factory sensor tables, PFU Bluetooth pairing log, model/version metadata, and Nordic nRF52832 firmware are preserved.
 

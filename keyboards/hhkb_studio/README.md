@@ -9,7 +9,7 @@ Alternative firmware for HHKB Studio keyboards running on the stock STM32L433RCT
 **Documentation:** [Install](docs/en/install.md) • [Models](docs/en/models.md) • [Hardware](docs/en/hw.md) • [Build](docs/en/build.md) • [Config](docs/en/config.md) • [VIA/DIA](docs/en/via.md) • [Debug](docs/en/debug.md) • [Backup & restore](docs/en/backup-restore.md)
 
 > [!WARNING]
-> Early development firmware. ANSI and JIS builds pass host tests and still need verification on physical keyboards. Before flashing, establish a way to restore stock firmware if the DMK application fails to start.
+> Early development firmware. The ANSI build has been tested on a physical keyboard. We expect the JIS build to work, and hardware verification is still pending. Before flashing, establish a way to restore stock firmware if the DMK application fails to start.
 
 ## Supported Keyboards
 
@@ -29,7 +29,7 @@ See [Models](docs/en/models.md) for the full list of variants, colorways, and pa
 - Battery voltage reporting to the radio and USB peripheral shutdown when VBUS is absent.
 - PFU `MAIN` image packaging and `firmup.py` HID tool to validate and transfer images.
 
-Pending features: deep sleep and wake, DIP switches (`SW2`), and full RGB status LED modes.
+Pending features: deep sleep and wake, DIP switches, and full RGB status LED modes.
 
 ## DIP Switches
 

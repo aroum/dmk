@@ -48,7 +48,7 @@ DMK saves VIA/Vial settings to internal STM32 flash starting at `0x0802F000`. Th
 
 ### DFU
 
-ST system-memory DFU enumerates as `0483:DF11`. On A2, a short `SW1` press under the space bar resets the MCU, and a hold of ~5 seconds enters ROM DFU (blocked if RDP level 1 is active).
+ST system-memory DFU enumerates as `0483:DF11`. On A2, a short press of the service button (`SW1`) under the space bar resets the MCU, and a hold of ~5 seconds enters ROM DFU (blocked if RDP level 1 is active).
 
 ### SWD / J-Link
 
@@ -58,7 +58,7 @@ Note that driving `PA14` for RGB LED rail gate makes `SWCLK` (`PA14`) unavailabl
 
 ### Flasher tools
 
-The desktop app (`studio_flasher_gui.py`) and the WebHID page (`studio-flasher.html`) wrap the same PFU HID transfer as `firmup.py`; see [Install](install.md). The PFU bootloader enumerates as `04FE:0015` on the A2 revision and `04FE:0016` on earlier revisions (usage page `0xFF00`, usage `0x0001`); all flashers support both.
+The desktop app (`hhkb_studio_flasher_desktop.py`) and the WebHID page (`hhkb_studio_flasher.html`) wrap the same PFU HID transfer as `firmup.py`; see [Install](install.md). The PFU bootloader enumerates as `04FE:0015` on the A2 revision and `04FE:0016` on earlier revisions (usage page `0xFF00`, usage `0x0001`); all flashers support both.
 
 > [!NOTE]
 > `firmup.py enter` uses the boot HID interface, which Paranoid Mode (DIP 1 `ON`) disables. With DIP 1 `ON`, use `Esc` or DIP 6 at startup instead.
@@ -70,12 +70,12 @@ To return to stock firmware from running DMK:
 
 ### `Esc` / DIP 6 at Startup / Fault Recovery
 
-DMK requests the PFU updater when `Esc` is held at startup, when `SW2` DIP 6 is `ON` at startup, after a HardFault, or after a watchdog reset caused by this firmware (Esc/DIP paths validated on hardware; HardFault/watchdog paths pending).
+DMK requests the PFU updater when `Esc` is held at startup, when DIP 6 is `ON` at startup, after a HardFault, or after a watchdog reset caused by this firmware (Esc/DIP paths validated on hardware; HardFault/watchdog paths pending).
 
 ### Recovery model
 
 - **Soft brick** (DMK runs but is unbootable or unwanted): `Esc` held at boot, a `firmup.py enter` `0x0B` handoff, or a HardFault/watchdog reset requests the PFU bootloader, then reflash a known-good `MAIN`.
-- **Hard brick** (crash before the reset handler runs): hold `SW1` under the space bar for ~5 seconds to enter ROM DFU (`0483:DF11`), regress RDP 1→0 (mass-erase, which also erases the PFU loader), then restore a full-flash snapshot before reflashing.
+- **Hard brick** (crash before the reset handler runs): hold the service button (`SW1`) under the space bar for ~5 seconds to enter ROM DFU (`0483:DF11`), regress RDP 1→0 (mass-erase, which also erases the PFU loader), then restore a full-flash snapshot before reflashing.
 
 ### Capturing a validated backup (prober)
 

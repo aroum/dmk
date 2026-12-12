@@ -46,3 +46,5 @@ Power off and sleep keycodes are reserved but not implemented because their nRF5
 Physical mouse buttons otherwise send left and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
 
 ### Debug
+
+Use VIA **Key Tester** to check inputs over USB. See [Debug & Diagnostics](debug.md) for radio and sleep diagnostics and [Troubleshooting](install.md#troubleshooting) for connection and bootloader issues.

@@ -219,8 +219,8 @@ uv run tools/ec_curve_visualizer.py
 
 - **Firmware Version:** отображает версию прошивки (`DMK_FW_VERSION`, отдельно от версии контейнера HFB вроде `A4.50`).
 - **Диагностические каналы и SOF Lock:** переключатели `Analog Matrix Diagnostics`, `Calibration Diagnostics`, `Polling Rate Diagnostics`, `VIA Telemetry Diagnostics`, `USB Report Diagnostics`, `EEPROM Write Diagnostics` и сессионный `USB SOF phase lock` — форматы вывода и инструменты описаны в [Отладке и диагностике](debug.md).
-- **Сброс данных DMK и возврат в стоковый Bank 1:** установите `SW6` в `OFF`, включите **Arm reset / stock recovery** и выберите действие:
-  - **Erase DMK EEPROM and restart:** очищает распознанные записи калибровки, кривых, настроек, флагов Grave Escape, раскладки, макросов и комбо DMK процедурой SW5+SW6 (сохраняя заводскую калибровку PFU и прошивку Bank 2), затем перезапускает DMK с настройками по умолчанию.
-  - **Return to stock Bank 1:** сохраняет EEPROM DMK, обновляет метаданные загрузки PFU и стирает первую 128-байтную страницу векторов DMK в Bank 2 (как восстановление через `SW6`).
+- **Сброс данных DMK и возврат в стоковый Bank 1:** установите `DIP 6` в `OFF`, включите **Arm reset / stock recovery** и выберите действие:
+  - **Erase DMK EEPROM and restart:** очищает распознанные записи калибровки, кривых, настроек, флагов Grave Escape, раскладки, макросов и комбо DMK процедурой DIP 5+DIP 6 (сохраняя заводскую калибровку PFU и прошивку Bank 2), затем перезапускает DMK с настройками по умолчанию.
+  - **Return to stock Bank 1:** сохраняет EEPROM DMK, обновляет метаданные загрузки PFU и стирает первую 128-байтную страницу векторов DMK в Bank 2 (как восстановление через `DIP 6`).
   - Чтобы очистить настройки и затем вернуться в сток, сначала нажмите **Erase DMK EEPROM and restart**, после перезапуска переподключитесь к VIA/DIA, снова включите предохранитель и нажмите **Return to stock Bank 1**. Команда выполняется через 150 мс после подтверждения.
   - _(Примечание: в текущем `via.json` поля статуса `Reset status` и `Settings EEPROM` не выводятся. После перезагрузки проверьте появление устройства PFU или DMK.)_

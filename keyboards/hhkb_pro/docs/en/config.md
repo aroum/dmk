@@ -81,7 +81,7 @@ Scan pulse timings are configured in [classic_matrix.c](../../modules/ec/classic
 
 | Flag                                                                       | Purpose                                                                                                                        |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `HHKB_SW6_REBOOT_TO_BANK1=1`                                               | With `SW6` ON at boot, invalidates Bank 2 and enters the stock updater (`=0` disables)                                         |
+| `HHKB_SW6_REBOOT_TO_BANK1=1`                                               | With `DIP 6` ON at boot, invalidates Bank 2 and enters the stock updater (`=0` disables)                                         |
 | `HHKB_PFU_CHANNEL=1`                                                       | Default for all models: exposes the stock HID update interface (`=0` omits; endpoints `EPNUM_PFU_OUT=0x05`, `EPNUM_PFU_IN=0x84`)|
 | `VIAL`, `VIA_V3`                                                           | Enabled in `config.h`                                                                                                          |
 | `VIA_FULL_SETTINGS_RESET`                                                  | Enables full settings reset                                                                                                    |
@@ -100,7 +100,7 @@ The STM32 application must fit in the 64 KiB Bank 2 flash region. Disabling indi
 | Add `#define NO_COMBOS`                                        |     1,028 B | Disables configurable key combos.                      |
 | Add `#define NO_MACROS`                                        |       952 B | Disables macros.                                       |
 | Pass `HHKB_SOF_LOCK=0`                                         |       904 B | Disables USB SOF scan synchronization.                 |
-| Pass `HHKB_PFU_CHANNEL=0`                                      |       692 B | Removes stock update HID interface (update via `SW6`). |
+| Pass `HHKB_PFU_CHANNEL=0`                                      |       692 B | Removes stock update HID interface (update via `DIP 6`). |
 | Remove `HHKB_USB_REPORT_DIAGNOSTICS` from `modules/ec/module.cmake` |  244 B | Removes USB report counters.                           |
 
 ### Internal and Test Builds
@@ -151,4 +151,4 @@ Storage occupies **1,772 bytes** — two 880-byte slots (20-byte header + up to 
 | `0x08081340–0x080813FF` | 192 B   | Empty (`0x00`)                             | **Free** (`0x1370–0x13FF` used by DMK, 144 B)     |
 | `0x08081400–0x080817FF` | 1,024 B | Empty (`0x00`)                             | **Free** (`0x1700–0x17FF` used by DMK, 256 B)     |
 
-Legacy DMK1/DMK2 records are not migrated (clear via **Debug → Erase DMK EEPROM and restart** or `SW5+SW6` before saving).
+Legacy DMK1/DMK2 records are not migrated (clear via **Debug → Erase DMK EEPROM and restart** or `DIP 5+DIP 6` before saving).

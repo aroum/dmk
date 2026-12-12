@@ -81,9 +81,9 @@ DMK reads all six DIP switches, though only three are currently used.
 
 | Switch      | Function                                                      |
 | ----------- | ------------------------------------------------------------- |
-| `SW1`       | Paranoid Mode                                                 |
-| `SW5 + SW6` | Erase DMK settings in EEPROM and enter Bank 1 (at boot)       |
-| `SW6`       | Enter factory Bank 1 updater                                  |
+| `DIP 1`       | Paranoid Mode                                                 |
+| `DIP 5 + DIP 6` | Erase DMK settings in EEPROM and enter Bank 1 (at boot)       |
+| `DIP 6`       | Enter factory Bank 1 updater                                  |
 
 ## Other HHKB Models
 

@@ -2,6 +2,8 @@
 
 **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** (`tools/dia.html`) is a standalone, zero-dependency WebHID configurator for all DMK-powered keyboards (digital/mechanical and analog).
 
+For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Safari lack WebHID support.
+
 ## Design Goals
 
 - **Standard protocols only:** Uses the existing VIA v3 Raw HID interface (`UsagePage 0xFF60`, `Usage 0x61`) and DMK Debug Console (`UsagePage 0xFF31`, `Usage 0x74`). No proprietary firmware protocol is required.
