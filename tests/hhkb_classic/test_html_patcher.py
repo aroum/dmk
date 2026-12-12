@@ -28,7 +28,7 @@ def container(model, app=None, version=None):
 
 class HtmlPatcherTest(unittest.TestCase):
     def run_js(self, body, **values):
-        script = (ROOT / 'keyboards/hhkb_pro/tools/hhkb-flasher-patcher.html').read_text().split('<script>')[1].split('</script>')[0]
+        script = (ROOT / 'keyboards/hhkb_pro/tools/hhkb_pro-flasher-patcher.html').read_text().split('<script>')[1].split('</script>')[0]
         harness = r'''
 const vm=require('vm'),elements={};
 function element(id) {
@@ -48,6 +48,36 @@ vm.runInContext('(async()=>{'+BODY+'})()',context).then(()=>console.log('OK')).c
 '''
         harness = harness.replace('SCRIPT', json.dumps(script)).replace('VALUES', json.dumps(values)).replace('BODY', json.dumps(body))
         return subprocess.run(['node'], input=harness, text=True, capture_output=True, check=True).stdout
+
+    def test_via_bootloader_only_preserves_eeprom(self):
+        result = self.run_js("""
+const writes=[], listeners=new Set();
+const device={
+ collections:[{usagePage:0xff60,usage:0x61,inputReports:[{reportId:1}],outputReports:[{reportId:2}]}],
+ async open(){this.opened=true;},
+ async close(){this.opened=false;},
+ addEventListener(type,fn){listeners.add(fn);},
+ removeEventListener(type,fn){listeners.delete(fn);},
+ async sendReport(id,packet){
+  if(id!==2 || packet.length!==32)throw Error("Wrong VIA report");
+  writes.push(Array.from(packet.slice(0,4)));
+  const reply=packet.slice();
+  if(reply[0]===8 && reply[2]===37)reply[3]=1;
+  for(const listener of listeners)listener({reportId:1,data:new DataView(reply.buffer)});
+ }
+};
+navigator.hid={async requestDevice({filters}){
+ if(filters[0].productId!==0x4014 || filters[0].usagePage!==0xff60)throw Error("Wrong VIA interface");
+ return [device];
+}};
+$("bootloaderOnly").checked=true;
+updateFlashButton();
+if($("flashButton").disabled)throw Error("A firmware file was required");
+await startFlash();
+if(device.opened || listeners.size)throw Error("VIA interface was left open");
+console.log(JSON.stringify(writes));
+""")
+        self.assertIn("[[8,0,64,0],[7,0,37,1],[8,0,37,0],[7,0,64,1]]", result)
 
     def test_browser_matches_python_and_preserves_radio(self):
         for model in ('AHUX01', 'AHJX01'):

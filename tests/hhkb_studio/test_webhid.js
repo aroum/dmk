@@ -6,7 +6,7 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 
 const flasher = fs.readFileSync(path.join(__dirname,
-  "../../keyboards/hhkb_studio/tools/studio-flasher.html"), "utf8");
+  "../../keyboards/hhkb_studio/tools/hhkb_studio_flasher.html"), "utf8");
 const script = flasher.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 test("a WebHID transfer completes beyond the first reply deadline", async () => {
@@ -98,4 +98,40 @@ test("a WebHID transfer completes beyond the first reply deadline", async () => 
   assert.ok(finished, `transfer stalled after ${received} of ${image.length} bytes`);
   assert.ok(rebooted);
   assert.equal(timers.size, 0, "completed commands must clear their timers");
+});
+
+test("bootloader-only mode uses Studio boot channels without a firmware image", async () => {
+  for (const [vendorId, productId, usagePage] of [
+    [0x04FE, 0x0016, 0xFF60],
+    [0xCAFE, 0x4015, 0xFF63],
+    [0xCAFE, 0x4016, 0xFF63],
+  ]) {
+    const elements = new Map();
+    function element(id) {
+      if (!elements.has(id)) elements.set(id, { textContent: "", checked: id === "bootloaderOnly" });
+      return elements.get(id);
+    }
+    const writes = [];
+    const device = {
+      vendorId, productId,
+      collections: [{ usagePage, usage: 0x61, inputReports: [{ reportId: 0 }], outputReports: [{ reportId: 0 }] }],
+      opened: false,
+      async open() { this.opened = true; },
+      async close() { this.opened = false; },
+      async sendReport(id, packet) { writes.push([id, ...packet]); },
+    };
+    const context = vm.createContext({
+      document: { getElementById: element },
+      navigator: { hid: { async requestDevice({filters}) {
+        assert.ok(filters.some(filter => filter.vendorId === vendorId && filter.productId === productId &&
+          filter.usagePage === usagePage && filter.usage === 0x61));
+        return [device];
+      } } },
+    });
+    await vm.runInContext(script + "\nresetFlashButton(); startFlash()", context);
+    assert.deepEqual(writes, [[0, 0x0B, 0x02, ...Array(30).fill(0)]]);
+    assert.equal(device.opened, false);
+    assert.equal(element("flashButton").disabled, false);
+    assert.match(element("log").textContent, /PFU bootloader requested/);
+  }
 });

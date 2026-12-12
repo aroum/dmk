@@ -245,7 +245,7 @@ jobs:
           # Blank-radio HFB generation is disabled after radio validation failures.
           # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
           cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
-          cp keyboards/hhkb_pro/tools/hhkb-flasher-patcher.html build/hhkb-hybrid-release/
+          cp keyboards/hhkb_pro/tools/hhkb_pro-flasher-patcher.html build/hhkb-hybrid-release/
           cp keyboards/hhkb_pro/via.json build/hhkb-hybrid-release/
 
       - name: Upload Hybrid STM32 binary
@@ -306,4 +306,54 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: build/capybara-release/
           retention-days: 3
+          if-no-files-found: error
+
+  build-hhkb-studio-desktop-flasher:
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile && !inputs.hhkb_scan_compare }}
+    name: Build HHKB Studio desktop flasher (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: keyboards/hhkb_studio/tools
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build desktop flasher
+        run: |
+          python -c "import tkinter"
+          python -m pip install hidapi pyserial pyinstaller
+          python -m PyInstaller --noconfirm hhkb_studio_flasher_desktop.spec
+      - name: Verify and archive the application
+        env:
+          ARCHIVE: hhkb-studio-flasher-desktop-${{ matrix.os }}.tar.gz
+        run: |
+          case "$RUNNER_OS" in
+            macOS)
+              bundle='HHKB Studio Flasher.app'
+              test -x "dist/$bundle/Contents/MacOS/HHKB Studio Flasher"
+              ;;
+            Windows)
+              bundle='HHKB Studio Flasher'
+              test -f "dist/$bundle/HHKB Studio Flasher.exe"
+              ;;
+            Linux)
+              bundle='HHKB Studio Flasher'
+              test -x "dist/$bundle/HHKB Studio Flasher"
+              ;;
+          esac
+          test -n "$(find -L "dist/$bundle" -name prober.main.bin -type f -print -quit)"
+          test -n "$(find -L "dist/$bundle" -name prober-LICENSE.txt -type f -print -quit)"
+          tar -czf "$ARCHIVE" -C dist "$bundle"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hhkb-studio-flasher-desktop-${{ matrix.os }}
+          path: keyboards/hhkb_studio/tools/hhkb-studio-flasher-desktop-${{ matrix.os }}.tar.gz
           if-no-files-found: error

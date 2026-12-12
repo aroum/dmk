@@ -1,11 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec for the HHKB Studio flasher GUI.
-# Build with:  pyinstaller --noconfirm studio_flasher_gui.spec
+# Build with:  pyinstaller --noconfirm hhkb_studio_flasher_desktop.spec
 # (macOS -> dist/HHKB Studio Flasher.app ; Windows/Linux -> dist/HHKB Studio Flasher/)
 
 
+import sys
+
+
 a = Analysis(
-    ['studio_flasher_gui.py'],
+    ['hhkb_studio_flasher_desktop.py'],
     pathex=['.'],
     binaries=[],
     datas=[('prober.main.bin', '.'), ('prober-LICENSE.txt', '.')],
@@ -45,9 +48,10 @@ coll = COLLECT(
     upx_exclude=[],
     name='HHKB Studio Flasher',
 )
-app = BUNDLE(
-    coll,
-    name='HHKB Studio Flasher.app',
-    icon=None,
-    bundle_identifier='com.dmk.hhkbstudioflasher',
-)
+if sys.platform == "darwin":
+    app = BUNDLE(
+        coll,
+        name='HHKB Studio Flasher.app',
+        icon=None,
+        bundle_identifier='com.dmk.hhkbstudioflasher',
+    )

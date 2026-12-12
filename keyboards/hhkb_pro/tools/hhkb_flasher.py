@@ -157,7 +157,7 @@ def find_hhkb_device(product_id=None, include_dmk=True):
 
     PFU's firmware and Bank 1 use VID 0x04FE. A running DMK image built with HHKB_PFU_CHANNEL
     exposes the same vendor interface under its own VID/PID; it answers 0x02 and hands over to Bank 1
-    on 0xE0, so it can be updated without SW6."""
+    on 0xE0, so it can be updated without DIP 6."""
     devices = hid.enumerate(PFU_VID)
     matches = []
     for d in devices:
@@ -451,7 +451,7 @@ def enter_via_recovery(via, timeout_sec=15):
             raise IOError("Incomplete VIA recovery write")
         reply = bytes(handle.read(VIA_REPORT_SIZE, timeout_ms=2000))
         if len(reply) != VIA_REPORT_SIZE or reply[:3] != request[:3]:
-            raise IOError("VIA recovery unavailable or rejected (check firmware support and SW6 OFF)")
+            raise IOError("VIA recovery unavailable or rejected (check firmware support and DIP 6 OFF)")
         return reply[3]
     try:
         handle.set_nonblocking(False)

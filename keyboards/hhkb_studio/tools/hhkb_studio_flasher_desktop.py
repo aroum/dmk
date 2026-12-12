@@ -5,10 +5,10 @@ Reuses the validated wire protocol from firmup.py (same directory) but talks
 hidapi directly (no browser or WebHID required).
 
 Run directly:
-    python3 studio_flasher_gui.py
+    python3 hhkb_studio_flasher_desktop.py
 
 Package into a standalone app with PyInstaller (no Python needed on target):
-    pyinstaller --onefile --windowed --name "HHKB Studio Flasher" studio_flasher_gui.py
+    pyinstaller --onefile --windowed --name "HHKB Studio Flasher" hhkb_studio_flasher_desktop.py
 """
 
 import os
@@ -168,7 +168,7 @@ def flash_flow(image, events):
             log("If you are updating from existing DMK, enter the bootloader manually:")
             log("  • hold the physical Esc key (top-left corner — the original")
             log("    Esc position, even if remapped) and plug in the USB cable, or")
-            log("  • set DIP switch 6 (SW6) ON and plug in the USB cable.")
+            log("  • set DIP 6 ON and plug in the USB cable.")
             log("Then click Flash again.")
             events.put(("done", False))
             return
@@ -375,7 +375,7 @@ def dump_flow(out_dir, restore_image, events):
             log("If you are updating from existing DMK, enter the bootloader manually:")
             log("  • hold the physical Esc key (top-left corner — the original")
             log("    Esc position, even if remapped) and plug in the USB cable, or")
-            log("  • set DIP switch 6 (SW6) ON and plug in the USB cable.")
+            log("  • set DIP 6 ON and plug in the USB cable.")
             log("Then click Back up again.")
             events.put(("done", False))
             return

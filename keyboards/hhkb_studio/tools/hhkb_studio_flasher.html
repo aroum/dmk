@@ -17,6 +17,7 @@
 <input id="firmware" type="file" accept=".bin">
 <small id="firmwareInfo">No image selected.</small>
 </label>
+<label><input id="bootloaderOnly" type="checkbox"> Enter bootloader only</label>
 <p id="targetInfo">The MAIN suffix and CRC are checked before writing.</p>
 <button id="flashButton" disabled>Connect and flash</button>
 <progress id="progress" value="0" max="1"></progress>
@@ -102,6 +103,23 @@ function classify(device) {
   return null;
 }
 let selectedFirmware = null;
+let busy = false;
+const appFilters = [
+  {vendorId: 0x04FE, productId: 0x0016, usagePage: 0xFF60, usage: 0x61},
+  {vendorId: 0xCAFE, productId: 0x4015, usagePage: 0xFF63, usage: 0x61},
+  {vendorId: 0xCAFE, productId: 0x4016, usagePage: 0xFF63, usage: 0x61},
+];
+const bootloaderFilters = [0x0015, 0x0016].map(productId => (
+  {vendorId: 0x04FE, productId, usagePage: 0xFF00, usage: 1}
+));
+
+async function requestBootloader(device, kind) {
+  const ids = collection(device, kind === "stock-app" ? 0xFF60 : 0xFF63, 0x61);
+  if (!ids) throw Error("Studio bootloader request interface is unavailable.");
+  const packet = new Uint8Array(32);
+  packet.set([0x0B, 0x02]);
+  await device.sendReport(ids.output, packet);
+}
 
 async function inspectFirmware() {
   $("flashButton").disabled = true;
@@ -121,11 +139,10 @@ async function inspectFirmware() {
     const summary = describeImage(data);
     $("firmwareInfo").textContent = "OK: " + summary + " — valid";
     log("Image loaded: " + summary + " — suffix + CRC valid");
-    $("flashButton").disabled = false;
   } catch (e) {
     $("firmwareInfo").textContent = e.message;
     log("Image invalid: " + e.message);
-  }
+  } finally { resetFlashButton(); }
 }
 
 async function flash(device, image) {
@@ -207,84 +224,82 @@ async function flash(device, image) {
   }
 }
 
-function promptSelectBootloader() {
-  $("flashButton").textContent = "Select bootloader";
-  $("flashButton").onclick = async () => {
-    try { await selectBootloaderAndFlash(); }
-    catch (e) { log(e.message); }
-  };
+function resetFlashButton() {
+  const enter = $("bootloaderOnly").checked;
+  $("flashButton").textContent = enter ? "Enter bootloader" : "Connect and flash";
+  $("flashButton").onclick = startFlash;
+  $("flashButton").disabled = busy || (!enter && !selectedFirmware);
 }
 
-function resetFlashButton() {
-  $("flashButton").textContent = "Connect and flash";
-  $("flashButton").onclick = startFlash;
-  $("flashButton").disabled = !selectedFirmware;
+function setBusy(value) {
+  busy = value;
+  $("flashButton").disabled = value;
+  $("bootloaderOnly").disabled = value;
+  $("firmware").disabled = value;
 }
 
 async function selectBootloaderAndFlash() {
+  setBusy(true);
+  let device;
   try {
-    const devices = await navigator.hid.requestDevice({filters: [{vendorId: 0x04FE, usagePage: 0xFF00, usage: 1}]});
-    if (!devices.length) throw Error("No device selected");
-    const d = devices[0];
-    await d.open();
-    try { await flash(d, selectedFirmware); }
-    finally { if (d.opened) await d.close(); }
+    [device] = await navigator.hid.requestDevice({filters: bootloaderFilters});
+    if (!device) throw Error("No bootloader selected");
+    await device.open();
+    await flash(device, selectedFirmware);
+  } catch (error) {
+    log(error.message);
   } finally {
-    resetFlashButton();
+    try { if (device?.opened) await device.close(); }
+    finally { setBusy(false); resetFlashButton(); }
   }
 }
 
 async function startFlash() {
+  const enter = $("bootloaderOnly").checked;
+  if (busy || (!enter && !selectedFirmware)) return;
   if (!navigator.hid) { log("WebHID unavailable. Use Chrome/Edge or serve this page from localhost."); return; }
-  if (!selectedFirmware) return;
-  if (!confirm("Before flashing, make sure you have a recovery path:\n\n" +
-               "• A full backup from the desktop flasher (Backup tab) — pfu-bootloader.bin + pfu-full-flash-with-prober.bin\n" +
-               "• Your current firmware .bin (to restore if needed)\n" +
-               "• You can reach the bootloader (hold Esc / DIP 6)\n\n" +
-               "Continue flashing?")) return;
-  const filters = [
-    {vendorId: 0x04FE, usagePage: 0xFF00, usage: 1},                  // PFU bootloader (0x0015/0x0016)
-    {vendorId: 0x04FE, usagePage: 0xFF60, usage: 0x61},               // stock app vendor HID
-    {vendorId: 0xCAFE, productId: 0x4015, usagePage: 0xFF63, usage: 0x61}, // DMK app ANSI
-    {vendorId: 0xCAFE, productId: 0x4016, usagePage: 0xFF63, usage: 0x61}, // DMK app JIS
-  ];
-  let d;
-  try {
-    const devices = await navigator.hid.requestDevice({filters});
-    if (!devices.length) throw Error("No device selected");
-    d = devices[0];
-    await d.open();
-  } catch (e) { log(e.message); return; }
+  if (!enter && !confirm("Before flashing, have a full backup, your current firmware image, and a recovery route (Esc or DIP 6). Continue flashing?")) return;
 
-  log("Detecting HHKB Studio…");
-  const kind = classify(d);
+  let device;
+  let selectBootloader = false;
+  setBusy(true);
   try {
-    if (kind === "bootloader") {
-      await flash(d, selectedFirmware);
-    } else if (kind === "dmk-app") {
-      log("If you are updating from existing DMK, enter the bootloader manually:");
-      log("  • hold the physical Esc key (top-left corner — the original");
-      log("    Esc position, even if remapped) and plug in the USB cable, or");
-      log("  • set DIP switch 6 (SW6) ON and plug in the USB cable.");
-      promptSelectBootloader();
-      log("Then click 'Select bootloader' and pick the bootloader device.");
-    } else if (kind === "stock-app") {
-      log("If you are running stock firmware, entering the bootloader automatically…");
-      const ids = collection(d, 0xFF60, 0x61);
-      await d.sendReport(ids.output, Uint8Array.from([0x0B, 0x02, ...Array(30).fill(0)]));
-      await new Promise(r => setTimeout(r, 4000));
-      promptSelectBootloader();
-      log("Then click 'Select bootloader' and pick the bootloader device.");
+    const filters = enter ? appFilters : [...bootloaderFilters, ...appFilters];
+    [device] = await navigator.hid.requestDevice({filters});
+    if (!device) throw Error("No device selected");
+    const kind = classify(device);
+    await device.open();
+    if (kind === "bootloader" && !enter) {
+      await flash(device, selectedFirmware);
+    } else if (kind === "dmk-app" || kind === "stock-app") {
+      try {
+        await requestBootloader(device, kind);
+        log("PFU bootloader requested.");
+      } catch (error) {
+        log("Bootloader request failed: " + error.message);
+        log("On DMK, hold the physical Esc key while reconnecting USB, or use DIP 6 ON.");
+      }
+      selectBootloader = !enter;
     } else {
-      throw Error("Unrecognized device interface (expected 0xFF00/1 bootloader or 0xFF60/0xFF63 app).");
+      throw Error("Unrecognized HHKB Studio interface.");
     }
-  } catch (e) {
-    log(e.message);
+  } catch (error) {
+    log(error.message);
   } finally {
-    if (d.opened) await d.close();
+    try { if (device?.opened) await device.close(); }
+    finally {
+      setBusy(false);
+      resetFlashButton();
+      if (selectBootloader) {
+        $("flashButton").textContent = "Select bootloader";
+        $("flashButton").onclick = selectBootloaderAndFlash;
+        log("After reconnecting, click 'Select bootloader'. If it does not appear, use physical Esc or DIP 6 ON on DMK.");
+      }
+    }
   }
 }
 
+$("bootloaderOnly").onchange = resetFlashButton;
 $("firmware").onchange = inspectFirmware;
 $("flashButton").onclick = startFlash;
 </script>

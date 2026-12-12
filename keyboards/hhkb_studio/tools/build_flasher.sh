@@ -28,7 +28,7 @@ fi
 "$VENV_DIR/bin/python" -c "import tkinter" \
   || { echo "error: this Python has no Tkinter (Tcl/Tk). Install python-tk first." >&2; exit 1; }
 
-"$VENV_DIR/bin/pyinstaller" --noconfirm studio_flasher_gui.spec
+"$VENV_DIR/bin/pyinstaller" --noconfirm hhkb_studio_flasher_desktop.spec
 
 echo
 echo "Build complete."
