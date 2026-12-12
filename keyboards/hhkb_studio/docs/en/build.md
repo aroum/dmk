@@ -8,7 +8,7 @@ Run builds from the repository root. DMK supports building for HHKB Studio ANSI 
 
 ## Compiler Version
 
-Install CMake, Arm GNU Toolchain, and Python 3. Use a dedicated build directory.
+Install CMake, Arm GNU Toolchain, Python 3, and uv. The build uses uv to generate the Vial layout header. Use a dedicated build directory.
 
 ## Build Commands
 

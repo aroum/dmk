@@ -329,6 +329,7 @@ jobs:
         run: git submodule update --init --recursive platforms/raspberrypi/pico-sdk
       - name: Set up pinned HHKB compiler
         uses: ./.github/actions/setup-hhkb-toolchain
+      - uses: astral-sh/setup-uv@v10.3.3
       - name: Build and verify Studio MAIN image
         env:
           STUDIO_LAYOUT: ${{ matrix.layout }}
