@@ -18,7 +18,7 @@ Welcome to the **DMK** documentation.
    Complete keycode reference: basic keys, modifiers, system keys, media keys, and advanced functions.
 
 4. **[Keymaps & Layers (`keymap.md`)](keymap.md)**\
-   Layer switching (MO, TO, TG, DF, OS), Hold-Tap, macros, and chords (combos).
+   Layer switching (`MO`, `TO`, `TG`, `DF`, `OS`), [Hold-Tap](keymap.md#hold-tap), macros, and chords (combos).
 
 5. **[Modules (`modules.md`)](modules.md)**\
    External modules, lifecycle hooks (`hooks.h`), HAL APIs (GPIO, SPI, I2C, Analog, USB), displays (U8g2 OLED, Sharp Memory LCD), and sensor/input drivers.
@@ -33,7 +33,7 @@ Welcome to the **DMK** documentation.
    Generating `vial.json`, dynamic EEPROM/Flash keymaps, security unlock, and layout definitions.
 
 9. **[DMK Interactive Assistant (`dia.md`)](dia.md)**\
-   Browser WebHID configurator (`tools/dia.html`) for VIA/Vial, live key travel, guided per-key calibration, and Rapid Trigger controls.
+   Browser WebHID configurator (`tools/dia.html`) for [VIA/Vial](vial.md), live key travel, guided per-key calibration, and [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs) controls.
 
 ---
 

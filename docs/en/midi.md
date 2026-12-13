@@ -69,7 +69,7 @@ Standard MIDI keycodes are supported:
 
 ## Advanced MIDI & Vial Integration
 
-Advanced MIDI mapping is fully integrated with **Vial**.
+Advanced MIDI mapping is fully integrated with [**Vial**](vial.md).
 
 ### Custom MIDI CC Increment & Decrement
 

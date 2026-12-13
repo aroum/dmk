@@ -542,7 +542,7 @@ WS2812 RGB LED strips can be controlled by defining the count, connection pin, m
 
 ### Controls
 
-All settings (Mode, Hue, Saturation, Brightness, and Animation Speed) are fully configurable in real-time using **Vial GUI** (standard QMK RGBLIGHT control protocol).
+All settings (Mode, Hue, Saturation, Brightness, and Animation Speed) are fully configurable in real-time using [**Vial GUI**](vial.md#rgb-lighting-integration) (standard QMK RGBLIGHT control protocol).
 
 Additionally, physical keys can be bound to:
 
@@ -566,7 +566,7 @@ This initializes a secondary HID interface on the device configured as a composi
 
 ## Rotary Encoders
 
-DMK supports hardware quadrature rotary encoders (using 2-bit Gray code transition decoding), multi-layer keymaps, and real-time GUI configuration through **Vial GUI**.
+DMK supports hardware quadrature rotary encoders (using 2-bit Gray code transition decoding), multi-layer keymaps, and real-time GUI configuration through [**Vial GUI**](vial.md#rotary-encoders-support).
 
 ### 1. Pin and Resolution Configuration
 

@@ -18,7 +18,7 @@
    Полный справочник кодов клавиш: базовые символы, модификаторы, системные клавиши, мультимедиа и расширенные функции.
 
 4. **[Раскладка и слои (`keymap.md`)](keymap.md)**\
-   Управление слоями (MO, TO, TG, DF, OS), Hold-Tap, макросы и аккорды (Chords / Combos).
+   Управление слоями (`MO`, `TO`, `TG`, `DF`, `OS`), [Hold-Tap](keymap.md#удержание-тап-hold-tap), макросы и аккорды (Chords / Combos).
 
 5. **[Модули (`modules.md`)](modules.md)**\
    Внешние модули, хуки жизненного цикла (`hooks.h`), API HAL (GPIO, SPI, I2C, Analog, USB), дисплеи (U8g2 OLED, Sharp Memory LCD) и драйверы сенсоров/ввода.
@@ -33,7 +33,7 @@
    Генерация `vial.json`, настройка динамической раскладки в EEPROM/Flash, разблокировка и безопасность Vial.
 
 9. **[DMK Interactive Assistant (`dia.md`)](dia.md)**\
-   Браузерный WebHID-конфигуратор (`tools/dia.html`) для VIA/Vial, просмотра хода клавиш, пошаговой калибровки и настройки Rapid Trigger.
+   Браузерный WebHID-конфигуратор (`tools/dia.html`) для [VIA/Vial](vial.md), просмотра хода клавиш, пошаговой калибровки и настройки [Rapid Trigger](modules.md#5-кастомные-матрицы-датчики-холла-rapid-trigger-mux-трекболы).
 
 ---
 
