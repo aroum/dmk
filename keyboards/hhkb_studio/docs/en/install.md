@@ -33,10 +33,11 @@ Both USB subcommands require the Python `hidapi` package:
 - **`enter`**: requests PFU bootloader mode from stock or DMK over vendor HID.
 - **`flash`**: communicates with an already active `04FE:0015`/`04FE:0016` bootloader and sends only `MAIN` (expects a standalone image with a valid Studio suffix; the stock multi-component installer is a separate input format).
 
-DMK also requests the updater when `Esc` is held at startup, when **DIP 6** is `ON` at startup, after a HardFault, or after a watchdog reset caused by this firmware (Esc and DIP 6 are validated on hardware; HardFault/watchdog paths still need hardware validation). A failed application that never reaches DMK startup requires an independent recovery route.
+DMK also requests the updater when `Esc` is held at startup, when [**DIP 6**](backup-restore.md#esc--dip-6-at-startup--fault-recovery) is `ON` at startup, after a HardFault, or after a watchdog reset caused by this firmware (Esc and DIP 6 are validated on hardware; HardFault/watchdog paths still need hardware validation). A failed application that never reaches DMK startup requires an independent recovery route.
 
-> [!NOTE]
-> **Paranoid Mode** (DIP 1 `ON`, sampled at cold boot) exposes a keyboard-only USB descriptor and hides the VIA/VIAL, raw-HID and boot interfaces. While DIP 1 is `ON`, `firmup.py enter` and DIA/VIA remapping are unavailable — flip DIP 1 `OFF` and reboot, or reach the PFU bootloader via `Esc`/DIP 6, to update or reconfigure.
+### Paranoid Mode
+
+When **DIP 1** is `ON` at cold boot, DMK exposes a keyboard-only USB descriptor and hides the VIA/Vial, raw-HID, and boot interfaces. While DIP 1 is `ON`, `firmup.py enter` and DIA/VIA remapping are unavailable — flip DIP 1 `OFF` and reboot, or reach the PFU bootloader via `Esc`/[DIP 6](backup-restore.md#esc--dip-6-at-startup--fault-recovery), to update or reconfigure.
 
 ### DFU and SWD
 
@@ -44,6 +45,6 @@ See [Backup & restore](backup-restore.md).
 
 # Troubleshooting
 
-- **VIA cannot see the keyboard.** Connect by USB, set DIP 1 to OFF, and reconnect the cable. Use Chrome or Edge for browser VIA and DIA. Import the Studio VIA definition if VIA does not detect the layout.
+- **VIA cannot see the keyboard.** Connect by USB, set [DIP 1](#paranoid-mode) to OFF, and reconnect the cable. Use Chrome or Edge for browser VIA and DIA. Import the Studio VIA definition if VIA does not detect the layout.
 - **Keys or pointer behave unexpectedly.** Open VIA's **Key Tester** and check key input. For pointer and gesture settings, use the **Studio** menu and compare the current values with the defaults in [VIA/DIA](via.md). Record the layout, firmware version, and steps to reproduce. See [Debug & Diagnostics](debug.md) for available firmware diagnostics.
 - **The updater cannot find the keyboard.** In the web flasher, check **Enter bootloader only** to request PFU mode without selecting or writing an image. Select the keyboard after it re-enumerates. On DMK, you can also hold the physical Esc key while reconnecting USB or boot with DIP 6 ON. If the application and bootloader are both unreachable, see [Backup & restore](backup-restore.md).

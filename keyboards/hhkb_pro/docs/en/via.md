@@ -44,7 +44,7 @@ The custom menu in `via.json` contains 9 subsections:
 - **Target scan rate:** target matrix scan rate — 50, 125, 250, 500, or 1000 Hz over USB.
   > [!NOTE]
   > **Bluetooth Polling Rate Limitation (Hybrid):** Over Bluetooth LE, HID report throughput is bounded by the negotiated Connection Interval (typically ~50 Hz / 20 ms). Adjusting Target scan rate in VIA/DIA applies to USB operation.
-- **USB SOF phase lock (this session):** session toggle for USB SOF synchronization (enabled by default via `HHKB_SOF_LOCK=1`).
+- **USB SOF phase lock (this session):** session toggle for USB SOF synchronization (enabled by default via [`HHKB_SOF_LOCK=1`](config.md#usb-sof-synchronization)).
 - **ADC oversampling (4x):** enables ×4 hardware ADC oversampling at 50–500 Hz (at 1000 Hz ADC automatically uses 1×).
 - **Battery ADC oversampling 4x:** separate ×4 oversampling toggle for battery operation (Hybrid only).
 
@@ -156,6 +156,6 @@ Open **HHKB Settings → SOCD** in VIA or DIA. Disabled by default. When enabled
 - **Firmware Version:** displays firmware version (`DMK_FW_VERSION`, separate from HFB container version like `A4.50`).
 - **Diagnostic Channels & SOF Lock:** toggles for `Analog Matrix Diagnostics`, `Calibration Diagnostics`, `Polling Rate Diagnostics`, `VIA Telemetry Diagnostics`, `USB Report Diagnostics`, `EEPROM Write Diagnostics`, and session `USB SOF phase lock` — formats and tools are documented in [Debug & Diagnostics](debug.md).
 - **Reset DMK Data & Return to Stock Bank 1:** set `DIP 6` to `OFF`, enable **Arm reset / stock recovery**, and choose:
-  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the DIP 5+DIP 6 routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
-  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as `DIP 6` recovery).
+  - **Erase DMK EEPROM and restart:** clears recognized DMK calibration, curves, settings, Grave Escape flags, keymap, macros, and combos via the [DIP 5+DIP 6](backup-restore.md#dip-5--dip-6) routine (preserving factory PFU calibration and Bank 2 firmware), then reboots DMK with defaults.
+  - **Return to stock Bank 1:** preserves DMK EEPROM, updates PFU boot metadata, and erases the first 128-byte DMK vector page in Bank 2 (same as [`DIP 6` recovery](backup-restore.md#dip-6)).
   - To clear settings and return to stock, click **Erase DMK EEPROM and restart** first, reconnect in VIA/DIA after reboot, re-arm, and click **Return to stock Bank 1**. Executes 150 ms after confirmation.

@@ -35,11 +35,11 @@ The HHKB Pro HYBRID architecture is identical to HHKB Pro Classic, supplemented 
 - **Rows:** `PB0`, `PB1`, `PB2`, `PB10` (`GPIOB` masks: `0x001`, `0x002`, `0x004`, `0x400`); for JIS also `PB11` (`0x800`), active-low strobe lines.
 - **Columns:** two 74HC4051 analog multiplexers (`PC6` — U1 cols 0–7, `PB15` — U2 cols 8–14; `PB12`–`PB14` — channel address).
 - **Analog path:** `PC14` sensor power, `PC7` op-amp/comparator enable, `PC8` C57 storage capacitor discharge pulse, `PA1` ADC input (`ADC1_IN1`).
-- **Scanner:** timer-driven SRAM scan with TIM2 analog delays; USB scan rate selectable 50–1000 Hz, with `HHKB_SOF_LOCK=1` aligning phase to USB frames.
+- **Scanner:** timer-driven SRAM scan with TIM2 analog delays; USB scan rate selectable 50–1000 Hz, with [`HHKB_SOF_LOCK=1`](config.md#usb-sof-synchronization) aligning phase to USB frames.
 
 ## DIP Switches, LEDs, and Factory Calibration
 
-- **DIP switches:** `PA3`–`PA7` and `PC4`, active-low (`DIP 1` = Paranoid Mode, `DIP 6` = Bank 1 recovery, `DIP 5+DIP 6` = erase DMK EEPROM + Bank 1; `DIP 2`–`DIP 5` have no fixed layout actions).
+- **DIP switches:** `PA3`–`PA7` and `PC4`, active-low (`DIP 1` = [Paranoid Mode](install.md#paranoid-mode), `DIP 6` = [Bank 1 recovery](backup-restore.md#dip-6), `DIP 5+DIP 6` = [erase DMK EEPROM + Bank 1](backup-restore.md#dip-5--dip-6); `DIP 2`–`DIP 5` have no fixed layout actions).
 - **LEDs:** `PA8` (blue, default Caps Lock) and `PA9` (orange, default Fn layer). Both reassignable in VIA/DIA.
 - **Factory calibration:** classic-mode factory thresholds are loaded from EEPROM at boot, preserving per-board thresholds with a single DMK image. User calibration stores per-key base and peak in [compressed EEPROM snapshots](config.md#compressed-eeprom-storage).
 

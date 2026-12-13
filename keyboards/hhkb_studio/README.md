@@ -33,6 +33,14 @@ Pending features: deep sleep and wake, DIP switches, and full RGB status LED mod
 
 ## DIP Switches
 
+Two positions are sampled once at cold boot (active-low; reboot or replug to change modes):
+
+| Switch | Function |
+| --- | --- |
+| `DIP 1` | [Paranoid Mode](docs/en/install.md#paranoid-mode) |
+| `DIP 5 + DIP 6` | [Erase DMK flash pages at `0x0802F000` and enter PFU bootloader](docs/en/config.md#boot-time-recovery) |
+| `DIP 6` | [Enter PFU bootloader](docs/en/backup-restore.md#esc--dip-6-at-startup--fault-recovery) |
+
 ## External References & Community Teardowns
 
 - [HHKB Studio reverse engineering](https://github.com/Larandar/hhkb-studio-re)

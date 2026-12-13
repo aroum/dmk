@@ -67,5 +67,5 @@ The map and boundary are captured by booting the prober (the same image the flas
 
 ### Boot-time recovery
 
-- **Esc held at boot** or **DIP 6 on at boot** enters the PFU bootloader and preserves settings.
+- **Esc held at boot** or [**DIP 6** on at boot](backup-restore.md#esc--dip-6-at-startup--fault-recovery) enters the PFU bootloader and preserves settings.
 - **DIP 5 + DIP 6 on at boot** erases only the DMK-owned flash pages at `0x0802F000` and then enters the PFU bootloader. The stock external EEPROM (`0x54`) is left untouched.

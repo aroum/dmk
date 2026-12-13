@@ -43,7 +43,7 @@
   - `usb_loop`: USB task iteration frequency, not USB HID report rate. When idle, HHKB waits for notifications with a 1-second background check (shorter while an EEPROM write is pending). The input queue and USB events wake the task immediately. The HID endpoint declares `bInterval=1` (1 ms).
 
 - **VIA Telemetry Diagnostics:** diagnostic output of incoming and outgoing VIA v3 protocol packets (`[VIA_DIAG] rx=... tx_sub=...`).
-- **EEPROM Write Diagnostics:** telemetry for writing and verifying compressed EEPROM snapshots.
+- **EEPROM Write Diagnostics:** telemetry for writing and verifying [compressed EEPROM snapshots](config.md#compressed-eeprom-storage).
 
 ## USB Report Diagnostics
 
@@ -60,7 +60,7 @@ Enable **Debug → USB Report Diagnostics** to print a `[USB]` line once per sec
 
 ### Session USB SOF Synchronization
 
-USB SOF synchronization is enabled by default via `HHKB_SOF_LOCK=1`. The toggle in **Debug** lasts until reboot. The EC console prints the latest change once USB is ready.
+USB SOF synchronization is enabled by default via [`HHKB_SOF_LOCK=1`](config.md#usb-sof-synchronization). The toggle in **Debug** lasts until reboot. The EC console prints the latest change once USB is ready.
 
 For comparisons, use a diagnostic build with **Debug → Polling Rate Diagnostics**:
 - `[SCAN] actual`: actual matrix frequency; `work_max`: maximum scan + publish duration (µs); `miss`: missed deadlines; `q_full`: failed queue sends.
