@@ -247,7 +247,7 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 ## MIDI Keycodes and Helper Macros
 
 > [!NOTE]
-> For complete guides on MIDI setup, Vial CC integration, and hardware MIDI Jack interfaces, see the [MIDI Documentation](midi.md).
+> For complete guides on MIDI setup, DIA/VIA/Vial CC integration, and hardware MIDI Jack interfaces, see the [MIDI Documentation](midi.md).
 
 | Keycode Symbol                                        | Short Name / Alias      | Description                                           | Code / Format         |
 | ----------------------------------------------------- | ----------------------- | ----------------------------------------------------- | --------------------- |
@@ -266,8 +266,8 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 | `MIDI_SOFT` / `MIDI_LEGATO` / `MIDI_MODULATION`       | -                       | MIDI effects: Soft pedal, Legato, Modulation          | `0x7189` ... `0x718B` |
 | `MIDI_MODULATION_SPEED_DOWN` / `MIDI_MODULATION_SPEED_UP` | -                   | Decrease / increase modulation speed                  | `0x718C` / `0x718D`   |
 | `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`         | -                       | Pitch Bend wheel down / up                            | `0x718E` / `0x718F`   |
-| `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Increment CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E00 + cc`         |
-| `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Decrement CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E10 + cc`         |
+| `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Increment CC `cc` (0–15) by 1 (DIA/VIA/Vial / rotary encoder) | `0x7E00 + cc`         |
+| `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Decrement CC `cc` (0–15) by 1 (DIA/VIA/Vial / rotary encoder) | `0x7E10 + cc`         |
 | `MIDI_CC_VAL_127(cc)`                                 | `MIDI_CC_X_VAL_127(cc)` | Send CC `cc` value 127 on press, 0 on release         | `0x7E20 + cc`         |
 | `MIDI_CC_TOGGLE(cc)`                                  | `MIDI_CC_X_TOGGLE(cc)`  | Toggle CC `cc` between 127 and 0 on press             | `0x7E30 + cc`         |
 | `MIDI_CC(cc, val)`                                    | -                       | Static keymap binding: `val` on press, 0 on release   | Encoded CC            |

@@ -71,7 +71,7 @@ When Vial support is enabled, a secondary **Raw HID** USB interface is initializ
 >
 > _Reports VIA Protocol 12. Required for the official https://usevia.app web configurator._
 >
-> Unlike Vial, the VIA v3 specification supports creating custom controls in the keyboard JSON definition. These can be used, for example, for calibrating HE and EC switches, adjusting actuation points, and setting up [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs). This functionality is supported only via the official web client https://usevia.app.
+> Unlike Vial, the VIA v3 specification supports creating custom controls in the keyboard JSON definition. These can be used, for example, for calibrating HE and EC switches, adjusting actuation points, and setting up [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs). This functionality is supported in [DIA](dia.md) and the official web client https://usevia.app.
 
 ### Dynamic Firmware Version Query (VIA v3)
 
