@@ -37,4 +37,16 @@ Welcome to the **DMK** documentation.
 
 ---
 
+## Keyboard-Specific Documentation
+
+For some keyboards that use complex modules, separate documentation is available in `keyboards/<name>/docs/en/` (for example, `hhkb_pro` or `hhkb_studio`). Reading it alongside the main documentation is also recommended.
+
+- **HHKB Professional (`hhkb_pro`):** [Overview](../../keyboards/hhkb_pro/README.md) · [Install](../../keyboards/hhkb_pro/docs/en/install.md) · [Models](../../keyboards/hhkb_pro/docs/en/models.md) · [Hardware](../../keyboards/hhkb_pro/docs/en/hw.md) · [Build](../../keyboards/hhkb_pro/docs/en/build.md) · [Config](../../keyboards/hhkb_pro/docs/en/config.md) · [VIA/DIA](../../keyboards/hhkb_pro/docs/en/via.md) · [Debug](../../keyboards/hhkb_pro/docs/en/debug.md) · [Backup & Restore](../../keyboards/hhkb_pro/docs/en/backup-restore.md)
+- **HHKB Studio (`hhkb_studio`):** [Overview](../../keyboards/hhkb_studio/README.md) · [Install](../../keyboards/hhkb_studio/docs/en/install.md) · [Models](../../keyboards/hhkb_studio/docs/en/models.md) · [Hardware](../../keyboards/hhkb_studio/docs/en/hw.md) · [Build](../../keyboards/hhkb_studio/docs/en/build.md) · [Config](../../keyboards/hhkb_studio/docs/en/config.md) · [VIA/DIA](../../keyboards/hhkb_studio/docs/en/via.md) · [Debug](../../keyboards/hhkb_studio/docs/en/debug.md) · [Backup & Restore](../../keyboards/hhkb_studio/docs/en/backup-restore.md)
+- **Kabarga (`kabarga`):** [Overview](../../keyboards/kabarga/README.md)
+- **Le Capybara (`le_capybara`):** [Overview](../../keyboards/le_capybara/README.md)
+- **Magneteno (`magneteno`):** [Overview](../../keyboards/magneteno/README.md)
+
+---
+
 **[DMK Config Wizard (Web Editor)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)**
