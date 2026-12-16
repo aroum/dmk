@@ -28,6 +28,17 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 - Supports switching active layers and `layouts.labels` options (e.g., **ANSI / JIS** on HHKB).
 - Quick keycode palette (`TRNS`, `MO`, `DF`, `TO`, `customKeycodes`) and manual keycode/hex input (`KC_A`, `DF(2)`, `0x5242`).
 
+#### Copy and paste layers
+
+Select the source layer and click **Copy** after the layer numbers. The same
+button changes to **Paste**. Select the destination layer and click **Paste**
+to overwrite its assignments. The button then returns to **Copy**.
+
+The copy includes key and encoder assignments, including **No key** and
+**Transparent**. With a keyboard connected, changes are written immediately.
+Hover over the button to see the action and layer numbers. The paste
+confirmation stays next to the layer numbers for five seconds.
+
 ### 3. Settings & Lighting
 
 - Renders custom `menus` from `via.json` and built-in VIA menus (`qmk_backlight`, `qmk_rgblight`, `qmk_rgb_matrix`).

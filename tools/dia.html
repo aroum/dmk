@@ -65,8 +65,8 @@
     border: 1px solid var(--border);
     color: var(--muted);
   }
-  .badge.on { color: var(--accent-2); border-color: rgba(45, 212, 191, 0.35); }
-  .badge.live { color: var(--ok); border-color: rgba(34, 197, 94, 0.4); }
+  .badge.on { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent-2) 35%, transparent); }
+  .badge.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -138,7 +138,7 @@
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--muted);
     margin-right: 6px;
   }
   .layer-btn {
@@ -148,7 +148,7 @@
     border: none;
     border-radius: 3px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--muted);
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -157,13 +157,21 @@
     justify-content: center;
   }
   .layer-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
+    background: var(--panel-2);
+    color: var(--text);
   }
   .layer-btn.active {
     background: var(--accent);
     color: var(--accent-text);
     font-weight: 700;
+  }
+  #btnLayerTransfer { color: var(--text); }
+  #btnLayerTransfer[data-mode="paste"] { color: var(--accent); }
+  .layer-controls { display: flex; align-items: center; flex: 1 1 240px; min-width: 0; gap: 8px; }
+  .layer-controls .layer-bar { flex: 0 0 auto; }
+  #layerTransferStatus {
+    min-width: 0; color: var(--muted); font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .stage-selectors {
     display: flex;
@@ -171,7 +179,7 @@
     align-items: center;
     gap: 8px;
   }
-  .via-select:focus { outline: 2px solid rgba(255, 255, 255, 0.45); }
+  .via-select:focus { outline: 2px solid var(--accent); }
   .kbd-stage .kbd-wrap {
     display: flex;
     justify-content: center;
@@ -201,10 +209,10 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.05em;
-    color: #9b9b9b;
+    color: var(--muted);
     cursor: pointer;
   }
-  .via-cat-btn:hover { color: #e6e4e1; }
+  .via-cat-btn:hover { color: var(--text); }
   .via-cat-btn.active { border-radius: 999px; }
   .via-keys-pane {
     padding: 12px 14px;
@@ -222,11 +230,11 @@
     min-width: 48px;
     height: 44px;
     padding: 4px 8px;
-    background: #363636;
-    border: 1px solid #181818;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
     border-radius: 5px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 0 #141414;
-    color: #eceae6;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 2px 0 var(--bg);
+    color: var(--text);
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
@@ -237,7 +245,7 @@
   }
   .via-key-btn:hover {
     border-color: var(--accent);
-    background: #424242;
+    background: color-mix(in srgb, var(--panel-2) 85%, var(--accent));
   }
   .via-basic-kbd {
     position: relative;
@@ -312,7 +320,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 8px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid var(--border);
   }
   .ctrl-row:last-child { border-bottom: none; }
   .ctrl-label { flex: 1; }
@@ -354,7 +362,7 @@
     left: 3px;
     width: 18px;
     height: 18px;
-    background: #6e6e6e;
+    background: var(--muted);
     border-radius: 4px;
     transition: transform 0.15s ease, background 0.15s ease;
   }
@@ -363,7 +371,7 @@
   }
   .via-toggle input:checked + .via-toggle-track .via-toggle-thumb {
     transform: translateX(20px);
-    background: #2b2b2b;
+    background: var(--accent-text);
   }
   .unit { color: var(--accent-2); font-size: 12px; flex: 0 0 3ch; white-space: nowrap; }
 
@@ -398,12 +406,13 @@
     position: absolute;
     left: 0; right: 0; bottom: 0;
     height: 0%;
-    background: linear-gradient(180deg, rgba(79,140,255,0.55), rgba(45,212,191,0.75));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, transparent),
+      color-mix(in srgb, var(--accent-2) 75%, transparent));
     pointer-events: none;
     transition: height 0.04s linear;
   }
   .keycap.cal-ok { border-color: var(--ok); }
-  .keycap.cal-ok .fill { background: rgba(34, 197, 94, 0.28); height: 100% !important; }
+  .keycap.cal-ok .fill { background: color-mix(in srgb, var(--ok) 28%, transparent); height: 100% !important; }
   .keycap.cal-miss { border-color: var(--warn); }
   .keycap span { position: relative; z-index: 1; }
   .keycap .pct { color: var(--accent-2); font-size: 10px; align-self: flex-end; }
@@ -483,8 +492,7 @@
   }
   .kbd .keycap { background: var(--panel-2); color: var(--text); border-color: var(--border); }
   .control-layout { margin-top: 0; }
-  .via-bottom, .via-cats, .via-key-btn { background: var(--panel); }
-  .via-key-btn { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+  .via-bottom, .via-cats { background: var(--panel); }
   .via-cat-btn.active { background: var(--panel-2); color: var(--accent); }
   .control-layout { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); }
   .control-nav { padding: 12px; }
@@ -499,7 +507,7 @@
   .keycap.was-down:not(.is-down) { border-color: var(--ok); }
   #kbdTravel .keycap .fill { transition: height 70ms linear; }
   #designStatus { display: block; white-space: pre-wrap; margin-top: 12px; }
-  #designStatus[data-error="true"] { color: #ffb1b6; }
+  #designStatus[data-error="true"] { color: var(--danger); }
   :root[data-theme="graphite"] {
     --bg: #151515; --panel: #202020; --panel-2: #2b2b2b; --border: #454545;
     --text: #f8f6f4; --muted: #bdb8b5; --accent: #ffcfb2; --accent-2: #ffdfce; --accent-text: #26180f;
@@ -507,6 +515,7 @@
   :root[data-theme="light"] {
     color-scheme: light; --bg: #f1f4fa; --panel: #fff; --panel-2: #e9eef8; --border: #adb9ce;
     --text: #182234; --muted: #465670; --accent: #325bb3; --accent-2: #2d50a0; --accent-text: white;
+    --danger: #b91c1c; --ok: #166534;
   }
   .app-header { flex-wrap: nowrap; padding: 0 14px; gap: 10px; }
   .app-header h1 { font-size: 17px; margin: 0; }
@@ -532,10 +541,7 @@
     font-weight: 600;
   }
   #connectionStatus[data-state="connected"] { color: var(--ok); }
-  #connectionStatus[data-state="demo"] { color: #c4a5ff; }
-  :root[data-theme="light"] #connectionStatus { color: #b91c1c; }
-  :root[data-theme="light"] #connectionStatus[data-state="connected"] { color: #166534; }
-  :root[data-theme="light"] #connectionStatus[data-state="demo"] { color: #6d28d9; }
+  #connectionStatus[data-state="demo"] { color: var(--accent-2); }
   #tab-keymap #viaCats { gap: 2px; padding: 8px 10px; }
   #viaCats .via-cat-btn { padding-block: 4px; flex-shrink: 0; }
   #txtMacro, .console, .statbar { background: var(--panel-2) !important; color: var(--text); }
@@ -596,7 +602,7 @@
     select::picker(select) {
       margin-block: 4px; max-height: 300px; padding: 4px;
       background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
-      box-shadow: 0 6px 18px #0005;
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 14%, transparent);
     }
     select option { padding: 6px 10px; border-radius: 5px; }
     select option:checked, select option:hover { background: var(--panel-2); }
@@ -604,7 +610,6 @@
   }
   pre.console { overflow: auto; scrollbar-gutter: stable; }
   #anyKeycodeDialog input { width: 220px; max-width: 55vw; padding: 7px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
-  #anyKeycodeDialog::backdrop { background: #0008; }
   .tester-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
   .tester-readout { min-width: 0; font-variant-numeric: tabular-nums; }
   .tester-readout span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -702,7 +707,10 @@
   <section id="tab-keymap" class="tab-panel">
     <div class="kbd-stage">
       <div class="kbd-stage-top">
-        <div class="layer-bar" id="layerBar"></div>
+        <div class="layer-controls">
+          <div class="layer-bar" id="layerBar"></div>
+          <output id="layerTransferStatus" role="status"></output>
+        </div>
         <div class="stage-selectors">
           <select id="selDisplayLayout" class="via-select" title="Display keyboard language layout">
             <option value="en-us">ENGLISH (US)</option>
@@ -757,7 +765,7 @@
         <button id="btnReadMacros" disabled>Read from Keyboard</button>
         <button id="btnWriteMacros" class="primary" disabled>Save Macros</button>
       </div>
-      <textarea id="txtMacro" rows="4" style="width: 100%; background: #0c0e12; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font: 13px ui-monospace, monospace;" placeholder="Text or {KC_LCTL,KC_C}"></textarea>
+      <textarea id="txtMacro" rows="4" style="width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font: 13px ui-monospace, monospace;" placeholder="Text or {KC_LCTL,KC_C}"></textarea>
     </div>
       </div>
     </div>
@@ -2472,6 +2480,7 @@ function renderKeyboard(containerId, definition = state.def) {
           ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
           : state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? demoCode;
         legendCode = code;
+        if (demo && !encoder && demoCode != null) cap.dataset.demoKeycode = String(demoCode);
         [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
         if (encoder && code == null) legend = encoder.clockwise ? "Encoder CW" : "Encoder CCW";
         cap.style.cursor = "pointer";
@@ -3184,29 +3193,108 @@ async function refreshKeymapLayer(layer) {
   const definition = state.def;
   if (!keyboard || !definition?.layouts?.keymap) return;
   const active = () => keyboard === state.keyboard && definition === state.def;
-  const seen = new Set();
-  for (const row of definition.layouts.keymap) {
-    for (const item of row) {
+  for (const {key, args, encoder} of layerBindings(definition)) {
+    if (!active()) return;
+    try {
+      const code = encoder ? await keyboard.getEncoder(layer, ...args) : await keyboard.getKeycode(layer, ...args);
       if (!active()) return;
-      if (typeof item !== "string") continue;
-      const encoder = encoderMeta(item);
-      const [r, c] = item.split("\n")[0].split(",").map(Number);
-      const key = encoder ? `${layer}:${encoder.id}:${Number(encoder.clockwise)}` : `${layer}:${r},${c}`;
-      const unique = `${encoder ? "e" : "k"}:${key}`;
-      if (seen.has(unique)) continue;
-      seen.add(unique);
-      try {
-        const code = encoder ? await keyboard.getEncoder(layer, encoder.id, encoder.clockwise) : await keyboard.getKeycode(layer, r, c);
-        if (!active()) return;
-        (encoder ? state.encoderMap : state.keymap).set(key, code);
-      } catch (_) {}
+      (encoder ? state.encoderMap : state.keymap).set(`${layer}:${key}`, code);
+    } catch (_) {}
+  }
+}
+
+let layerClipboard = null;
+let layerTransferBusy = false;
+let layerTransferStatusTimer;
+
+function layerBindings(definition) {
+  const bindings = new Map();
+  for (const item of (definition?.layouts?.keymap || []).flat()) {
+    if (typeof item !== "string") continue;
+    const encoder = encoderMeta(item);
+    if (encoder) {
+      const key = `${encoder.id}:${Number(encoder.clockwise)}`;
+      bindings.set(`e:${key}`, {key, args: [encoder.id, encoder.clockwise], encoder: true});
+    } else {
+      const position = item.split("\n")[0];
+      if (!/^\d+,\d+$/.test(position)) continue;
+      const args = position.split(",").map(Number);
+      const key = args.join(",");
+      bindings.set(`k:${key}`, {key, args});
     }
+  }
+  return [...bindings.values()];
+}
+
+async function transferLayer(bindings, refresh) {
+  if (layerTransferBusy) return;
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  const layer = state.activeLayer;
+  const backend = keymapBackend();
+  const clipboard = layerClipboard;
+  const current = () => {
+    assertCurrentKeyboard(keyboard);
+    if (state.def !== definition) throw Error("Keyboard layout changed.");
+  };
+  const status = $("layerTransferStatus");
+  clearTimeout(layerTransferStatusTimer);
+  layerTransferBusy = true;
+  status.textContent = clipboard ? `Pasting to layer ${layer}…` : `Copying layer ${layer}…`;
+  renderLayerBar();
+  let written = 0;
+  try {
+    if (!clipboard) {
+      const demoCodes = new Map([...$("kbdKeymap").querySelectorAll("[data-demo-keycode]")]
+        .map((cap) => [cap.dataset.rc, Number(cap.dataset.demoKeycode)]));
+      const entries = [];
+      for (const binding of bindings) {
+        current();
+        const {key, args, encoder} = binding;
+        const code = encoder ? await backend.getEncoder(layer, ...args) :
+          keyboard ? await backend.getKeycode(layer, ...args) :
+          state.keymap.get(`${layer}:${key}`) ?? demoCodes.get(key) ?? 0;
+        entries.push({...binding, code});
+      }
+      current();
+      layerClipboard = {layer, entries, keyboard, definition};
+      status.textContent = `Layer ${layer} copied. Select a destination layer, then paste.`;
+    } else {
+      for (const {key, args, encoder, code} of clipboard.entries) {
+        current();
+        const map = encoder ? state.encoderMap : state.keymap;
+        const destination = `${layer}:${key}`;
+        const actual = encoder ? await backend.getEncoder(layer, ...args) : await backend.getKeycode(layer, ...args);
+        current();
+        if (actual !== code) {
+          if (encoder) await backend.setEncoder(layer, ...args, code);
+          else await backend.setKeycode(layer, ...args, code);
+          current();
+          written++;
+        }
+        map.set(destination, code);
+      }
+      layerClipboard = null;
+      status.textContent = `Layer ${clipboard.layer} pasted to layer ${layer}.`;
+      layerTransferStatusTimer = setTimeout(() => { status.textContent = ""; }, 5000);
+    }
+  } catch (error) {
+    status.textContent = clipboard
+      ? `Paste stopped after ${written} changes: ${error.message}`
+      : `Could not copy layer: ${error.message}`;
+  } finally {
+    layerTransferBusy = false;
+    if (state.def === definition && state.keyboard === keyboard) refresh();
+    else renderLayerBar();
   }
 }
 
 function renderLayerBar() {
   const layerBar = $("layerBar");
   layerBar.replaceChildren();
+  if (layerClipboard && (layerClipboard.definition !== state.def || layerClipboard.keyboard !== state.keyboard)) {
+    layerClipboard = null;
+  }
   const layerLabel = document.createElement("span");
   layerLabel.className = "layer-label";
   layerLabel.textContent = "LAYER";
@@ -3227,6 +3315,7 @@ function renderLayerBar() {
     const b = document.createElement("button");
     b.className = "layer-btn" + (i === state.activeLayer ? " active" : "");
     b.textContent = String(i);
+    b.disabled = layerTransferBusy;
     b.onclick = async () => {
       stopPalettePick();
       state.activeLayer = i;
@@ -3235,10 +3324,31 @@ function renderLayerBar() {
     };
     layerBar.appendChild(b);
   }
+  const bindings = layerBindings(state.def);
+  if (bindings.length && state.layerCount > 1) {
+    const button = document.createElement("button");
+    button.id = "btnLayerTransfer";
+    button.type = "button";
+    button.className = "layer-btn";
+    button.disabled = layerTransferBusy;
+    button.dataset.mode = layerClipboard ? "paste" : "copy";
+    const label = layerClipboard ? `Paste layer ${layerClipboard.layer} into layer ${state.activeLayer}`
+      : `Copy layer ${state.activeLayer}`;
+    button.dataset.keyTooltip = label;
+    button.setAttribute("aria-label", label);
+    const icon = layerClipboard
+      ? "M9 5H6v16h12V5h-3M9 3h6v5H9zM9 13h6m-6 4h6"
+      : "M8 3H4v13m4-13h8v4M8 7h12v14H8z";
+    button.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>`;
+    button.onclick = () => transferLayer(bindings, rerenderLayers);
+    layerBar.appendChild(button);
+  }
   if (!state.viaDev?.opened) {
     if (state.layerCount > 1) {
       const minus = document.createElement("button");
       minus.className = "layer-btn";
+      minus.disabled = layerTransferBusy;
       minus.id = "btnLayerRemove";
       minus.title = "Remove layer";
       minus.textContent = "−";
@@ -3253,6 +3363,7 @@ function renderLayerBar() {
     if (state.layerCount < 16) {
       const plus = document.createElement("button");
       plus.className = "layer-btn";
+      plus.disabled = layerTransferBusy;
       plus.id = "btnLayerAdd";
       plus.title = "Add layer";
       plus.textContent = "+";
@@ -3934,6 +4045,7 @@ $("htApply").onclick = async () => {
 };
 
 async function assignSelectedKey(code) {
+  if (layerTransferBusy) throw Error("Wait for the layer transfer to finish.");
   if ((!state.selectedKey && !state.selectedEncoder) || code == null) return;
   if (dmkRejectsKeycode(code)) throw Error("This keycode is unsupported by DMK.");
   const layer = state.activeLayer;
@@ -4046,9 +4158,12 @@ function layoutOptionCount(definition) {
   if (typeof labels === "string" && labels.trim()) return 2;
   return 0;
 }
+function readStoredJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch { return fallback; }
+}
 function savedLayoutOptions() {
-  try { return JSON.parse(localStorage.getItem(layoutOptionStorage)) || {}; }
-  catch { return {}; }
+  return readStoredJson(layoutOptionStorage, {});
 }
 function savedLayoutOption(definition) {
   const key = layoutOptionKey(definition);
@@ -4068,8 +4183,7 @@ function rememberLayoutOption(definition, value) {
   } catch (error) { logConsole(`Cannot save layout option: ${error.message}`); }
 }
 function savedDefinitions() {
-  try { return JSON.parse(localStorage.getItem(definitionStorage)) || {}; }
-  catch { return {}; }
+  return readStoredJson(definitionStorage, {});
 }
 function rememberDefinition(definition) {
   const deviceId = definitionId(definition);
@@ -4082,6 +4196,9 @@ function rememberDefinition(definition) {
 }
 function resetEditorState() {
   stopPalettePick();
+  layerClipboard = null;
+  clearTimeout(layerTransferStatusTimer);
+  $("layerTransferStatus").textContent = "";
   state.values.clear();
   state.labels.clear();
   state.keymap.clear();
@@ -4860,8 +4977,8 @@ function loadDemo(analog) {
   demoSavedCalibrationKeys = 0;
   state.calDone.clear();
   resetEditorState();
+  const definition = JSON.parse($("hhkbDemoDefinition").textContent);
   if (analog) {
-    const definition = JSON.parse($("hhkbDemoDefinition").textContent);
     delete definition.vendorId;
     delete definition.productId;
     definition.name += " (Demo)";
@@ -4876,7 +4993,7 @@ function loadDemo(analog) {
     state.values.set("id_hhkb_rt_release", 4);
     state.values.set("id_hhkb_tapping_term", 18);
   } else {
-    const {layouts, matrix} = JSON.parse($("hhkbDemoDefinition").textContent);
+    const {layouts, matrix} = definition;
     state.def = {
       name: "HHKB Mechanical (Demo)", layouts, matrix,
       keycodes: ["mouse", "rgb"],
@@ -5021,14 +5138,10 @@ function parseTheme(theme) {
 }
 
 function readThemes() {
-  try {
-    const saved = JSON.parse(preference("themes") || "[]");
-    return Array.isArray(saved) ? saved.flatMap((theme) => {
-      try { return [parseTheme(theme)]; } catch { return []; }
-    }) : [];
-  } catch {
-    return [];
-  }
+  const saved = readStoredJson("dia-themes", []);
+  return Array.isArray(saved) ? saved.flatMap((theme) => {
+    try { return [parseTheme(theme)]; } catch { return []; }
+  }) : [];
 }
 
 let customThemes = readThemes();

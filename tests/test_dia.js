@@ -18,6 +18,7 @@ function loadDia(extraContext = {}) {
         const el = {
             tagName: (tag || "").toUpperCase(),
             children: [],
+            textContent: "",
             classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
             dataset: {},
             style: {},
@@ -56,7 +57,9 @@ function loadDia(extraContext = {}) {
                 htmlText = String(val);
                 if (htmlText === "") el.children = [];
                 else if (el.className === "keycap") {
-                    el.children = [{}, { children: [{}, {}], classList: { add() {}, remove() {} } }, {}];
+                    const legend = createElement("span");
+                    legend.append(createElement("span"), createElement("span"));
+                    el.children = [createElement("div"), legend, createElement("span")];
                 }
             },
         });
@@ -415,6 +418,56 @@ test("DIA renders Layout selector for Kabarga boolean label and +/- layer button
     assert.ok(res.layerBtns.includes("btnLayerAdd"));
     assert.equal(res.countAfterAdd, 5);
     assert.equal(res.countAfterRemove, 4);
+});
+
+test("DIA copies a layer and pastes its keys and encoder actions into another layer", async () => {
+    let dismiss;
+    const run = loadDia({
+        setTimeout(callback, delay) {
+            if (delay === 5000) { dismiss = callback; return; }
+            return setTimeout(callback, delay);
+        },
+    });
+    const result = await run(`(async () => {
+        useDefinition({name: "Layer test", layouts: {keymap: [
+            ["0,0", "0,1", "0,2", ["0,1", "", "", "", "", "", "", "", "", "e"].join("\\n")],
+        ]}});
+        state.layerCount = 3;
+        state.keymap.set("2:0,0", 4);
+        state.keymap.set("2:0,1", 1);
+        state.keymap.set("2:0,2", 0);
+        state.keymap.set("1:0,2", 5);
+        state.encoderMap.set("2:0:1", 0xA9);
+        renderLayerBar();
+        const buttons = () => $("layerBar").children;
+        const transfer = () => buttons().find(({id}) => id === "btnLayerTransfer");
+        await buttons().find(({textContent}) => textContent === "2").onclick();
+        const copyLabel = transfer().dataset.keyTooltip;
+        await transfer().onclick();
+        const pasteMode = transfer().dataset.mode;
+        state.keymap.set("2:0,0", 6); // The clipboard keeps the captured values.
+        await buttons().find(({textContent}) => textContent === "1").onclick();
+        const pasteLabel = transfer().dataset.keyTooltip;
+        await transfer().onclick();
+        return JSON.stringify({
+            copyLabel, pasteMode, pasteLabel, finalMode: transfer().dataset.mode,
+            status: $("layerTransferStatus").textContent,
+            codes: [0, 1, 2].map((col) => state.keymap.get("1:0," + col)),
+            encoder: state.encoderMap.get("1:0:1"),
+        });
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        copyLabel: "Copy layer 2",
+        pasteMode: "paste",
+        pasteLabel: "Paste layer 2 into layer 1",
+        finalMode: "copy",
+        status: "Layer 2 pasted to layer 1.",
+        codes: [4, 1, 0],
+        encoder: 0xA9,
+    });
+    assert.equal(typeof dismiss, "function");
+    dismiss();
+    assert.equal(run('$("layerTransferStatus").textContent'), "");
 });
 
 test("DIA applies single compact font step when keycap legend overflows (MT(MOD_LCTL,KC_A))", () => {
