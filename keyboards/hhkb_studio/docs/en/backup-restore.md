@@ -61,7 +61,7 @@ Note that driving `PA14` for RGB LED rail gate makes `SWCLK` (`PA14`) unavailabl
 The desktop app (`hhkb_studio_flasher_desktop.py`) and the WebHID page (`hhkb_studio_flasher.html`) wrap the same PFU HID transfer as `firmup.py`; see [Install](install.md). The PFU bootloader enumerates as `04FE:0015` on the A2 revision and `04FE:0016` on earlier revisions (usage page `0xFF00`, usage `0x0001`); all flashers support both.
 
 > [!NOTE]
-> `firmup.py enter` uses the boot HID interface, which Paranoid Mode (DIP 1 `ON`) disables. With DIP 1 `ON`, use `Esc` or DIP 6 at startup instead.
+> `firmup.py enter` uses the boot HID interface, which [Paranoid Mode](install.md#paranoid-mode) (DIP 1 `ON`) disables. With DIP 1 `ON`, use `Esc` or [DIP 6](#esc--dip-6-at-startup--fault-recovery) at startup instead.
 
 To return to stock firmware from running DMK:
 

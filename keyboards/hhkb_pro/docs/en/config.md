@@ -58,7 +58,7 @@ Estimated cycles at 32 MHz on a warm idle USB scan (Arm GNU 15.3.Rel2, median of
 
 #### USB Scan Timing by Model
 
-Median of nine warm idle scans in the [scan_emu.py](../../tools/scan_emu.py) emulator with Arm GNU 15.3.Rel2 at 32 MHz (`HHKB_SCAN_DIAGNOSTICS=1`, VIA, PFU channel, WASD SOCD, Rapid Trigger on, SOF Lock enabled, runtime debug output off):
+Median of nine warm idle scans in the [scan_emu.py](../../tools/scan_emu.py) emulator with Arm GNU 15.3.Rel2 at 32 MHz (`HHKB_SCAN_DIAGNOSTICS=1`, VIA, PFU channel, WASD [SOCD](via.md#8-socd), [Rapid Trigger](via.md#4-rapid-trigger) on, [SOF Lock](#usb-sof-synchronization) enabled, runtime debug output off):
 
 | Model                | Cycles | Time, µs | Raw scan ceiling, Hz |
 | -------------------- | -----: | -------: | -------------------: |
@@ -81,11 +81,11 @@ Scan pulse timings are configured in [classic_matrix.c](../../modules/ec/classic
 
 | Flag                                                                       | Purpose                                                                                                                        |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `HHKB_SW6_REBOOT_TO_BANK1=1`                                               | With `DIP 6` ON at boot, invalidates Bank 2 and enters the stock updater (`=0` disables)                                         |
+| `HHKB_SW6_REBOOT_TO_BANK1=1`                                               | With [`DIP 6`](backup-restore.md#dip-6) ON at boot, invalidates Bank 2 and enters the stock updater (`=0` disables)                                         |
 | `HHKB_PFU_CHANNEL=1`                                                       | Default for all models: exposes the stock HID update interface (`=0` omits; endpoints `EPNUM_PFU_OUT=0x05`, `EPNUM_PFU_IN=0x84`)|
 | `VIAL`, `VIA_V3`                                                           | Enabled in `config.h`                                                                                                          |
 | `VIA_FULL_SETTINGS_RESET`                                                  | Enables full settings reset                                                                                                    |
-| `HHKB_COMPACT_STORAGE`                                                     | Selects compressed EEPROM storage                                                                                              |
+| `HHKB_COMPACT_STORAGE`                                                     | Selects [compressed EEPROM storage](#compressed-eeprom-storage)                                                                                              |
 | `DEBUG_CONSOLE_ENABLE`, `HHKB_USB_REPORT_DIAGNOSTICS`, `HHKB_GRAVE_ESCAPE` | Presence-checked and enabled by keyboard modules                                                                               |
 | `NO_GAMEPAD`, `NO_MIDI`, `NO_RGB`                                          | Omit their respective subsystems                                                                                               |
 
@@ -151,4 +151,4 @@ Storage occupies **1,772 bytes** — two 880-byte slots (20-byte header + up to 
 | `0x08081340–0x080813FF` | 192 B   | Empty (`0x00`)                             | **Free** (`0x1370–0x13FF` used by DMK, 144 B)     |
 | `0x08081400–0x080817FF` | 1,024 B | Empty (`0x00`)                             | **Free** (`0x1700–0x17FF` used by DMK, 256 B)     |
 
-Legacy DMK1/DMK2 records are not migrated (clear via **Debug → Erase DMK EEPROM and restart** or `DIP 5+DIP 6` before saving).
+Legacy DMK1/DMK2 records are not migrated (clear via [**Debug → Erase DMK EEPROM and restart**](via.md#9-debug) or [`DIP 5+DIP 6`](backup-restore.md#dip-5--dip-6) before saving).

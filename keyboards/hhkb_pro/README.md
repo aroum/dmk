@@ -28,10 +28,10 @@ See [Supported models](docs/en/models.md) for the full list of variants, colorwa
 - Configurable matrix scan rate: 50, 125, 250, 500, or 1000 Hz. Stock firmware scans at about 50 Hz. At 50–500 Hz, optional ×4 hardware ADC oversampling improves precision and reduces noise.
 - Optional 5-point travel curve (PCHIP interpolation, configurable points and smoothing) via [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
 - Adjustable actuation point and classic release hysteresis.
-- Rapid Trigger with separate press and release sensitivities and a bottom dead zone.
-- SOCD (WASD): opposing cardinal direction resolution (A/D and W/S) with selectable priority and switch delay.
-- Two configurable LEDs on PA8 and PA9 (`Off`, `Debug heartbeat`, `Caps Lock`, `Fn layer`, `Default layer 2`). Hybrid also supports BT status and battery level indication.
-- Mod-Tap and Layer-Tap with Hold-Tap settings, supporting `MO`, `LT`, `DF`, `TO`, and `TG` (including two base/Fn layer pairs selected via `DF(0)` and `DF(2)` in VIA/DIA; `TT` is not supported).
+- [Rapid Trigger](docs/en/via.md#4-rapid-trigger) with separate press and release sensitivities and a bottom dead zone.
+- [SOCD (WASD)](docs/en/via.md#8-socd): opposing cardinal direction resolution (A/D and W/S) with selectable priority and switch delay.
+- Two configurable [LEDs on PA8 and PA9](docs/en/via.md#5-led) (`Off`, `Debug heartbeat`, `Caps Lock`, `Fn layer`, `Default layer 2`). Hybrid also supports BT status and battery level indication.
+- Mod-Tap and Layer-Tap with [Hold-Tap settings](docs/en/via.md#hold-tap), supporting `MO`, `LT`, `DF`, `TO`, and `TG` (including two base/Fn layer pairs selected via `DF(0)` and `DF(2)` in VIA/DIA; `TT` is not supported).
 - Full-featured Bluetooth on Hybrid: up to 4 host profiles, BT/USB switching, all 32 media/consumer usages in the factory Nordic report map, battery level indication, and configurable sleep mode (1–10 Hz matrix wake and OFF timer).
 
 Bluetooth on Hybrid also supports all 32 consumer usages in the factory Nordic report map, including volume, playback, brightness, and browser controls. See [Bluetooth HID limits and media keys](docs/en/via.md#bluetooth-hid-limits).
@@ -81,9 +81,9 @@ DMK reads all six DIP switches, though only three are currently used.
 
 | Switch      | Function                                                      |
 | ----------- | ------------------------------------------------------------- |
-| `DIP 1`       | Paranoid Mode                                                 |
-| `DIP 5 + DIP 6` | Erase DMK settings in EEPROM and enter Bank 1 (at boot)       |
-| `DIP 6`       | Enter factory Bank 1 updater                                  |
+| `DIP 1`       | [Paranoid Mode](docs/en/install.md#paranoid-mode)             |
+| `DIP 5 + DIP 6` | [Erase DMK settings in EEPROM and enter Bank 1 (at boot)](docs/en/backup-restore.md#dip-5--dip-6) |
+| `DIP 6`       | [Enter factory Bank 1 updater](docs/en/backup-restore.md#dip-6) |
 
 ## Other HHKB Models
 

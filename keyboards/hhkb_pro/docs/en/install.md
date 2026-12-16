@@ -44,15 +44,17 @@ The table shows the PFU-compatible version of the resulting DMK HFB (ending in `
 > [!WARNING]
 > Before flashing, make sure DIP 6 is OFF!
 
-DMK uses a different USB ID, so **HHKB Keymap Tool** cannot flash it directly: if DMK is already installed and you use Keymap Tool, return to Bank 1 first. With the keyboard powered off (on Hybrid, also remove batteries), flip `DIP 6` to `ON`, connect power, wait for the Bank 1 USB device to appear, and return `DIP 6` to `OFF`. Keep `DIP 5` `OFF` for normal updates; `DIP 5 + DIP 6` `ON` additionally [erases recognized DMK settings in EEPROM](backup-restore.md#sw5--sw6) (factory calibration and PFU BT pairing records are preserved). When `DIP 6` is `OFF`, neither recovery nor EEPROM erase triggers regardless of `DIP 5`. See [DIP 6 Recovery](backup-restore.md#sw6). Then flash the `.hfb` with the stock updater or `hhkb_flasher.py` and replug the keyboard.
+DMK uses a different USB ID, so **HHKB Keymap Tool** cannot flash it directly: if DMK is already installed and you use Keymap Tool, return to Bank 1 first. With the keyboard powered off (on Hybrid, also remove batteries), flip `DIP 6` to `ON`, connect power, wait for the Bank 1 USB device to appear, and return `DIP 6` to `OFF`. Keep `DIP 5` `OFF` for normal updates; `DIP 5 + DIP 6` `ON` additionally [erases recognized DMK settings in EEPROM](backup-restore.md#dip-5--dip-6) (factory calibration and PFU BT pairing records are preserved). When `DIP 6` is `OFF`, neither recovery nor EEPROM erase triggers regardless of `DIP 5`. See [DIP 6 Recovery](backup-restore.md#dip-6). Then flash the `.hfb` with the stock updater or `hhkb_flasher.py` and replug the keyboard.
 
 > Resetting clears recognized DMK settings, keymaps, macros, combos, and user calibration. Factory sensor data and PFU Bluetooth records are preserved. After reboot, restore a compatible keymap if needed and run full user calibration. See [VIA/DIA Debug](via.md#9-debug).
 
 If stock PFU firmware is currently running, the PFU update interface is already active: **do not use DIP 6**.
 
-**Updating without DIP 6 (all models).** Classic and Hybrid images built with `HHKB_PFU_CHANNEL=1` (default) keep the stock vendor interface (UsagePage `0xFF00`, Usage `0x01`, 64-byte reports) under DMK's VID/PID. On `0x02`, it replies with the EEPROM identity (model, revision, serial) and DMK version `A0.00`; on `0xE0`, it hands over to the stock Bank 1 bootloader just like PFU firmware: the vector page is preserved and Bank 1 accepts the update. The official **HHKB Keymap Tool** still cannot see the keyboard due to different VID/PID (`cafe:4014` vs PFU `0x04FE`), but third-party tools — including `hhkb_flasher.py` and the HTML flasher — detect this interface and allow updating DMK or returning to stock without `DIP 6`. Additionally, `hhkb_flasher.py` has `--via-bank1` to automatically switch running DMK into Bank 1 over VIA/DIA. All other PFU commands are rejected so DMK retains keymaps and settings. In practice, `DIP 6` is a fallback option or for updating the earliest DMK builds without `HHKB_PFU_CHANNEL` and VIA/DIA recovery.
+**Updating without DIP 6 (all models).** Classic and Hybrid images built with [`HHKB_PFU_CHANNEL=1`](config.md#recovery-via-and-usb) (default) keep the stock vendor interface (UsagePage `0xFF00`, Usage `0x01`, 64-byte reports) under DMK's VID/PID. On `0x02`, it replies with the EEPROM identity (model, revision, serial) and DMK version `A0.00`; on `0xE0`, it hands over to the stock Bank 1 bootloader just like PFU firmware: the vector page is preserved and Bank 1 accepts the update. The official **HHKB Keymap Tool** still cannot see the keyboard due to different VID/PID (`cafe:4014` vs PFU `0x04FE`), but third-party tools — including `hhkb_flasher.py` and the HTML flasher — detect this interface and allow updating DMK or returning to stock without `DIP 6`. Additionally, `hhkb_flasher.py` has `--via-bank1` to automatically switch running DMK into Bank 1 over VIA/DIA. All other PFU commands are rejected so DMK retains keymaps and settings. In practice, `DIP 6` is a fallback option or for updating the earliest DMK builds without `HHKB_PFU_CHANNEL` and VIA/DIA recovery.
 
-**Paranoid Mode (`DIP 1 = ON`).** When `DIP 1` is `ON` at boot, DMK disables VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU channel (`0xFF00`) USB interfaces and does not start their tasks, exposing only the standard keyboard HID interface. This prevents software or websites from altering firmware, keymaps, or settings. Toggling `DIP 1` takes effect on reboot / cable replug. Set `DIP 1` to `OFF` to use VIA/DIA, Vial, or the PFU channel.
+### Paranoid Mode
+
+When `DIP 1` is `ON` at boot, DMK disables VIA/Vial (`0xFF60`), Debug Console (`0xFF31`), and PFU channel (`0xFF00`) USB interfaces and does not start their tasks, exposing only the standard keyboard HID interface. This prevents software or websites from altering firmware, keymaps, or settings. Toggling `DIP 1` takes effect on reboot / cable replug. Set `DIP 1` to `OFF` to use VIA/DIA, Vial, or the PFU channel.
 
 ## Installation
 
@@ -135,7 +137,7 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 To enter Bank 1 from running DMK without writing firmware, select **Enter bootloader only (DMK via VIA)**. Keep DIP 6 OFF.
 
 1. Open [hhkb_pro-flasher-patcher.html](../../tools/hhkb_pro-flasher-patcher.html) in a Chromium-based browser (WebHID is required).
-2. Connect the keyboard via USB. If DMK is already installed and lacks `HHKB_PFU_CHANNEL`, [return to Bank 1 via DIP 6](backup-restore.md#sw6). Keep DIP 6 OFF before flashing.
+2. Connect the keyboard via USB. If DMK is already installed and lacks `HHKB_PFU_CHANNEL`, [return to Bank 1 via DIP 6](backup-restore.md#dip-6). Keep DIP 6 OFF before flashing.
 3. Open **Flash keyboard** and select the `.hfb` file (ready from releases for Classic, or locally patched for Hybrid).
 4. Click **Connect and flash** and grant USB/HID access in the browser prompt.
 5. The page switches the device into Bank 1 recovery, pauses ~10 seconds for USB re-enumeration, prompts for the recovery interface, and writes the firmware. Do not unplug until complete.
@@ -146,7 +148,7 @@ Flashing via ROM DFU and SWD is possible, though rarely needed (used for develop
 
 # Troubleshooting
 
-If keys behave unexpectedly after flashing, try disabling Rapid Trigger in VIA/DIA or running key calibration.
+If keys behave unexpectedly after flashing, try disabling [Rapid Trigger](via.md#4-rapid-trigger) in VIA/DIA or running [key calibration](via.md#key-calibration-process).
 
 ## Check USB Detection in Browser
 

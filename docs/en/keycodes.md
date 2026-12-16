@@ -240,14 +240,14 @@ DMK has one native `HT(hold, tap)` action. Either argument can be a basic HID ke
 
 Examples: `HT(K_A, K_B)`, `HT(K_RSFT, K_RGUI)`, `HT(MO(1), K_APP)`, `HT(K_A, TG(2))`, `HT(MO(1), TG(2))`, `HT(MK(MOD_RCTRL | MOD_RSHIFT, K_NULL), K_APP)`. Source compatibility is retained: `HT(1, key)` and `HT(FN, key)` still mean a layer hold (0–15), and `HT(MOD_LSHIFT, key)` still selects a modifier mask. Standard `K_*` / `HID_KEY_*` names are recognized before macro expansion, so `HT(K_A, K_B)` holds A, not layer 4. Prefer explicit `MO`/`TG` in new configs. For a numeric HID usage, custom key alias or value forwarded through another macro, use `KEY(...)`, for example `HT(KEY(4), K_B)` or `HT(KEY(MY_A), K_B)`. Untyped aliases/expressions retain the legacy interpretation (0–15: layer; other byte values: modifier mask, except HID modifier codes 0xE0–0xE7). `HT_T` uses the same rules. These source-spelling checks are folded by the supported GCC/Clang compilers; there is no runtime string parsing or extra action table. Media keys, macros and nonzero-key `MK` chords are outside this compact action format.
 
-Mod-Tap and Layer-Tap are VIA/Vial wire formats only. The adapter translates supported pairs to/from the single HT model; the VIA/Vial wire protocol cannot represent arbitrary key/key or tap-layer pairs, so VIA reads those as unassigned. Configure such pairs in source, and do not overwrite them through the restricted VIA controls. There is no native MT/LT split or extra pair table: each assignment remains 32 bits.
+Mod-Tap and Layer-Tap are [VIA/Vial](vial.md) wire formats only. The adapter translates supported pairs to/from the single HT model; the VIA/Vial wire protocol cannot represent arbitrary key/key or tap-layer pairs, so VIA reads those as unassigned. Configure such pairs in source, and do not overwrite them through the restricted VIA controls. There is no native MT/LT split or extra pair table: each assignment remains 32 bits.
 
 Old EEPROM HT records and the short-lived dev modifier-tap records remain readable without erasing settings. Already corrupted or ambiguous old assignments need reassignment. Older firmware does not understand the new unified encoding, so downgrading requires restoring compatible assignments.
 
 ## MIDI Keycodes and Helper Macros
 
 > [!NOTE]
-> For complete guides on MIDI setup, Vial CC integration, and hardware MIDI Jack interfaces, see the [MIDI Documentation](midi.md).
+> For complete guides on MIDI setup, DIA/VIA/Vial CC integration, and hardware MIDI Jack interfaces, see the [MIDI Documentation](midi.md).
 
 | Keycode Symbol                                        | Short Name / Alias      | Description                                           | Code / Format         |
 | ----------------------------------------------------- | ----------------------- | ----------------------------------------------------- | --------------------- |
@@ -266,8 +266,8 @@ Old EEPROM HT records and the short-lived dev modifier-tap records remain readab
 | `MIDI_SOFT` / `MIDI_LEGATO` / `MIDI_MODULATION`       | -                       | MIDI effects: Soft pedal, Legato, Modulation          | `0x7189` ... `0x718B` |
 | `MIDI_MODULATION_SPEED_DOWN` / `MIDI_MODULATION_SPEED_UP` | -                   | Decrease / increase modulation speed                  | `0x718C` / `0x718D`   |
 | `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`         | -                       | Pitch Bend wheel down / up                            | `0x718E` / `0x718F`   |
-| `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Increment CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E00 + cc`         |
-| `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Decrement CC `cc` (0–15) by 1 (Vial / rotary encoder) | `0x7E10 + cc`         |
+| `MIDI_CC_INC(cc)`                                     | `MIDI_CC_X_INC(cc)`     | Increment CC `cc` (0–15) by 1 (DIA/VIA/Vial / rotary encoder) | `0x7E00 + cc`         |
+| `MIDI_CC_DEC(cc)`                                     | `MIDI_CC_X_DEC(cc)`     | Decrement CC `cc` (0–15) by 1 (DIA/VIA/Vial / rotary encoder) | `0x7E10 + cc`         |
 | `MIDI_CC_VAL_127(cc)`                                 | `MIDI_CC_X_VAL_127(cc)` | Send CC `cc` value 127 on press, 0 on release         | `0x7E20 + cc`         |
 | `MIDI_CC_TOGGLE(cc)`                                  | `MIDI_CC_X_TOGGLE(cc)`  | Toggle CC `cc` between 127 and 0 on press             | `0x7E30 + cc`         |
 | `MIDI_CC(cc, val)`                                    | -                       | Static keymap binding: `val` on press, 0 on release   | Encoded CC            |

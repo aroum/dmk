@@ -67,20 +67,20 @@ Standard MIDI keycodes are supported:
   - `MIDI_SUSTAIN` / `MIDI_PORTAMENTO` / `MIDI_SOSTENUTO` / `MIDI_SOFT` / `MIDI_LEGATO`: Standard MIDI pedals / CC actions.
   - `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`: Pitch bend wheel simulation.
 
-## Advanced MIDI & Vial Integration
+## Advanced MIDI & DIA/VIA/Vial Integration
 
-Advanced MIDI mapping is fully integrated with **Vial**.
+Advanced MIDI mapping is fully integrated with [**DIA**](dia.md) / [**VIA / Vial**](vial.md).
 
 ### Custom MIDI CC Increment & Decrement
 
-Vial allows you to map keys or encoder rotations to increment or decrement absolute MIDI Control Change (CC) parameters:
+DIA/VIA/Vial allows you to map keys or encoder rotations to increment or decrement absolute MIDI Control Change (CC) parameters:
 
 - **MIDI CC 0-15 Inc**: `MIDI_CC_X_INC` (values `0x7E00` to `0x7E0F`)
 - **MIDI CC 0-15 Dec**: `MIDI_CC_X_DEC` (values `0x7E10` to `0x7E1F`)
 - **MIDI CC 0-15 Val 127**: `MIDI_CC_X_VAL_127` (values `0x7E20` to `0x7E2F`)
 - **MIDI CC 0-15 Toggle**: `MIDI_CC_X_TOGGLE` (values `0x7E30` to `0x7E3F`)
 
-These are available in the **Custom** tab in the Vial GUI.
+These are available in the **Custom** tab in the DIA/VIA/Vial GUI.
 
 ### Encoder Setup (Absolute CC Mode)
 
@@ -107,8 +107,8 @@ The encoder will track the absolute value of CC 10 (0 to 127, starting at 64) an
 | **Pitch Bend**          | `MIDI_PITCH_BEND_DOWN` / `MIDI_PITCH_BEND_UP`                                       | —                         | Modulates pitch downwards or upwards                    |
 | **CC Effects**          | `MIDI_SUSTAIN` / `MIDI_PORTAMENTO` / `MIDI_SOSTENUTO` / `MIDI_SOFT` / `MIDI_LEGATO` | —                         | Standard MIDI CC effect controls (pedals, legato, etc.) |
 | **Panic**               | `MIDI_ALL_NOTES_OFF`                                                                | —                         | Turns off all currently sounding notes                  |
-| **CC Increment (Vial)** | `MIDI_CC_X_INC`                                                                     | X = 0 .. 15               | Increments absolute CC X value by 1 on press            |
-| **CC Decrement (Vial)** | `MIDI_CC_X_DEC`                                                                     | X = 0 .. 15               | Decrements absolute CC X value by 1 on press            |
+| **CC Increment (DIA/VIA/Vial)** | `MIDI_CC_X_INC`                                                                     | X = 0 .. 15               | Increments absolute CC X value by 1 on press            |
+| **CC Decrement (DIA/VIA/Vial)** | `MIDI_CC_X_DEC`                                                                     | X = 0 .. 15               | Decrements absolute CC X value by 1 on press            |
 | **CC Toggle**           | `MIDI_CC_X_TOGGLE(cc)` / `MIDI_CC_X_TOGGLE`                                         | cc = 0 .. 15              | Toggles CC parameter `cc` between 127 and 0 on press    |
 | **CC Static Trigger**   | `MIDI_CC_X_VAL_127(cc)` / `MIDI_CC_X_VAL_127`                                       | cc = 0 .. 15              | Sends 127 on press, and 0 on release                    |
 | **Static CC (Key)**     | `MIDI_CC(cc, value)`                                                                | cc: 0..127, value: 0..127 | Sends `value` on press, and `0` on release              |

@@ -71,14 +71,14 @@ When Vial support is enabled, a secondary **Raw HID** USB interface is initializ
 >
 > _Reports VIA Protocol 12. Required for the official https://usevia.app web configurator._
 >
-> Unlike Vial, the VIA v3 specification supports creating custom controls in the keyboard JSON definition. These can be used, for example, for calibrating HE and EC switches, adjusting actuation points, and setting up Rapid Trigger. This functionality is supported only via the official web client https://usevia.app.
+> Unlike Vial, the VIA v3 specification supports creating custom controls in the keyboard JSON definition. These can be used, for example, for calibrating HE and EC switches, adjusting actuation points, and setting up [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs). This functionality is supported in [DIA](dia.md) and the official web client https://usevia.app.
 
 ### Dynamic Firmware Version Query (VIA v3)
 
 In VIA v3 mode, the keyboard firmware reports its exact build version dynamically to VIA via the custom value protocol (`0x08`, Channel 0, ID 28).
 
 - **Source of truth:** The version string is compiled directly into the binary firmware image (`DMK_FW_VERSION`) by CMake during the build process, never hardcoded in the `via.json` file.
-- **CalVer releases:** Official releases built from git tags use standard CalVer format (e.g., `26.11.15`).
+- **CalVer releases:** Official releases built from git tags use standard [CalVer format](build.md#firmware-versioning-calver) (e.g., `26.11.15`).
 - **Nightly / Dev builds:** Automated and local development builds use the date and short git commit hash (e.g., `26.11.15-b8c21fe`).
 - **VIA Debug menu:** In the VIA web configurator, navigating to **Debug** shows **Firmware Version**, which automatically queries the controller via WebHID and displays the runtime version.
 - **USB Device Descriptor:** In VIA v3 builds, this version string also serves as the USB Serial Number descriptor, making it visible in OS device managers and browser connection dialogs.
@@ -118,7 +118,7 @@ The last **24 KiB** of Flash is reserved: the original Vial sector (last 4 KiB, 
 
 `dmk` supports WS2812 RGB underglow/backlight control directly through the Vial GUI:
 
-- **Supported MCUs**: RP2040 / RP2350 (using PIO), nRF52840 (using SPIM), Milandr, and Baikal.
+- **Supported MCUs**: RP2040 / RP2350 (using [PIO](modules.md#7-programmable-io-pio-on-raspberry-pi-pico--rp2350)), nRF52840 (using SPIM), Milandr, and Baikal.
 - **Features**: Toggle lighting, adjust brightness, change solid color (Hue & Saturation), and save/load settings to/from EEPROM.
 - **Configuring RGB**:
   - Define `RGB_NUM` (number of LEDs) and `RGB_PIN` in your keyboard's `config.h` (e.g., in [keyboards/pncateho/config.h](../../keyboards/pncateho/config.h)).
@@ -213,8 +213,8 @@ Add `#define VIAL_SETTINGS` to a Vial keyboard configuration or pass it at build
 ./build_all.sh -b kabarga --mcu nrf52840 -d MINI,VIAL_SETTINGS
 ```
 
-Vial lists settings for enabled features. DMK supports Tapping Term,
-Permissive Hold, Quick Tap Term, combo term, One-Shot timeout, cursor and
+Vial lists settings for enabled features. DMK supports [Tapping Term](keymap.md#hold-tap),
+Permissive Hold, Quick Tap Term, combo term, [One-Shot timeout](keymap.md#sticky-keys-one-shot), cursor and
 wheel settings, and Vial macro tap delay. Permissive Hold follows DMK's
 hold-on-interrupt policy. Settings persist with the keymap. Resetting these settings
 restores the build defaults and preserves the keymap.

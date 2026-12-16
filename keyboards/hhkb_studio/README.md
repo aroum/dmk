@@ -54,10 +54,17 @@ See [Power saving](docs/en/power-saving.md) for sleep and wake behavior.
 
 ## DIP Switches
 
+Two positions are sampled once at cold boot (active-low; reboot or replug to change modes):
+
+| Switch | Function |
+| --- | --- |
+| `DIP 1` | [Paranoid Mode](docs/en/install.md#paranoid-mode) |
+| `DIP 5 + DIP 6` | [Erase DMK flash pages at `0x0802F000` and enter PFU bootloader](docs/en/config.md#boot-time-recovery) |
+| `DIP 6` | [Enter PFU bootloader](docs/en/backup-restore.md#esc--dip-6-at-startup--fault-recovery) |
+
 ## External References & Community Teardowns
 
 - [HHKB Studio reverse engineering](https://github.com/Larandar/hhkb-studio-re)
 - **FCC ID Official Internal Photos (PDF):** [FCC ID Internal Photographs (fccid.io)](https://fccid.io/m/c43d7d2438f06f734587671a0ccda4a33eedf70136552befb534f8075f53212a.pdf) — high-resolution teardown photographs of internal PCBs, wireless antennas, trackpoint daughterboards, and component layouts.
 - **Qiita Teardown & Disassembly Walkthrough (Japanese):** [目覚めるとHHKB Studioのポッチから霊圧が消えていた #分解 (FrozenVoice / Qiita)](https://qiita.com/FrozenVoice/items/1d7dbad19d621e8d434c)
 - **Reddit Modding & PCB Discussion:** [Modding HHKB Studio (r/HHKB)](https://www.reddit.com/r/HHKB/comments/1khi71b/modding_hhkb_studio/)
-- **DMK Bring-up Notes:** [DMK implementation plan](docs/en/implementation-plan.md)
