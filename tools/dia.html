@@ -547,15 +547,36 @@
     width: min(245px, 100%); background: var(--panel-2); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font: inherit;
   }
-  #keycodeDialog, #anyKeycodeDialog, #modComboDialog {
-    min-width: min(335px, 90vw); color: var(--text); background: var(--panel);
-    border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  .dia-dialog {
+    width: min(410px, calc(100vw - 32px)); color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    box-shadow: 0 12px 36px color-mix(in srgb, var(--text) 16%, transparent);
   }
-  #keycodeDialog h2, #modComboDialog h2 { margin: 0 0 8px; font-size: 17px; }
-  #keycodeDialog .toolbar, #anyKeycodeDialog .toolbar, #modComboDialog .toolbar { justify-content: end; margin-top: 12px; }
-  #keycodeDialog::backdrop, #modComboDialog::backdrop { background: #0008; }
-  .mod-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
-  .mod-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+  .dia-dialog::backdrop { background: color-mix(in srgb, var(--bg) 75%, transparent); }
+  .dia-dialog h2 { margin: 0 0 12px; font-size: 17px; }
+  .dia-dialog .toolbar { justify-content: end; margin-top: 12px; }
+  .dia-dialog input[type="text"], #anyKeycodeInput {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 10px; font: inherit; min-width: 0;
+  }
+  .mod-checks { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 8px; padding: 8px; }
+  .mod-checks legend { color: var(--muted); padding: 0 4px; }
+  .mod-checks > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mod-checks label {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .mod-checks label:has(:checked) { border-color: var(--accent); }
+  .mod-checks label:has(:disabled) { opacity: .5; cursor: default; }
+  .mod-checks input { margin: 0; accent-color: var(--accent); }
+  .dia-dialog .dialog-hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  #keyTooltip {
+    position: fixed; z-index: 20; pointer-events: none;
+    max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel-2); color: var(--text); font-size: 12px;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 12%, transparent);
+  }
   @media (max-width: 700px) {
     #tab-keymap > .via-bottom { grid-template-rows: auto minmax(0, 1fr); }
   }
@@ -640,33 +661,33 @@
 <span id="connectionStatus" role="status" data-state="disconnected">Disconnected</span>
 </header>
 
-<dialog id="keycodeDialog">
-  <form method="dialog">
-    <h2 id="keycodeDialogTitle"></h2>
-    <label class="ctrl-row"><span id="keycodeOptionLabel"></span><select id="keycodeOption" required></select></label>
-    <div class="toolbar"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="apply">Assign</button></div>
-  </form>
-</dialog>
-<dialog id="anyKeycodeDialog">
+<dialog id="anyKeycodeDialog" class="dia-dialog" aria-labelledby="anyKeycodeTitle">
   <form id="anyKeycodeForm">
+    <h2 id="anyKeycodeTitle">Any keycode</h2>
     <label class="ctrl-row">Keycode <input id="anyKeycodeInput" placeholder="KC_A, LT(1,KC_A), 0x0004" required></label>
     <div class="toolbar"><button id="anyKeycodeCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
   </form>
 </dialog>
-<dialog id="modComboDialog">
+<dialog id="modComboDialog" class="dia-dialog" aria-labelledby="modComboTitle">
   <form id="modComboForm">
-    <h2>Modified key</h2>
-    <div class="mod-checks">
-      <label><input type="checkbox" id="modCtrl"> Ctrl</label>
-      <label><input type="checkbox" id="modShift"> Shift</label>
-      <label><input type="checkbox" id="modAlt"> Alt</label>
-      <label><input type="checkbox" id="modGui"> GUI</label>
-      <label><input type="checkbox" id="modRight"> Right</label>
-    </div>
-    <label class="ctrl-row">Key <select id="modComboKey"></select></label>
-    <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
+    <h2 id="modComboTitle">Modified key</h2>
+    <fieldset class="mod-checks"><legend>Left modifiers</legend><div>
+      <label><input type="checkbox" data-mod-side="left" value="1"> Ctrl</label>
+      <label><input type="checkbox" data-mod-side="left" value="2"> Shift</label>
+      <label><input type="checkbox" data-mod-side="left" value="4"> Alt</label>
+      <label><input type="checkbox" data-mod-side="left" value="8"> GUI</label>
+    </div></fieldset>
+    <fieldset class="mod-checks"><legend>Right modifiers</legend><div>
+      <label><input type="checkbox" data-mod-side="right" value="1"> Ctrl</label>
+      <label><input type="checkbox" data-mod-side="right" value="2"> Shift</label>
+      <label><input type="checkbox" data-mod-side="right" value="4"> Alt</label>
+      <label><input type="checkbox" data-mod-side="right" value="8"> GUI</label>
+    </div></fieldset>
+    <p class="dialog-hint">A modified key can use modifiers from one side at a time.</p>
+    <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button id="modComboNext" class="primary">Choose key</button></div>
   </form>
 </dialog>
+<div id="keyTooltip" role="tooltip" hidden></div>
 <section id="startChoice" aria-labelledby="startChoiceTitle">
   <div>
     <h2 id="startChoiceTitle">Connect a keyboard or try the demo</h2>
@@ -707,9 +728,15 @@
         </div>
         <div id="holdTap" hidden>
           <div class="toolbar">
-            <label>Hold <select id="htHold"></select></label>
-            <label>Tap <select id="htTap"></select></label>
+            <button type="button" id="htHold">Choose hold</button>
+            <button type="button" id="htTap">Choose tap</button>
             <button id="htApply">Apply Hold / Tap</button>
+          </div>
+        </div>
+        <div id="keycodePicker" hidden>
+          <div class="toolbar">
+            <strong id="keycodePickerStatus" role="status"></strong>
+            <button type="button" id="keycodePickerCancel">Cancel selection</button>
           </div>
         </div>
         <div id="keycodePalette" class="via-keys-grid"></div>
@@ -755,6 +782,14 @@
   <section id="tab-preferences" class="tab-panel" hidden>
     <div class="card">
       <label class="ctrl-row">Theme<select id="themeSelect"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="light">Light</option></select></label>
+      <div class="ctrl-row">
+        <span>Custom themes</span>
+        <div class="toolbar">
+          <label class="btn">Import theme<input id="themeImport" type="file" accept=".json,application/json"></label>
+          <button type="button" id="themeRemove" hidden>Remove theme</button>
+        </div>
+      </div>
+      <output id="themeStatus" role="status"></output>
       <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
         <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
@@ -2289,12 +2324,12 @@ function keycapLegends(lines, code, displayLayout, showMatrix) {
   if (code === 0x0001) return ["---", ""];
   if (code === 0x004C) return ["Del", ""];
   if (code >= 0x004F && code <= 0x0052) return ["→←↓↑"[code - 0x004F], ""];
-  const tap = code & 255;
-  if (code >= 0x4000 && code <= 0x4FFF)
-    return [`LT ${(code >> 8) & 15}`, fmtKeycode(tap)];
+  if (code >= 0x4000 && code <= 0x4FFF) {
+    return [`MO(${(code >> 8) & 15})/`, shortKeyLabels[code & 255] || fmtKeycode(code & 255)];
+  }
   if (code >= 0x2000 && code <= 0x3FFF) {
-    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === ((code >> 8) & 31));
-    if (mod) return [`${mod}_T`, fmtKeycode(tap)];
+    const hold = modifierLabel((code >> 8) & 31, "hold");
+    if (hold) return [`${hold}/`, shortKeyLabels[code & 255] || fmtKeycode(code & 255)];
   }
   if (!DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code]) {
     if (code >= 30 && code <= 39) return [shiftedKeyLegends[code - 30], String((code - 29) % 10)];
@@ -2335,6 +2370,7 @@ const localKeymap = new LocalKeymap();
 function keymapBackend() { return state.keyboard || localKeymap; }
 
 function renderKeyboard(containerId, definition = state.def) {
+  if (containerId === "kbdKeymap" || containerId === "kbdTravel") hideKeyTooltip();
   if (containerId === "kbdTravel") {
     inspectedTravelKey = null;
     $("travelInspector").textContent = "Hover or press any key to inspect its travel.";
@@ -2454,21 +2490,26 @@ function renderKeyboard(containerId, definition = state.def) {
             state.selectedEncoder = encoder;
             const cur = state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`) ?? 0;
             $("selectedKeyInfo").textContent = `Selected Encoder ${encoder.id} ${encoder.clockwise ? "CW" : "CCW"} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            stopPalettePick();
             renderHoldTap(cur);
           } else {
             state.selectedEncoder = null;
             state.selectedKey = { r, c };
             const cur = code ?? 0;
             $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
+            stopPalettePick();
             renderHoldTap(cur);
           }
+          renderKeymapPalette();
           renderKeyboard("kbdKeymap");
         };
       }
       cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
+      if (legendCode != null) cap.dataset.keyTooltip = describeKeycode(legendCode);
       renderKeyLabel(cap.children[1].children[0], legend, legendCode);
       const secondaryLabel = cap.children[1].children[1];
-      secondaryLabel.textContent = secondary;
+      const tapCode = legendCode >= 0x2000 && legendCode <= 0x4FFF ? legendCode & 0xFF : undefined;
+      renderKeyLabel(secondaryLabel, secondary, tapCode);
       secondaryLabel.hidden = !secondary;
       if (secondary) cap.classList.add("has-secondary");
       else if ([...legend].length === 1) cap.children[1].classList.add("key-short");
@@ -2483,7 +2524,6 @@ function renderKeyboard(containerId, definition = state.def) {
       }
       if (overflows(primarySpan) && shortKeyLabels[legendCode]) {
         primarySpan.textContent = shortKeyLabels[legendCode];
-        cap.title = fmtKeycode(legendCode);
       }
       if (overflows(primarySpan) || (secondary && overflows(secondaryLabel))) {
         cap.classList.add("is-compact");
@@ -3054,19 +3094,52 @@ const DISPLAY_LAYOUT_OVERRIDES = {
   }
 };
 
+function modifierLabel(mask, style = "short") {
+  const modifiers = [
+    ["C", "CTL", "Ctrl"], ["S", "SFT", "Shift"], ["A", "ALT", "Alt"], ["G", "GUI", "GUI"],
+  ].filter((_, bit) => mask & (1 << bit));
+  if (!modifiers.length) return "";
+  const right = Boolean(mask & 16);
+  if (style === "full") return modifiers.map((mod) => `${right ? "Right" : "Left"} ${mod[2]}`).join(" + ");
+  const side = right ? "R" : "L";
+  return side + (style === "hold" && modifiers.length === 1 ? modifiers[0][1] :
+    modifiers.map((mod) => mod[0]).join(""));
+}
+
+function describeKeycode(code) {
+  if (code >= 0x0100 && code <= 0x1FFF) {
+    return `${modifierLabel(code >> 8, "full")} + ${fmtKeycode(code & 255)}`;
+  }
+  if (code >= 0x2000 && code <= 0x3FFF) {
+    return `Hold: ${modifierLabel((code >> 8) & 31, "full")} · Tap: ${fmtKeycode(code & 255)}`;
+  }
+  if (code >= 0x4000 && code <= 0x4FFF) {
+    return `Hold: momentary layer ${(code >> 8) & 15} · Tap: ${fmtKeycode(code & 255)}`;
+  }
+  if ((code & 0xFFE0) === 0x52A0) return `One-shot modifier: ${modifierLabel(code & 31, "full")}`;
+  for (const [kind, base] of Object.entries(LAYER_CODES)) {
+    if ((code & 0xFFE0) === base) return `${layerLabels[kind]} ${code & 31}`;
+  }
+  return fmtKeycode(code);
+}
+
 function fmtKeycode(code) {
   const ov = DISPLAY_LAYOUT_OVERRIDES[state.displayLayout];
   if (ov && ov[code]) return ov[code];
+  if (code >= 0x0100 && code <= 0x1FFF) {
+    const mods = modifierLabel(code >> 8);
+    if (mods) return `${mods}(${shortKeyLabels[code & 255] || fmtKeycode(code & 255)})`;
+  }
   if (code >= 0x4000 && code <= 0x4FFF) return `LT(${(code >> 8) & 15},${KEY_SYMBOLS[code & 255] || "0x" + (code & 255).toString(16)})`;
   if (code >= 0x2000 && code <= 0x3FFF) {
-    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === ((code >> 8) & 31));
-    if (mod) return `MT(MOD_${mod},${KEY_SYMBOLS[code & 255] || "0x" + (code & 255).toString(16)})`;
+    const mod = modifierLabel((code >> 8) & 31, "hold");
+    if (mod) return `MT(${mod},${fmtKeycode(code & 255)})`;
   }
   if (code >= 0x7700 && code <= 0x771F) return `M${code - 0x7700}`;
   if (KEY_NAMES[code]) return KEY_NAMES[code];
   if (code >= 0x52A0 && code <= 0x52BF) {
-    const mod = Object.keys(MOD_CODES).find((name) => MOD_CODES[name] === (code & 31));
-    if (mod) return `OSM(MOD_${mod})`;
+    const mod = modifierLabel(code & 31, "hold");
+    if (mod) return `OSM(${mod})`;
   }
   if ((code & 0xFFE0) === 0x5200) return `TO(${code & 0x1F})`;
   if ((code & 0xFFE0) === 0x5220) return `MO(${code & 0x1F})`;
@@ -3139,7 +3212,15 @@ function renderLayerBar() {
   layerLabel.textContent = "LAYER";
   layerBar.appendChild(layerLabel);
   const rerenderLayers = () => {
+    stopPalettePick();
+    const position = state.selectedKey;
+    const encoder = state.selectedEncoder;
+    const code = encoder
+      ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
+      : position ? state.keymap.get(`${state.activeLayer}:${position.r},${position.c}`) : 0;
+    renderHoldTap(code ?? 0);
     renderLayerBar();
+    renderKeymapPalette();
     renderKeyboard("kbdKeymap");
   };
   for (let i = 0; i < state.layerCount; i++) {
@@ -3147,6 +3228,7 @@ function renderLayerBar() {
     b.className = "layer-btn" + (i === state.activeLayer ? " active" : "");
     b.textContent = String(i);
     b.onclick = async () => {
+      stopPalettePick();
       state.activeLayer = i;
       await refreshKeymapLayer(state.activeLayer);
       rerenderLayers();
@@ -3323,32 +3405,8 @@ function parameterChoices(kind) {
   return Array.from({length: Math.min(state.layerCount, 16)}, (_, layer) => [`Layer ${layer}`, LAYER_CODES[kind] + layer])
     .filter(([, code]) => !dmkRejectsKeycode(code));
 }
-function openKeycodeDialog(kind) {
-  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
-  const choices = parameterChoices(kind);
-  if (!choices.length) return;
-  const dialog = $("keycodeDialog");
-  const target = state.selectedKey;
-  const encoderTarget = state.selectedEncoder;
-  const layer = state.activeLayer;
-  $("keycodeDialogTitle").textContent = kind === "OSM" ? "OSM · One-shot modifier" : `${kind} · ${layerLabels[kind]}`;
-  $("keycodeOptionLabel").textContent = kind === "OSM" ? "Modifier" : "Layer";
-  const select = $("keycodeOption");
-  select.replaceChildren();
-  for (const [label, code] of choices) {
-    const option = document.createElement("option");
-    option.textContent = label;
-    option.value = String(code);
-    select.append(option);
-  }
-  dialog.returnValue = "";
-  dialog.onclose = () => {
-    if (dialog.returnValue === "apply" && state.selectedKey === target && state.selectedEncoder === encoderTarget && state.activeLayer === layer) submitKeycode(Number(select.value));
-  };
-  dialog.showModal();
-}
 function openAnyKeycode() {
-  if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
+  if (!palettePick && !state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   $("anyKeycodeInput").value = "";
   $("anyKeycodeInput").setCustomValidity("");
   $("anyKeycodeDialog").showModal();
@@ -3384,34 +3442,32 @@ function buildModComboCode(mask, key) {
   if (!(mask & 0x0F)) return key;
   return ((mask & 0x1F) << 8) | (key & 0xFF);
 }
+const modComboInputs = [...$("modComboForm").querySelectorAll("[data-mod-side]")];
+function updateModComboInputs() {
+  const side = modComboInputs.find((input) => input.checked)?.dataset.modSide;
+  for (const input of modComboInputs) input.disabled = Boolean(side && input.dataset.modSide !== side);
+  $("modComboNext").disabled = !side;
+}
 function openModComboDialog(presetMask = 0x01) {
   if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
-  $("modCtrl").checked = Boolean(presetMask & 0x01);
-  $("modShift").checked = Boolean(presetMask & 0x02);
-  $("modAlt").checked = Boolean(presetMask & 0x04);
-  $("modGui").checked = Boolean(presetMask & 0x08);
-  $("modRight").checked = Boolean(presetMask & 0x10);
-  const select = $("modComboKey");
-  const prev = select.value;
-  select.replaceChildren();
-  for (const [code, label] of KEY_CATALOG) {
-    if (code < 0x04 || code > 0xDF || dmkRejectsKeycode(code)) continue;
-    const option = document.createElement("option");
-    option.value = String(code);
-    option.textContent = label;
-    select.append(option);
+  const side = presetMask & 0x10 ? "right" : "left";
+  for (const input of modComboInputs) {
+    input.checked = input.dataset.modSide === side && Boolean(presetMask & Number(input.value));
   }
-  if (prev && [...select.options].some((o) => o.value === prev)) select.value = prev;
+  updateModComboInputs();
   $("modComboDialog").showModal();
 }
+$("modComboForm").onchange = updateModComboInputs;
 $("modComboCancel").onclick = () => $("modComboDialog").close();
 $("modComboForm").onsubmit = (event) => {
   event.preventDefault();
-  const mask = ($("modCtrl").checked ? 0x01 : 0) | ($("modShift").checked ? 0x02 : 0) |
-    ($("modAlt").checked ? 0x04 : 0) | ($("modGui").checked ? 0x08 : 0) | ($("modRight").checked ? 0x10 : 0);
-  const key = Number($("modComboKey").value);
+  const selected = modComboInputs.filter((input) => input.checked && !input.disabled);
+  if (!selected.length) return;
+  const side = selected[0].dataset.modSide === "right" ? 0x10 : 0;
+  const mask = selected.reduce((value, input) => value | Number(input.value), side);
   $("modComboDialog").close();
-  submitKeycode(buildModComboCode(mask, key));
+  startPalettePick("Choose the key to press with the modifiers", isTapKeycode,
+    (key) => submitKeycode(buildModComboCode(mask, key)));
 };
 
 function isDmkKeymap() {
@@ -3458,8 +3514,55 @@ function keycodeFeature(feature) {
   if (feature === "gamepad") return modules.some((id) => /gamepad/i.test(id));
   return controlPages().lighting.length > 0 || modules.some((id) => /rgb|backlight|lighting/i.test(id));
 }
+let palettePick = null;
+function startPalettePick(label, accepts, onPick, category = "BASIC") {
+  const returnCategory = palettePick?.returnCategory ?? state.activeCat;
+  palettePick = {
+    label, accepts, onPick, returnCategory, definition: state.def, layer: state.activeLayer,
+    key: state.selectedKey, encoder: state.selectedEncoder,
+  };
+  state.activeCat = category;
+  $("keycodeSearch").value = "";
+  renderKeymapPalette();
+}
+function stopPalettePick() {
+  if (!palettePick) return;
+  state.activeCat = palettePick.returnCategory;
+  palettePick = null;
+  $("keycodeSearch").value = "";
+}
+$("keycodePickerCancel").onclick = () => {
+  stopPalettePick();
+  renderKeymapPalette();
+};
+
+function isTapKeycode(code) {
+  // VIA Mod-Tap and Layer-Tap reserve only the low byte for the tap key.
+  return Number.isInteger(code) && code > 1 && code <= 0xFF;
+}
+function holdTapMask(code) {
+  if (code >= LAYER_CODES.MO && code < LAYER_CODES.MO + Math.min(state.layerCount, 16)) {
+    return 0x4000 | ((code - LAYER_CODES.MO) << 8);
+  }
+  const masks = [1, 2, 4, 8, 17, 18, 20, 24];
+  return code >= 0xE0 && code <= 0xE7 ? 0x2000 | (masks[code - 0xE0] << 8) : 0;
+}
+
 function submitKeycode(code) {
   if (dmkRejectsKeycode(code)) return alert("This keycode is unsupported by DMK.");
+  if (palettePick) {
+    const pick = palettePick;
+    if (pick.definition !== state.def || pick.layer !== state.activeLayer ||
+        pick.key !== state.selectedKey || pick.encoder !== state.selectedEncoder) {
+      stopPalettePick();
+      renderKeymapPalette();
+      return;
+    }
+    if (!pick.accepts(code)) return;
+    stopPalettePick();
+    renderKeymapPalette();
+    return pick.onPick(code);
+  }
   if (!state.selectedKey && !state.selectedEncoder) return alert("Select a key or encoder direction on the keyboard first.");
   return assignSelectedKey(code).catch((error) => alert(error.message));
 }
@@ -3527,7 +3630,9 @@ function renderBasicPaletteKeyboard(pal) {
     btn.style.top = `${Math.round(k.y * PITCH)}px`;
     btn.style.width = `${Math.round(k.w * PITCH - GAP)}px`;
     btn.style.height = `${Math.round(k.h * PITCH - GAP)}px`;
-    btn.title = fmtKeycode(k.code);
+    const description = describeKeycode(k.code);
+    btn.dataset.keyTooltip = description;
+    btn.disabled = Boolean(palettePick && !palettePick.accepts(k.code));
     if (k.label.includes("\n")) {
       const [top, bottom] = k.label.split("\n");
       const sub = document.createElement("span");
@@ -3537,7 +3642,7 @@ function renderBasicPaletteKeyboard(pal) {
       main.textContent = bottom;
       btn.append(sub, main);
     } else {
-      renderKeyLabel(btn, mediaIconPaths[k.code] ? btn.title : k.label, k.code);
+      renderKeyLabel(btn, mediaIconPaths[k.code] ? description : k.label, k.code);
     }
     btn.onclick = () => submitKeycode(k.code);
     board.append(btn);
@@ -3545,7 +3650,16 @@ function renderBasicPaletteKeyboard(pal) {
   pal.append(board);
 }
 function renderKeymapPalette() {
+  hideKeyTooltip();
+  $("keycodePicker").hidden = !palettePick;
+  $("keycodePickerStatus").textContent = palettePick?.label || "";
   const categories = paletteCategories();
+  categories.MODIFIERS = Array.from({length: 8}, (_, index) => 0xE0 + index);
+  if (palettePick) {
+    const kinds = palettePick.accepts === holdTapMask ? ["MO"] : Object.keys(layerLabels);
+    categories.LAYERS = kinds.flatMap((kind) => parameterChoices(kind).map(([, code]) => code));
+    categories.OSM = parameterChoices("OSM").map(([, code]) => code);
+  }
   if (state.def) {
     if (!keycodeFeature("lighting")) delete categories.LIGHTING;
     if (!keycodeFeature("midi")) delete categories.MIDI;
@@ -3554,8 +3668,10 @@ function renderKeymapPalette() {
     if (!categories.CUSTOM.length) delete categories.CUSTOM;
   }
   for (const category of Object.keys(categories)) {
-    categories[category] = categories[category].filter((code) => !dmkRejectsKeycode(code));
-    if (["CUSTOM", "MOUSE", "GAMEPAD", "LIGHTING", "MIDI"].includes(category) && !categories[category].length) delete categories[category];
+    categories[category] = categories[category].filter((code) =>
+      !dmkRejectsKeycode(code) && (!palettePick || palettePick.accepts(code)));
+    if (!categories[category].length &&
+        (palettePick || ["CUSTOM", "MOUSE", "GAMEPAD", "LIGHTING", "MIDI"].includes(category))) delete categories[category];
   }
   if (!state.macroCount) delete categories.MACRO;
   if (state.viaDev?.opened && state.comboCount === 0) delete categories.COMBOS;
@@ -3578,53 +3694,55 @@ function renderKeymapPalette() {
 
   const pal = $("keycodePalette");
   pal.replaceChildren();
-  $("macroEditor").hidden = Boolean(query) || state.activeCat !== "MACRO";
-  $("holdTap").hidden = Boolean(query) || state.activeCat !== "HOLD / TAP";
-  $("comboEditor").hidden = Boolean(query) || state.activeCat !== "COMBOS";
+  $("macroEditor").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "MACRO";
+  $("holdTap").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "HOLD / TAP";
+  $("comboEditor").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "COMBOS";
   const codeEntry = (code, category) => {
     const hex = `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
     const custom = state.def?.customKeycodes?.[code - 0x7E00];
     const customDesc = code >= 0x7E00 && custom ? (custom.title || custom.name) : "";
     const macroDesc = code >= 0x7700 && code <= 0x771F ? `Macro ${code - 0x7700}` : "";
-    const title = customDesc ? `${customDesc} (${hex})` : macroDesc ? `${macroDesc} (${hex})` : KEY_SYMBOLS[code] ? `${KEY_SYMBOLS[code]} (${hex})` : hex;
+    const title = `${customDesc || macroDesc || describeKeycode(code)} (${hex})`;
     return {
       code, category, label: fmtKeycode(code), title,
       aliases: [KEY_SYMBOLS[code], custom?.name, custom?.title, searchAliases[code], hex.toLowerCase()].filter(Boolean).join(" "),
     };
   };
-  const actionEntry = (kind) => ({
-    kind, label: kind, category: kind === "OSM" ? "OSM" : "LAYERS",
-    title: kind === "OSM" ? "One-shot modifier" : layerLabels[kind],
-    aliases: layerLabels[kind] || "one shot modifier ctrl shift alt gui",
-  });
+  const actionEntries = (kind) => parameterChoices(kind).map(([name, code]) => ({
+    ...codeEntry(code, kind === "OSM" ? "OSM" : "LAYERS"),
+    label: kind === "OSM" ? `OSM ${name.replace("MOD_", "")}` : fmtKeycode(code),
+    aliases: `${name} ${layerLabels[kind] || "one shot modifier ctrl shift alt gui"}`,
+  }));
+  const layerEntries = () => Object.keys(layerLabels).flatMap(actionEntries);
   let entries = (categories[state.activeCat] || []).map((code) => codeEntry(code, state.activeCat));
   if (!query && state.activeCat === "BASIC") {
     renderBasicPaletteKeyboard(pal);
     return;
   }
-  if (state.activeCat === "MODIFIERS") {
+  if (!palettePick && state.activeCat === "MODIFIERS") {
     entries = [
       ...modComboPresets.map(([label, mask, title, aliases]) => ({ label, category: "MODIFIERS", title, aliases, onClick: () => openModComboDialog(mask) })),
-      actionEntry("OSM"),
       ...entries,
     ];
   }
-  if (state.activeCat === "LAYERS") entries = Object.keys(layerLabels).map(actionEntry);
-  if (state.activeCat === "OSM") entries = [actionEntry("OSM")];
+  if (!palettePick && state.activeCat === "LAYERS") entries = layerEntries();
+  if (!palettePick && state.activeCat === "OSM") entries = actionEntries("OSM");
   if (query) {
     const searchable = Object.entries(categories).flatMap(([category, codes]) => codes.map((code) => codeEntry(code, category)));
-    searchable.push(...Object.keys(layerLabels).map(actionEntry), actionEntry("OSM"));
+    if (!palettePick) searchable.push(...layerEntries(), ...actionEntries("OSM"));
     const parsed = /^[a-z]+\s*\(|^0x[0-9a-f]+$/i.test(query) ? parseKeycode(query) : null;
     entries = searchable.map((entry) => ({entry, score: searchScore(query, entry)}))
       .filter(({score}) => score >= 0).sort((a, b) => b.score - a.score).map(({entry}) => entry);
-    if (parsed != null && !dmkRejectsKeycode(parsed)) entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
+    if (parsed != null && !dmkRejectsKeycode(parsed) && (!palettePick || palettePick.accepts(parsed))) {
+      entries = [{...codeEntry(parsed, "DIRECT"), label: query}, ...entries.filter(({code}) => code !== parsed)];
+    }
   }
-  const assign = (entry) => entry.onClick ? entry.onClick() : (entry.kind ? openKeycodeDialog(entry.kind) : submitKeycode(entry.code));
+  const assign = (entry) => entry.onClick ? entry.onClick() : submitKeycode(entry.code);
   for (const entry of entries) {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     renderKeyLabel(button, entry.label, entry.code);
-    button.title = `${entry.category} · ${entry.label}${entry.title ? " · " + entry.title : ""}`;
+    button.dataset.keyTooltip = entry.title || entry.label;
     button.onclick = () => assign(entry);
     pal.append(button);
   }
@@ -3632,13 +3750,50 @@ function renderKeymapPalette() {
     const button = document.createElement("button");
     button.className = "via-key-btn";
     button.textContent = "Any";
-    button.title = "SPECIAL · Enter any keycode or QMK expression";
+    button.dataset.keyTooltip = "Enter any keycode or QMK expression";
     button.onclick = openAnyKeycode;
     pal.append(button);
   }
   if (!entries.length && (query || !["HOLD / TAP", "COMBOS"].includes(state.activeCat))) pal.textContent = query ? "No matching keycodes." : "No keycodes in this category.";
 }
 $("keycodeSearch").oninput = renderKeymapPalette;
+
+let keyTooltipTimer;
+function hideKeyTooltip() {
+  clearTimeout(keyTooltipTimer);
+  $("keyTooltip").hidden = true;
+}
+function scheduleKeyTooltip(target) {
+  hideKeyTooltip();
+  keyTooltipTimer = setTimeout(() => {
+    if (!target.isConnected) return;
+    const tooltip = $("keyTooltip");
+    const anchor = target.getBoundingClientRect();
+    tooltip.textContent = target.dataset.keyTooltip;
+    tooltip.hidden = false;
+    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - tooltip.offsetWidth - 8));
+    const below = anchor.bottom + 6;
+    const top = below + tooltip.offsetHeight <= window.innerHeight - 8
+      ? below : Math.max(8, anchor.top - tooltip.offsetHeight - 6);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }, 350);
+}
+for (const [enter, leave] of [["pointerover", "pointerout"], ["focusin", "focusout"]]) {
+  document.addEventListener(enter, (event) => {
+    const target = event.target.closest("[data-key-tooltip]");
+    if (target && !target.contains(event.relatedTarget)) scheduleKeyTooltip(target);
+  });
+  document.addEventListener(leave, (event) => {
+    const target = event.target.closest("[data-key-tooltip]");
+    if (target && !target.contains(event.relatedTarget)) hideKeyTooltip();
+  });
+}
+document.addEventListener("scroll", hideKeyTooltip, true);
+document.addEventListener("pointerdown", hideKeyTooltip);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") hideKeyTooltip();
+});
 $("keycodeSearch").onkeydown = (event) => {
   const search = $("keycodeSearch");
   if (event.key === "Enter" && search.value.trim()) {
@@ -3648,6 +3803,7 @@ $("keycodeSearch").onkeydown = (event) => {
       first.click();
     }
   } else if (event.key === "Escape") {
+    if (!search.value) stopPalettePick();
     search.value = "";
     renderKeymapPalette();
   }
@@ -3682,19 +3838,28 @@ async function readComboSlot() {
   if (slot !== Number($("comboSlot").value)) return;
   const fields = $("comboFields");
   fields.replaceChildren();
-  const codes = new Set([...KEY_CATALOG.map(([code]) => code), ...state.keymap.values(),
-    ...paletteCategories().MACRO, ...paletteCategories().CUSTOM]);
   for (let index = 0; index < 5; index++) {
     const code = reply[index * 2 + 1] | (reply[index * 2 + 2] << 8);
-    const row = document.createElement("label");
+    const row = document.createElement("div");
     row.className = "ctrl-row";
     row.textContent = index === 4 ? "Output" : `Trigger ${index + 1}`;
-    const select = document.createElement("select");
-    addComboOption(select, 0, index === 4 ? "Disabled" : "Unused");
-    for (const key of codes) if (key > 1 && !dmkRejectsKeycode(key)) addComboOption(select, key, fmtKeycode(key));
-    addComboOption(select, code, fmtKeycode(code));
-    select.value = String(code);
-    row.append(select);
+    const button = document.createElement("button");
+    button.type = "button";
+    const setCode = (value) => {
+      button.dataset.comboKeycode = String(value);
+      button.textContent = value ? fmtKeycode(value) : index === 4 ? "Disabled" : "Unused";
+    };
+    setCode(code);
+    button.onclick = () => startPalettePick(`Choose combo ${index === 4 ? "output" : `trigger ${index + 1}`}`,
+      (value) => value === 0 || value > 1, setCode);
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.textContent = "Clear";
+    clear.setAttribute("aria-label", `Clear ${row.textContent.toLowerCase()}`);
+    clear.onclick = () => setCode(0);
+    const actions = document.createElement("span");
+    actions.append(button, clear);
+    row.append(actions);
     fields.append(row);
   }
   comboSlotLoaded = slot;
@@ -3725,7 +3890,8 @@ $("comboSlot").onchange = () => comboAction(readComboSlot);
 async function saveCombo(clear) {
   const slot = comboSlotLoaded;
   if (slot < 0) return;
-  const values = clear ? Array(5).fill(0) : [...$("comboFields").querySelectorAll("select")].map((select) => Number(select.value));
+  const values = clear ? Array(5).fill(0) :
+    [...$("comboFields").querySelectorAll("[data-combo-keycode]")].map((button) => Number(button.dataset.comboKeycode));
   const triggers = values.slice(0, 4).filter(Boolean);
   if (!clear && (triggers.length < 2 || new Set(triggers).size !== triggers.length || !values[4])) {
     throw Error("Choose at least two distinct triggers and an output.");
@@ -3738,33 +3904,32 @@ async function saveCombo(clear) {
 $("comboSave").onclick = () => comboAction(() => saveCombo(false));
 $("comboClear").onclick = () => comboAction(() => saveCombo(true));
 
+let holdTapHold = 0, holdTapTap = 0;
 function renderHoldTap(code) {
-  const hold = $("htHold"), tap = $("htTap");
-  const oldHold = hold.value, oldTap = tap.value;
-  hold.replaceChildren();
-  tap.replaceChildren();
-  const add = (select, value, label) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    select.append(option);
-  };
-  add(hold, "", "Select hold");
-  add(tap, "", "Select tap");
-  for (let layer = 0; layer < Math.min(16, state.layerCount); layer++) add(hold, 0x4000 | (layer << 8), `Layer ${layer}`);
-  for (const [mod, mask] of Object.entries(MOD_CODES)) add(hold, 0x2000 | (mask << 8), mod);
-  for (const [value, label, aliases] of KEY_CATALOG) {
-    if (value > 1 && value <= 255 && !dmkRejectsKeycode(value)) add(tap, value, `${label} · ${aliases.split(" ")[0]}`);
+  if (code !== undefined) {
+    const isHoldTap = (code >= 0x2000 && code <= 0x3FFF) || (code >= 0x4000 && code <= 0x4FFF);
+    holdTapHold = isHoldTap ? code & 0xFF00 : 0;
+    holdTapTap = isHoldTap ? code & 0xFF : 0;
   }
-  const isHT = code >= 0x2000 && code <= 0x4FFF;
-  hold.value = isHT ? String(code & 0xFF00) : code === undefined ? oldHold || "" : "";
-  tap.value = isHT ? String(code & 255) : code === undefined ? oldTap || "" : "";
-  $("htApply").disabled = !state.selectedKey && !state.selectedEncoder;
+  const selected = Boolean(state.selectedKey || state.selectedEncoder);
+  const modifier = modifierLabel((holdTapHold >> 8) & 31, "hold");
+  const holdLabel = holdTapHold >= 0x4000 ? `Layer ${(holdTapHold >> 8) & 15}` : modifier;
+  $("htHold").textContent = holdLabel ? `Hold: ${holdLabel}` : "Choose hold";
+  $("htTap").textContent = holdTapTap ? `Tap: ${fmtKeycode(holdTapTap)}` : "Choose tap";
+  $("htHold").disabled = $("htTap").disabled = !selected;
+  $("htApply").disabled = !selected || !holdTapHold || !holdTapTap;
 }
+$("htHold").onclick = () => startPalettePick("Choose HOLD: modifier or momentary layer", holdTapMask, (code) => {
+  holdTapHold = holdTapMask(code);
+  renderHoldTap();
+}, "MODIFIERS");
+$("htTap").onclick = () => startPalettePick("Choose TAP: key or mouse action (8-bit keycodes)", isTapKeycode, (code) => {
+  holdTapTap = code;
+  renderHoldTap();
+});
 $("htApply").onclick = async () => {
-  const hold = $("htHold").value, tap = $("htTap").value;
-  if (!hold || !tap) return alert("Choose both a hold action and a tap key.");
-  try { await assignSelectedKey(Number(hold) | Number(tap)); }
+  if (!holdTapHold || !holdTapTap) return;
+  try { await assignSelectedKey(holdTapHold | holdTapTap); }
   catch (error) { alert(error.message); }
 };
 
@@ -3916,6 +4081,7 @@ function rememberDefinition(definition) {
   } catch (error) { logConsole(`Cannot save definition: ${error.message}`); }
 }
 function resetEditorState() {
+  stopPalettePick();
   state.values.clear();
   state.labels.clear();
   state.keymap.clear();
@@ -3924,6 +4090,7 @@ function resetEditorState() {
   state.selectedEncoder = null;
   state.activeLayer = 0;
   state.layoutOpt = 0;
+  renderHoldTap(0);
 }
 function useDefinition(definition) {
   state.def = definition;
@@ -4830,13 +4997,109 @@ if (savedDisplayLayout && [...($("selDisplayLayout").options || [])].some((o) =>
   state.displayLayout = savedDisplayLayout;
 }
 $("selDisplayLayout").value = state.displayLayout;
-$("themeSelect").value = preference("theme") || "midnight";
-$("themeSelect").onchange = () => {
-  document.documentElement.dataset.theme = $("themeSelect").value;
+const builtInThemes = ["midnight", "graphite", "light"];
+const themeColors = ["bg", "panel", "panel-2", "border", "text", "muted", "accent",
+  "accent-text", "accent-2", "warn", "danger", "ok"];
+
+function parseTheme(theme) {
+  const name = typeof theme?.name === "string" ? theme.name.trim() : "";
+  const base = theme?.base ?? "midnight";
+  if (!name || name.length > 64) throw Error("Theme name must contain 1 to 64 characters.");
+  if (!builtInThemes.includes(base)) throw Error("Theme base must be midnight, graphite or light.");
+  if (!theme.colors || typeof theme.colors !== "object" || Array.isArray(theme.colors)) {
+    throw Error("Theme needs a colors object.");
+  }
+  const colors = Object.entries(theme.colors);
+  if (!colors.length) throw Error("Provide at least one theme color.");
+  for (const [key, color] of colors) {
+    if (!themeColors.includes(key)) throw Error(`Unknown theme color: ${key}`);
+    if (typeof color !== "string" || !/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color)) {
+      throw Error(`Use a hex color for ${key}.`);
+    }
+  }
+  return {name, base, colors: Object.fromEntries(colors)};
+}
+
+function readThemes() {
+  try {
+    const saved = JSON.parse(preference("themes") || "[]");
+    return Array.isArray(saved) ? saved.flatMap((theme) => {
+      try { return [parseTheme(theme)]; } catch { return []; }
+    }) : [];
+  } catch {
+    return [];
+  }
+}
+
+let customThemes = readThemes();
+const themeId = (theme) => `custom:${theme.name}`;
+function renderThemeOptions(selected) {
+  const select = $("themeSelect");
+  select.querySelectorAll("optgroup").forEach((group) => group.remove());
+  if (customThemes.length) {
+    const group = document.createElement("optgroup");
+    group.label = "Custom themes";
+    for (const theme of customThemes) group.append(new Option(theme.name, themeId(theme)));
+    select.append(group);
+  }
+  select.value = [...select.options].some((option) => option.value === selected) ? selected : "midnight";
+}
+
+function applyTheme() {
+  const id = $("themeSelect").value;
+  const theme = customThemes.find((item) => themeId(item) === id);
+  const root = document.documentElement;
+  root.dataset.theme = theme?.base ?? id;
+  for (const key of themeColors) root.style.removeProperty(`--${key}`);
+  for (const [key, color] of Object.entries(theme?.colors || {})) root.style.setProperty(`--${key}`, color);
+  $("themeRemove").hidden = !theme;
+}
+
+function selectTheme(id) {
+  renderThemeOptions(id);
+  applyTheme();
   preference("theme", $("themeSelect").value);
   renderTravelCurve();
+}
+
+$("themeSelect").onchange = () => {
+  $("themeStatus").textContent = "";
+  selectTheme($("themeSelect").value);
 };
-document.documentElement.dataset.theme = $("themeSelect").value;
+$("themeImport").onchange = async (event) => {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  input.value = "";
+  try {
+    if (file.size > 16384) throw Error("Theme JSON must be smaller than 16 KB.");
+    const theme = parseTheme(JSON.parse(await file.text()));
+    const id = themeId(theme);
+    const next = [...customThemes.filter((item) => themeId(item) !== id), theme];
+    localStorage.setItem("dia-themes", JSON.stringify(next));
+    customThemes = next;
+    selectTheme(id);
+    $("themeStatus").textContent = `Imported ${theme.name}.`;
+  } catch (error) {
+    $("themeStatus").textContent = `Could not import theme: ${error.message}`;
+  }
+};
+$("themeRemove").onclick = () => {
+  const id = $("themeSelect").value;
+  const theme = customThemes.find((item) => themeId(item) === id);
+  if (!theme) return;
+  try {
+    const next = customThemes.filter((item) => themeId(item) !== id);
+    localStorage.setItem("dia-themes", JSON.stringify(next));
+    customThemes = next;
+    selectTheme(theme.base);
+    $("themeStatus").textContent = `Removed ${theme.name}.`;
+  } catch (error) {
+    $("themeStatus").textContent = `Could not remove theme: ${error.message}`;
+  }
+};
+renderThemeOptions(preference("theme"));
+applyTheme();
 $("demoEnabled").checked = preference("demos") === "true";
 $("demoActions").hidden = !$("demoEnabled").checked;
 $("demoEnabled").onchange = () => {

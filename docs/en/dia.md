@@ -59,6 +59,40 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 
 ---
 
+## Custom themes
+
+Open the app's **Settings → Import theme** and select a JSON file:
+
+```json
+{
+  "name": "Ocean",
+  "base": "midnight",
+  "colors": {
+    "bg": "#101820",
+    "panel": "#182530",
+    "accent": "#82D9FF",
+    "accent-text": "#101820"
+  }
+}
+```
+
+`name` and at least one entry in `colors` are required. The optional `base`
+is `midnight` (default), `graphite`, or `light`. The base supplies omitted
+colors and the light or dark color scheme. Use `#RGB` or `#RRGGBB` values
+and these color names:
+
+| Purpose | Color names |
+|---|---|
+| Background and surfaces | `bg`, `panel`, `panel-2`, `border` |
+| Text | `text`, `muted` |
+| Accents | `accent`, `accent-2`, `accent-text` |
+| Status | `warn`, `danger`, `ok` |
+
+An imported theme is applied immediately and saved in the browser's local
+storage. Select it from the **Theme** list. Importing the same name replaces
+that theme. **Remove theme** deletes the selected custom theme and returns to
+its base. Themes are stored per browser profile and site.
+
 ## Firmware support for the analog tester
 
 - Expose VIA Raw HID (`0xFF60:0x61`). Expose the HID console (`0xFF31:0x74`) for fallback telemetry and calibration progress. Set `@board|sensing=analog` in `__dmk_meta`. Use the same matrix coordinates in `layouts.keymap` and console reports.
