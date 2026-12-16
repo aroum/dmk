@@ -2217,6 +2217,8 @@ const punctuationKeyLegends = {
 function keycapLegends(lines, code, displayLayout, showMatrix) {
   if (showMatrix) return [lines[0], ""];
   if (code == null) return [lines[1] || lines[0], lines[2]?.trim() || ""];
+  if (code === 0x0000) return ["", ""];
+  if (code === 0x0001) return ["---", ""];
   const tap = code & 255;
   if (code >= 0x4000 && code <= 0x4FFF)
     return [`LT ${(code >> 8) & 15}`, fmtKeycode(tap)];
@@ -2359,7 +2361,7 @@ function renderKeyboard(containerId, definition = state.def) {
           ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
           : state.keymap.get(`${state.activeLayer}:${r},${c}`);
         [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
-        if (encoder) legend = code == null ? (encoder.clockwise ? "Encoder CW" : "Encoder CCW") : fmtKeycode(code);
+        if (encoder && code == null) legend = encoder.clockwise ? "Encoder CW" : "Encoder CCW";
         cap.style.cursor = "pointer";
         if (code === 0x0029 || code === 0x0028) cap.classList.add("accent-cap");
         else if (w > 1.25 || (code >= 0x00E0 && code <= 0x00E7) || (code >= 0x5200 && code <= 0x529F) || code === 0x002B || code === 0x0039) {
