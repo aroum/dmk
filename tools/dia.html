@@ -2214,11 +2214,81 @@ const punctuationKeyLegends = {
   49: ["|", "\\"], 50: ["~", "#"], 51: [":", ";"], 52: ['"', "'"],
   53: ["~", "`"], 54: ["<", ","], 55: [">", "."], 56: ["?", "/"],
 };
+const speakerPath = "M3 9h4l5-4v14l-5-4H3z";
+const sunPath = "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0";
+const mediaIconPaths = {
+  0xA5: "M12 3v8m-5-6a8 8 0 1 0 10 0",
+  0xA6: "M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z",
+  0xA7: sunPath,
+  0xA8: speakerPath + " M16 9l5 6m0-6-5 6",
+  0xA9: speakerPath + " M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14",
+  0xAA: speakerPath + " M15 8a6 6 0 0 1 0 8",
+  0xAB: "M5 5v14l11-7zM18 5v14",
+  0xAC: "M19 5v14L8 12zM6 5v14",
+  0xAD: "M6 6h12v12H6z",
+  0xAE: "M4 5v14l9-7zM16 5v14m4-14v14",
+  0xAF: "M3 5h18v14H3zM10 9v6l5-3z",
+  0xB0: "m5 14 7-9 7 9zM5 18h14",
+  0xB1: "M3 6h18v12H3zM3 7l9 6 9-6",
+  0xB2: "M6 3h12v18H6zM9 7h6m-6 4h1m4 0h1m-6 4h1m4 0h1",
+  0xB3: "M3 4h18v13H3zM12 17v4m-4 0h8",
+  0xB4: "M16 10a6 6 0 1 0-12 0 6 6 0 1 0 12 0zm-2 4 6 6",
+  0xB5: "m3 11 9-8 9 8M6 9v11h12V9m-8 11v-6h4v6",
+  0xB6: "m12 5-7 7 7 7M5 12h15",
+  0xB7: "m12 5 7 7-7 7M4 12h15",
+  0xB8: "M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9l6 6m0-6-6 6",
+  0xB9: "M20 10a8 8 0 1 0-1 7m1-12v5h-5",
+  0xBA: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z",
+  0xBB: "M3 6v12l9-6zm9 0v12l9-6z",
+  0xBC: "M21 6v12l-9-6zm-9 0v12l-9-6z",
+  0xBD: sunPath + " M10 12h4m-2-2v4",
+  0xBE: sunPath + " M10 12h4",
+};
+const shortKeyLabels = {
+  0x2A: "Bksp", 0x39: "Caps", 0x46: "PrtSc", 0x47: "ScrLk",
+  0x49: "Ins", 0x4B: "PgUp", 0x4C: "Del", 0x4E: "PgDn", 0x53: "Num",
+  0xE0: "LCTL", 0xE1: "LSFT", 0xE2: "LALT", 0xE3: "LGUI",
+  0xE4: "RCTL", 0xE5: "RSFT", 0xE6: "RALT", 0xE7: "RGUI",
+};
+
+const mouseOutline = "M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6z";
+const mouseSide = "M7 4a4 4 0 0 0-4 4v8a4 4 0 0 0 8 0V8a4 4 0 0 0-4-4z";
+const mouseWheel = " M7 7v4";
+const mouseIconPaths = {
+  0xCD: mouseSide + " M18 17V7m-3 3 3-3 3 3",
+  0xCE: mouseSide + " M18 7v10m-3-3 3 3 3-3",
+  0xCF: mouseSide + " M22 12h-8m3-3-3 3 3 3",
+  0xD0: mouseSide + " M14 12h8m-3-3 3 3-3 3",
+  0xD9: mouseSide + mouseWheel + " M18 17V7m-3 3 3-3 3 3",
+  0xDA: mouseSide + mouseWheel + " M18 7v10m-3-3 3 3 3-3",
+  0xDB: mouseSide + mouseWheel + " M22 12h-8m3-3-3 3 3 3",
+  0xDC: mouseSide + mouseWheel + " M14 12h8m-3-3 3 3-3 3",
+};
+
+function renderKeyLabel(element, label, code) {
+  const mouseButton = code >= 0xD1 && code <= 0xD8;
+  const mouseAccel = code >= 0xDD && code <= 0xDF;
+  const path = mediaIconPaths[code] || mouseIconPaths[code] ||
+    (mouseButton ? mouseOutline : mouseAccel ? mouseSide + " m18 3-4 6h4l-1 5 5-7h-4z" : "");
+  if (!path) {
+    element.textContent = label;
+    return;
+  }
+  element.setAttribute("aria-label", label);
+  const badge = mouseButton ? code - 0xD0 : mouseAccel ? code - 0xDD : null;
+  element.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+    style="display:block;margin:auto"><path d="${path}"/>${badge === null ? "" :
+      `<text x="${mouseAccel ? 20 : 12}" y="${mouseAccel ? 23 : 15}" text-anchor="middle" fill="currentColor" stroke="none" font-size="9">${badge}</text>`}</svg>`;
+}
+
 function keycapLegends(lines, code, displayLayout, showMatrix) {
   if (showMatrix) return [lines[0], ""];
   if (code == null) return [lines[1] || lines[0], lines[2]?.trim() || ""];
   if (code === 0x0000) return ["", ""];
   if (code === 0x0001) return ["---", ""];
+  if (code === 0x004C) return ["Del", ""];
+  if (code >= 0x004F && code <= 0x0052) return ["→←↓↑"[code - 0x004F], ""];
   const tap = code & 255;
   if (code >= 0x4000 && code <= 0x4FFF)
     return [`LT ${(code >> 8) & 15}`, fmtKeycode(tap)];
@@ -2277,6 +2347,7 @@ function renderKeyboard(containerId, definition = state.def) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const caps = [];
   const modifierCounts = new Map();
+  const demo = definition === state.def && isDemoProfile();
   const hhkbVariant = /HHKB/i.test(definition?.name || "") ? definition.layouts?.labels?.[0]?.[state.layoutOpt + 1] : "";
   for (const row of rows) {
     if (!Array.isArray(row)) continue;
@@ -2345,21 +2416,26 @@ function renderKeyboard(containerId, definition = state.def) {
         cap.style.transform = `rotate(${rotation}deg)`;
         cap.style.transformOrigin = "center";
       }
-      let legend = lines[1] || rc, secondary = "";
+      let legend = lines[1] || rc, secondary = "", legendCode;
+      const group = ({Option: "Alt", "⌘": "GUI"})[lines[1]] || lines[1];
+      const modifierIndex = modifierCounts.get(group) || 0;
+      modifierCounts.set(group, modifierIndex + 1);
+      const demoCode = demo ? (state.activeLayer > 0 ? 0x0001 :
+        lines[1]?.trim().toUpperCase() === "FN" ? LAYER_CODES.MO + 1 :
+        testerLegendKeycode(lines, modifierIndex, hhkbVariant)) : undefined;
       if (containerId === "kbdDesign") legend = $("designMatrix").checked ? rc : (lines[1] || "");
       if (containerId === "kbdTravel") {
-        const code = state.keymap.get(`${state.activeLayer}:${rc}`);
-        [legend, secondary] = keycapLegends(lines, code, state.displayLayout,
-          $("testerMatrix").checked && !$("testerMatrix").disabled);
-        const group = ({Option: "Alt", "⌘": "GUI"})[lines[1]] || lines[1];
-        const modifierIndex = modifierCounts.get(group) || 0;
-        modifierCounts.set(group, modifierIndex + 1);
+        const code = state.keymap.get(`${state.activeLayer}:${rc}`) ?? demoCode;
+        const showMatrix = $("testerMatrix").checked && !$("testerMatrix").disabled;
+        if (!showMatrix) legendCode = code;
+        [legend, secondary] = keycapLegends(lines, code, state.displayLayout, showMatrix);
         cap.dataset.keycode = String(code ?? testerLegendKeycode(lines, modifierIndex, hhkbVariant));
       }
       if (containerId === "kbdKeymap") {
         const code = encoder
           ? state.encoderMap.get(`${state.activeLayer}:${encoder.id}:${encoder.clockwise ? 1 : 0}`)
-          : state.keymap.get(`${state.activeLayer}:${r},${c}`);
+          : state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? demoCode;
+        legendCode = code;
         [legend, secondary] = keycapLegends(lines, code, state.displayLayout, false);
         if (encoder && code == null) legend = encoder.clockwise ? "Encoder CW" : "Encoder CCW";
         cap.style.cursor = "pointer";
@@ -2382,7 +2458,7 @@ function renderKeyboard(containerId, definition = state.def) {
           } else {
             state.selectedEncoder = null;
             state.selectedKey = { r, c };
-            const cur = state.keymap.get(`${state.activeLayer}:${r},${c}`) ?? 0;
+            const cur = code ?? 0;
             $("selectedKeyInfo").textContent = `Selected R${r} C${c} (L${state.activeLayer}) = ${fmtKeycode(cur)}`;
             renderHoldTap(cur);
           }
@@ -2390,7 +2466,7 @@ function renderKeyboard(containerId, definition = state.def) {
         };
       }
       cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
-      cap.children[1].children[0].textContent = legend;
+      renderKeyLabel(cap.children[1].children[0], legend, legendCode);
       const secondaryLabel = cap.children[1].children[1];
       secondaryLabel.textContent = secondary;
       secondaryLabel.hidden = !secondary;
@@ -2402,6 +2478,13 @@ function renderKeyboard(containerId, definition = state.def) {
       el.appendChild(cap);
       const primarySpan = cap.children[1].children[0];
       const overflows = (s) => s.clientWidth > 0 ? s.scrollWidth > s.clientWidth : [...s.textContent].length >= 5 && w <= 1.25;
+      if (overflows(primarySpan) && !secondary && legend.includes(" ") && !(legendCode >= 0xE0 && legendCode <= 0xE7)) {
+        primarySpan.style.whiteSpace = "normal";
+      }
+      if (overflows(primarySpan) && shortKeyLabels[legendCode]) {
+        primarySpan.textContent = shortKeyLabels[legendCode];
+        cap.title = fmtKeycode(legendCode);
+      }
       if (overflows(primarySpan) || (secondary && overflows(secondaryLabel))) {
         cap.classList.add("is-compact");
       }
@@ -3403,7 +3486,7 @@ function searchScore(query, candidate) {
 }
 function renderBasicPaletteKeyboard(pal) {
   const rows = [
-    [[0x29,"Esc"], {x:1}, [0x3A,"F1"], [0x3B,"F2"], [0x3C,"F3"], [0x3D,"F4"], {x:0.5}, [0x3E,"F5"], [0x3F,"F6"], [0x40,"F7"], [0x41,"F8"], {x:0.5}, [0x42,"F9"], [0x43,"F10"], [0x44,"F11"], [0x45,"F12"], {x:0.25}, [0x46,"PrtSc"], [0x47,"ScrLk"], [0x48,"Pause"], {x:0.25}, [0xB3,"Calc"], [0xA8,"Mute"], [0xAA,"Vol-"], [0xA9,"Vol+"]],
+    [[0x29,"Esc"], {x:1}, [0x3A,"F1"], [0x3B,"F2"], [0x3C,"F3"], [0x3D,"F4"], {x:0.5}, [0x3E,"F5"], [0x3F,"F6"], [0x40,"F7"], [0x41,"F8"], {x:0.5}, [0x42,"F9"], [0x43,"F10"], [0x44,"F11"], [0x45,"F12"], {x:0.25}, [0x46,"PrtSc"], [0x47,"ScrLk"], [0x48,"Pause"], {x:0.25}, [0xB2,"Calc"], [0xA8,"Mute"], [0xAA,"Vol-"], [0xA9,"Vol+"]],
     [{x:2}, [0x68,"F13"], [0x69,"F14"], [0x6A,"F15"], [0x6B,"F16"], {x:0.5}, [0x6C,"F17"], [0x6D,"F18"], [0x6E,"F19"], [0x6F,"F20"], {x:0.5}, [0x70,"F21"], [0x71,"F22"], [0x72,"F23"], [0x73,"F24"]],
     [{y:0.5}, [0x35,"~\n`"], [0x1E,"!\n1"], [0x1F,"@\n2"], [0x20,"#\n3"], [0x21,"$\n4"], [0x22,"%\n5"], [0x23,"^\n6"], [0x24,"&\n7"], [0x25,"*\n8"], [0x26,"(\n9"], [0x27,")\n0"], [0x2D,"_\n-"], [0x2E,"+\n="], {w:2}, [0x2A,"Backspace"], {x:0.25}, [0x49,"Ins"], [0x4A,"Home"], [0x4B,"PgUp"], {x:0.25}, [0x53,"Num\nLock"], [0x54,"/"], [0x55,"*"], [0x56,"-"]],
     [{w:1.5}, [0x2B,"Tab"], [0x14,"Q"], [0x1A,"W"], [0x08,"E"], [0x15,"R"], [0x17,"T"], [0x1C,"Y"], [0x18,"U"], [0x0C,"I"], [0x12,"O"], [0x13,"P"], [0x2F,"{\n["], [0x30,"}\n]"], {w:1.5}, [0x31,"|\n\\"], {x:0.25}, [0x4C,"Del"], [0x4D,"End"], [0x4E,"PgDn"], {x:0.25}, [0x5F,"7"], [0x60,"8"], [0x61,"9"], {h:2}, [0x57,"+"]],
@@ -3454,7 +3537,7 @@ function renderBasicPaletteKeyboard(pal) {
       main.textContent = bottom;
       btn.append(sub, main);
     } else {
-      btn.textContent = k.label;
+      renderKeyLabel(btn, mediaIconPaths[k.code] ? btn.title : k.label, k.code);
     }
     btn.onclick = () => submitKeycode(k.code);
     board.append(btn);
@@ -3540,8 +3623,8 @@ function renderKeymapPalette() {
   for (const entry of entries) {
     const button = document.createElement("button");
     button.className = "via-key-btn";
-    button.textContent = entry.label;
-    button.title = `${entry.category} · ${entry.title || entry.aliases}`;
+    renderKeyLabel(button, entry.label, entry.code);
+    button.title = `${entry.category} · ${entry.label}${entry.title ? " · " + entry.title : ""}`;
     button.onclick = () => assign(entry);
     pal.append(button);
   }
@@ -4615,6 +4698,7 @@ function loadDemo(analog) {
     delete definition.vendorId;
     delete definition.productId;
     definition.name += " (Demo)";
+    definition.keycodes = [...(definition.keycodes || []), "mouse"];
     state.def = definition;
     state.values.set("id_firmware_version", 2);
     state.values.set("id_ec_curve_enabled", 1);
@@ -4628,6 +4712,7 @@ function loadDemo(analog) {
     const {layouts, matrix} = JSON.parse($("hhkbDemoDefinition").textContent);
     state.def = {
       name: "HHKB Mechanical (Demo)", layouts, matrix,
+      keycodes: ["mouse", "rgb"],
       menus: [{label: "DMK Settings", content: [{label: "Timings", content: [
         {label: "Tapping Term [10, ms]", type: "range", options: [5, 50],
           content: ["id_hhkb_tapping_term", 0, 14]},
