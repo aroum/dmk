@@ -21,7 +21,13 @@ function loadDia(extraContext = {}) {
             classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
             dataset: {},
             style: {},
-            querySelectorAll() { return []; },
+            querySelectorAll(selector) {
+                return this.children.flatMap((child) => [
+                    ...((selector === "optgroup" && child.tagName === "OPTGROUP") ||
+                        (selector === "[data-combo-keycode]" && child.dataset?.comboKeycode != null) ? [child] : []),
+                    ...(child.querySelectorAll?.(selector) || []),
+                ]);
+            },
             append(...nodes) {
                 this.children.push(...nodes);
                 if (this.tagName === "SELECT") this.options.push(...nodes);
@@ -58,13 +64,27 @@ function loadDia(extraContext = {}) {
         return el;
     };
     const document = {
-        documentElement: { dataset: {} },
+        documentElement: {
+            dataset: {},
+            style: { setProperty() {}, removeProperty() {} },
+        },
         createElement,
         addEventListener() {},
         querySelectorAll() { return []; },
         getElementById(id) {
             if (!elements.has(id)) {
-                const el = createElement(id.startsWith("sel") ? "select" : "div");
+                const el = createElement(id.startsWith("sel") || id === "themeSelect" ? "select" : "div");
+                if (id === "themeSelect") el.options = ["midnight", "graphite", "light"].map((value) => ({value}));
+                if (id === "modComboForm") {
+                    for (const [, side, value] of html.matchAll(/data-mod-side="(left|right)" value="(\d+)"/g)) {
+                        const input = createElement("input");
+                        input.dataset.modSide = side;
+                        input.value = value;
+                        el.append(input);
+                    }
+                    const query = el.querySelectorAll.bind(el);
+                    el.querySelectorAll = (selector) => selector === "[data-mod-side]" ? el.children : query(selector);
+                }
                 if (id === "selDisplayLayout") {
                     el.options = ["en-us", "en-uk", "ru", "de"].map((value) => ({ value }));
                 }
@@ -203,9 +223,9 @@ test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", as
             ...keycapLegends(["6,4"], 0x222C, "us", false)];
     })()`);
     assert.equal(result[0], 1);
-    assert.equal(result[1], "LT 2");
+    assert.equal(result[1], "MO(2)/");
     assert.match(result[2], /Tab/i);
-    assert.equal(result[3], "LSFT_T");
+    assert.equal(result[3], "LSFT/");
     assert.match(result[4], /Space/i);
 });
 
@@ -346,7 +366,7 @@ test("DIA palette gates MOUSE/GAMEPAD by board features and supports MODIFIERS c
     assert.equal(res.ctrlAltA, 0x0504);
     assert.equal(res.boardClass, "via-basic-kbd");
     assert.ok(res.keyCount >= 100);
-    assert.match(html, /<dialog id="modComboDialog">/);
+    assert.match(html, /<dialog id="modComboDialog" class="dia-dialog"/);
 });
 
 test("DIA renders Layout selector for Kabarga boolean label and +/- layer buttons when offline", () => {
@@ -438,7 +458,7 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
         };
     })()`);
     assert.equal(res.mtCode, 0x2104);
-    assert.equal(res.mtLabel, "LCTL_T");
+    assert.equal(res.mtLabel, "LCTL/");
     assert.equal(res.mtCompact, true);
     assert.equal(res.aCompact, false);
     assert.match(html, /\.keycap\.is-compact\s+\.key-legend\s*\{\s*font-size:\s*10px;\s*\}/);
@@ -708,15 +728,15 @@ test("DIA parses, formats, searches, and assigns keycodes including Hold-Tap and
     assert.equal(out.parsed.trns, 1);
     assert.equal(out.formatted.a, "A");
     assert.equal(out.formatted.trns, "Transparent");
-    assert.equal(out.formatted.mt, "MT(MOD_LCTL,KC_A)");
+    assert.equal(out.formatted.mt, "MT(LCTL,A)");
     assert.equal(out.formatted.lt, "LT(2,KC_SPC)");
     assert.equal(out.formatted.mo, "MO(1)");
     assert.equal(out.formatted.tg, "TG(3)");
     assert.equal(out.parsed.modCombo, 0x0106);
-    assert.equal(out.formatted.modCombo, "0x0106");
+    assert.equal(out.formatted.modCombo, "LC(C)");
     assert.equal(out.formatted.macro, "M3");
     assert.equal(out.formatted.custom, "Select 1");
-    assert.equal(out.formatted.hex, "0x1234");
+    assert.equal(out.formatted.hex, `RS(' ")`);
     assert.equal(out.assigned, out.parsed.mt);
     assert.ok(out.exactScore > 0);
     assert.equal(out.missScore, -1);
@@ -886,15 +906,18 @@ test("DIA Vial combos read, validate, save, and clear slots", async () => {
         document.getElementById("comboSlot").value = "0";
         await readComboSlot();
         const fields = document.getElementById("comboFields");
-        const selects = fields.children.map((row) => row.children[0]);
-        fields.querySelectorAll = () => selects;
-        selects[0].value = "4";
-        selects[1].value = "4"; // duplicate trigger should fail validation
-        selects[4].value = "6";
+        const [first, second, , , output] = fields.querySelectorAll("[data-combo-keycode]");
+        first.onclick();
+        submitKeycode(4);
+        second.onclick();
+        submitKeycode(4); // duplicate trigger should fail validation
+        output.onclick();
+        submitKeycode(6);
         let dupRejected = false;
         try { await saveCombo(false); } catch { dupRejected = true; }
 
-        selects[1].value = "5";
+        second.onclick();
+        submitKeycode(5);
         await saveCombo(false);
         const savedStatus = document.getElementById("comboStatus").textContent;
         await saveCombo(true);
@@ -1087,51 +1110,48 @@ test("DIA palette tooltips and modComboDialog handle MODIFIERS, CUSTOM, SPECIAL,
         useDefinition(definition);
         state.activeCat = "MODIFIERS";
         renderKeymapPalette();
-        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.title]));
+        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.dataset.keyTooltip]));
 
         state.activeCat = "SPECIAL";
         renderKeymapPalette();
-        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.title;
+        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.dataset.keyTooltip;
 
         state.activeCat = "CUSTOM";
         renderKeymapPalette();
-        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.title;
+        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.dataset.keyTooltip;
 
         state.selectedKey = null;
         state.selectedEncoder = { id: 0, clockwise: true };
         document.getElementById("modComboDialog").showModal = () => {};
+        document.getElementById("modComboDialog").close = () => {};
         state.board.caps = new Set();
-        const modSelect = document.getElementById("modComboKey");
-        modSelect.options = [];
-        modSelect.replaceChildren = () => { modSelect.options.length = 0; };
-        modSelect.append = (...args) => modSelect.options.push(...args);
+        const checked = () => modComboInputs.filter((input) => input.checked)
+            .map((input) => [input.dataset.modSide, input.value]);
         openModComboDialog(0x11);
-        const countNoMouse = modSelect.options.length;
-        const rightChecked = document.getElementById("modRight").checked;
-        const ctrlChecked = document.getElementById("modCtrl").checked;
+        const rightChecks = checked();
+        const leftDisabled = modComboInputs.filter((input) => input.dataset.modSide === "left")
+            .every((input) => input.disabled);
+        document.getElementById("modComboForm").onsubmit({preventDefault() {}});
+        const noMouse = !document.getElementById("viaCats").children.some((button) => button.textContent === "MOUSE");
+        stopPalettePick();
         state.board.caps = new Set(["mouse"]);
         openModComboDialog(0x07);
-        const countWithMouse = modSelect.options.length;
-        const mehChecks = [
-            document.getElementById("modCtrl").checked,
-            document.getElementById("modShift").checked,
-            document.getElementById("modAlt").checked,
-            document.getElementById("modGui").checked,
-            document.getElementById("modRight").checked,
-        ];
-        return JSON.stringify({ modTitles, anyTitle, customTitle, countNoMouse, countWithMouse, rightChecked, ctrlChecked, mehChecks });
+        const mehChecks = checked();
+        document.getElementById("modComboForm").onsubmit({preventDefault() {}});
+        const withMouse = document.getElementById("viaCats").children.some((button) => button.textContent === "MOUSE");
+        return JSON.stringify({ modTitles, anyTitle, customTitle, noMouse, withMouse, rightChecks, leftDisabled, mehChecks });
     })()`);
     const out = JSON.parse(res);
-    assert.equal(out.modTitles["Mod + Key"], "MODIFIERS · Custom modifier + key combination");
-    assert.equal(out.modTitles["LC(...)"], "MODIFIERS · Left Ctrl + Key · LCTL(kc)");
-    assert.equal(out.modTitles["RC(...)"], "MODIFIERS · Right Ctrl + Key · RCTL(kc)");
-    assert.equal(out.modTitles["MEH(...)"], "MODIFIERS · Ctrl + Shift + Alt + Key · MEH(kc)");
-    assert.equal(out.modTitles["HYPER(...)"], "MODIFIERS · Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
-    assert.equal(out.modTitles["OSM"], "OSM · One-shot modifier");
-    assert.equal(out.anyTitle, "SPECIAL · Enter any keycode or QMK expression");
-    assert.equal(out.customTitle, "CUSTOM · Select Bluetooth profile 1 (Hybrid) (0x7E02)");
-    assert.ok(out.countWithMouse > out.countNoMouse);
-    assert.equal(out.rightChecked, true);
-    assert.equal(out.ctrlChecked, true);
-    assert.deepEqual(out.mehChecks, [true, true, true, false, false]);
+    assert.equal(out.modTitles["Mod + Key"], "Custom modifier + key combination");
+    assert.equal(out.modTitles["LC(...)"], "Left Ctrl + Key · LCTL(kc)");
+    assert.equal(out.modTitles["RC(...)"], "Right Ctrl + Key · RCTL(kc)");
+    assert.equal(out.modTitles["MEH(...)"], "Ctrl + Shift + Alt + Key · MEH(kc)");
+    assert.equal(out.modTitles["HYPER(...)"], "Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
+    assert.equal(out.anyTitle, "Enter any keycode or QMK expression");
+    assert.equal(out.customTitle, "Select Bluetooth profile 1 (Hybrid) (0x7E02)");
+    assert.equal(out.noMouse, true);
+    assert.equal(out.withMouse, true);
+    assert.deepEqual(out.rightChecks, [["right", "1"]]);
+    assert.equal(out.leftDisabled, true);
+    assert.deepEqual(out.mehChecks, [["left", "1"], ["left", "2"], ["left", "4"]]);
 });
