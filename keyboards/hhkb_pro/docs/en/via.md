@@ -31,6 +31,10 @@ All variants enumerate as **HHKB Professional** (`cafe:4014`). Firmware reports 
 > **If layer 0 shows blank keycaps without legends:**
 > Switch to **Layer 1** and back to **Layer 0** (`Layer 1 → Layer 0`) — legends render immediately from cache.
 
+### DIA properties
+
+The shared `via.json` declares HHKB Professional as an analog keyboard with mouse support through `__dmk_meta`. DIA uses these properties to show analog controls, convert Hold-Tap and Quick Tap to milliseconds, and provide sliders with numeric inputs for the travel curve and Rapid Trigger. The metadata block is hidden in VIA. [DIA metadata specification](../../../../docs/en/dia.md#__dmk_meta-specification)
+
 ### Selecting Base/Fn Layer Pair (`DF` / `TO`)
 
 Assign **DF(0)** or **DF(2)** in VIA/Vial Layers (Any: `0x5240` / `0x5242`). `DF` selects the base layer for the current session; held MO/HT/One-Shot and toggled layers take priority. `TO` selects a single toggled layer, clearing other toggled layers while preserving hold owners. Transparent keys fall through to `DF`. Layers 0–15 are supported; 16–31 and `TT` are rejected. System 1/2 were removed; replace legacy assignments. The former System 2 LED mode now indicates `DF(2)` (`Default layer 2`). Selection does not persist across reboot. Two unused reserved slots preserve Bluetooth keycode numbers. Adapted from TO/DF proposal [bf39l, PR #26](https://github.com/aroum/dmk/pull/26), repo license MIT; `TT` not ported.
