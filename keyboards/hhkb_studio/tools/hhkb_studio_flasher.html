@@ -107,7 +107,6 @@ let busy = false;
 const appFilters = [
   {vendorId: 0x04FE, productId: 0x0016, usagePage: 0xFF60, usage: 0x61},
   {vendorId: 0xCAFE, productId: 0x4015, usagePage: 0xFF63, usage: 0x61},
-  {vendorId: 0xCAFE, productId: 0x4016, usagePage: 0xFF63, usage: 0x61},
 ];
 const bootloaderFilters = [0x0015, 0x0016].map(productId => (
   {vendorId: 0x04FE, productId, usagePage: 0xFF00, usage: 1}

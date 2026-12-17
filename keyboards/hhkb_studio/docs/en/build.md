@@ -22,6 +22,14 @@ CMake fetches the pinned STM32L4 CMSIS device package from ST on the first build
 
 The build generates an ELF, a raw application `.bin`, and a packaged `.main.bin`. Use the packaged image for PFU HID transfers.
 
+## Optional 80 MHz clock
+
+The default system clock is 40 MHz. To build ANSI at 80 MHz:
+
+```sh
+./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ --build-dir build/hhkb-studio-80mhz
+```
+
 ## Build Verification
 
 Inspect the packaged image without opening any USB device and run the host unit tests:
@@ -34,7 +42,7 @@ python3 -m unittest discover -s tests/hhkb_studio
 
 ## Generating VIA/DIA and Vial Layouts
 
-`keyboards/hhkb_studio/via.json` and `keyboards/hhkb_studio/vial.json` provide the VIA/DIA and Vial definitions.
+Use the same `keyboards/hhkb_studio/via.json` for ANSI and JIS in VIA/DIA. Each build generates `vial.json` from this file and embeds it in the firmware, including the menus and custom keycodes used by DIA. The `STUDIO_JIS` flag selects the physical matrix and the JIS layout option. Vial reads the embedded definition from the keyboard.
 
 ## Building the desktop flasher
 

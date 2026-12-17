@@ -6,7 +6,7 @@
 
 ## VIA and DIA
 
-Connect over USB with DIP 1 OFF. Load the Studio `via.json` if the layout is missing. Use **Key Tester** to reproduce key input issues and the **Studio** menu to inspect pointer, gesture and power settings. Include the firmware version, physical layout, settings and connection mode when reporting a problem.
+Connect over USB with DIP 1 OFF. Load the Studio `via.json` if the layout is missing. Under **Studio → Debug**, read the firmware version and digital matrix scan rate. The idle rate can be zero because switch interrupts wake the scanner. **Studio → Bluetooth** shows the current USB/BLE connection state. Use **Key Tester** to reproduce key input issues and the **Studio** menu to inspect pointer, gesture and power settings. Include the firmware version, physical layout, settings and connection mode when reporting a problem.
 
 ## USB and Bluetooth diagnostics
 

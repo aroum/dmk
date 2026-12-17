@@ -221,7 +221,7 @@ test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", as
     const run = loadDia();
     const result = await run(`(async () => {
         viaCommand = async ([command, value]) => Uint8Array.of(command, value, 0, 0, 0, 1);
-        await refreshKabargaLayout();
+        await refreshDeviceLayout();
         return [state.layoutOpt, ...keycapLegends(["6,3"], 0x422B, "us", false),
             ...keycapLegends(["6,4"], 0x222C, "us", false)];
     })()`);
@@ -230,6 +230,39 @@ test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", as
     assert.match(result[2], /Tab/i);
     assert.equal(result[3], "LSFT/");
     assert.match(result[4], /Space/i);
+});
+
+test("DIA uses Studio firmware layout for the shared VIA definition and backup identity", async () => {
+    const studio = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_studio/via.json"), "utf8"));
+    const run = loadDia({ studio });
+    const result = await run(`(async () => {
+        validateDefinition(studio, false);
+        useDefinition(studio);
+        if (!hasCaps(["digital", "mouse"]) || hasCaps(["analog"])) throw Error("Incorrect Studio capabilities");
+        if (state.ctrlMeta.get("id_studio_tapping_term")?.unit !== "ms" ||
+            state.ctrlMeta.get("id_studio_sleep_minutes")?.unit !== "min")
+            throw Error("Missing Studio timing units");
+        const meta = studio.menus[0].content.find(group => group.label === "Debug").content[0];
+        state.values.set("id_socd_enabled", 1);
+        if (evalShowIf(meta.showIf) || controls(true).some(control => control.id === "id_dia_metadata"))
+            throw Error("Studio metadata exposed as a setting");
+        const ansi = backupIdentity();
+        const device = {vendorId: 0xCAFE, productId: 0x4015, opened: true};
+        state.keyboard = {device, transport: {assertOpen() {}}};
+        state.viaDev = device;
+        viaCommand = async ([command, value]) => Uint8Array.of(command, value, 0, 0, 0, 1);
+        refreshKeymapLayer = async () => {};
+        refreshAllControls = async () => {};
+        loadMacros = async () => {};
+        renderAll = renderStageSelectors;
+        await syncDeviceState({includeCombos: false});
+        return JSON.stringify([ansi, backupIdentity(), $("layoutOptionsBar").children[0].disabled]);
+    })()`);
+    assert.deepEqual(JSON.parse(result), [
+        [0xCAFE, 0x4015, "DMK HHKB Studio", 0],
+        [0xCAFE, 0x4015, "DMK HHKB Studio", 1],
+        true,
+    ]);
 });
 
 test("Kabarga Mini firmware coordinates match the 36-key 5-column matrix", () => {

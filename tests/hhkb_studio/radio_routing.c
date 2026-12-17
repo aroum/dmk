@@ -5,6 +5,13 @@
 #include "studio_radio.h"
 #include "studio_led.h"
 #include "studio_power.h"
+#include "studio_behavior.h"
+static uint8_t indicator_mode;
+static uint8_t active_layer;
+static uint16_t default_layer = 1;
+uint8_t studio_indicator_mode(void) { return indicator_mode; }
+static uint8_t layers_get_active(void) { return active_layer; }
+static uint16_t layers_get_default(void) { return default_layer; }
 typedef uint32_t TickType_t;
 typedef struct { unsigned count,size; uint8_t data[32][16]; } MockQueue;
 typedef MockQueue *QueueHandle_t;
@@ -76,6 +83,41 @@ static void expect_command(uint8_t sub,uint8_t slot) {
     assert(!memcmp(wire+wire_count-sizeof(expect),expect,sizeof(expect)));
 }
 int main(void) {
+    reset();
+    radio_worker = &control_queue;
+    assert(!studio_radio_profile_action(0, false));
+    assert(!studio_radio_profile_action(5, true));
+    assert(studio_radio_profile_action(3, false));
+    assert(studio_radio_selected_profile() == 1); // Wait for the radio task.
+    service_controls();
+    expect_command(0, 3);
+    assert(studio_radio_selected_profile() == 3);
+    assert(studio_radio_connected_profile() == 0);
+    state(2, 0);
+    assert(studio_radio_connected_profile() == 3);
+
+    reset();
+    assert(studio_radio_profile_action(2, true));
+    service_controls();
+    assert(pairing_requested);
+    assert(studio_radio_selected_profile() == 2);
+
+    reset();
+    profile_display_until = battery_display_until = 0;
+    indicator_mode = STUDIO_LED_MODE_FN;
+    active_layer = 1;
+    drive_led_display(ticks);
+    assert(led_mask == 15);
+    active_layer = 0;
+    drive_led_display(ticks);
+    assert(led_mask == 0);
+    indicator_mode = STUDIO_LED_MODE_ALT_BASE;
+    default_layer = 4;
+    drive_led_display(ticks);
+    assert(led_mask == 15 && led_color == STUDIO_LED_BLUE);
+    indicator_mode = STUDIO_LED_MODE_CAPS;
+    default_layer = 1;
+
     // A USB cable to a second host must not win over explicit BLE selection.
     for(uint8_t slot=1;slot<=4;++slot) {
         reset();action((uint16_t)(0x7e01+slot));expect_command(0,slot);

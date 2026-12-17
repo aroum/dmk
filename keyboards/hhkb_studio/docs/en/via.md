@@ -6,13 +6,17 @@
 
 ## Vial
 
-Vial uses [vial.json](../../vial.json) for runtime keymap editing.
+Vial reads the shared Studio definition from the connected keyboard.
 
 ## VIA/DIA
 
 ### Loading `via.json`
 
-Load [via.json](../../via.json) in [usevia.app](https://usevia.app) (official VIA) or DIA. The firmware speaks VIA v3 (protocol 12), and the same file serves both apps with identical raw values. ANSI enumerates as `CAFE:4015` and JIS as `CAFE:4016`.
+Load the shared [via.json](../../via.json) in [VIA](https://usevia.app) for either layout. DIA can also read this definition from the keyboard. Both builds use USB ID `CAFE:4015` and report their fixed layout over VIA. On the provisional JIS layout, the four bottom gesture inputs share matrix coordinates with physical keys.
+
+### DIA properties
+
+The shared `via.json` declares Studio as a digital keyboard with mouse support through `__dmk_meta`. DIA displays Hold-Tap, Quick Tap and SOCD delay in milliseconds and the sleep timeout in minutes. The metadata block is hidden in VIA. See the [DIA metadata specification](../../../../docs/en/dia.md#__dmk_meta-specification).
 
 ### Bluetooth Keycodes
 
@@ -33,6 +37,15 @@ Power off and sleep keycodes are reserved but not implemented because their nRF5
 ### Settings
 
 `via.json` exposes a **Studio** menu, editable in both usevia.app and DIA:
+
+- **Hold-Tap** provides Tapping Term, Permissive Hold, Tap Preferred and Quick Tap. Tapping Term defaults to 200 ms. Tapping Term, Permissive Hold and Quick Tap share the values in Vial **QMK Settings**.
+- **Grave Escape** controls the behavior of `KC_GESC`. Assign `KC_GESC` (`0x7C16`) in the keymap to use Grave Escape. Its settings choose the modifier to suppress in reports and which held modifiers force Escape.
+- **LED** selects the idle RGB indicator for Caps Lock, the default Fn layer (layer 1), an alternate base layer, or the Bluetooth profile. Caps Lock is the default. Pairing, connection and battery indications take priority.
+- **Bluetooth** selects a profile or starts pairing on a specific slot. Pairing can replace an existing bond. The status shows the connected BLE profile, USB output, or BLE disconnected.
+- **SOCD** resolves simultaneous W/S and A/D presses. It is off by default. Choose Last Input Priority, Absolute Priority, or Neutral, with an optional switch delay of up to 31 ms.
+- **Debug** shows the firmware version and actual scans per second. The interrupt-driven matrix can report zero while idle.
+
+Pointer, gesture and power controls:
 
 - **Cursor speed (0-2000, 1000 = 1x)** (`id_studio_pointer_speed`): pointing stick sensitivity (`1000` = 1× default, `2000` = 2×).
 - **X-scroll speed / Y-scroll speed (0-2000, 1000 = 1x)** (`id_studio_scroll_x_speed`, `id_studio_scroll_y_speed`): trackpoint scroll sensitivity per axis.

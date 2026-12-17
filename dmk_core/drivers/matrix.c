@@ -548,6 +548,10 @@ void matrix_task(void *pvParameters) {
             continue;
         }
         matrix_scan();
+#ifdef DMK_MATRIX_SCAN_OBSERVER
+        extern void dmk_matrix_scan_observed(void);
+        dmk_matrix_scan_observed();
+#endif
 #if defined(ENCODER_PINS_A) && defined(ENCODER_PINS_B)
         encoder_scan();
 #endif

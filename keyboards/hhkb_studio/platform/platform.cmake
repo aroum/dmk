@@ -28,9 +28,10 @@ add_compile_options(${STUDIO_ARCH} -fno-builtin)
 # A command-line define (not config.h) is used so the #ifdef STUDIO_DEEP_SLEEP
 # in studio_power.h is visible in every translation unit regardless of include
 # order.
-add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP)
+add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP DMK_SOCD HHKB_GRAVE_ESCAPE HHKB_STUDIO_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd"
     "${studio_cmsis_l4_SOURCE_DIR}/Include"
     "${DMK_ROOT}/keyboards/hhkb_pro/modules/stm32/dep/cmsis_core/Include"
     "${DMK_ROOT}/keyboards/modules/stm32_common/include"
@@ -43,6 +44,8 @@ set(PLATFORM_SRC
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/studio_pointer.c"
     "${PLATFORM_DIR}/studio_vial_storage.c"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd/socd.c"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/grave_escape/grave_escape.c"
     "${PLATFORM_DIR}/studio_matrix_irq.c"
     "${PLATFORM_DIR}/studio_ps2.c"
     "${PLATFORM_DIR}/studio_pads.c"

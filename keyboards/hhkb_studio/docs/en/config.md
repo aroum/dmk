@@ -11,7 +11,7 @@
 | Flag         | Purpose                                                                          |
 | ------------ | -------------------------------------------------------------------------------- |
 | *(default)*  | HHKB Studio ANSI (`PD-ID100B`, USB ID `CAFE:4015`)                               |
-| `STUDIO_JIS` | Provisional HHKB Studio JIS (`PD-ID120`, USB ID `CAFE:4016`)                     |
+| `STUDIO_JIS` | Provisional HHKB Studio JIS (`PD-ID120`, USB ID `CAFE:4015`)                     |
 
 ## Matrix Wake
 

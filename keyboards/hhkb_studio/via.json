@@ -1,5 +1,5 @@
 {
-  "name": "DMK HHKB Studio ANSI",
+  "name": "DMK HHKB Studio",
   "vendorId": "0xCAFE",
   "productId": "0x4015",
   "customKeycodes": [
@@ -97,6 +97,123 @@
     {
       "label": "Studio",
       "content": [
+        {
+          "label": "Hold-Tap",
+          "content": [
+            {
+              "label": "Tapping term (ms)",
+              "type": "range",
+              "options": [
+                50,
+                500
+              ],
+              "content": [
+                "id_studio_tapping_term",
+                0,
+                87
+              ]
+            },
+            {
+              "label": "Permissive hold",
+              "type": "toggle",
+              "content": [
+                "id_studio_permissive_hold",
+                0,
+                88
+              ]
+            },
+            {
+              "label": "Tap preferred",
+              "type": "toggle",
+              "content": [
+                "id_studio_tap_preferred",
+                0,
+                89
+              ]
+            },
+            {
+              "label": "Quick tap (ms, 0 = off)",
+              "type": "range",
+              "options": [
+                0,
+                500
+              ],
+              "content": [
+                "id_studio_quick_tap",
+                0,
+                90
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Grave Escape",
+          "content": [
+            {
+              "label": "Grave Escape ignored modifier",
+              "type": "dropdown",
+              "options": [
+                [
+                  "None",
+                  0
+                ],
+                [
+                  "Alt",
+                  1
+                ],
+                [
+                  "Ctrl",
+                  2
+                ],
+                [
+                  "GUI",
+                  3
+                ]
+              ],
+              "content": [
+                "id_studio_gesc_ignore",
+                0,
+                91
+              ]
+            },
+            {
+              "label": "Grave Escape with Alt: always Escape",
+              "type": "toggle",
+              "content": [
+                "id_studio_gesc_alt",
+                0,
+                92
+              ]
+            },
+            {
+              "label": "Grave Escape with Ctrl: always Escape",
+              "type": "toggle",
+              "content": [
+                "id_studio_gesc_ctrl",
+                0,
+                93
+              ]
+            },
+            {
+              "label": "Grave Escape with GUI: always Escape",
+              "type": "toggle",
+              "content": [
+                "id_studio_gesc_gui",
+                0,
+                94
+              ]
+            },
+            {
+              "label": "Grave Escape with Shift: always Escape",
+              "type": "toggle",
+              "content": [
+                "id_studio_gesc_shift",
+                0,
+                95
+              ]
+            }
+          ]
+        },
         {
           "label": "Pointing Stick",
           "content": [
@@ -225,6 +342,42 @@
           ]
         },
         {
+          "label": "LED",
+          "content": [
+            {
+              "label": "RGB indicator",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Caps Lock",
+                  0
+                ],
+                [
+                  "Off",
+                  1
+                ],
+                [
+                  "Fn layer",
+                  2
+                ],
+                [
+                  "Alternate base layer",
+                  3
+                ],
+                [
+                  "Bluetooth profile",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_led_mode",
+                0,
+                96
+              ]
+            }
+          ]
+        },
+        {
           "label": "Power & Sleep",
           "content": [
             {
@@ -261,6 +414,229 @@
           ]
         },
         {
+          "label": "Bluetooth",
+          "content": [
+            {
+              "label": "Select profile",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Choose profile",
+                  0
+                ],
+                [
+                  "Profile 1",
+                  1
+                ],
+                [
+                  "Profile 2",
+                  2
+                ],
+                [
+                  "Profile 3",
+                  3
+                ],
+                [
+                  "Profile 4",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_bt_slot",
+                0,
+                97
+              ]
+            },
+            {
+              "label": "Start pairing (replaces selected profile)",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Choose profile",
+                  0
+                ],
+                [
+                  "Profile 1",
+                  1
+                ],
+                [
+                  "Profile 2",
+                  2
+                ],
+                [
+                  "Profile 3",
+                  3
+                ],
+                [
+                  "Profile 4",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_bt_pair",
+                0,
+                98
+              ]
+            },
+            {
+              "label": "Connection status",
+              "type": "label",
+              "content": [
+                "id_studio_bt_status",
+                0,
+                99
+              ]
+            }
+          ]
+        },
+        {
+          "label": "SOCD",
+          "content": [
+            {
+              "label": "SOCD",
+              "type": "toggle",
+              "content": [
+                "id_socd_enabled",
+                0,
+                102
+              ]
+            },
+            {
+              "label": "SOCD mode",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Last Input Priority",
+                  0
+                ],
+                [
+                  "Absolute Priority",
+                  1
+                ],
+                [
+                  "Neutral",
+                  2
+                ]
+              ],
+              "showIf": "{id_socd_enabled} == 1",
+              "content": [
+                "id_socd_mode",
+                0,
+                103
+              ]
+            },
+            {
+              "label": "Vertical priority (W / S)",
+              "type": "dropdown",
+              "options": [
+                [
+                  "W over S",
+                  0
+                ],
+                [
+                  "S over W",
+                  1
+                ]
+              ],
+              "showIf": "{id_socd_enabled} == 1 && {id_socd_mode} == 1",
+              "content": [
+                "id_socd_vertical",
+                0,
+                104
+              ]
+            },
+            {
+              "label": "Horizontal priority (A / D)",
+              "type": "dropdown",
+              "options": [
+                [
+                  "A over D",
+                  0
+                ],
+                [
+                  "D over A",
+                  1
+                ]
+              ],
+              "showIf": "{id_socd_enabled} == 1 && {id_socd_mode} == 1",
+              "content": [
+                "id_socd_horizontal",
+                0,
+                105
+              ]
+            },
+            {
+              "label": "Switch delay (ms)",
+              "type": "range",
+              "options": [
+                0,
+                31
+              ],
+              "showIf": "{id_socd_enabled} == 1",
+              "content": [
+                "id_socd_delay",
+                0,
+                106
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Debug",
+          "content": [
+            {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [
+                [
+                  "@board|sensing=digital|caps=mouse",
+                  0
+                ],
+                [
+                  "@ctrl|id=id_studio_tapping_term|unit=ms",
+                  1
+                ],
+                [
+                  "@ctrl|id=id_studio_quick_tap|unit=ms",
+                  2
+                ],
+                [
+                  "@ctrl|id=id_studio_sleep_minutes|unit=min",
+                  3
+                ],
+                [
+                  "@ctrl|id=id_socd_delay|unit=ms",
+                  4
+                ]
+              ],
+              "content": [
+                "id_dia_metadata",
+                255,
+                255
+              ],
+              "showIf": "{id_socd_enabled} == 256"
+            },
+            {
+              "label": "Firmware version",
+              "type": "label",
+              "content": [
+                "id_studio_fw_version",
+                0,
+                100
+              ]
+            },
+            {
+              "label": "Matrix scan rate",
+              "type": "label",
+              "content": [
+                "id_studio_scan_rate",
+                0,
+                101
+              ]
+            }
+          ]
+        },
+        {
           "label": "Reset & Recovery",
           "content": [
             {
@@ -291,7 +667,8 @@
     "labels": [
       [
         "Layout",
-        "ANSI"
+        "ANSI",
+        "JIS"
       ]
     ],
     "keymap": [
@@ -440,6 +817,126 @@
           "x": 7.875
         },
         "5,7\nStick\n\n0,0"
+      ],
+      [
+        "5,8\nLUp\n\n0,1",
+        {
+          "x": 0.25
+        },
+        "0,0\nEsc\n\n0,1",
+        "0,1\n1\n\n0,1",
+        "0,2\n2\n\n0,1",
+        "0,3\n3\n\n0,1",
+        "0,4\n4\n\n0,1",
+        "0,5\n5\n\n0,1",
+        "0,6\n6\n\n0,1",
+        "0,7\n7\n\n0,1",
+        "0,8\n8\n\n0,1",
+        "0,9\n9\n\n0,1",
+        "0,10\n0\n\n0,1",
+        "0,11\n-\n\n0,1",
+        "0,12\n^\n\n0,1",
+        "0,13\nDelete\n\n0,1",
+        "0,14\nBackspace\n\n0,1",
+        {
+          "x": 0.25
+        },
+        "5,10\nRUp\n\n0,1"
+      ],
+      [
+        "5,9\nLDn\n\n0,1",
+        {
+          "x": 0.25,
+          "w": 1.5
+        },
+        "1,0\nTab\n\n0,1",
+        "1,1\nQ\n\n0,1",
+        "1,2\nW\n\n0,1",
+        "1,3\nE\n\n0,1",
+        "1,4\nR\n\n0,1",
+        "1,5\nT\n\n0,1",
+        "1,6\nY\n\n0,1",
+        "1,7\nU\n\n0,1",
+        "1,8\nI\n\n0,1",
+        "1,9\nO\n\n0,1",
+        "1,10\nP\n\n0,1",
+        "1,11\n@\n\n0,1",
+        "1,12\n[\n\n0,1",
+        "1,14\n¥\n\n0,1",
+        {
+          "x": 0.25
+        },
+        "5,11\nRDn\n\n0,1"
+      ],
+      [
+        {
+          "x": 1.25,
+          "w": 1.75
+        },
+        "2,0\nCtrl\n\n0,1",
+        "2,1\nA\n\n0,1",
+        "2,2\nS\n\n0,1",
+        "2,3\nD\n\n0,1",
+        "2,4\nF\n\n0,1",
+        "2,5\nG\n\n0,1",
+        "2,6\nH\n\n0,1",
+        "2,7\nJ\n\n0,1",
+        "2,8\nK\n\n0,1",
+        "2,9\nL\n\n0,1",
+        "2,10\n;\n\n0,1",
+        "2,11\n:\n\n0,1",
+        "2,12\n]\n\n0,1",
+        "2,14\nEnter\n\n0,1"
+      ],
+      [
+        {
+          "x": 1.25,
+          "w": 2
+        },
+        "3,0\nShift\n\n0,1",
+        "3,1\nZ\n\n0,1",
+        "3,2\nX\n\n0,1",
+        "3,3\nC\n\n0,1",
+        "3,4\nV\n\n0,1",
+        "3,5\nB\n\n0,1",
+        "3,6\nN\n\n0,1",
+        "3,7\nM\n\n0,1",
+        "3,8\n,\n\n0,1",
+        "3,9\n.\n\n0,1",
+        "3,10\n/\n\n0,1",
+        "3,11\nろ\n\n0,1",
+        "3,12\n↑\n\n0,1",
+        "3,13\nShift\n\n0,1"
+      ],
+      [
+        {
+          "x": 1.25
+        },
+        "4,0\nFn\n\n0,1",
+        "4,1\n`\n\n0,1",
+        "4,2\nGUI\n\n0,1",
+        "4,3\nAlt\n\n0,1",
+        "4,4\n無変換\n\n0,1",
+        {
+          "w": 2.5
+        },
+        "4,5\nSpace\n\n0,1",
+        "4,6\n変換\n\n0,1",
+        "4,7\nかな\n\n0,1",
+        "4,9\nAlt\n\n0,1",
+        "4,10\nFn\n\n0,1",
+        "4,11\n←\n\n0,1",
+        "4,12\n↓\n\n0,1",
+        "4,13\n→\n\n0,1"
+      ],
+      [
+        {
+          "y": 0.25
+        },
+        "5,4\nL\n\n0,1",
+        "5,5\nM\n\n0,1",
+        "5,6\nR\n\n0,1",
+        "5,7\nStick\n\n0,1"
       ]
     ]
   }

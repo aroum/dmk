@@ -33,16 +33,17 @@
 
 #define VIAL 1
 #define VIAL_SETTINGS
+#define DMK_VIAL_SETTINGS_COUNT 36
 // Report VIA v3 (protocol 12) so the official usevia.app can connect, while
 // keeping VIAL enabled for the DMK DIA app (matching hhkb_pro).
 #define VIA_V3 1
 #define VIAL_VENDOR_ID 0xCAFE
-#ifdef STUDIO_JIS
-#define VIAL_PRODUCT_ID 0x4016
-#define VIAL_KEYBOARD_NAME "DMK HHKB Studio JIS"
-#else
 #define VIAL_PRODUCT_ID 0x4015
-#define VIAL_KEYBOARD_NAME "DMK HHKB Studio ANSI"
+#define VIAL_KEYBOARD_NAME "DMK HHKB Studio"
+#ifdef STUDIO_JIS
+#define VIA_FIXED_LAYOUT_OPTIONS 1U
+#else
+#define VIA_FIXED_LAYOUT_OPTIONS 0U
 #endif
 #define DMK_USB_HID_EXTENSION_HEADER "studio_boot_hid.h"
 #ifndef NO_MACROS

@@ -28,7 +28,6 @@ APP_INTERFACES = (
     # DMK vendor/boot channel now uses 0xFF63 so it does not collide with the
     # VIAL/VIA Raw HID interface at 0xFF60/0x61.
     (0xCAFE, 0x4015, 0xFF63, 0x61),
-    (0xCAFE, 0x4016, 0xFF63, 0x61),
 )
 
 # USB DFU suffix header, followed by an inverted CRC-32 and Studio build fields.

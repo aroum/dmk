@@ -9,6 +9,10 @@
 #include "studio_power.h"
 #include "studio_radio.h"
 #include "studio_dip.h"
+#include "studio_behavior.h"
+#include "dmk_fmt.h"
+#include "hold_tap.h"
+#include "socd.h"
 
 #include "stm32l4xx.h"
 #include "FreeRTOS.h"
@@ -40,6 +44,33 @@
 #define STUDIO_VIAL_SLIDER_BOTTOM_RIGHT_DEADZONE_ID 84
 #define STUDIO_VIAL_PAD_DIAG_ID 85
 #define STUDIO_VIAL_DIP_DIAG_ID 86
+
+enum {
+    STUDIO_VIA_TAPPING_TERM = 87,
+    STUDIO_VIA_PERMISSIVE_HOLD,
+    STUDIO_VIA_TAP_PREFERRED,
+    STUDIO_VIA_QUICK_TAP,
+    STUDIO_VIA_GESC_IGNORE,
+    STUDIO_VIA_GESC_ALT,
+    STUDIO_VIA_GESC_CTRL,
+    STUDIO_VIA_GESC_GUI,
+    STUDIO_VIA_GESC_SHIFT,
+    STUDIO_VIA_LED_MODE,
+    STUDIO_VIA_BT_PROFILE,
+    STUDIO_VIA_BT_PAIR,
+    STUDIO_VIA_BT_STATUS,
+    STUDIO_VIA_FIRMWARE_VERSION,
+    STUDIO_VIA_MATRIX_RATE,
+    STUDIO_VIA_SOCD_FIRST,
+};
+
+enum {
+    STUDIO_TAP_PREFERRED_SETTING = 30,
+    STUDIO_GESC_IGNORE_SETTING,
+    STUDIO_GESC_OVERRIDES_SETTING,
+    STUDIO_LED_MODE_SETTING,
+    STUDIO_SOCD_SETTING,
+};
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
 #define STUDIO_POINTER_SPEED_SETTING 21
@@ -159,9 +190,151 @@ void vial_keyboard_eeprom_task(void) {
     }
 }
 
+static void save_setting(uint8_t slot, uint16_t value) {
+    if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
+        memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
+        vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
+    }
+    if (vial_storage.data.settings[slot] != value + 1U) {
+        vial_storage.data.settings[slot] = value + 1U;
+        vial_eeprom_save();
+    }
+}
+
+uint16_t hold_tap_config_value(uint8_t id) {
+    switch (id) {
+    case 0: return vial_settings_value(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
+    case 1: return vial_settings_value(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
+    case 2: return vial_settings_value(STUDIO_TAP_PREFERRED_SETTING, 0);
+    case 3: return vial_settings_value(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
+    default: return 0;
+    }
+}
+
+uint8_t studio_gesc_ignore(void) {
+    return vial_settings_value(STUDIO_GESC_IGNORE_SETTING, 0) & 3U;
+}
+
+uint8_t studio_gesc_overrides(void) {
+    return vial_settings_value(STUDIO_GESC_OVERRIDES_SETTING, 0) & 15U;
+}
+
+uint8_t studio_indicator_mode(void) {
+    return vial_settings_value(STUDIO_LED_MODE_SETTING, STUDIO_LED_MODE_CAPS);
+}
+
+static TickType_t scan_window_start;
+static uint32_t scan_count;
+static volatile TickType_t last_scan;
+static volatile uint32_t scans_per_second;
+
+void dmk_matrix_scan_observed(void) {
+    const TickType_t now = xTaskGetTickCount();
+    last_scan = now;
+    const TickType_t elapsed = now - scan_window_start;
+    if (elapsed >= configTICK_RATE_HZ) {
+        scans_per_second = scan_count * configTICK_RATE_HZ / elapsed;
+        scan_window_start = now;
+        scan_count = 0;
+    }
+    ++scan_count;
+}
+
+static bool studio_behavior_via(uint8_t const *request, uint8_t *response) {
+    const bool get = request[0] == 0x08;
+    const uint8_t id = request[2];
+    const uint8_t value = request[3];
+    static const struct {
+        uint8_t slot;
+        uint16_t fallback, min, max;
+    } behavior[] = {
+        {VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT, 1, 60000},
+        {VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED, 0, 1},
+        {STUDIO_TAP_PREFERRED_SETTING, 0, 0, 1},
+        {VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM, 0, 60000},
+        {STUDIO_GESC_IGNORE_SETTING, 0, 0, 3},
+    };
+    if (id <= STUDIO_VIA_GESC_IGNORE) {
+        const unsigned index = id - STUDIO_VIA_TAPPING_TERM;
+        const bool wide = behavior[index].max > UINT8_MAX;
+        const uint16_t setting = vial_settings_value(behavior[index].slot, behavior[index].fallback);
+        if (get) {
+            response[3] = wide ? setting >> 8 : setting;
+            if (wide)
+                response[4] = setting;
+            return true;
+        }
+        const uint16_t decoded = wide ? ((uint16_t)value << 8) | request[4] : value;
+        if (decoded < behavior[index].min || decoded > behavior[index].max)
+            return false;
+        save_setting(behavior[index].slot, decoded);
+        return true;
+    }
+    if (id <= STUDIO_VIA_GESC_SHIFT) {
+        const uint8_t bit = 1U << (id - STUDIO_VIA_GESC_ALT);
+        const uint8_t overrides = studio_gesc_overrides();
+        if (get)
+            response[3] = (overrides & bit) != 0;
+        else if (value <= 1)
+            save_setting(STUDIO_GESC_OVERRIDES_SETTING, value ? overrides | bit : overrides & ~bit);
+        else
+            return false;
+        return true;
+    }
+
+    switch (id) {
+    case STUDIO_VIA_LED_MODE:
+        if (get)
+            response[3] = studio_indicator_mode();
+        else if (value <= STUDIO_LED_MODE_BLE)
+            save_setting(STUDIO_LED_MODE_SETTING, value);
+        else
+            return false;
+        return true;
+    case STUDIO_VIA_BT_PROFILE:
+    case STUDIO_VIA_BT_PAIR:
+        if (get) {
+            response[3] = id == STUDIO_VIA_BT_PROFILE ? studio_radio_selected_profile() : 0;
+            return true;
+        }
+        return !value || studio_radio_profile_action(value, id == STUDIO_VIA_BT_PAIR);
+    case STUDIO_VIA_BT_STATUS:
+        if (get) {
+            const uint8_t profile = studio_radio_connected_profile();
+            if (profile)
+                dmk_snprintf((char *)&response[3], 29, "BLE profile %u connected", (unsigned)profile);
+            else
+                dmk_snprintf((char *)&response[3], 29, "%s", studio_radio_usb_enabled() ? "USB" : "BLE disconnected");
+        }
+        return get;
+    case STUDIO_VIA_FIRMWARE_VERSION:
+        if (get)
+            dmk_snprintf((char *)&response[3], 29, "%s", DMK_FW_VERSION);
+        return get;
+    case STUDIO_VIA_MATRIX_RATE:
+        if (get) {
+            const uint32_t rate = xTaskGetTickCount() - last_scan >= configTICK_RATE_HZ ? 0 : scans_per_second;
+            dmk_snprintf((char *)&response[3], 29, "%u scans/s", (unsigned)rate);
+        }
+        return get;
+    default:
+        if (!socd_via(request[0], id - STUDIO_VIA_SOCD_FIRST + SOCD_VIA_FIRST, value, &response[3]))
+            return false;
+        if (!get)
+            save_setting(STUDIO_SOCD_SETTING, socd_config);
+        return true;
+    }
+}
+
 bool vial_platform_storage_load(void) {
     vial_load_stored_data((const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR);
 #ifdef DMK_VIAL_SETTINGS
+    // Older builds wrote only slots 0–25. Erased words in the extension
+    // must behave as unset and must not leak into pointer or behavior settings.
+    for (unsigned slot = STUDIO_SLIDER_LEFT_DEADZONE_SETTING; slot < DMK_VIAL_SETTINGS_COUNT; ++slot)
+        if (vial_storage.data.settings[slot] == UINT16_MAX)
+            vial_storage.data.settings[slot] = 0;
+    socd_config = vial_settings_value(STUDIO_SOCD_SETTING, 0);
     studio_pointer_set_speed(vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, vial_settings_value(STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, vial_settings_value(STUDIO_STICK_Y_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
@@ -194,6 +367,8 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return false;
 
     const uint8_t id = request[2];
+    if (id >= STUDIO_VIA_TAPPING_TERM && id < STUDIO_VIA_SOCD_FIRST + 5)
+        return studio_behavior_via(request, response);
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     if (id == 72) {
         if (op != 0x08) return false; // Strictly GET-only
@@ -208,6 +383,7 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         }
         // Reset keymap to the static defaults and clear settings.
         vial_storage_init_default();
+        socd_config = 0;
         studio_pointer_set_speed(STUDIO_POINTER_SPEED_DEFAULT);
         studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, STUDIO_STICK_DEADZONE_DEFAULT);
         studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, STUDIO_STICK_DEADZONE_DEFAULT);

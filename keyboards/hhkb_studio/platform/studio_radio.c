@@ -1,6 +1,8 @@
 #include "studio_radio.h"
 
 #include "studio_led.h"
+#include "studio_behavior.h"
+#include "layers.h"
 #include "studio_power.h"
 
 #include <string.h>
@@ -53,17 +55,18 @@ static radio_report_t current[] = {
     {.type = 1, .size = 8}, {.type = 2, .size = 5}, {.type = 3, .size = 2},
 };
 
-static bool radio_present, radio_connected, battery_requested;
+static bool radio_present, battery_requested;
+static volatile bool radio_connected;
 static volatile bool radio_passcode;
 static bool radio_advertising, pairing_requested;
 static TickType_t last_connect_attempt;
 static bool paired_slots_known, paired_slots_refresh;
 static uint8_t paired_slots;
-static uint8_t active_slot = 0xff; // 0-3 = slot 1-4, 0xff = unknown.
+static volatile uint8_t active_slot = 0xff; // 0-3 = slot 1-4, 0xff = unknown.
 enum { RADIO_AWAKE, RADIO_SLEEP_SETTLING, RADIO_ASLEEP };
 static uint8_t radio_sleep_state;
 static TickType_t radio_sleep_started;
-static uint8_t selected_slot = 0xff; // 0-3 = last selected slot, 0xff = none.
+static volatile uint8_t selected_slot = 0xff; // 0-3 = last selected slot, 0xff = none.
 
 // Opt-in diagnostic build: only control/status metadata, never typed keys,
 // passkey digits, host addresses or bond secrets. GET does not change state.
@@ -117,7 +120,8 @@ static void request_profile(uint8_t slot, bool pair) {
 }
 
 static uint8_t current_slot(void) {
-    return selected_slot < 4 ? selected_slot : studio_radio_last_slot();
+    const uint8_t slot = selected_slot;
+    return slot < 4 ? slot : studio_radio_last_slot();
 }
 
 #ifdef STUDIO_RADIO_DIAGNOSTICS
@@ -248,6 +252,25 @@ static void handle_control(uint16_t key) {
         // Full power-off remains unimplemented; weak sleep uses stop-link.
         break;
     }
+}
+
+bool studio_radio_profile_action(uint8_t slot, bool pair) {
+    if (!controls || !radio_worker || slot < 1 || slot > 4)
+        return false;
+    const uint16_t action = (uint16_t)((pair ? 0x7E06 : 0x7E02) + slot - 1);
+    if (xQueueSend(controls, &action, 0) != pdTRUE)
+        return false;
+    xTaskNotifyGive(radio_worker);
+    return true;
+}
+
+uint8_t studio_radio_selected_profile(void) {
+    return current_slot() + 1U;
+}
+
+uint8_t studio_radio_connected_profile(void) {
+    const uint8_t slot = active_slot;
+    return radio_connected && slot < 4 ? slot + 1U : 0;
 }
 
 static bool process_profile_key(uint32_t key, bool pressed) {
@@ -749,9 +772,24 @@ static void drive_led_display(TickType_t now) {
             color = STUDIO_LED_GREEN;
             brightness = breath_brightness(elapsed, pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS));
         }
-    } else if (caps_lock) {
-        led_mask = 0x0F;
-        color = STUDIO_LED_YELLOW;
+    } else {
+        switch (studio_indicator_mode()) {
+        case STUDIO_LED_MODE_CAPS:
+            led_mask = caps_lock ? 0x0F : 0;
+            color = STUDIO_LED_YELLOW;
+            break;
+        case STUDIO_LED_MODE_FN:
+            led_mask = layers_get_active() == 1 ? 0x0F : 0;
+            break;
+        case STUDIO_LED_MODE_ALT_BASE:
+            led_mask = (layers_get_default() & ~1U) ? 0x0F : 0;
+            color = STUDIO_LED_BLUE;
+            break;
+        case STUDIO_LED_MODE_BLE:
+            led_mask = studio_radio_usb_enabled() ? 0 : 0x0F;
+            color = profile_color(current_slot());
+            break;
+        }
     }
     studio_led_set_brightness(led_mask, color, brightness);
 }

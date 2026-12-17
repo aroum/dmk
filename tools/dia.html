@@ -1577,6 +1577,10 @@ async function readVialDefinition(keyboard) {
 
 async function syncDeviceState({ includeLayerCount = false, includeCombos = true } = {}) {
   const keyboard = requireKeyboard();
+  if (isStudio(keyboard.device) && layoutOptionCount(state.def) > 1) {
+    await refreshDeviceLayout();
+    assertCurrentKeyboard(keyboard);
+  }
   if (includeLayerCount) {
     try {
       const lc = await keyboard.via(VIA_CMD.LAYER_COUNT, [], 2);
@@ -1634,8 +1638,8 @@ async function connectWebHID() {
     if (keyboard.capabilities.onboardDefinition) {
       if (isKabarga(nextDevice)) {
         useDefinition(JSON.parse($("kabargaVialDefinition").textContent));
-        await refreshKabargaLayout();
-      } else if (!state.def) {
+        await refreshDeviceLayout();
+      } else if (!state.def || (isStudio(nextDevice) && layoutOptionCount(state.def) < 2)) {
         try {
           const definition = await readVialDefinition(keyboard);
           rememberDefinition(definition);
@@ -2350,7 +2354,11 @@ function isKabarga(device) {
   return Number(device?.vendorId) === 0xCAFE && Number(device?.productId) === 0x4010;
 }
 
-async function refreshKabargaLayout() {
+function isStudio(device) {
+  return Number(device?.vendorId) === 0xCAFE && Number(device?.productId) === 0x4015;
+}
+
+async function refreshDeviceLayout() {
   const reply = await viaCommand([VIA_CMD.GET_KEYBOARD_VALUE, 0x02]);
   if (reply.length >= 6 && reply[0] === VIA_CMD.GET_KEYBOARD_VALUE && reply[1] === 0x02) {
     state.layoutOpt = reply[5] & 1;
@@ -3416,6 +3424,7 @@ function renderStageSelectors() {
     sel.id = "selLayoutOption";
     sel.className = "via-select";
     sel.title = "Keyboard physical layout";
+    sel.disabled = Boolean(state.viaDev?.opened && isStudio(state.viaDev));
     options.forEach((text, idx) => {
       const o = document.createElement("option");
       o.value = String(idx);
@@ -4219,7 +4228,9 @@ function useDefinition(definition) {
 
 function backupIdentity() {
   if (!state.def) throw Error("Load a keyboard definition first.");
-  return [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
+  const identity = [Number(state.def.vendorId) || 0, Number(state.def.productId) || 0, state.def.name];
+  if (isStudio(state.def) && layoutOptionCount(state.def) > 1) identity.push(state.layoutOpt);
+  return identity;
 }
 async function saveControls(keyboard = requireKeyboard()) {
   const channels = new Set(controls().map(({address}) => address[0]));
