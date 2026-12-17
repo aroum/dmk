@@ -30,6 +30,20 @@ The default system clock is 40 MHz. To build ANSI at 80 MHz:
 ./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ --build-dir build/hhkb-studio-80mhz
 ```
 
+The clock flag is independent of autocomplete. Pass `-d STUDIO_CLOCK_80MHZ,STUDIO_AUTOCOMPLETE` to enable both.
+
+## Experimental English autocomplete
+
+Build ANSI with `-d STUDIO_AUTOCOMPLETE`, or JIS with `-d STUDIO_JIS,STUDIO_AUTOCOMPLETE`. Use a separate build directory for each. The flag includes the model and exposes the toggle in VIA/DIA. See the [autocomplete settings](via.md#english-autocomplete-on-tab).
+
+## Autocomplete licenses
+
+- The inference engine is from [Halo](https://github.com/narasim-teja/halo/tree/197ccdf4cb75ca472892194ec503da7a52685701/makes_sense/firmware/engine) and uses the [Halo License](../../platform/completion/LICENSE), which supplements Apache 2.0.
+- The packed [keyboard-36kb model weights](https://huggingface.co/makes-sense/keyboard-36kb/tree/f0d393261beae7d8d9214c6830b83f1c7a862eb0/packed) use [Apache 2.0](../../platform/completion/APACHE-2.0.txt).
+- The DMK firmware adapter uses the repository's [MIT License](../../../../LICENSE).
+
+Include both the Halo License and the Apache 2.0 text when distributing an autocomplete-enabled firmware image.
+
 ## Build Verification
 
 Inspect the packaged image without opening any USB device and run the host unit tests:

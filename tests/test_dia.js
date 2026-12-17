@@ -246,6 +246,12 @@ test("DIA uses Studio firmware layout for the shared VIA definition and backup i
         state.values.set("id_socd_enabled", 1);
         if (evalShowIf(meta.showIf) || controls(true).some(control => control.id === "id_dia_metadata"))
             throw Error("Studio metadata exposed as a setting");
+        const completionPage = () => controlPages().settings.find(({sub}) => sub.label === "Autocomplete");
+        state.values.set("id_firmware_version", 1);
+        if (completionPage()) throw Error("Autocomplete section shown in a regular build");
+        state.values.set("id_firmware_version", 2);
+        if (!completionPage()?.sub.content.some(control => control.content[0] === "id_studio_autocomplete"))
+            throw Error("Autocomplete section or toggle missing from the experimental build");
         const ansi = backupIdentity();
         const device = {vendorId: 0xCAFE, productId: 0x4015, opened: true};
         state.keyboard = {device, transport: {assertOpen() {}}};

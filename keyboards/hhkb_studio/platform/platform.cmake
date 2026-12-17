@@ -66,8 +66,24 @@ set(PLATFORM_SRC
 set(LINKER_SCRIPT "${PLATFORM_DIR}/studio.ld")
 set(PLATFORM_LIBS ${STUDIO_ARCH} --specs=nosys.specs --specs=nano.specs -T${LINKER_SCRIPT})
 
+if(DEFINE MATCHES "(^|[,;])[ \t]*STUDIO_AUTOCOMPLETE(=[^,;]*)?[ \t]*([,;]|$)")
+    set(STUDIO_COMPLETION_DIR "${PLATFORM_DIR}/completion")
+    set(STUDIO_COMPLETION_DATA "${CMAKE_BINARY_DIR}/studio_completion_model.S")
+    configure_file("${STUDIO_COMPLETION_DIR}/model_data.S.in" "${STUDIO_COMPLETION_DATA}" @ONLY)
+    list(APPEND PLATFORM_SRC
+        "${STUDIO_COMPLETION_DIR}/model.c"
+        "${STUDIO_COMPLETION_DIR}/studio_completion.c"
+        "${STUDIO_COMPLETION_DATA}")
+    list(APPEND PLATFORM_INC "${STUDIO_COMPLETION_DIR}")
+    list(APPEND PLATFORM_LIBS m)
+endif()
+
 function(platform_configure_target target)
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${LINKER_SCRIPT}")
+    if(STUDIO_COMPLETION_DATA)
+        set_source_files_properties("${STUDIO_COMPLETION_DATA}" PROPERTIES
+            OBJECT_DEPENDS "${STUDIO_COMPLETION_DIR}/student.bin")
+    endif()
 endfunction()
 
 function(platform_post_build target)

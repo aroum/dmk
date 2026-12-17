@@ -10,6 +10,9 @@
 #include "studio_radio.h"
 #include "studio_dip.h"
 #include "studio_behavior.h"
+#ifdef STUDIO_AUTOCOMPLETE
+#include "studio_completion.h"
+#endif
 #include "dmk_fmt.h"
 #include "hold_tap.h"
 #include "socd.h"
@@ -62,6 +65,7 @@ enum {
     STUDIO_VIA_FIRMWARE_VERSION,
     STUDIO_VIA_MATRIX_RATE,
     STUDIO_VIA_SOCD_FIRST,
+    STUDIO_VIA_AUTOCOMPLETE = STUDIO_VIA_SOCD_FIRST + 5,
 };
 
 enum {
@@ -70,6 +74,7 @@ enum {
     STUDIO_GESC_OVERRIDES_SETTING,
     STUDIO_LED_MODE_SETTING,
     STUDIO_SOCD_SETTING,
+    STUDIO_AUTOCOMPLETE_SETTING,
 };
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
@@ -335,6 +340,9 @@ bool vial_platform_storage_load(void) {
         if (vial_storage.data.settings[slot] == UINT16_MAX)
             vial_storage.data.settings[slot] = 0;
     socd_config = vial_settings_value(STUDIO_SOCD_SETTING, 0);
+#ifdef STUDIO_AUTOCOMPLETE
+    studio_completion_set_enabled(vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1);
+#endif
     studio_pointer_set_speed(vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, vial_settings_value(STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, vial_settings_value(STUDIO_STICK_Y_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
@@ -367,7 +375,23 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return false;
 
     const uint8_t id = request[2];
-    if (id >= STUDIO_VIA_TAPPING_TERM && id < STUDIO_VIA_SOCD_FIRST + 5)
+    if (id == STUDIO_VIA_AUTOCOMPLETE) {
+#ifdef STUDIO_AUTOCOMPLETE
+        if (op == 0x08) {
+            response[3] = vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1;
+            return true;
+        }
+        if (request[3] > 1)
+            return false;
+        save_setting(STUDIO_AUTOCOMPLETE_SETTING, request[3]);
+        studio_completion_set_enabled(request[3] != 0);
+        return true;
+#else
+        response[3] = 0;
+        return op == 0x08 || request[3] == 0;
+#endif
+    }
+    if (id >= STUDIO_VIA_TAPPING_TERM && id < STUDIO_VIA_AUTOCOMPLETE)
         return studio_behavior_via(request, response);
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     if (id == 72) {
@@ -384,6 +408,9 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         // Reset keymap to the static defaults and clear settings.
         vial_storage_init_default();
         socd_config = 0;
+#ifdef STUDIO_AUTOCOMPLETE
+        studio_completion_set_enabled(false);
+#endif
         studio_pointer_set_speed(STUDIO_POINTER_SPEED_DEFAULT);
         studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, STUDIO_STICK_DEADZONE_DEFAULT);
         studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, STUDIO_STICK_DEADZONE_DEFAULT);

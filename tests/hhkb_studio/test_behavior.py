@@ -132,11 +132,11 @@ int main(void) {
         path = ROOT / "keyboards/hhkb_studio/via.json"
         groups = json.loads(path.read_text())["menus"][0]["content"]
         self.assertEqual([group["label"] for group in groups],
-                         ["Hold-Tap", "Grave Escape", "Pointing Stick", "Gesture Pads", "LED",
+                         ["Hold-Tap", "Grave Escape", "Autocomplete", "Pointing Stick", "Gesture Pads", "LED",
                           "Power & Sleep", "Bluetooth", "SOCD", "Debug", "Reset & Recovery"])
         addresses = [tuple(control["content"][1:]) for group in groups for control in group["content"]]
         self.assertEqual(len(addresses), len(set(addresses)))
-        self.assertTrue({(0, index) for index in range(87, 107)}.issubset(addresses))
+        self.assertTrue({(0, index) for index in range(87, 108)}.issubset(addresses))
 
 
     def test_shared_definition_has_disjoint_layout_variants(self):

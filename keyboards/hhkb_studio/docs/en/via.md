@@ -58,6 +58,10 @@ Pointer, gesture and power controls:
 
 Physical mouse buttons otherwise send left and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
 
+### English autocomplete on Tab
+
+Build with `STUDIO_AUTOCOMPLETE` to add **Studio → Autocomplete → English autocomplete on Tab** in VIA/DIA. It defaults to off and the setting is saved in DMK flash. With an English QWERTY host layout, type part of a word and press Tab to insert a ready suffix. Tab retains its normal behavior when the suggestion is unavailable or a modifier is active. The model runs locally and never sends text by itself.
+
 ### Debug
 
 Use VIA **Key Tester** to check inputs over USB. See [Debug & Diagnostics](debug.md) for radio and sleep diagnostics and [Troubleshooting](install.md#troubleshooting) for connection and bootloader issues.
