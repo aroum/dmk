@@ -1,6 +1,20 @@
 #include <assert.h>
 #include <string.h>
+#include "../../keyboards/hhkb_studio/platform/studio_clock.h"
 #include "../../keyboards/hhkb_studio/platform/studio_power.c"
+
+#ifdef STUDIO_CLOCK_80MHZ
+_Static_assert(STUDIO_HCLK_HZ == 80000000U && STUDIO_FLASH_WAIT_STATES == 4U, "80 MHz clock");
+_Static_assert(STUDIO_RADIO_BRR == 694U, "80 MHz USART2 baud divider");
+#else
+_Static_assert(STUDIO_HCLK_HZ == 40000000U && STUDIO_FLASH_WAIT_STATES == 2U, "40 MHz clock");
+_Static_assert(STUDIO_RADIO_BRR == 347U, "40 MHz USART2 baud divider");
+#endif
+_Static_assert(STUDIO_HCLK_HZ / STUDIO_ADC_DIVIDER == 20000000U, "20 MHz ADC clock");
+_Static_assert(STUDIO_HCLK_HZ / (STUDIO_TIM6_PRESCALER + 1U) / (STUDIO_TIM6_RELOAD + 1U) == 1000U,
+               "1 kHz matrix scan");
+_Static_assert(STUDIO_HCLK_HZ / (STUDIO_LED_PWM_PRESCALER + 1U) / (STUDIO_LED_PWM_RELOAD + 1U) == 1001U,
+               "LED PWM frequency");
 
 Registers rcc, lptim, iwdg, pwr, scb, systick, tim6, nvic, usart2, i2c1;
 static uint32_t masked, ticks, sleeps, restores, scenario;
@@ -36,6 +50,7 @@ void __set_PRIMASK(uint32_t value) {
 void NVIC_SetPriority(unsigned irq, unsigned priority) { assert(irq==LPTIM1_IRQn && priority==6); }
 void studio_power_restore_clocks(void) {
     assert(masked && !(scb.SCR & SCB_SCR_SLEEPDEEP_Msk));
+    assert(systick.CTRL == 0 && !(tim6.CR1 & TIM_CR1_CEN));
     ++restores;
 }
 void __WFI(void) {

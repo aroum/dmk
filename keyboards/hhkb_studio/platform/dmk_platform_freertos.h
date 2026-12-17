@@ -1,6 +1,8 @@
 #pragma once
 
-#define configCPU_CLOCK_HZ 40000000UL
+#include "studio_clock.h"
+
+#define configCPU_CLOCK_HZ STUDIO_HCLK_HZ
 #define vPortSVCHandler SVC_Handler
 #define xPortPendSVHandler PendSV_Handler
 #define xPortSysTickHandler SysTick_Handler

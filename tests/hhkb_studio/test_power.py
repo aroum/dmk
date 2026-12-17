@@ -10,6 +10,9 @@ class PowerTests(unittest.TestCase):
     def test_stop_resume_and_pending_interrupts(self):
         self.check()
 
+    def test_stop_resume_at_80_mhz(self):
+        self.check('-DSTUDIO_CLOCK_80MHZ')
+
     def test_bounded_diagnostic(self):
         self.check('-DSTUDIO_SLEEP_DIAGNOSTICS')
 

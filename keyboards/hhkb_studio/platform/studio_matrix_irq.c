@@ -106,8 +106,8 @@ void hal_gpio_level_irq_init(const pin_t *pins, size_t count, bool active_high, 
 
     // APB1 runs at HCLK on Studio. Sample levels every millisecond.
     TIM6->CR1 = TIM_CR1_URS;
-    TIM6->PSC = configCPU_CLOCK_HZ / 1000000U - 1U;
-    TIM6->ARR = 999;
+    TIM6->PSC = STUDIO_TIM6_PRESCALER;
+    TIM6->ARR = STUDIO_TIM6_RELOAD;
     TIM6->EGR = TIM_EGR_UG;
     TIM6->SR = 0;
     TIM6->DIER = TIM_DIER_UIE;

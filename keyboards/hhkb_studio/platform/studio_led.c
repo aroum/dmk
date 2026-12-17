@@ -1,4 +1,5 @@
 #include "studio_led.h"
+#include "studio_clock.h"
 
 #include "hal_gpio.h"
 #include "stm32l4xx.h"
@@ -8,10 +9,8 @@
 #define LED_COLOR_MASK (0x07UL << 8)
 #define LED_RAIL (1UL << 14)
 
-// TIM1 PWM dimming: ~1 kHz (40 MHz / 156 / 256), 8-bit brightness. The color
-// lines stay open-drain; an active-low PWM LOW sinks current and lights the LED.
-#define LED_PWM_PRESCALER 155U
-#define LED_PWM_ARR 255U
+// TIM1 PWM dimming uses ~1 kHz and 8-bit brightness. The color lines stay
+// open-drain; an active-low PWM LOW sinks current and lights the LED.
 
 static void configure_open_drain(uint8_t pin) {
     // Contract: write ODR first, then OTYPER, OSPEEDR, PUPDR, AFR, and MODER
@@ -29,8 +28,8 @@ static void tim1_pwm_init(void) {
     (void)RCC->APB2ENR;
 
     TIM1->CR1 = 0;
-    TIM1->PSC = LED_PWM_PRESCALER;
-    TIM1->ARR = LED_PWM_ARR;
+    TIM1->PSC = STUDIO_LED_PWM_PRESCALER;
+    TIM1->ARR = STUDIO_LED_PWM_RELOAD;
     TIM1->CCR1 = 0;
     TIM1->CCR2 = 0;
     TIM1->CCR3 = 0;

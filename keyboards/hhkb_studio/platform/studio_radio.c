@@ -893,12 +893,12 @@ void studio_radio_start(void) {
     (void)RCC->APB1ENR1;
     RCC->APB1RSTR1 |= RCC_APB1RSTR1_USART2RST;
     RCC->APB1RSTR1 &= ~RCC_APB1RSTR1_USART2RST;
-    RCC->CCIPR &= ~RCC_CCIPR_USART2SEL; // PCLK1, 40 MHz.
+    RCC->CCIPR &= ~RCC_CCIPR_USART2SEL; // PCLK1 follows HCLK.
     GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFFUL << 8)) | (0x77UL << 8);
     GPIOA->OTYPER &= ~((1UL << 2) | (1UL << 3));
     GPIOA->PUPDR = (GPIOA->PUPDR & ~(0xFUL << 4)) | (1UL << 6);
     GPIOA->MODER = (GPIOA->MODER & ~(0xFUL << 4)) | (0xAUL << 4);
-    USART2->BRR = (configCPU_CLOCK_HZ + 57600U) / 115200U;
+    USART2->BRR = STUDIO_RADIO_BRR;
     USART2->CR3 = USART_CR3_EIE;
     radio_worker = xTaskCreateStatic(radio_task, "studio-radio", sizeof(stack) / sizeof(stack[0]), NULL,
                                     TASK_PRIO_DEF, stack, &task);
