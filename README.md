@@ -12,8 +12,8 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 
 ## Tools
 
-- **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** configures a connected DMK keyboard over VIA or Vial. For analog keyboards it adds live key travel, guided per-key calibration, and clearer actuation and Rapid Trigger controls.
-- **[Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)** designs keyboard layouts and generates DMK firmware configuration files and VIA/DIA definitions.
+- **[DIA](https://aroum.github.io/dmk/dia/)** configures a connected DMK keyboard over VIA or Vial. For analog keyboards it adds live key travel, guided per-key calibration, and clearer actuation and Rapid Trigger controls.
+- **[Config Wizard](https://aroum.github.io/dmk/wizard/)** designs keyboard layouts and generates DMK firmware configuration files and VIA/DIA definitions.
 
 ## Features
 

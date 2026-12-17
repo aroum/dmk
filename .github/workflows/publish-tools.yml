@@ -1,0 +1,41 @@
+name: Publish DIA and Wizard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/dia.html'
+      - 'tools/editor/**'
+      - '.github/workflows/publish-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - name: Prepare DIA and Wizard
+        run: |
+          mkdir -p _site/dia _site/wizard
+          cp tools/dia.html _site/dia/index.html
+          cp tools/editor/wizard.html _site/wizard/index.html
+          cp -R tools/editor/css tools/editor/js _site/wizard/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deployment
