@@ -2,7 +2,9 @@
 
 ---
 
-# Custom HHKB Studio Firmware — Stock Controller, No Hardware Mods
+# Introduction
+
+Custom HHKB Studio Firmware — Stock Controller, No Hardware Mods.
 
 Alternative firmware for HHKB Studio keyboards running on the stock STM32L433RCT6 controller, with hot-swappable mechanical switches, a PS/2 pointing stick with three mouse buttons, four capacitive gesture pads, and USB-C and Bluetooth connectivity.
 

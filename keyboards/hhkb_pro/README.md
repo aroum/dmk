@@ -2,7 +2,9 @@
 
 ---
 
-# Custom HHKB Classic & Hybrid Firmware — Stock Controller, No Hardware Mods
+# Introduction
+
+Custom HHKB Classic & Hybrid Firmware — Stock Controller, No Hardware Mods.
 
 Alternative firmware for HHKB Professional Classic and Hybrid keyboards. It runs natively on the stock STM32L072: no controller swap, soldering, or disassembly required. You can return to stock firmware in a couple of clicks.
 

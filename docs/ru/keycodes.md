@@ -1,10 +1,10 @@
 **Язык / Language:** [Русский](keycodes.md) | [English](../en/keycodes.md)
 
-**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
-# Коды клавиш DMK Firmware
+# Коды клавиш
 
 В этом документе перечислены все стандартные скан-коды HID, клавиши мультимедиа (Consumer Page), модификаторы, системные команды, коды виртуальной мыши и коды управления слоями, определенные в проекте ([keys.h](../../dmk_core/include/keys.h)).
 

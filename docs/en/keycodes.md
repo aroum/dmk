@@ -1,10 +1,10 @@
 **Language / Язык:** [English](keycodes.md) | [Русский](../ru/keycodes.md)
 
-**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
-# DMK Firmware Keycodes
+# Keycodes
 
 This document lists all the standard HID keycodes, consumer media keys, modifiers, system controls, mousekeys, and custom layer keys defined in the project ([keys.h](../../dmk_core/include/keys.h)).
 

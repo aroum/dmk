@@ -1,6 +1,8 @@
 **Язык / Language:** [Русский](README_ru.md) | [English](README.md)
 
-# HHKB Studio
+# Введение
+
+Альтернативная прошивка для HHKB Studio. Работает на штатном контроллере STM32L433RCT6 без доработки клавиатуры.
 
 [Реверс-инжиниринг HHKB Studio](https://github.com/Larandar/hhkb-studio-re)
 

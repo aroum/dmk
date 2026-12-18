@@ -1,10 +1,10 @@
 **Language / Язык:** [English](modules.md) | [Русский](../ru/modules.md)
 
-**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
 
 ---
 
-# External Modules & Extensions System in DMK
+# External Modules & Extensions
 
 DMK features a flexible external module system designed to allow adding custom hardware drivers, indicators, displays, sensors, and background tasks without modifying or polluting the core firmware codebase.
 
