@@ -36,9 +36,9 @@
 
 #define VIAL 1
 #define VIAL_SETTINGS
-#define DMK_VIAL_SETTINGS_COUNT 48
-#ifdef STUDIO_AUTOCOMPLETE
-#define VIA_FIRMWARE_VERSION 2U
+#define DMK_VIAL_SETTINGS_COUNT 49
+#ifdef STUDIO_LANGUAGE_MODEL
+#define VIA_FIRMWARE_VERSION 3U
 #endif
 // Report VIA v3 (protocol 12) so the official usevia.app can connect, while
 // keeping VIAL enabled for the DMK DIA app (matching hhkb_pro).

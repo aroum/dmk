@@ -10,7 +10,7 @@
 #include "studio_pointer.h"
 #include "studio_power.h"
 #include "studio_radio.h"
-#ifdef STUDIO_AUTOCOMPLETE
+#ifdef STUDIO_LANGUAGE_MODEL
 #include "studio_completion.h"
 #endif
 #include "dmk_fmt.h"
@@ -70,6 +70,7 @@ enum {
     STUDIO_VIA_LED_CUSTOM_COLOR,
     STUDIO_VIA_LED_FIRST,
     STUDIO_VIA_LED_END = STUDIO_VIA_LED_FIRST + 8,
+    STUDIO_VIA_AUTOCORRECT = STUDIO_VIA_LED_END,
 };
 
 enum {
@@ -82,6 +83,7 @@ enum {
     STUDIO_SOCD_SETTING,
     STUDIO_AUTOCOMPLETE_SETTING,
     STUDIO_LED_FIRST_SETTING,
+    STUDIO_AUTOCORRECT_SETTING = STUDIO_LED_FIRST_SETTING + 12,
 };
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
@@ -429,8 +431,9 @@ bool vial_platform_storage_load(void) {
         if (vial_storage.data.settings[slot] == UINT16_MAX)
             vial_storage.data.settings[slot] = 0;
     socd_config = vial_settings_value(STUDIO_SOCD_SETTING, 0);
-#ifdef STUDIO_AUTOCOMPLETE
+#ifdef STUDIO_LANGUAGE_MODEL
     studio_completion_set_enabled(vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1);
+    studio_autocorrect_set_enabled(vial_settings_value(STUDIO_AUTOCORRECT_SETTING, 0) == 1);
 #endif
     studio_pointer_set_speed(vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
     studio_pointer_set_deadzone(STUDIO_DZ_STICK_X,
@@ -471,16 +474,21 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return false;
 
     const uint8_t id = request[2];
-    if (id == STUDIO_VIA_AUTOCOMPLETE) {
-#ifdef STUDIO_AUTOCOMPLETE
+    if (id == STUDIO_VIA_AUTOCOMPLETE || id == STUDIO_VIA_AUTOCORRECT) {
+#ifdef STUDIO_LANGUAGE_MODEL
+        const bool autocorrect = id == STUDIO_VIA_AUTOCORRECT;
+        const uint8_t setting = autocorrect ? STUDIO_AUTOCORRECT_SETTING : STUDIO_AUTOCOMPLETE_SETTING;
         if (op == 0x08) {
-            response[3] = vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1;
+            response[3] = vial_settings_value(setting, 0) == 1;
             return true;
         }
         if (request[3] > 1)
             return false;
-        save_setting(STUDIO_AUTOCOMPLETE_SETTING, request[3]);
-        studio_completion_set_enabled(request[3] != 0);
+        save_setting(setting, request[3]);
+        if (autocorrect)
+            studio_autocorrect_set_enabled(request[3] != 0);
+        else
+            studio_completion_set_enabled(request[3] != 0);
         return true;
 #else
         response[3] = 0;
@@ -505,8 +513,9 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         // Reset keymap to the static defaults and clear settings.
         vial_storage_init_default();
         socd_config = 0;
-#ifdef STUDIO_AUTOCOMPLETE
+#ifdef STUDIO_LANGUAGE_MODEL
         studio_completion_set_enabled(false);
+        studio_autocorrect_set_enabled(false);
 #endif
         studio_pointer_set_speed(STUDIO_POINTER_SPEED_DEFAULT);
         studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, STUDIO_STICK_DEADZONE_DEFAULT);

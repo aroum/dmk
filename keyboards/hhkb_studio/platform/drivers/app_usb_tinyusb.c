@@ -68,6 +68,23 @@ static bool s_output_mouse_pending;
 #define KEYBOARD_REPORT_ENQUEUE_TRIES 8
 #endif
 static volatile bool s_resync_pending;
+#ifdef STUDIO_LANGUAGE_MODEL
+uint8_t studio_typing_target(unsigned report_count) {
+    // A synthetic press/release must never release a key already held by the user.
+    if (report_count) {
+        for (unsigned i = 0; i < sizeof(s_latest_keyboard_report.Keycodes); ++i)
+            if (s_latest_keyboard_report.Keycodes[i])
+                return 0;
+    }
+    if (!studio_radio_usb_enabled())
+        return studio_radio_typing_target(report_count);
+    return s_output_enabled && tud_mounted() && !tud_suspended() && !s_resync_pending && s_keyboard_queue &&
+                   uxQueueSpacesAvailable(s_keyboard_queue) >= report_count
+               ? 1
+               : 0;
+}
+#endif
+
 #if defined(HHKB_USB_REPORT_DIAGNOSTICS) || defined(HHKB_SCAN_DIAGNOSTICS)
 extern bool hhkb_get_debug_flag(uint8_t flag);
 #endif

@@ -215,8 +215,8 @@
           ]
         },
         {
-          "label": "Autocomplete",
-          "showIf": "{id_firmware_version} == 2",
+          "label": "Language Model",
+          "showIf": "{id_firmware_version} == 2 || {id_firmware_version} == 3",
           "content": [
             {
               "label": "English autocomplete on Tab",
@@ -226,6 +226,16 @@
                 0,
                 107
               ]
+            },
+            {
+              "label": "English typo correction on Space",
+              "type": "toggle",
+              "content": [
+                "id_studio_autocorrect",
+                0,
+                118
+              ],
+              "showIf": "{id_firmware_version} == 3"
             }
           ]
         },

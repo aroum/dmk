@@ -4,5 +4,6 @@
 #include <stdbool.h>
 
 void studio_completion_set_enabled(bool enabled);
+void studio_autocorrect_set_enabled(bool enabled);
 
 #endif

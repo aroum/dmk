@@ -567,6 +567,15 @@ static void drain_rx(void) {
     }
 }
 
+#ifdef STUDIO_LANGUAGE_MODEL
+uint8_t studio_radio_typing_target(unsigned report_count) {
+    if (!radio_connected || active_slot >= 4 || active_slot != selected_slot || radio_passcode || !route_to_radio ||
+        resync_pending || !reports || uxQueueSpacesAvailable(reports) < report_count)
+        return 0;
+    return active_slot + 2U;
+}
+#endif
+
 bool studio_radio_hid(uint8_t report_id, const uint8_t *payload, uint8_t size) {
     // DMK HID order: keyboard, consumer, mouse. The radio swaps the last two.
     static const uint8_t radio_type[] = {1, 3, 2};

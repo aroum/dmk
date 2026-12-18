@@ -40,7 +40,7 @@ typedef uint32_t TickType_t;
 #define dmk_snprintf snprintf
 
 static struct {
-    struct { uint32_t settings_magic; uint16_t settings[48]; } data;
+    struct { uint32_t settings_magic; uint16_t settings[49]; } data;
 } vial_storage;
 static unsigned saves;
 static bool pairing;
@@ -158,12 +158,12 @@ int main(void) {
         path = ROOT / "keyboards/hhkb_studio/via.json"
         groups = json.loads(path.read_text())["menus"][0]["content"]
         self.assertEqual([group["label"] for group in groups],
-                         ["Hold-Tap", "Grave Escape", "Autocomplete", "Pointing Stick", "Gesture Pads", "LED",
+                         ["Hold-Tap", "Grave Escape", "Language Model", "Pointing Stick", "Gesture Pads", "LED",
                           "Power & Sleep", "Bluetooth", "SOCD", "Debug", "Reset & Recovery"])
         addresses = [tuple(control["content"][1:]) for group in groups for control in group["content"]]
         self.assertEqual(len(addresses), len(set(addresses)))
         self.assertTrue({(0, index) for index in range(87, 108) if index != 96}.issubset(addresses))
-        self.assertTrue({(0, index) for index in range(110, 118)}.issubset(addresses))
+        self.assertTrue({(0, index) for index in range(110, 119)}.issubset(addresses))
         leds = next(group["content"] for group in groups if group["label"] == "LED")
         for control in leds[::2]:
             self.assertEqual([option[0] for option in control["options"]],

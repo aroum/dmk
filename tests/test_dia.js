@@ -246,7 +246,7 @@ test("DIA uses Studio firmware layout for the shared VIA definition and backup i
         state.values.set("id_socd_enabled", 1);
         if (evalShowIf(meta.showIf) || controls(true).some(control => control.id === "id_dia_metadata"))
             throw Error("Studio metadata exposed as a setting");
-        const completionPage = () => controlPages().settings.find(({sub}) => sub.label === "Autocomplete");
+        const completionPage = () => controlPages().settings.find(({sub}) => sub.label === "Language Model");
         state.values.set("id_firmware_version", 1);
         if (completionPage()) throw Error("Autocomplete section shown in a regular build");
         state.values.set("id_firmware_version", 2);
@@ -1095,20 +1095,21 @@ test("DIA opens imported VIA JSON in demo mode and switches saved keyboards", as
         $("designDemo").onclick();
 
         const studioId = definitionId(studio);
-        const typingControls = () => controlPages().settings.find(({sub}) => sub.label === "Autocomplete")
+        const typingControls = () => controlPages().settings.find(({sub}) => sub.label === "Language Model")
             ?.sub.content.filter(isControlVisible).map((control) => binding(control).id) ?? [];
         const studioTyping = typingControls();
         state.values.set("id_firmware_version", 1);
         const stockTyping = typingControls();
         state.values.set("id_firmware_version", 2);
         const legacyTyping = typingControls();
+        state.values.set("id_firmware_version", 3);
         const selector = $("selBoardProfile");
         const studioDemo = {
             id: definitionId(state.def),
             layout: state.layoutOpt,
             status: $("connectionStatus").dataset.state,
             simulation: !$("btnSimTravel").hidden,
-            autocomplete: controlPages().settings.some(({sub}) => sub.label === "Autocomplete"),
+            autocomplete: controlPages().settings.some(({sub}) => sub.label === "Language Model"),
             selected: selector.children.find((option) => option.selected)?.value,
         };
         state.keymap.set("0:0,0", 42);
@@ -1137,7 +1138,7 @@ test("DIA opens imported VIA JSON in demo mode and switches saved keyboards", as
         preserved: true,
         disabled: true,
         protectedConnection: true,
-        studioTyping: ["id_studio_autocomplete"],
+        studioTyping: ["id_studio_autocomplete", "id_studio_autocorrect"],
         stockTyping: [],
         legacyTyping: ["id_studio_autocomplete"],
     });

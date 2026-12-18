@@ -323,6 +323,14 @@ jobs:
           - layout: jis
             defines: STUDIO_JIS
             target_suffix: _studio_jis
+          - layout: ansi-80-language-model
+            language_model: true
+            defines: STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL
+            target_suffix: _studio_clock_80mhz-studio_language_model
+          - layout: jis-80-language-model
+            language_model: true
+            defines: STUDIO_JIS,STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL
+            target_suffix: _studio_jis-studio_clock_80mhz-studio_language_model
     steps:
       - uses: actions/checkout@v7
       - name: Checkout TinyUSB dependencies
@@ -340,11 +348,18 @@ jobs:
           image="build/hhkb-studio/dmk_hhkb_studio_stm32l433${STUDIO_TARGET_SUFFIX}.main.bin"
           python3 keyboards/hhkb_studio/tools/firmup.py inspect "$image"
           cp "$image" "build/hhkb-studio/dmk-hhkb-studio-${STUDIO_LAYOUT}.main.bin"
+      - name: Include language model licenses
+        if: ${{ matrix.language_model }}
+        run: |
+          cp keyboards/hhkb_studio/platform/completion/LICENSE build/hhkb-studio/Halo-LICENSE.txt
+          cp keyboards/hhkb_studio/platform/completion/APACHE-2.0.txt build/hhkb-studio/model-LICENSE.txt
       - name: Upload Studio MAIN image
         uses: actions/upload-artifact@v7
         with:
           name: dmk-hhkb-studio-${{ matrix.layout }}
-          path: build/hhkb-studio/dmk-hhkb-studio-${{ matrix.layout }}.main.bin
+          path: |
+            build/hhkb-studio/dmk-hhkb-studio-${{ matrix.layout }}.main.bin
+            ${{ matrix.language_model && 'build/hhkb-studio/*-LICENSE.txt' || '' }}
           if-no-files-found: error
 
   build-hhkb-studio-desktop-flasher:
