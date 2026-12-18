@@ -20,7 +20,7 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 
 - **WebHID (`VID 0xCAFE`):** Connects to VIA (`0xFF60`) and optionally attaches the HID Debug Console (`0xFF31`).
 - **Load `via.json`:** Loads any VIA v3 definition file locally.
-- **Offline Demo Presets:** Built-in `Analog` and `Digital` presets allow testing tag-based UI filtering, keymap rendering, and animations without hardware attached.
+- **Offline Demo Presets:** Built-in `Analog` and `Digital` presets allow testing tag-based UI filtering, keymap rendering, and animations without hardware attached. To try an imported VIA v3 definition, select it in **Design** and click **Try selected keyboard in demo**. Switch keyboards using the selector in **Keymap**.
 
 ### 2. Keymap
 
@@ -92,12 +92,12 @@ is `midnight` (default), `graphite`, or `light`. The base supplies omitted
 colors and the light or dark color scheme. Use `#RGB` or `#RRGGBB` values
 and these color names:
 
-| Purpose | Color names |
-|---|---|
-| Background and surfaces | `bg`, `panel`, `panel-2`, `border` |
-| Text | `text`, `muted` |
-| Accents | `accent`, `accent-2`, `accent-text` |
-| Status | `warn`, `danger`, `ok` |
+| Purpose                 | Color names                         |
+| ----------------------- | ----------------------------------- |
+| Background and surfaces | `bg`, `panel`, `panel-2`, `border`  |
+| Text                    | `text`, `muted`                     |
+| Accents                 | `accent`, `accent-2`, `accent-text` |
+| Status                  | `warn`, `danger`, `ok`              |
 
 An imported theme is applied immediately and saved in the browser's local
 storage. Select it from the **Theme** list. Importing the same name replaces

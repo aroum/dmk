@@ -812,6 +812,7 @@
       <div class="ctrl-row"><span>Load Draft Definition</span><label class="btn">Load JSON<input id="fileVia" type="file" accept=".json,application/json"></label></div>
       <label class="ctrl-row">Use V2 definitions (preview)<span class="via-toggle"><input id="designV2" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       <label class="ctrl-row">Shown Keyboard Definition<select id="designDefinition"></select></label>
+      <div class="ctrl-row"><button id="designDemo">Try selected keyboard in demo</button></div>
       <label class="ctrl-row">Show Matrix<span class="via-toggle"><input id="designMatrix" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       <div class="ctrl-row"><span>Draft Definitions</span><span id="designCount"></span></div>
       <div id="designDrafts"></div>
@@ -1258,7 +1259,7 @@ const state = {
   layoutOpt: 0,
   displayLayout: "en-us",
   activeCat: "BASIC",
-  demoMode: "analog",
+  demoMode: null,
   layerCount: 4,
   activeLayer: 0,
   selectedKey: null, // { r, c }
@@ -1279,7 +1280,7 @@ let demoConsoleActive = false;
 let demoCalibrationActive = false;
 let demoSavedCalibrationKeys = 0;
 function isDemoProfile() {
-  return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def) && !definitionId(state.def);
+  return $("demoEnabled").checked && !state.viaDev?.opened && Boolean(state.def && state.demoMode);
 }
 function recordConsoleLine(line) {
   logConsole(line);
@@ -3396,19 +3397,19 @@ function renderStageSelectors() {
   selBoard.disabled = Boolean(state.viaDev?.opened);
   const profiles = [
     ...($("demoEnabled").checked ? [["analog", "HHKB ANALOG (EC)"], ["digital", "HHKB MECHANICAL"]] : []),
-    ...Object.entries(savedDefinitions()).filter(([id, def]) => id !== definitionId(state.def) && !def.diaPreviewV2)
+    ...Object.entries(savedDefinitions()).filter(([, def]) => !def.diaPreviewV2)
       .map(([id, def]) => [id, def.name])
   ];
-  if (state.def?.name && !profiles.some(([, n]) => n === state.def.name.toUpperCase())) {
-    profiles.unshift(["current", state.def.name.toUpperCase()]);
+  let selected = isDemoProfile() ? state.demoMode : definitionId(state.def);
+  if (state.def?.name && !profiles.some(([val]) => val === selected)) {
+    selected = "current";
+    profiles.unshift([selected, state.def.name.toUpperCase()]);
   }
   for (const [val, label] of profiles) {
     const o = document.createElement("option");
     o.value = val;
     o.textContent = label;
-    if ((val === "current") || (val === state.demoMode && !profiles.some(([v]) => v === "current"))) {
-      o.selected = true;
-    }
+    o.selected = val === selected;
     selBoard.appendChild(o);
   }
 
@@ -3476,9 +3477,16 @@ $("selDisplayLayout").onchange = () => {
 $("selBoardProfile").onchange = () => {
   const selBoard = $("selBoardProfile");
   if (state.viaDev?.opened || selBoard.value === "current") return;
+  if ($("demoEnabled").checked) {
+    loadDemo(selBoard.value);
+    return;
+  }
   const saved = savedDefinitions()[selBoard.value];
-  if (saved) { useDefinition(saved); rememberDefinition(saved); renderAll(); }
-  else loadDemo(selBoard.value === "analog");
+  if (saved && !saved.diaPreviewV2) {
+    useDefinition(saved);
+    rememberDefinition(saved);
+    renderAll();
+  }
 };
 $("selMacro").onchange = () => { $("txtMacro").value = state.macros[Number($("selMacro").value)] || ""; };
 
@@ -3593,7 +3601,7 @@ $("modComboForm").onsubmit = (event) => {
 };
 
 function isDmkKeymap() {
-  return isDemoProfile() || Number(state.def?.vendorId) === 0xCAFE ||
+  return (isDemoProfile() && !definitionId(state.def)) || Number(state.def?.vendorId) === 0xCAFE ||
     state.viaDev?.vendorId === 0xCAFE || !diaMetadata(state.def?.menus).next().done;
 }
 function dmkRejectsKeycode(code) {
@@ -4221,6 +4229,19 @@ function resetEditorState() {
   renderHoldTap(0);
 }
 function useDefinition(definition) {
+  if (state.demoMode) {
+    clearInterval(state.simTimer);
+    state.simTimer = null;
+    demoCalibrationActive = false;
+    demoSavedCalibrationKeys = 0;
+    state.calDone.clear();
+    if (demoConsoleActive) {
+      demoConsoleActive = false;
+      consoleRunning = false;
+      $("consoleStatus").textContent = "Stopped";
+    }
+    state.demoMode = null;
+  }
   state.def = definition;
   resetEditorState();
   state.layoutOpt = savedLayoutOption(definition);
@@ -4680,6 +4701,7 @@ function renderDesign() {
   }
   select.value = designSelected;
   select.disabled = !available.length;
+  $("designDemo").disabled = !designSelected || $("designV2").checked || Boolean(state.viaDev?.opened);
   $("designCount").textContent = String(all.length);
   for (const [id, definition] of all) {
     const row = document.createElement("div");
@@ -4697,6 +4719,7 @@ function renderDesign() {
         const nextLayoutOptions = savedLayoutOptions();
         delete nextLayoutOptions[id];
         localStorage.setItem(layoutOptionStorage, JSON.stringify(nextLayoutOptions));
+        renderStageSelectors();
         renderDesign();
       } catch (error) { designStatus(error.message, true); }
     };
@@ -4719,6 +4742,10 @@ function designStatus(message, error = false) {
   $("designStatus").dataset.error = String(error);
 }
 $("designDefinition").onchange = (event) => { designSelected = event.target.value; renderDesign(); };
+$("designDemo").onclick = () => {
+  if ($("designDemo").disabled) return;
+  startDemo(designSelected);
+};
 $("designV2").onchange = renderDesign;
 $("designMatrix").onchange = renderDesign;
 $("fileVia").onchange = async (event) => {
@@ -4734,7 +4761,9 @@ $("fileVia").onchange = async (event) => {
     designSelected = definitionId(definition) + (v2 ? ":v2" : "");
     renderDesign();
     const matches = !state.viaDev?.opened || definitionId(state.viaDev) === designSelected;
-    if (matches && !v2) {
+    if (matches && !v2 && isDemoProfile()) {
+      loadDemo(designSelected);
+    } else if (matches && !v2) {
       useDefinition(definition);
       if (state.viaDev?.opened)
         await syncDeviceState({includeLayerCount: true, includeCombos: true});
@@ -4809,11 +4838,10 @@ function updateTester() {
   $("kbdTravel").classList.toggle("is-analog", analog);
   $("travelInspector").hidden = !analog;
   $("testerTravelUnits").hidden = !analog;
-  $("btnSimTravel").hidden = !$("demoEnabled").checked || Boolean(state.viaDev?.opened) ||
-    !state.def || Boolean(definitionId(state.def));
+  $("btnSimTravel").hidden = !isDemoProfile();
   $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
   $("btnCalFinish").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("finish")?.item;
-  $("btnSimCal").hidden = !analog || !$("demoEnabled").checked || Boolean(state.viaDev?.opened);
+  $("btnSimCal").hidden = !analog || !isDemoProfile();
   $("btnToggleEcDiag").hidden = !analog || (snapshotDevice === state.viaDev && snapshotSupported === true);
   const stream = analog && testerStreamControl();
   $("btnToggleEcDiag").disabled = !state.conDev?.opened || !stream || state.conDev.vendorId !== state.viaDev?.vendorId ||
@@ -4980,23 +5008,18 @@ window.addEventListener("blur", () => {
   $("kbdTravel").querySelectorAll(".is-down").forEach((cap) => markTesterKey(cap, false));
 });
 
-// --- Built-in Demos (for testing DIA without hardware) ---
-function loadDemo(analog) {
+// --- Demos ---
+function loadDemo(profile) {
   if (state.viaDev?.opened || !$("demoEnabled").checked) return;
-  clearInterval(state.simTimer);
-  state.simTimer = null;
-  state.demoMode = analog ? "analog" : "digital";
-  demoCalibrationActive = false;
-  demoSavedCalibrationKeys = 0;
-  state.calDone.clear();
-  resetEditorState();
-  const definition = JSON.parse($("hhkbDemoDefinition").textContent);
-  if (analog) {
+  const builtin = profile === "analog" || profile === "digital";
+  const definition = builtin ? JSON.parse($("hhkbDemoDefinition").textContent) : savedDefinitions()[profile];
+  if (!definition || definition.diaPreviewV2) return;
+  if (profile === "analog") {
     delete definition.vendorId;
     delete definition.productId;
     definition.name += " (Demo)";
     definition.keycodes = [...(definition.keycodes || []), "mouse"];
-    state.def = definition;
+    useDefinition(definition);
     state.values.set("id_firmware_version", 2);
     state.values.set("id_ec_curve_enabled", 1);
     curveParameters.forEach(([id], i) => state.values.set(id, curveDefaults[i]));
@@ -5005,38 +5028,49 @@ function loadDemo(analog) {
     state.values.set("id_hhkb_press", 4);
     state.values.set("id_hhkb_rt_release", 4);
     state.values.set("id_hhkb_tapping_term", 18);
-  } else {
+  } else if (profile === "digital") {
     const {layouts, matrix} = definition;
-    state.def = {
+    useDefinition({
       name: "HHKB Mechanical (Demo)", layouts, matrix,
       keycodes: ["mouse", "rgb"],
       menus: [{label: "DMK Settings", content: [{label: "Timings", content: [
         {label: "Tapping Term [10, ms]", type: "range", options: [5, 50],
           content: ["id_hhkb_tapping_term", 0, 14]},
       ]}]}],
-    };
+    });
     state.values.set("id_hhkb_tapping_term", 18);
+  } else {
+    useDefinition(definition);
+    // Preview the optional Studio controls with the model-enabled firmware ID.
+    if (isStudio(definition)) state.values.set("id_firmware_version", 2);
   }
-  state.layoutOpt = savedLayoutOption(state.def);
+  state.demoMode = profile;
   state.macroCount = 16;
   state.layerCount = 4;
   state.comboCount = null;
   state.macros = Array(16).fill("");
-  $("btnSimTravel").textContent = analog ? "Simulate Travel" : "Simulate Keys";
-  parseMetaFromDef(state.def);
+  $("btnSimTravel").textContent = state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys";
+  testerSeen.clear();
+  $("testerHost").textContent = "";
   renderConsoleDevices();
   renderAll();
 }
 
 $("startDesign").onclick = () => switchTab("design");
 $("startConnect").onclick = () => connectWebHID().catch((error) => alert(error.message));
-$("startDemo").onclick = () => {
+function startDemo(profile) {
+  if (state.viaDev?.opened) return;
   $("demoEnabled").checked = true;
   $("demoEnabled").onchange();
-  loadDemo(true);
+  loadDemo(profile);
+  switchTab("keymap");
+}
+$("startDemo").onclick = () => {
+  const profile = definitionId(state.def);
+  startDemo(savedDefinitions()[profile] ? profile : "analog");
 };
-$("btnDemoAnalog").onclick = () => loadDemo(true);
-$("btnDemoDigital").onclick = () => loadDemo(false);
+$("btnDemoAnalog").onclick = () => loadDemo("analog");
+$("btnDemoDigital").onclick = () => loadDemo("digital");
 
 $("btnSimTravel").onclick = () => {
   if (state.simTimer) {
@@ -5233,11 +5267,9 @@ $("demoEnabled").onchange = () => {
   preference("demos", String(enabled));
   $("demoActions").hidden = !enabled;
   if (!enabled) {
-    if (demoConsoleActive) { demoConsoleActive = false; consoleRunning = false; $("consoleStatus").textContent = "Stopped"; }
-    clearInterval(state.simTimer);
-    state.simTimer = null;
+    if (state.demoMode)
+      useDefinition(definitionId(state.def) ? state.def : null);
     $("btnSimTravel").textContent = "Simulate Travel";
-    if (state.def && !definitionId(state.def) && !state.viaDev?.opened) useDefinition(null);
   }
   renderConsoleDevices();
   renderAll();

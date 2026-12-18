@@ -577,6 +577,7 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         delete state.def.vendorId;
         delete state.def.productId;
         $("demoEnabled").checked = true;
+        state.demoMode = "analog";
         $("tab-cal").hidden = false;
         $("kbdCal").querySelector = () => null;
         $("kbdCal").querySelectorAll = () => [{dataset: {rc: "0,0"}}];
@@ -1030,12 +1031,12 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
     const res = run(`(() => {
         document.getElementById("hhkbDemoDefinition").textContent = JSON.stringify(definition);
         document.getElementById("demoEnabled").checked = true;
-        loadDemo(true);
+        loadDemo("analog");
         const analogCalHidden = document.querySelectorAll ? document.getElementById("tab-cal").hidden : null;
         const analogSensing = state.board.sensing;
         const analogName = state.def.name;
 
-        loadDemo(true);
+        loadDemo("analog");
         document.getElementById("tab-travel").hidden = false;
         const fillEl = { style: {} };
         const pctEl = { textContent: "" };
@@ -1048,7 +1049,7 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
         handleConsoleLine("[ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82% DN");
         const testerText = document.getElementById("travelInspector").textContent;
 
-        loadDemo(false);
+        loadDemo("digital");
         const digitalSensing = state.board.sensing;
         const digitalName = state.def.name;
 
@@ -1068,6 +1069,78 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
     assert.match(out.digitalName, /Mechanical/);
     assert.equal(out.testerText, "R0 C3 · raw=1240 base=420 peak=1420 travel=82% · Pressed");
     assert.match(out.batExported, /\[BAT\] level=76% \(demo\)/);
+});
+
+test("DIA opens imported VIA JSON in demo mode and switches saved keyboards", async () => {
+    const studio = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_studio/via.json"), "utf8"));
+    const store = new Map();
+    const run = loadDia({
+        studio,
+        localStorage: {
+            getItem: (key) => store.get(key) ?? null,
+            setItem: (key, value) => store.set(key, String(value)),
+        },
+    });
+    const result = await run(`(async () => {
+        const upload = (def) => $("fileVia").onchange({
+            target: {files: [{name: def.name + ".json", text: async () => JSON.stringify(def)}]},
+        });
+        $("designV2").checked = false;
+        $("tab-travel").hidden = true;
+        $("tab-cal").hidden = true;
+        await upload(definition);
+        await upload(studio);
+        rememberLayoutOption(studio, 1);
+        const importedOffline = !isDemoProfile();
+        $("designDemo").onclick();
+
+        const studioId = definitionId(studio);
+        const typingControls = () => controlPages().settings.find(({sub}) => sub.label === "Autocomplete")
+            ?.sub.content.filter(isControlVisible).map((control) => binding(control).id) ?? [];
+        const studioTyping = typingControls();
+        state.values.set("id_firmware_version", 1);
+        const stockTyping = typingControls();
+        state.values.set("id_firmware_version", 2);
+        const legacyTyping = typingControls();
+        const selector = $("selBoardProfile");
+        const studioDemo = {
+            id: definitionId(state.def),
+            layout: state.layoutOpt,
+            status: $("connectionStatus").dataset.state,
+            simulation: !$("btnSimTravel").hidden,
+            autocomplete: controlPages().settings.some(({sub}) => sub.label === "Autocomplete"),
+            selected: selector.children.find((option) => option.selected)?.value,
+        };
+        state.keymap.set("0:0,0", 42);
+        selector.value = definitionId(definition);
+        selector.onchange();
+        const switched = isDemoProfile() && state.def.name === definition.name && !state.keymap.size;
+        const preserved = JSON.stringify(savedDefinitions()[studioId]) === JSON.stringify(studio);
+
+        $("demoEnabled").checked = false;
+        $("demoEnabled").onchange();
+        const disabled = !isDemoProfile() && $("connectionStatus").dataset.state === "disconnected";
+
+        connectMockKeyboard({}, () => { throw Error("Demo attempted a HID request"); });
+        renderAll();
+        $("designDemo").onclick();
+        const protectedConnection = selector.disabled && $("designDemo").disabled && !state.demoMode;
+        return JSON.stringify({
+            importedOffline, studioDemo, switched, preserved, disabled, protectedConnection,
+            studioTyping, stockTyping, legacyTyping,
+        });
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        importedOffline: true,
+        studioDemo: {id: "51966:16405", layout: 1, status: "demo", simulation: true, autocomplete: true, selected: "51966:16405"},
+        switched: true,
+        preserved: true,
+        disabled: true,
+        protectedConnection: true,
+        studioTyping: ["id_studio_autocomplete"],
+        stockTyping: [],
+        legacyTyping: ["id_studio_autocomplete"],
+    });
 });
 
 test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks device ID", async () => {
