@@ -65,13 +65,13 @@ The DMK row counts `dmk_core` and the built-in `platforms` with `python3 tools/c
 
 | Project                                                    | Language | SLOC   | Relative to DMK | Modularity |
 | :--------------------------------------------------------- | :------- | :----- | :-------------- | :--------- |
-| **DMK** (10,015 core + 2,912 platforms)                    | C        | 12,927 | 1× (100%)       | ✓          |
+| **DMK** (10,071 core + 2,912 platforms)                    | C        | 12,983 | 1× (100%)       | ✓          |
 | [KMK](https://github.com/KMKfw/kmk_firmware) (kmk)         | Python   | ~7.6K  | 0.6× (59%)      | ✓          |
-| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust     | ~10.8K | 0.8× (84%)      | ✗          |
-| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C        | ~24.5K | 1.9× (190%)     | ✓          |
-| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C        | ~33K   | 2.6× (255%)     | ✗          |
-| [RMK](https://github.com/HaoboGu/rmk)                      | Rust     | ~54K   | 4.2× (418%)     | ✗          |
-| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C        | ~76K   | 5.9× (588%)     | ✓          |
+| [JMK](https://github.com/JanLunge/jmk) (crates + firmware) | Rust     | ~10.8K | 0.8× (83%)      | ✗          |
+| [ZMK](https://github.com/zmkfirmware/zmk) (app)            | C        | ~24.5K | 1.9× (189%)     | ✓          |
+| [TMK](https://github.com/tmk/tmk_keyboard) (tmk\_core)     | C        | ~33K   | 2.5× (254%)     | ✗          |
+| [RMK](https://github.com/HaoboGu/rmk)                      | Rust     | ~54K   | 4.2× (416%)     | ✗          |
+| [QMK / Vial-QMK](https://github.com/vial-kb/vial-qmk)      | C        | ~76K   | 5.9× (585%)     | ✓          |
 
 ---
 
