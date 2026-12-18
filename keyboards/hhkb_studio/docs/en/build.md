@@ -30,19 +30,18 @@ The default system clock is 40 MHz. To build ANSI at 80 MHz:
 ./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ --build-dir build/hhkb-studio-80mhz
 ```
 
-The clock flag is independent of autocomplete. Pass `-d STUDIO_CLOCK_80MHZ,STUDIO_AUTOCOMPLETE` to enable both.
+The clock flag is independent of the language model.
 
-## Experimental English autocomplete
+## Optional English language model
 
-Build ANSI with `-d STUDIO_AUTOCOMPLETE`, or JIS with `-d STUDIO_JIS,STUDIO_AUTOCOMPLETE`. Use a separate build directory for each. The flag includes the model and exposes the toggle in VIA/DIA. See the [autocomplete settings](via.md#english-autocomplete-on-tab).
+Build the model version at 80 MHz in a separate directory for each layout:
 
-## Autocomplete licenses
+```sh
+./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL --build-dir build/hhkb-studio-ansi-80-language-model
+./build_all.sh -b hhkb_studio -d STUDIO_JIS,STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL --build-dir build/hhkb-studio-jis-80-language-model
+```
 
-- The inference engine is from [Halo](https://github.com/narasim-teja/halo/tree/197ccdf4cb75ca472892194ec503da7a52685701/makes_sense/firmware/engine) and uses the [Halo License](../../platform/completion/LICENSE), which supplements Apache 2.0.
-- The packed [keyboard-36kb model weights](https://huggingface.co/makes-sense/keyboard-36kb/tree/f0d393261beae7d8d9214c6830b83f1c7a862eb0/packed) use [Apache 2.0](../../platform/completion/APACHE-2.0.txt).
-- The DMK firmware adapter uses the repository's [MIT License](../../../../LICENSE).
-
-Include both the Halo License and the Apache 2.0 text when distributing an autocomplete-enabled firmware image.
+`STUDIO_LANGUAGE_MODEL` includes the model and dictionary. See the [Language Model guide](language-model.md) for both VIA/DIA switches, usage examples, upstream files, and licenses.
 
 ## Build Verification
 
@@ -70,6 +69,6 @@ Builds a self-contained flasher (PyInstaller bundles Python, hidapi and Tk, so e
 
 Open [Build Firmware](https://github.com/aroum/dmk/actions/workflows/build_test.yml), select a completed run, and download the **hhkb-studio-flasher-desktop** artifact for your OS. Extract the artifact, then extract its `.tar.gz` to retain the bundled files and executable permissions. Open `HHKB Studio Flasher.app` on macOS or launch the executable inside the `HHKB Studio Flasher` directory on Windows or Linux. Keep that directory intact.
 
-The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhkb-studio-jis** artifacts. Each contains a packaged `.main.bin` for its layout. The build uses open-source dependencies and needs no stock PFU firmware image.
+The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhkb-studio-jis** artifacts. Each contains a packaged `.main.bin` for its layout. The separate **dmk-hhkb-studio-ansi-80-language-model** and **dmk-hhkb-studio-jis-80-language-model** artifacts run at 80 MHz and include the model and its licenses. The build uses open-source dependencies and needs no stock PFU firmware image.
 
 Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published releases. For CI builds, download the firmware artifact matching your layout and the flasher artifact matching your OS separately.

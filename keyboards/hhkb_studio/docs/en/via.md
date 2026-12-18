@@ -22,15 +22,15 @@ The shared `via.json` declares Studio as a digital keyboard with mouse support t
 
 Use the remappable custom keycodes in VIA/Vial/DIA (`0x7E02`–`0x7E10`). Former hardcoded `Fn+Q` and `Fn+Control+number` shortcuts are not installed.
 
-| Keycode          | Code            | Action                                                                                   |
-| ---------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| **BLE 1–4**      | `0x7E02`–`0x7E05`| Select existing bond 1–4 (empty slot ignored)                                            |
-| **Pair 1–4**     | `0x7E06`–`0x7E09`| Start pairing in slot 1–4 (may replace existing bond)                                    |
-| **Show Battery** | `0x7E0A`        | Indicate battery status on RGB LEDs (`PA4–PA10`, `PA14`)                                 |
-| **Pair Last**    | `0x7E0D`        | Pair remembered profile                                                                  |
-| **Show Profile** | `0x7E0E`        | Indicate active profile on RGB LEDs (`PA4–PA10`, `PA14`)                                 |
-| **Next Profile** | `0x7E0F`        | Advance to next Bluetooth profile (`4` wraps to `1`)                                     |
-| **BT / USB**     | `0x7E10`        | Switch between remembered Bluetooth profile and USB                                      |
+| Keycode          | Code              | Action                                                   |
+| ---------------- | ----------------- | -------------------------------------------------------- |
+| **BLE 1–4**      | `0x7E02`–`0x7E05` | Select existing bond 1–4 (empty slot ignored)            |
+| **Pair 1–4**     | `0x7E06`–`0x7E09` | Start pairing in slot 1–4 (may replace existing bond)    |
+| **Show Battery** | `0x7E0A`          | Indicate battery status on RGB LEDs (`PA4–PA10`, `PA14`) |
+| **Pair Last**    | `0x7E0D`          | Pair remembered profile                                  |
+| **Show Profile** | `0x7E0E`          | Indicate active profile on RGB LEDs (`PA4–PA10`, `PA14`) |
+| **Next Profile** | `0x7E0F`          | Advance to next Bluetooth profile (`4` wraps to `1`)     |
+| **BT / USB**     | `0x7E10`          | Switch between remembered Bluetooth profile and USB      |
 
 Power off and sleep keycodes are reserved but not implemented because their nRF52 command bytes are not known.
 
@@ -40,7 +40,7 @@ Power off and sleep keycodes are reserved but not implemented because their nRF5
 
 - **Hold-Tap** provides Tapping Term, Permissive Hold, Tap Preferred and Quick Tap. Tapping Term defaults to 200 ms. Tapping Term, Permissive Hold and Quick Tap share the values in Vial **QMK Settings**.
 - **Grave Escape** controls the behavior of `KC_GESC`. Assign `KC_GESC` (`0x7C16`) in the keymap to use Grave Escape. Its settings choose the modifier to suppress in reports and which held modifiers force Escape.
-- **LED** selects the idle RGB indicator for Caps Lock, the default Fn layer (layer 1), an alternate base layer, or the Bluetooth profile. Caps Lock is the default. Pairing, connection and battery indications take priority.
+- **LED** configures a mode and color for each RGB LED. Use **Off**, **Debug heartbeat**, **Caps Lock**, **Non-base layers**, or **Default layer 2**. **Automatic** keeps the previous default mode. Pairing, passcode entry, profile and battery indications keep their existing colors, timing and priority.
 - **Bluetooth** selects a profile or starts pairing on a specific slot. Pairing can replace an existing bond. The status shows the connected BLE profile, USB output, or BLE disconnected.
 - **SOCD** resolves simultaneous W/S and A/D presses. It is off by default. Choose Last Input Priority, Absolute Priority, or Neutral, with an optional switch delay of up to 31 ms.
 - **Debug** shows the firmware version and actual scans per second. The interrupt-driven matrix can report zero while idle.
@@ -58,9 +58,9 @@ Pointer, gesture and power controls:
 
 Physical mouse buttons otherwise send left and right clicks; the pointing-stick press and each gesture-pad direction (4 pads × 2 directions = 8 virtual keys in rows 4–5 of `via.json` / `vial.json`) are injected as synthetic matrix keys and can be remapped to any keycode in VIA, DIA, or Vial. By default, the side gesture pads scroll vertically and the front pads scroll horizontally.
 
-### English autocomplete on Tab
+### English typing assistance
 
-Build with `STUDIO_AUTOCOMPLETE` to add **Studio → Autocomplete → English autocomplete on Tab** in VIA/DIA. It defaults to off and the setting is saved in DMK flash. With an English QWERTY host layout, type part of a word and press Tab to insert a ready suffix. Tab retains its normal behavior when the suggestion is unavailable or a modifier is active. The model runs locally and never sends text by itself.
+See [Language Model](language-model.md) for the two **Studio → Language Model** switches, supported input, and examples.
 
 ### Debug
 

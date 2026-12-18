@@ -30,19 +30,18 @@ git submodule update --init --recursive platforms/raspberrypi/pico-sdk
 ./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ --build-dir build/hhkb-studio-80mhz
 ```
 
-Флаг частоты не зависит от автодополнения. Передайте `-d STUDIO_CLOCK_80MHZ,STUDIO_AUTOCOMPLETE`, чтобы включить оба.
+Флаг частоты не зависит от языковой модели.
 
-## Экспериментальное автодополнение английского
+## Опциональная английская языковая модель
 
-Соберите ANSI с `-d STUDIO_AUTOCOMPLETE` или JIS с `-d STUDIO_JIS,STUDIO_AUTOCOMPLETE`. Используйте отдельный каталог сборки для каждого варианта. Флаг включает модель и добавляет переключатель в VIA/DIA. См. [настройки автодополнения](via.md#автодополнение-английского-по-tab).
+Соберите версию с моделью на 80 МГц в отдельном каталоге для каждой раскладки:
 
-## Лицензии автодополнения
+```sh
+./build_all.sh -b hhkb_studio -d STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL --build-dir build/hhkb-studio-ansi-80-language-model
+./build_all.sh -b hhkb_studio -d STUDIO_JIS,STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL --build-dir build/hhkb-studio-jis-80-language-model
+```
 
-- Движок инференса взят из [Halo](https://github.com/narasim-teja/halo/tree/197ccdf4cb75ca472892194ec503da7a52685701/makes_sense/firmware/engine) и использует [лицензию Halo](../../platform/completion/LICENSE), дополняющую Apache 2.0.
-- Упакованные [веса модели keyboard-36kb](https://huggingface.co/makes-sense/keyboard-36kb/tree/f0d393261beae7d8d9214c6830b83f1c7a862eb0/packed) распространяются под [Apache 2.0](../../platform/completion/APACHE-2.0.txt).
-- Адаптер прошивки DMK использует [лицензию MIT](../../../../LICENSE) репозитория.
-
-При распространении образа прошивки с включённым автодополнением включайте тексты лицензии Halo и Apache 2.0.
+`STUDIO_LANGUAGE_MODEL` добавляет модель и словарь. Оба переключателя VIA/DIA, примеры, ссылки на исходники и лицензии описаны в разделе [Языковая модель](language-model.md).
 
 ## Проверка сборки
 
@@ -70,6 +69,6 @@ keyboards/hhkb_studio/tools/build_flasher.sh
 
 Откройте [Build Firmware](https://github.com/aroum/dmk/actions/workflows/build_test.yml), выберите завершённый запуск и скачайте артефакт **hhkb-studio-flasher-desktop** для вашей ОС. Распакуйте артефакт, затем распакуйте `.tar.gz`, чтобы сохранить вложенные файлы и права на выполнение. На macOS откройте `HHKB Studio Flasher.app`, а на Windows или Linux запустите исполняемый файл внутри каталога `HHKB Studio Flasher`. Не перемещайте исполняемый файл из этого каталога.
 
-Тот же workflow собирает и проверяет артефакты **dmk-hhkb-studio-ansi** и **dmk-hhkb-studio-jis**. Каждый содержит упакованный `.main.bin` для своей раскладки. Сборка использует только открытые зависимости и не требует стокового образа прошивки PFU.
+Тот же workflow собирает и проверяет артефакты **dmk-hhkb-studio-ansi** и **dmk-hhkb-studio-jis**. Каждый содержит упакованный `.main.bin` для своей раскладки. Отдельные артефакты **dmk-hhkb-studio-ansi-80-language-model** и **dmk-hhkb-studio-jis-80-language-model** работают на 80 МГц и включают модель и её лицензии. Сборка использует только открытые зависимости и не требует стокового образа прошивки PFU.
 
 Готовые релизы публикуются на странице [GitHub Releases](https://github.com/aroum/dmk/releases). Для сборок CI скачивайте артефакт прошивки для вашей раскладки и артефакт прошивальщика для вашей ОС отдельно.
