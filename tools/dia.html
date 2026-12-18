@@ -647,11 +647,12 @@
   }
   #kbdTravel .keycap .pct:empty { display: none; }
 </style>
+<!-- site-head -->
 </head>
 <body>
 
-<header class="app-header">
-  <h1>DIA</h1>
+<header class="app-header site-header">
+  <!-- site-nav-start --><h1>DIA</h1><!-- site-nav-end -->
 <nav class="tabs" id="tabBar">
   <button data-tab="keymap" class="active">Keymap</button>
   <button data-tab="settings">Custom Controls</button>
@@ -664,6 +665,7 @@
   <button data-tab="preferences">Settings</button>
 </nav>
 <span id="connectionStatus" role="status" data-state="disconnected">Disconnected</span>
+<!-- site-actions -->
 </header>
 
 <dialog id="anyKeycodeDialog" class="dia-dialog" aria-labelledby="anyKeycodeTitle">

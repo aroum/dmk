@@ -258,10 +258,11 @@ test('i18n Dictionary Integrity & Language Switching', () => {
         assert.ok(en[k] && en[k].length > 0, `EN key "${k}" must not be empty`);
     });
 
-    sandbox.toggleLanguage();
     assert.strictEqual(sandbox.currentLanguage, 'en');
     sandbox.toggleLanguage();
     assert.strictEqual(sandbox.currentLanguage, 'ru');
+    sandbox.toggleLanguage();
+    assert.strictEqual(sandbox.currentLanguage, 'en');
 });
 
 test('Keycodes & Symbol Search Resolution', () => {
@@ -891,6 +892,7 @@ test('Split Pin Configuration & MCU Full-Duplex vs Half-Duplex', () => {
     assert.ok(configH.includes('#define SPLIT_TX_PIN PF0'));
 
     // Hardware UART validation checks
+    sandbox.toggleLanguage();
     sandbox.setMcu('milandr');
     sandbox.document.getElementById('splitUartMode').value = 'hardware';
     sandbox.document.getElementById('splitTxPin').value = 'PF5'; // Invalid

@@ -13,7 +13,7 @@ const ICONS = {
             redo: `<svg class="icon icon-stroke" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>`
         };
 
-        let currentLanguage = 'ru';
+        let currentLanguage = 'en';
         const I18N = {
             ru: {
                 themeLight: 'Светлая',
@@ -27,7 +27,6 @@ const ICONS = {
                 step4: 'Матрица',
                 step5: 'Раскладка',
                 step6: 'Экспорт',
-                btnDocs: 'Документация',
                 btnDownloadZip: 'Скачать ZIP репозиторий',
                 btnUndo: 'Отмена',
                 btnRedo: 'Повтор',
@@ -269,7 +268,6 @@ const ICONS = {
                 step4: 'Matrix',
                 step5: 'Layout',
                 step6: 'Export',
-                btnDocs: 'Docs',
                 btnDownloadZip: 'Download ZIP Repository',
                 btnUndo: 'Undo',
                 btnRedo: 'Redo',
