@@ -31,23 +31,23 @@ A lightweight, modern, and highly modular keyboard firmware designed for cross-p
 
 ### Advanced Layout & Keymap Features
 
-| Feature                   | Code / Macro                      | Description                                                                                          |
-| :------------------------ | :-------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Nested Layers**         | `K_TRNS`, `0..15`                 | Up to 16 active stacked layers with transparent fallback resolution                                  |
-| **Momentary Switch**      | `MO(layer)`, `L_0..L_15`          | Activates a layer while held down                                                                    |
-| **Layer Toggle**          | `TG(layer)`                       | Toggles a layer state on or off                                                                      |
-| **Default Layer**         | `DF(layer)`                       | Sets the persistent base/default layer                                                               |
-| **One-Shot (Sticky)**     | `OS(K_LSFT)`, `OS(layer)`         | Activates a modifier or layer for the next single keypress                                           |
-| **Hold-Tap**              | `HT(hold, tap)`                   | Sends one keycode on quick tap and another (or layer/mod) on hold                                    |
-| **Modified Key**          | `MK(mod, key)`                    | Sends a keycode combined with a modifier mask (e.g., `Shift + D`)                                    |
-| **Physical Chords**       | `my_chords[]`                     | Triggers custom macros/actions when multiple keys are pressed together                               |
-| **Multi-Step Macros**     | `M(index)`                        | Executes sequences of key-down, key-up, and precise millisecond delays                               |
-| **Layer & Language Sync** | `M(index)` + `TG(layer)`          | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
-| **Mouse Keys**            | `MS_UP`, `MS_BTN1`              | Full mouse cursor movement, button clicks, and scrolling from keys or modules                        |
-| **DirectInput Gamepad**   | `GP_A`, `GP_DPAD_UP`, `GP_BTN(n)`         | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules                         |
-| **USB MIDI**              | `MIDI_NOTE_C_4`, `MIDI_CHANNEL_1`, `MIDI_CHANNEL_UP`          | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching                             |
-| **Rotary Encoders**       | `ENCODER_PINS_A`, `ENCODER_PINS_B`, `encoder_keymap`                     | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions                   |
-| **Vial & VIA Support**    | `#define VIAL` / `#define VIA_V3` | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12)                 |
+| Feature                   | Code / Macro                                         | Description                                                                                          |
+| :------------------------ | :--------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Nested Layers**         | `K_TRNS`, `0..15`                                    | Up to 16 active stacked layers with transparent fallback resolution                                  |
+| **Momentary Switch**      | `MO(layer)`, `L_0..L_15`                             | Activates a layer while held down                                                                    |
+| **Layer Toggle**          | `TG(layer)`                                          | Toggles a layer state on or off                                                                      |
+| **Default Layer**         | `DF(layer)`                                          | Sets the persistent base/default layer                                                               |
+| **One-Shot (Sticky)**     | `OS(K_LSFT)`, `OS(layer)`                            | Activates a modifier or layer for the next single keypress                                           |
+| **Hold-Tap**              | `HT(hold, tap)`                                      | Sends one keycode on quick tap and another (or layer/mod) on hold                                    |
+| **Modified Key**          | `MK(mod, key)`                                       | Sends a keycode combined with a modifier mask (e.g., `Shift + D`)                                    |
+| **Physical Chords**       | `my_chords[]`                                        | Triggers custom macros/actions when multiple keys are pressed together                               |
+| **Multi-Step Macros**     | `M(index)`                                           | Executes sequences of key-down, key-up, and precise millisecond delays                               |
+| **Layer & Language Sync** | `M(index)` + `TG(layer)`                             | Macros can trigger OS language hotkeys (`Shift+Alt`) and toggle layers for separate language keymaps |
+| **Mouse Keys**            | `MS_UP`, `MS_BTN1`                                   | Full mouse cursor movement, button clicks, and scrolling from keys or modules                        |
+| **DirectInput Gamepad**   | `GP_A`, `GP_DPAD_UP`, `GP_BTN(n)`                    | 32 buttons, 8-directional D-Pad, and 6 analog axes mapped to keys or modules                         |
+| **USB MIDI**              | `MIDI_NOTE_C_4`, `MIDI_CHANNEL_1`, `MIDI_CHANNEL_UP` | Send MIDI notes, CC, and Pitch Bend over USB MIDI with channel switching                             |
+| **Rotary Encoders**       | `ENCODER_PINS_A`, `ENCODER_PINS_B`, `encoder_keymap` | Hardware rotary encoder support with per-layer clockwise/counter-clockwise actions                   |
+| **Vial & VIA Support**    | `#define VIAL` / `#define VIA_V3`                    | Real-time layout editing via Vial GUI (protocol 9) or VIA v3 Custom UI (protocol 12)                 |
 
 ---
 
