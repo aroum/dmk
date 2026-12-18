@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMK Docs</title>
+<!-- site-head -->
+<script src="../site/docs.js" defer></script>
+</head>
+<body class="site-page">
+<header class="site-header">
+  <!-- site-nav -->
+  <button class="docs-search-trigger" id="openSearch" type="button" aria-keyshortcuts="Meta+K Control+K">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+    <span>Search docs</span><kbd id="searchModifier">⌘</kbd><kbd>K</kbd>
+  </button>
+  <!-- site-actions -->
+</header>
+<main class="docs-layout">
+  <aside class="docs-sidebar">
+    <nav id="docsNav" aria-label="Documentation sections"></nav>
+  </aside>
+  <article id="docsArticle" class="docs-article"><p role="status">Loading documentation…</p></article>
+</main>
+<dialog id="docsSearch" class="docs-search" aria-labelledby="searchTitle">
+  <form method="dialog" class="docs-search-header">
+    <label id="searchTitle" for="searchQuery">Search documentation</label>
+    <button type="submit" class="site-icon" aria-label="Close search">×</button>
+  </form>
+  <input id="searchQuery" type="search" placeholder="Search by keyboard, title, or text" autocomplete="off">
+  <p id="searchStatus" role="status"></p>
+  <ul id="searchResults"></ul>
+</dialog>
+</body>
+</html>

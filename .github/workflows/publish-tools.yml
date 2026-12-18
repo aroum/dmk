@@ -1,0 +1,48 @@
+name: Publish DMK site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/dia.html'
+      - 'tools/editor/**'
+      - 'tools/site/**'
+      - 'tests/site/**'
+      - 'docs/**'
+      - 'keyboards/**/README*.md'
+      - 'keyboards/**/docs/**'
+      - 'keyboards/*/config.h'
+      - 'logo.png'
+      - '.github/workflows/publish-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - name: Build DMK site
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmk-site"
+          "$RUNNER_TEMP/dmk-site/bin/pip" install -r tools/site/requirements.txt
+          "$RUNNER_TEMP/dmk-site/bin/python" -m unittest discover -s tests/site
+          "$RUNNER_TEMP/dmk-site/bin/python" tools/site/build.py _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deployment
