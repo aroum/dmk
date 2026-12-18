@@ -17,7 +17,7 @@ class StudioBehaviorTests(unittest.TestCase):
         platform = studio / "platform"
         source = (platform / "studio_vial_storage.c").read_text()
         enums = source[source.index("enum {"):source.index("// Pointer/scroll speeds")]
-        handlers = source[source.index("static void save_setting("):
+        handlers = source[source.index("static bool update_setting("):
                           source.index("bool vial_platform_storage_load(")]
         harness = r'''
 #include <assert.h>
@@ -40,7 +40,7 @@ typedef uint32_t TickType_t;
 #define dmk_snprintf snprintf
 
 static struct {
-    struct { uint32_t settings_magic; uint16_t settings[35]; } data;
+    struct { uint32_t settings_magic; uint16_t settings[48]; } data;
 } vial_storage;
 static unsigned saves;
 static bool pairing;
@@ -98,6 +98,32 @@ int main(void) {
     assert(transfer(7, STUDIO_VIA_GESC_IGNORE, 3, 0) && studio_gesc_ignore() == 3);
     assert(transfer(7, STUDIO_VIA_LED_MODE, STUDIO_LED_MODE_BLE, 0));
     assert(studio_indicator_mode() == STUDIO_LED_MODE_BLE);
+    assert(transfer(8, STUDIO_VIA_LED_CUSTOM_COLOR, 0, 0) && response[3] == 0);
+    assert(transfer(8, STUDIO_VIA_LED_COLOR, 0, 0) && response[3] == 0 && response[4] == 255);
+    const unsigned saves_before_color = saves;
+    assert(transfer(7, STUDIO_VIA_LED_COLOR, 255, 255) && saves == saves_before_color + 1);
+    assert(transfer(7, STUDIO_VIA_LED_COLOR, 255, 255) && saves == saves_before_color + 1);
+    assert(transfer(7, STUDIO_VIA_LED_CUSTOM_COLOR, 1, 0));
+    assert(transfer(8, STUDIO_VIA_LED_CUSTOM_COLOR, 0, 0) && response[3] == 1);
+    assert(!transfer(7, STUDIO_VIA_LED_CUSTOM_COLOR, 2, 0));
+    assert(transfer(7, STUDIO_VIA_LED_CUSTOM_COLOR, 0, 0));
+    assert(transfer(8, STUDIO_VIA_LED_COLOR, 0, 0) && response[3] == 255 && response[4] == 255);
+
+    const uint8_t events[] = {STUDIO_LED_EVENT_CAPS, STUDIO_LED_EVENT_LAYER,
+                              STUDIO_LED_EVENT_DEFAULT_2, STUDIO_LED_EVENT_HEARTBEAT};
+    for (unsigned led = 0; led < 4; ++led) {
+        const uint8_t id = STUDIO_VIA_LED_FIRST + led * 2;
+        assert(transfer(8, id, 0, 0) && response[3] == STUDIO_LED_EVENT_AUTO);
+        assert(transfer(7, id, events[led], 0));
+        assert(transfer(7, id + 1, led * 31U, 255 - led));
+        assert(!transfer(7, id, 5, 0));
+    }
+    for (unsigned led = 0; led < 4; ++led) {
+        const uint8_t id = STUDIO_VIA_LED_FIRST + led * 2;
+        assert(transfer(8, id, 0, 0) && response[3] == events[led]);
+        assert(transfer(8, id + 1, 0, 0));
+        assert(response[3] == led * 31U && response[4] == 255 - led);
+    }
 
     assert(transfer(7, STUDIO_VIA_BT_PAIR, 2, 0) && pairing && profile == 2);
     assert(transfer(7, STUDIO_VIA_BT_PAIR, 0, 0) && profile == 2);
@@ -136,7 +162,13 @@ int main(void) {
                           "Power & Sleep", "Bluetooth", "SOCD", "Debug", "Reset & Recovery"])
         addresses = [tuple(control["content"][1:]) for group in groups for control in group["content"]]
         self.assertEqual(len(addresses), len(set(addresses)))
-        self.assertTrue({(0, index) for index in range(87, 108)}.issubset(addresses))
+        self.assertTrue({(0, index) for index in range(87, 108) if index != 96}.issubset(addresses))
+        self.assertTrue({(0, index) for index in range(110, 118)}.issubset(addresses))
+        leds = next(group["content"] for group in groups if group["label"] == "LED")
+        for control in leds[::2]:
+            self.assertEqual([option[0] for option in control["options"]],
+                             ["Automatic", "Off", "Debug heartbeat", "Caps Lock",
+                              "Non-base layers", "Default layer 2"])
 
 
     def test_shared_definition_has_disjoint_layout_variants(self):

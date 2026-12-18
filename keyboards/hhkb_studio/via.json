@@ -360,11 +360,11 @@
           "label": "LED",
           "content": [
             {
-              "label": "RGB indicator",
+              "label": "LED 1 event",
               "type": "dropdown",
               "options": [
                 [
-                  "Caps Lock",
+                  "Automatic",
                   0
                 ],
                 [
@@ -372,23 +372,172 @@
                   1
                 ],
                 [
-                  "Fn layer",
+                  "Debug heartbeat",
+                  10
+                ],
+                [
+                  "Caps Lock",
                   2
                 ],
                 [
-                  "Alternate base layer",
+                  "Non-base layers",
                   3
                 ],
                 [
-                  "Bluetooth profile",
+                  "Default layer 2",
                   4
                 ]
               ],
               "content": [
-                "id_studio_led_mode",
+                "id_studio_led_1_event",
                 0,
-                96
+                110
               ]
+            },
+            {
+              "label": "LED 1 event color",
+              "type": "color",
+              "content": [
+                "id_studio_led_1_color",
+                0,
+                111
+              ],
+              "showIf": "{id_studio_led_1_event} >= 2"
+            },
+            {
+              "label": "LED 2 event",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Automatic",
+                  0
+                ],
+                [
+                  "Off",
+                  1
+                ],
+                [
+                  "Debug heartbeat",
+                  10
+                ],
+                [
+                  "Caps Lock",
+                  2
+                ],
+                [
+                  "Non-base layers",
+                  3
+                ],
+                [
+                  "Default layer 2",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_led_2_event",
+                0,
+                112
+              ]
+            },
+            {
+              "label": "LED 2 event color",
+              "type": "color",
+              "content": [
+                "id_studio_led_2_color",
+                0,
+                113
+              ],
+              "showIf": "{id_studio_led_2_event} >= 2"
+            },
+            {
+              "label": "LED 3 event",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Automatic",
+                  0
+                ],
+                [
+                  "Off",
+                  1
+                ],
+                [
+                  "Debug heartbeat",
+                  10
+                ],
+                [
+                  "Caps Lock",
+                  2
+                ],
+                [
+                  "Non-base layers",
+                  3
+                ],
+                [
+                  "Default layer 2",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_led_3_event",
+                0,
+                114
+              ]
+            },
+            {
+              "label": "LED 3 event color",
+              "type": "color",
+              "content": [
+                "id_studio_led_3_color",
+                0,
+                115
+              ],
+              "showIf": "{id_studio_led_3_event} >= 2"
+            },
+            {
+              "label": "LED 4 event",
+              "type": "dropdown",
+              "options": [
+                [
+                  "Automatic",
+                  0
+                ],
+                [
+                  "Off",
+                  1
+                ],
+                [
+                  "Debug heartbeat",
+                  10
+                ],
+                [
+                  "Caps Lock",
+                  2
+                ],
+                [
+                  "Non-base layers",
+                  3
+                ],
+                [
+                  "Default layer 2",
+                  4
+                ]
+              ],
+              "content": [
+                "id_studio_led_4_event",
+                0,
+                116
+              ]
+            },
+            {
+              "label": "LED 4 event color",
+              "type": "color",
+              "content": [
+                "id_studio_led_4_color",
+                0,
+                117
+              ],
+              "showIf": "{id_studio_led_4_event} >= 2"
             }
           ]
         },

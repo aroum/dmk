@@ -5,11 +5,11 @@
 // the unified VIAL buffer there and expose the pointing-stick speed through the
 // VIAL custom-value protocol. This file is compiled only for hhkb_studio, so it
 // does not affect any other keyboard.
+#include "studio_behavior.h"
+#include "studio_dip.h"
 #include "studio_pointer.h"
 #include "studio_power.h"
 #include "studio_radio.h"
-#include "studio_dip.h"
-#include "studio_behavior.h"
 #ifdef STUDIO_AUTOCOMPLETE
 #include "studio_completion.h"
 #endif
@@ -17,8 +17,8 @@
 #include "hold_tap.h"
 #include "socd.h"
 
-#include "stm32l4xx.h"
 #include "FreeRTOS.h"
+#include "stm32l4xx.h"
 #include "task.h"
 #include "vial.h"
 
@@ -66,15 +66,22 @@ enum {
     STUDIO_VIA_MATRIX_RATE,
     STUDIO_VIA_SOCD_FIRST,
     STUDIO_VIA_AUTOCOMPLETE = STUDIO_VIA_SOCD_FIRST + 5,
+    STUDIO_VIA_LED_COLOR,
+    STUDIO_VIA_LED_CUSTOM_COLOR,
+    STUDIO_VIA_LED_FIRST,
+    STUDIO_VIA_LED_END = STUDIO_VIA_LED_FIRST + 8,
 };
 
 enum {
+    STUDIO_LED_HUE_SETTING = 0,
+    STUDIO_LED_SATURATION_SETTING = 1,
     STUDIO_TAP_PREFERRED_SETTING = 30,
     STUDIO_GESC_IGNORE_SETTING,
     STUDIO_GESC_OVERRIDES_SETTING,
     STUDIO_LED_MODE_SETTING,
     STUDIO_SOCD_SETTING,
     STUDIO_AUTOCOMPLETE_SETTING,
+    STUDIO_LED_FIRST_SETTING,
 };
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
@@ -107,7 +114,7 @@ enum {
 // at compile time so a settings save can never erase the app or overflow flash.
 _Static_assert((STUDIO_VIAL_STORAGE_ADDR - STUDIO_FLASH_BASE) % STUDIO_FLASH_PAGE_SIZE == 0,
                "Studio Vial storage address must be flash-page aligned");
-_Static_assert(STUDIO_STORAGE_PAGES * STUDIO_FLASH_PAGE_SIZE <= 0x08040000UL - STUDIO_VIAL_STORAGE_ADDR,
+_Static_assert(STUDIO_STORAGE_PAGES *STUDIO_FLASH_PAGE_SIZE <= 0x08040000UL - STUDIO_VIAL_STORAGE_ADDR,
                "Studio Vial storage exceeds the reserved flash region");
 
 static void flash_unlock(void) {
@@ -123,8 +130,7 @@ static void flash_wait(void) {
 }
 
 static void flash_clear_flags(void) {
-    FLASH->SR = FLASH_SR_EOP | FLASH_SR_PROGERR | FLASH_SR_SIZERR | FLASH_SR_PGAERR | FLASH_SR_PGSERR |
-                FLASH_SR_WRPERR;
+    FLASH->SR = FLASH_SR_EOP | FLASH_SR_PROGERR | FLASH_SR_SIZERR | FLASH_SR_PGAERR | FLASH_SR_PGSERR | FLASH_SR_WRPERR;
 }
 
 // Erase the DMK-owned settings pages at 0x0802F000. This never touches the
@@ -195,24 +201,34 @@ void vial_keyboard_eeprom_task(void) {
     }
 }
 
-static void save_setting(uint8_t slot, uint16_t value) {
+static bool update_setting(uint8_t slot, uint16_t value) {
     if (vial_storage.data.settings_magic != STUDIO_SETTINGS_MAGIC) {
         memset(vial_storage.data.settings, 0, sizeof(vial_storage.data.settings));
         vial_storage.data.settings_magic = STUDIO_SETTINGS_MAGIC;
     }
-    if (vial_storage.data.settings[slot] != value + 1U) {
-        vial_storage.data.settings[slot] = value + 1U;
+    if (vial_storage.data.settings[slot] == value + 1U)
+        return false;
+    vial_storage.data.settings[slot] = value + 1U;
+    return true;
+}
+
+static void save_setting(uint8_t slot, uint16_t value) {
+    if (update_setting(slot, value))
         vial_eeprom_save();
-    }
 }
 
 uint16_t hold_tap_config_value(uint8_t id) {
     switch (id) {
-    case 0: return vial_settings_value(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
-    case 1: return vial_settings_value(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
-    case 2: return vial_settings_value(STUDIO_TAP_PREFERRED_SETTING, 0);
-    case 3: return vial_settings_value(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
-    default: return 0;
+    case 0:
+        return vial_settings_value(VIAL_QS_TAPPING_TERM, TAPPING_TERM_DEFAULT);
+    case 1:
+        return vial_settings_value(VIAL_QS_PERMISSIVE_HOLD, DMK_PERMISSIVE_HOLD_ENABLED);
+    case 2:
+        return vial_settings_value(STUDIO_TAP_PREFERRED_SETTING, 0);
+    case 3:
+        return vial_settings_value(VIAL_QS_QUICK_TAP_TERM, QUICK_TAP_TERM);
+    default:
+        return 0;
     }
 }
 
@@ -226,6 +242,29 @@ uint8_t studio_gesc_overrides(void) {
 
 uint8_t studio_indicator_mode(void) {
     return vial_settings_value(STUDIO_LED_MODE_SETTING, STUDIO_LED_MODE_CAPS);
+}
+
+// The low byte is VIA hue. Bit 8 enables the custom idle color.
+#define STUDIO_LED_CUSTOM_COLOR (1U << 8)
+
+bool studio_indicator_color(uint8_t *hue, uint8_t *saturation) {
+    const uint16_t setting = vial_settings_value(STUDIO_LED_HUE_SETTING, 0);
+    *hue = (uint8_t)setting;
+    *saturation = vial_settings_value(STUDIO_LED_SATURATION_SETTING, 255);
+    return (setting & STUDIO_LED_CUSTOM_COLOR) != 0;
+}
+
+static bool indicator_event_valid(uint16_t event) {
+    return event <= STUDIO_LED_EVENT_DEFAULT_2 || event == STUDIO_LED_EVENT_HEARTBEAT;
+}
+
+// Append three settings per LED to preserve existing EEPROM offsets.
+uint8_t studio_indicator_event(unsigned led, uint8_t *hue, uint8_t *saturation) {
+    const unsigned slot = STUDIO_LED_FIRST_SETTING + 3U * led;
+    const uint16_t event = vial_settings_value(slot, STUDIO_LED_EVENT_AUTO);
+    *hue = vial_settings_value(slot + 1, 0);
+    *saturation = vial_settings_value(slot + 2, 255);
+    return indicator_event_valid(event) ? event : STUDIO_LED_EVENT_AUTO;
 }
 
 static TickType_t scan_window_start;
@@ -287,6 +326,32 @@ static bool studio_behavior_via(uint8_t const *request, uint8_t *response) {
         return true;
     }
 
+    if (id >= STUDIO_VIA_LED_FIRST && id < STUDIO_VIA_LED_END) {
+        const unsigned control = id - STUDIO_VIA_LED_FIRST;
+        const unsigned led = control / 2U;
+        const unsigned slot = STUDIO_LED_FIRST_SETTING + 3U * led;
+        uint8_t hue, saturation;
+        const uint8_t event = studio_indicator_event(led, &hue, &saturation);
+        if (control % 2U) {
+            if (get) {
+                response[3] = hue;
+                response[4] = saturation;
+            } else {
+                const bool hue_changed = update_setting(slot + 1, value);
+                const bool saturation_changed = update_setting(slot + 2, request[4]);
+                if (hue_changed || saturation_changed)
+                    vial_eeprom_save();
+            }
+        } else if (get) {
+            response[3] = event;
+        } else if (indicator_event_valid(value)) {
+            save_setting(slot, value);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     switch (id) {
     case STUDIO_VIA_LED_MODE:
         if (get)
@@ -296,6 +361,30 @@ static bool studio_behavior_via(uint8_t const *request, uint8_t *response) {
         else
             return false;
         return true;
+    case STUDIO_VIA_LED_COLOR:
+    case STUDIO_VIA_LED_CUSTOM_COLOR: {
+        uint8_t hue, saturation;
+        const bool enabled = studio_indicator_color(&hue, &saturation);
+        if (id == STUDIO_VIA_LED_COLOR) {
+            if (get) {
+                response[3] = hue;
+                response[4] = saturation;
+            } else {
+                const bool hue_changed =
+                    update_setting(STUDIO_LED_HUE_SETTING, value | (enabled ? STUDIO_LED_CUSTOM_COLOR : 0));
+                const bool saturation_changed = update_setting(STUDIO_LED_SATURATION_SETTING, request[4]);
+                if (hue_changed || saturation_changed)
+                    vial_eeprom_save();
+            }
+        } else if (get) {
+            response[3] = enabled;
+        } else if (value <= 1) {
+            save_setting(STUDIO_LED_HUE_SETTING, hue | (value ? STUDIO_LED_CUSTOM_COLOR : 0));
+        } else {
+            return false;
+        }
+        return true;
+    }
     case STUDIO_VIA_BT_PROFILE:
     case STUDIO_VIA_BT_PAIR:
         if (get) {
@@ -344,15 +433,22 @@ bool vial_platform_storage_load(void) {
     studio_completion_set_enabled(vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1);
 #endif
     studio_pointer_set_speed(vial_settings_value(STUDIO_POINTER_SPEED_SETTING, STUDIO_POINTER_SPEED_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X, vial_settings_value(STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y, vial_settings_value(STUDIO_STICK_Y_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, vial_settings_value(STUDIO_SLIDER_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, vial_settings_value(STUDIO_SLIDER_RIGHT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_LEFT, vial_settings_value(STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
-    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_BOTTOM_RIGHT, vial_settings_value(STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
-    studio_pointer_set_scroll_speed(
-        vial_settings_value(STUDIO_SCROLL_X_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT),
-        vial_settings_value(STUDIO_SCROLL_Y_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_X,
+                                vial_settings_value(STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_STICK_Y,
+                                vial_settings_value(STUDIO_STICK_Y_DEADZONE_SETTING, STUDIO_STICK_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_LEFT, vial_settings_value(STUDIO_SLIDER_LEFT_DEADZONE_SETTING,
+                                                                           STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(STUDIO_DZ_SLIDER_RIGHT, vial_settings_value(STUDIO_SLIDER_RIGHT_DEADZONE_SETTING,
+                                                                            STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(
+        STUDIO_DZ_SLIDER_BOTTOM_LEFT,
+        vial_settings_value(STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_deadzone(
+        STUDIO_DZ_SLIDER_BOTTOM_RIGHT,
+        vial_settings_value(STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING, STUDIO_SLIDER_DEADZONE_DEFAULT));
+    studio_pointer_set_scroll_speed(vial_settings_value(STUDIO_SCROLL_X_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT),
+                                    vial_settings_value(STUDIO_SCROLL_Y_SPEED_SETTING, STUDIO_SCROLL_SPEED_DEFAULT));
 #endif
     return true;
 }
@@ -391,11 +487,12 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return op == 0x08 || request[3] == 0;
 #endif
     }
-    if (id >= STUDIO_VIA_TAPPING_TERM && id < STUDIO_VIA_AUTOCOMPLETE)
+    if (id >= STUDIO_VIA_TAPPING_TERM && id < STUDIO_VIA_LED_END)
         return studio_behavior_via(request, response);
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     if (id == 72) {
-        if (op != 0x08) return false; // Strictly GET-only
+        if (op != 0x08)
+            return false; // Strictly GET-only
         studio_radio_diagnostics(request, response);
         return true;
     }
@@ -545,12 +642,18 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
     }
 
     if (id >= STUDIO_VIAL_STICK_X_DEADZONE_ID && id <= STUDIO_VIAL_SLIDER_BOTTOM_RIGHT_DEADZONE_ID) {
-        static const uint8_t dz_axis[6] = {STUDIO_DZ_STICK_X, STUDIO_DZ_STICK_Y,
-                                            STUDIO_DZ_SLIDER_LEFT, STUDIO_DZ_SLIDER_RIGHT,
-                                            STUDIO_DZ_SLIDER_BOTTOM_LEFT, STUDIO_DZ_SLIDER_BOTTOM_RIGHT};
-        static const uint8_t dz_setting[6] = {STUDIO_STICK_X_DEADZONE_SETTING, STUDIO_STICK_Y_DEADZONE_SETTING,
-                                               STUDIO_SLIDER_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_RIGHT_DEADZONE_SETTING,
-                                               STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING, STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING};
+        static const uint8_t dz_axis[6] = {STUDIO_DZ_STICK_X,
+                                           STUDIO_DZ_STICK_Y,
+                                           STUDIO_DZ_SLIDER_LEFT,
+                                           STUDIO_DZ_SLIDER_RIGHT,
+                                           STUDIO_DZ_SLIDER_BOTTOM_LEFT,
+                                           STUDIO_DZ_SLIDER_BOTTOM_RIGHT};
+        static const uint8_t dz_setting[6] = {STUDIO_STICK_X_DEADZONE_SETTING,
+                                              STUDIO_STICK_Y_DEADZONE_SETTING,
+                                              STUDIO_SLIDER_LEFT_DEADZONE_SETTING,
+                                              STUDIO_SLIDER_RIGHT_DEADZONE_SETTING,
+                                              STUDIO_SLIDER_BOTTOM_LEFT_DEADZONE_SETTING,
+                                              STUDIO_SLIDER_BOTTOM_RIGHT_DEADZONE_SETTING};
         const uint8_t i = id - STUDIO_VIAL_STICK_X_DEADZONE_ID;
         if (op == 0x08) {
             response[3] = (uint8_t)studio_pointer_get_deadzone(dz_axis[i]);

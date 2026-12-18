@@ -7,6 +7,7 @@
 // (a cleared pin is "on"); the rail is push-pull (HIGH = on). See
 // docs/en/hw.md and the Larandar led-protocol.md for the electrical contract.
 enum {
+    STUDIO_LED_COUNT = 4,
     STUDIO_LED_1 = 1U << 0,
     STUDIO_LED_2 = 1U << 1,
     STUDIO_LED_3 = 1U << 2,
@@ -27,6 +28,8 @@ void studio_led_init(void);
 // (RGB mask) at full brightness. A zero led_mask turns every LED off and drops
 // the rail.
 void studio_led_set(uint8_t led_mask, uint8_t color_mask);
+// Each entry is 0xRRGGBB. Zero turns the corresponding LED off.
+void studio_led_set_frame(const uint32_t colors[STUDIO_LED_COUNT]);
 
 // Dimmed mask: same as studio_led_set, but the active color channels are driven
 // at `brightness` (0 = off, 255 = full) instead of full on.

@@ -4,6 +4,8 @@
 #include "hal_gpio.h"
 #include "stm32l4xx.h"
 
+#include <stdbool.h>
+
 // PA4..PA7 select LED 1..4, PA8..PA10 are R/G/B, PA14 is the rail gate.
 #define LED_SELECT_MASK (0x0FUL << 4)
 #define LED_COLOR_MASK (0x07UL << 8)
@@ -27,7 +29,7 @@ static void tim1_pwm_init(void) {
     RCC->APB2ENR |= RCC_APB2ENR_TIM1EN;
     (void)RCC->APB2ENR;
 
-    TIM1->CR1 = 0;
+    TIM1->CR1 = TIM_CR1_URS;
     TIM1->PSC = STUDIO_LED_PWM_PRESCALER;
     TIM1->ARR = STUDIO_LED_PWM_RELOAD;
     TIM1->CCR1 = 0;
@@ -35,18 +37,17 @@ static void tim1_pwm_init(void) {
     TIM1->CCR3 = 0;
 
     // PWM mode 1 on channels 1..3.
-    TIM1->CCMR1 = (6UL << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE |
-                  (6UL << TIM_CCMR1_OC2M_Pos) | TIM_CCMR1_OC2PE;
+    TIM1->CCMR1 = (6UL << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE | (6UL << TIM_CCMR1_OC2M_Pos) | TIM_CCMR1_OC2PE;
     TIM1->CCMR2 = (6UL << TIM_CCMR2_OC3M_Pos) | TIM_CCMR2_OC3PE;
 
     // Enable CH1..CH3 with active-low polarity so an open-drain LOW = LED on.
-    TIM1->CCER = TIM_CCER_CC1E | TIM_CCER_CC1P |
-                 TIM_CCER_CC2E | TIM_CCER_CC2P |
-                 TIM_CCER_CC3E | TIM_CCER_CC3P;
+    TIM1->CCER = TIM_CCER_CC1E | TIM_CCER_CC1P | TIM_CCER_CC2E | TIM_CCER_CC2P | TIM_CCER_CC3E | TIM_CCER_CC3P;
 
     TIM1->BDTR = TIM_BDTR_MOE;
     TIM1->EGR = TIM_EGR_UG;
-    TIM1->CR1 = TIM_CR1_CEN;
+    TIM1->CR1 |= TIM_CR1_CEN;
+    NVIC_SetPriority(TIM1_UP_TIM16_IRQn, 7);
+    NVIC_EnableIRQ(TIM1_UP_TIM16_IRQn);
 }
 
 void studio_led_init(void) {
@@ -73,28 +74,80 @@ void studio_led_init(void) {
     tim1_pwm_init();
 }
 
-void studio_led_set_brightness(uint8_t led_mask, uint8_t color_mask, uint8_t brightness) {
-    uint32_t select_bits = 0;
-    for (unsigned i = 0; i < 4; ++i) {
-        if (led_mask & (1U << i))
-            select_bits |= 1UL << (4 + i);
-    }
+static uint32_t scan_colors[STUDIO_LED_COUNT];
+static unsigned scan_led;
 
-    if (!led_mask) {
-        // Turn every LED off: release selects, zero PWM, drop the rail.
-        GPIOA->BSRR = LED_SELECT_MASK;
-        TIM1->CCR1 = TIM1->CCR2 = TIM1->CCR3 = 0;
+static void drive_leds(uint8_t mask, uint32_t rgb) {
+    GPIOA->BSRR = LED_SELECT_MASK;
+    TIM1->CCR1 = (rgb >> 16) & 0xFF;
+    TIM1->CCR2 = (rgb >> 8) & 0xFF;
+    TIM1->CCR3 = rgb & 0xFF;
+    if (mask) {
+        // Load the new PWM values with all selects released. URS keeps this
+        // update from generating a second timer interrupt.
+        TIM1->EGR = TIM_EGR_UG;
+        GPIOA->BSRR = LED_RAIL;
+        GPIOA->BSRR = (uint32_t)mask << (4 + 16);
+    } else {
         GPIOA->BSRR = LED_RAIL << 16;
+    }
+}
+
+void TIM1_UP_TIM16_IRQHandler(void) {
+    TIM1->SR = 0;
+    if (!(TIM1->DIER & TIM_DIER_UIE))
+        return;
+    // Blank the selects before changing the common R/G/B lines.
+    for (unsigned i = 0; i < STUDIO_LED_COUNT; ++i) {
+        scan_led = (scan_led + 1U) % STUDIO_LED_COUNT;
+        if (scan_colors[scan_led]) {
+            drive_leds(1U << scan_led, scan_colors[scan_led]);
+            break;
+        }
+    }
+}
+
+static void show_static(uint8_t mask, uint32_t rgb) {
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    TIM1->DIER = 0;
+    drive_leds(mask, rgb);
+    __set_PRIMASK(primask);
+}
+
+void studio_led_set_frame(const uint32_t colors[STUDIO_LED_COUNT]) {
+    uint8_t mask = 0;
+    uint32_t rgb = 0;
+    bool multiplex = false;
+    for (unsigned led = 0; led < STUDIO_LED_COUNT; ++led) {
+        if (colors[led]) {
+            multiplex |= rgb && rgb != colors[led];
+            rgb = colors[led];
+            mask |= 1U << led;
+        }
+    }
+    if (!multiplex) {
+        show_static(mask, rgb);
         return;
     }
 
-    GPIOA->BSRR = LED_RAIL;             // Rail on first.
-    GPIOA->BSRR = LED_SELECT_MASK;      // Release all selects.
-    GPIOA->BSRR = select_bits << 16;    // Drive the requested selects low.
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    for (unsigned led = 0; led < STUDIO_LED_COUNT; ++led)
+        scan_colors[led] = colors[led];
+    if (!(TIM1->DIER & TIM_DIER_UIE)) {
+        GPIOA->BSRR = LED_SELECT_MASK;
+        TIM1->SR = 0;
+        TIM1->DIER = TIM_DIER_UIE;
+    }
+    __set_PRIMASK(primask);
+}
 
-    TIM1->CCR1 = (color_mask & STUDIO_LED_RED) ? brightness : 0;
-    TIM1->CCR2 = (color_mask & STUDIO_LED_GREEN) ? brightness : 0;
-    TIM1->CCR3 = (color_mask & STUDIO_LED_BLUE) ? brightness : 0;
+void studio_led_set_brightness(uint8_t led_mask, uint8_t color_mask, uint8_t brightness) {
+    const uint32_t red = (color_mask & STUDIO_LED_RED) ? brightness : 0;
+    const uint32_t green = (color_mask & STUDIO_LED_GREEN) ? brightness : 0;
+    const uint32_t blue = (color_mask & STUDIO_LED_BLUE) ? brightness : 0;
+    show_static(led_mask, (red << 16) | (green << 8) | blue);
 }
 
 void studio_led_set(uint8_t led_mask, uint8_t color_mask) {

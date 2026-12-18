@@ -1,8 +1,8 @@
 #include "studio_radio.h"
 
-#include "studio_led.h"
-#include "studio_behavior.h"
 #include "layers.h"
+#include "studio_behavior.h"
+#include "studio_led.h"
 #include "studio_power.h"
 
 #include <string.h>
@@ -21,7 +21,7 @@
 #define SLOT_PAIR_LAST 7
 #define PROFILE_DISPLAY_MS 3000U
 #define BATTERY_DISPLAY_MS 4000U
-#define STUDIO_FLASH_PERIOD_MS 400U // 200 ms on, 200 ms off.
+#define STUDIO_FLASH_PERIOD_MS 400U  // 200 ms on, 200 ms off.
 #define STUDIO_BREATH_PERIOD_MS 750U // One breathing cycle (fade in + fade out).
 #define PAIRING_DISPLAY_MS 30000U
 // macOS delays Caps Lock activation (off->on) by 75 ms (kCapsLockDelayMS in
@@ -52,7 +52,9 @@ static QueueHandle_t reports, controls;
 static TaskHandle_t radio_worker;
 static bool route_to_radio, resync_pending;
 static radio_report_t current[] = {
-    {.type = 1, .size = 8}, {.type = 2, .size = 5}, {.type = 3, .size = 2},
+    {.type = 1, .size = 8},
+    {.type = 2, .size = 5},
+    {.type = 3, .size = 2},
 };
 
 static bool radio_present, battery_requested;
@@ -71,18 +73,21 @@ static volatile uint8_t selected_slot = 0xff; // 0-3 = last selected slot, 0xff 
 // Opt-in diagnostic build: only control/status metadata, never typed keys,
 // passkey digits, host addresses or bond secrets. GET does not change state.
 #ifdef STUDIO_RADIO_DIAGNOSTICS
-typedef struct { uint32_t tick; uint8_t kind, a, b, c; } radio_event_t;
+typedef struct {
+    uint32_t tick;
+    uint8_t kind, a, b, c;
+} radio_event_t;
 static radio_event_t radio_events[64];
 static uint32_t radio_event_total, radio_mask_tick;
 static uint8_t radio_last_status = 0xff;
 static void radio_trace(uint8_t kind, uint8_t a, uint8_t b, uint8_t c) {
     taskENTER_CRITICAL();
-    radio_events[radio_event_total++ % 64U] =
-        (radio_event_t){xTaskGetTickCount(), kind, a, b, c};
+    radio_events[radio_event_total++ % 64U] = (radio_event_t){xTaskGetTickCount(), kind, a, b, c};
     taskEXIT_CRITICAL();
 }
 static void trace_u32(uint8_t *p, uint32_t value) {
-    for (unsigned i = 0; i < 4; ++i) p[i] = (uint8_t)(value >> (8U * i));
+    for (unsigned i = 0; i < 4; ++i)
+        p[i] = (uint8_t)(value >> (8U * i));
 }
 #else
 #define radio_trace(...) ((void)0)
@@ -127,16 +132,16 @@ static uint8_t current_slot(void) {
 #ifdef STUDIO_RADIO_DIAGNOSTICS
 void studio_radio_diagnostics(const uint8_t *request, uint8_t *response) {
     const uint8_t page = request[3];
-    const uint32_t seq = (uint32_t)request[4] | ((uint32_t)request[5] << 8) |
-        ((uint32_t)request[6] << 16) | ((uint32_t)request[7] << 24);
+    const uint32_t seq = (uint32_t)request[4] | ((uint32_t)request[5] << 8) | ((uint32_t)request[6] << 16) |
+                         ((uint32_t)request[7] << 24);
     memset(response + 3, 0, 29);
     response[3] = 1; // Protocol version
     response[4] = page;
     taskENTER_CRITICAL();
     if (!page) {
-        response[5] = radio_present | (radio_connected << 1) | (radio_advertising << 2) |
-            (radio_passcode << 3) | (pairing_requested << 4) | (studio_radio_usb_enabled() << 5) |
-            (paired_slots_known << 6) | (paired_slots_refresh << 7);
+        response[5] = radio_present | (radio_connected << 1) | (radio_advertising << 2) | (radio_passcode << 3) |
+                      (pairing_requested << 4) | (studio_radio_usb_enabled() << 5) | (paired_slots_known << 6) |
+                      (paired_slots_refresh << 7);
         response[6] = paired_slots;
         response[7] = current_slot() + 1U;
         response[8] = profile_request.slot;
@@ -152,13 +157,16 @@ void studio_radio_diagnostics(const uint8_t *request, uint8_t *response) {
         trace_u32(response + 6, seq);
         trace_u32(response + 18, radio_event_total);
         if (seq && seq <= radio_event_total) {
-            if (radio_event_total - seq >= 64U) response[5] = 2; // overwritten
+            if (radio_event_total - seq >= 64U)
+                response[5] = 2; // overwritten
             else {
                 response[5] = 1;
                 const radio_event_t event = radio_events[(seq - 1U) % 64U];
                 trace_u32(response + 10, event.tick);
-                response[14] = event.kind; response[15] = event.a;
-                response[16] = event.b; response[17] = event.c;
+                response[14] = event.kind;
+                response[15] = event.a;
+                response[16] = event.b;
+                response[17] = event.c;
             }
         }
     }
@@ -193,8 +201,8 @@ static void handle_control(uint16_t key) {
         SELECT_FIRST = 0x7E02,
         PAIR_FIRST = 0x7E06,
         SHOW_BATTERY = 0x7E0A,
-        POWER = 0x7E0B,      // Reserved: power off is not implemented.
-        SLEEP = 0x7E0C,      // Battery weak sleep (STUDIO_DEEP_SLEEP).
+        POWER = 0x7E0B, // Reserved: power off is not implemented.
+        SLEEP = 0x7E0C, // Battery weak sleep (STUDIO_DEEP_SLEEP).
         PAIR_LAST = 0x7E0D,
         SHOW_PROFILE = 0x7E0E,
         CYCLE = 0x7E0F,
@@ -314,8 +322,7 @@ static void on_key_sent(uint16_t keycode, bool pressed) {
     }
 }
 
-DMK_HOOK_SUBSCRIBER(studio_radio_profile_hooks, .process_key = process_profile_key,
-                    .key_sent = on_key_sent);
+DMK_HOOK_SUBSCRIBER(studio_radio_profile_hooks, .process_key = process_profile_key, .key_sent = on_key_sent);
 
 // Host LED report (USB SET_REPORT): the authoritative Caps Lock state.
 static void on_hid_led_change(uint8_t leds) {
@@ -357,8 +364,7 @@ static void uart_write(uint8_t value) {
 static void write_report(const radio_report_t *report) {
     if (report->type == RADIO_COMMAND && report->size >= 2 &&
         (report->payload[0] == 1 || (report->payload[0] == 6 && report->payload[1] == 5)))
-        radio_trace(2, report->payload[0], report->payload[1],
-                    report->size >= 3 ? report->payload[2] : 0);
+        radio_trace(2, report->payload[0], report->payload[1], report->size >= 3 ? report->payload[2] : 0);
     uart_write(0xFD);
     uart_write(report->size + 1U);
     uart_write(report->type);
@@ -406,8 +412,8 @@ static void cancel_radio_sleep(void) {
     studio_power_activity();
     // Keep current selection (including an empty slot); only ordinary Select
     // may reconnect it, never Pair. Later queued explicit controls take priority.
-    if (!studio_radio_usb_enabled() && !profile_request.slot && !pairing_requested &&
-        !radio_connected && !radio_advertising)
+    if (!studio_radio_usb_enabled() && !profile_request.slot && !pairing_requested && !radio_connected &&
+        !radio_advertising)
         request_profile((uint8_t)(current_slot() + 1U), false);
     radio_trace(6, RADIO_AWAKE, current_slot(), 0);
 }
@@ -420,8 +426,7 @@ static bool service_radio_sleep(TickType_t now) {
     if (radio_sleep_state == RADIO_AWAKE) {
         // Finish discovery/control/pairing first. A held key is rejected by the
         // power policy, so released reports can safely precede disconnection.
-        if (!radio_present || !paired_slots_known || profile_request.slot ||
-            pairing_requested || radio_passcode)
+        if (!radio_present || !paired_slots_known || profile_request.slot || pairing_requested || radio_passcode)
             return false;
         stop_radio(); // Existing stock cmd 1/sub 6: no bond erasure.
         profile_display_until = battery_display_until = pairing_until = 0;
@@ -430,8 +435,7 @@ static bool service_radio_sleep(TickType_t now) {
         studio_power_radio_asleep(false);
         radio_trace(6, RADIO_SLEEP_SETTLING, current_slot(), 0);
     }
-    if (radio_sleep_state == RADIO_SLEEP_SETTLING &&
-        now - radio_sleep_started >= pdMS_TO_TICKS(350)) {
+    if (radio_sleep_state == RADIO_SLEEP_SETTLING && now - radio_sleep_started >= pdMS_TO_TICKS(350)) {
         // Same settling interval as Studio profile switching, with the UART
         // receiver and scheduler live throughout. Do not trust our locally
         // cleared connected flag as an acknowledgement from the Nordic.
@@ -465,7 +469,8 @@ static void query_paired_slots(void) {
 
 static void send_battery(uint16_t centivolts) {
     const radio_report_t report = {
-        .type = RADIO_COMMAND, .size = 4,
+        .type = RADIO_COMMAND,
+        .size = 4,
         .payload = {6, 6, (uint8_t)(centivolts >> 8), (uint8_t)centivolts},
     };
     write_report(&report);
@@ -496,7 +501,8 @@ static void process_reply(const studio_radio_parser_t *parser) {
     radio_trace(3, body[2], body[2] == 5 ? body[3] : 0, 0);
 #ifdef STUDIO_RADIO_DIAGNOSTICS
     radio_last_status = body[2];
-    if (body[2] == 5) radio_mask_tick = xTaskGetTickCount();
+    if (body[2] == 5)
+        radio_mask_tick = xTaskGetTickCount();
 #endif
     switch (body[2]) {
     case 0: // Fast advertising
@@ -553,8 +559,7 @@ static void drain_rx(void) {
         const radio_byte_t sample = rx[rx_tail++];
         taskEXIT_CRITICAL();
 
-        if (sample.generation != previous.generation ||
-            sample.cycle - previous.cycle > configCPU_CLOCK_HZ / 200U)
+        if (sample.generation != previous.generation || sample.cycle - previous.cycle > configCPU_CLOCK_HZ / 200U)
             parser = (studio_radio_parser_t){0};
         previous = sample;
         if (studio_radio_parse(&parser, sample.value))
@@ -581,8 +586,7 @@ bool studio_radio_hid(uint8_t report_id, const uint8_t *payload, uint8_t size) {
         memcpy(state->payload, payload, size);
 
     const bool routed = !studio_radio_usb_enabled();
-    if (routed && radio_connected && !radio_passcode &&
-        xQueueSend(reports, &outgoing, 0) != pdTRUE)
+    if (routed && radio_connected && !radio_passcode && xQueueSend(reports, &outgoing, 0) != pdTRUE)
         resync_pending = true;
     taskEXIT_CRITICAL();
     if (routed)
@@ -611,8 +615,8 @@ static void route_reports(void) {
         }
     }
     radio_report_t report;
-    for (unsigned i = 0; preferred && radio_connected && !radio_passcode &&
-                         i < 4 && xQueueReceive(reports, &report, 0) == pdTRUE; ++i)
+    for (unsigned i = 0;
+         preferred && radio_connected && !radio_passcode && i < 4 && xQueueReceive(reports, &report, 0) == pdTRUE; ++i)
         write_report(&report);
 }
 
@@ -657,7 +661,8 @@ static void handle_profile_request(TickType_t now) {
     const bool start_radio = request.pair || bonded;
     if (start_radio) {
         const radio_report_t command = {
-            .type = RADIO_COMMAND, .size = 3,
+            .type = RADIO_COMMAND,
+            .size = 3,
             .payload = {1, request.pair ? 2 : 0, request.slot}, // Wire slots are 1-based.
         };
         write_report(&command);
@@ -742,56 +747,142 @@ static uint8_t breath_brightness(TickType_t elapsed, TickType_t period) {
     return (uint8_t)(((period - phase) * 255U) / half);
 }
 
+static uint32_t led_rgb(uint8_t red, uint8_t green, uint8_t blue) {
+    return ((uint32_t)red << 16) | ((uint32_t)green << 8) | blue;
+}
+
+static uint32_t led_hs_color(uint8_t hue, uint8_t saturation, uint8_t brightness) {
+    const unsigned wheel = hue * 6U;
+    const unsigned fraction = wheel % 256U;
+    const uint8_t chroma = (brightness * saturation + 127U) / 255U;
+    const uint8_t low = brightness - chroma;
+    const uint8_t rising = low + (chroma * fraction) / 256U;
+    const uint8_t falling = brightness - (chroma * fraction) / 256U;
+
+    switch (wheel / 256U) {
+    case 0:
+        return led_rgb(brightness, rising, low);
+    case 1:
+        return led_rgb(falling, brightness, low);
+    case 2:
+        return led_rgb(low, brightness, rising);
+    case 3:
+        return led_rgb(low, falling, brightness);
+    case 4:
+        return led_rgb(rising, low, brightness);
+    default:
+        return led_rgb(brightness, low, falling);
+    }
+}
+
+enum {
+    AUTO_LED_ALT_BASE = 11,
+    AUTO_LED_BLE,
+    STATUS_LED_PAIRING,
+    STATUS_LED_PASSCODE,
+    STATUS_LED_PROFILE,
+    STATUS_LED_BATTERY,
+};
+
+static uint8_t automatic_led_event(TickType_t now) {
+    if (radio_passcode)
+        return STATUS_LED_PASSCODE;
+    if ((int32_t)(pairing_until - now) > 0)
+        return STATUS_LED_PAIRING;
+    if ((int32_t)(profile_display_until - now) > 0)
+        return STATUS_LED_PROFILE;
+    if ((int32_t)(battery_display_until - now) > 0)
+        return STATUS_LED_BATTERY;
+    switch (studio_indicator_mode()) {
+    case STUDIO_LED_MODE_CAPS:
+        return STUDIO_LED_EVENT_CAPS;
+    case STUDIO_LED_MODE_LAYER:
+        return STUDIO_LED_EVENT_LAYER;
+    case STUDIO_LED_MODE_ALT_BASE:
+        return AUTO_LED_ALT_BASE;
+    case STUDIO_LED_MODE_BLE:
+        return AUTO_LED_BLE;
+    default:
+        return STUDIO_LED_EVENT_OFF;
+    }
+}
+
+static uint8_t led_event_signal(uint8_t event, TickType_t now, uint8_t *color) {
+    *color = STUDIO_LED_GREEN;
+    switch (event) {
+    case STATUS_LED_PASSCODE:
+        *color = display_color;
+        return radio_passcode && now % pdMS_TO_TICKS(250) < pdMS_TO_TICKS(125) ? 255 : 0;
+    case STATUS_LED_PAIRING:
+        *color = display_color;
+        return !radio_passcode && (int32_t)(pairing_until - now) > 0 && now % pdMS_TO_TICKS(500) < pdMS_TO_TICKS(250)
+                   ? 255
+                   : 0;
+    case STATUS_LED_PROFILE:
+    case STATUS_LED_BATTERY: {
+        const bool profile = event == STATUS_LED_PROFILE;
+        const TickType_t until = profile ? profile_display_until : battery_display_until;
+        if ((int32_t)(until - now) <= 0)
+            return 0;
+        const TickType_t duration = pdMS_TO_TICKS(profile ? PROFILE_DISPLAY_MS : BATTERY_DISPLAY_MS);
+        const TickType_t elapsed = duration - (until - now);
+        const TickType_t breaths = profile ? display_slot + 1U : battery_flashes(battery_display_voltage);
+        const TickType_t period = pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS);
+        if (profile)
+            *color = display_color;
+        return elapsed < breaths * period ? breath_brightness(elapsed, period) : 0;
+    }
+    case STUDIO_LED_EVENT_CAPS:
+        *color = STUDIO_LED_YELLOW;
+        return caps_lock ? 255 : 0;
+    case STUDIO_LED_EVENT_LAYER: {
+        const uint16_t base = layers_get_default();
+        return (layers_get_state() & ~(base ? base : 1U)) ? 255 : 0;
+    }
+    case STUDIO_LED_EVENT_DEFAULT_2:
+        return (layers_get_default() & (1U << 2)) ? 255 : 0;
+    case STUDIO_LED_EVENT_HEARTBEAT:
+        return ((now / pdMS_TO_TICKS(500)) & 1U) ? 255 : 0;
+    case AUTO_LED_ALT_BASE:
+        *color = STUDIO_LED_BLUE;
+        return (layers_get_default() & ~1U) ? 255 : 0;
+    case AUTO_LED_BLE:
+        *color = profile_color(current_slot());
+        return studio_radio_usb_enabled() ? 0 : 255;
+    default:
+        return 0;
+    }
+}
+
 static void drive_led_display(TickType_t now) {
-    uint8_t led_mask = 0;
-    uint8_t color = STUDIO_LED_GREEN;
-    uint8_t brightness = 255;
-    if (radio_passcode) {
-        // Passcode phase active: fast blink.
-        led_mask = (now % pdMS_TO_TICKS(250)) < pdMS_TO_TICKS(125) ? 0x0F : 0;
-        color = display_color;
-    } else if ((int32_t)(pairing_until - now) > 0) {
-        // Pairing requested: fast on/off blink in the profile color.
-        led_mask = (now % pdMS_TO_TICKS(500)) < pdMS_TO_TICKS(250) ? 0x0F : 0;
-        color = display_color;
-    } else if ((int32_t)(profile_display_until - now) > 0) {
-        // N breathing cycles in the profile color, then off.
-        const TickType_t elapsed = pdMS_TO_TICKS(PROFILE_DISPLAY_MS) - (profile_display_until - now);
-        const TickType_t breaths = display_slot + 1U;
-        if (elapsed < breaths * pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS)) {
-            led_mask = 0x0F;
-            color = display_color;
-            brightness = breath_brightness(elapsed, pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS));
-        }
-    } else if ((int32_t)(battery_display_until - now) > 0) {
-        // N breathing cycles in green, then off.
-        const TickType_t elapsed = pdMS_TO_TICKS(BATTERY_DISPLAY_MS) - (battery_display_until - now);
-        const TickType_t breaths = battery_flashes(battery_display_voltage);
-        if (elapsed < breaths * pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS)) {
-            led_mask = 0x0F;
-            color = STUDIO_LED_GREEN;
-            brightness = breath_brightness(elapsed, pdMS_TO_TICKS(STUDIO_BREATH_PERIOD_MS));
-        }
-    } else {
-        switch (studio_indicator_mode()) {
-        case STUDIO_LED_MODE_CAPS:
-            led_mask = caps_lock ? 0x0F : 0;
-            color = STUDIO_LED_YELLOW;
-            break;
-        case STUDIO_LED_MODE_FN:
-            led_mask = layers_get_active() == 1 ? 0x0F : 0;
-            break;
-        case STUDIO_LED_MODE_ALT_BASE:
-            led_mask = (layers_get_default() & ~1U) ? 0x0F : 0;
-            color = STUDIO_LED_BLUE;
-            break;
-        case STUDIO_LED_MODE_BLE:
-            led_mask = studio_radio_usb_enabled() ? 0 : 0x0F;
-            color = profile_color(current_slot());
-            break;
+    uint32_t colors[STUDIO_LED_COUNT];
+    const uint8_t automatic_event = automatic_led_event(now);
+    uint8_t automatic_color;
+    const uint8_t automatic_brightness = led_event_signal(automatic_event, now, &automatic_color);
+    uint32_t automatic_rgb = led_rgb((automatic_color & STUDIO_LED_RED) ? automatic_brightness : 0,
+                                     (automatic_color & STUDIO_LED_GREEN) ? automatic_brightness : 0,
+                                     (automatic_color & STUDIO_LED_BLUE) ? automatic_brightness : 0);
+    if (automatic_event >= STATUS_LED_PAIRING) {
+        // Radio and battery indications keep ownership of all four LEDs.
+        studio_led_set_brightness(automatic_brightness ? 0x0F : 0, automatic_color, automatic_brightness);
+        return;
+    }
+
+    uint8_t hue, saturation;
+    if (automatic_event != STUDIO_LED_EVENT_OFF && studio_indicator_color(&hue, &saturation))
+        automatic_rgb = led_hs_color(hue, saturation, automatic_brightness);
+
+    for (unsigned led = 0; led < STUDIO_LED_COUNT; ++led) {
+        const uint8_t event = studio_indicator_event(led, &hue, &saturation);
+        if (event == STUDIO_LED_EVENT_AUTO) {
+            colors[led] = automatic_rgb;
+        } else {
+            uint8_t unused_color;
+            const uint8_t brightness = led_event_signal(event, now, &unused_color);
+            colors[led] = led_hs_color(hue, saturation, brightness);
         }
     }
-    studio_led_set_brightness(led_mask, color, brightness);
+    studio_led_set_frame(colors);
 }
 
 static void service_controls(void) {
@@ -810,8 +901,8 @@ static void power_source_changed(bool vbus) {
     // Unplugging an already selected BLE output must not restart its profile:
     // profile selection sends stop_radio() and would tear down the live link.
     // Keep advertising/passcode/pairing and explicit queued choices intact too.
-    if (!vbus && !profile_request.slot && !pairing_requested &&
-        !radio_connected && !radio_advertising && !radio_passcode)
+    if (!vbus && !profile_request.slot && !pairing_requested && !radio_connected && !radio_advertising &&
+        !radio_passcode)
         request_profile((uint8_t)(current_slot() + 1U), false);
     else if (vbus && !manual_bt_output) {
         profile_request.slot = 0;
@@ -871,16 +962,14 @@ static void radio_task(void *argument) {
 #else
         const bool poll_slots = !paired_slots_known || paired_slots_refresh;
 #endif
-        if (radio_present && poll_slots &&
-            now - last_slots_query >= pdMS_TO_TICKS(1000)) {
+        if (radio_present && poll_slots && now - last_slots_query >= pdMS_TO_TICKS(1000)) {
             query_paired_slots();
             last_slots_query = now;
         }
         reconnect_if_needed(now);
         handle_profile_request(now);
 
-        if (radio_present && (battery_requested ||
-                              now - last_measurement >= pdMS_TO_TICKS(5000))) {
+        if (radio_present && (battery_requested || now - last_measurement >= pdMS_TO_TICKS(5000))) {
             uint16_t voltage = studio_battery_measure();
             // The first ADC reading after a cold start can fail; retry a few
             // times so a user-requested battery display isn't dropped.
@@ -938,8 +1027,8 @@ void studio_radio_start(void) {
     GPIOA->MODER = (GPIOA->MODER & ~(0xFUL << 4)) | (0xAUL << 4);
     USART2->BRR = STUDIO_RADIO_BRR;
     USART2->CR3 = USART_CR3_EIE;
-    radio_worker = xTaskCreateStatic(radio_task, "studio-radio", sizeof(stack) / sizeof(stack[0]), NULL,
-                                    TASK_PRIO_DEF, stack, &task);
+    radio_worker = xTaskCreateStatic(radio_task, "studio-radio", sizeof(stack) / sizeof(stack[0]), NULL, TASK_PRIO_DEF,
+                                     stack, &task);
     USART2->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_IDLEIE | USART_CR1_UE;
     NVIC_SetPriority(USART2_IRQn, 6);
     NVIC_EnableIRQ(USART2_IRQn);
