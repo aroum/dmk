@@ -12,8 +12,8 @@
 
 ## Инструменты
 
-- **[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** настраивает подключённую клавиатуру DMK по протоколам VIA и Vial. Для аналоговых клавиатур доступны ход клавиш в реальном времени, пошаговая калибровка, настройки точки срабатывания и Rapid Trigger.
-- **[Config Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)** помогает проектировать раскладку и генерирует файлы конфигурации прошивки DMK и определения VIA/DIA.
+- **[DIA](https://aroum.github.io/dmk/tools/dia.html)** настраивает подключённую клавиатуру DMK по протоколам VIA и Vial. Для аналоговых клавиатур доступны ход клавиш в реальном времени, пошаговая калибровка, настройки точки срабатывания и Rapid Trigger.
+- **[Config Wizard](https://aroum.github.io/dmk/tools/editor/wizard.html)** помогает проектировать раскладку и генерирует файлы конфигурации прошивки DMK и определения VIA/DIA.
 
 ## Возможности
 

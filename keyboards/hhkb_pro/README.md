@@ -26,9 +26,9 @@ See [Supported models](docs/en/models.md) for the full list of variants, colorwa
 
 ## Features
 
-- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) or Vial for live keymap editing without reflashing.
+- [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/tools/dia.html) or Vial for live keymap editing without reflashing.
 - Configurable matrix scan rate: 50, 125, 250, 500, or 1000 Hz. Stock firmware scans at about 50 Hz. At 50–500 Hz, optional ×4 hardware ADC oversampling improves precision and reduces noise.
-- Optional 5-point travel curve (PCHIP interpolation, configurable points and smoothing) via [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
+- Optional 5-point travel curve (PCHIP interpolation, configurable points and smoothing) via [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/tools/dia.html).
 - Adjustable actuation point and classic release hysteresis.
 - [Rapid Trigger](docs/en/via.md#4-rapid-trigger) with separate press and release sensitivities and a bottom dead zone.
 - [SOCD (WASD)](docs/en/via.md#8-socd): opposing cardinal direction resolution (A/D and W/S) with selectable priority and switch delay.
@@ -59,7 +59,7 @@ On USB power, Hybrid power consumption is similar to Classic, though absolute va
 
 ### Hybrid — Battery Power
 
-On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) up to **1000 Hz**. On battery power, it uses the stock-style matrix period of **11 ms — approximately 90.9 Hz**. This is key scanning, not the Bluetooth report rate, which is controlled by the stock Nordic firmware and BLE connection parameters.
+On USB power, the matrix scan rate remains configurable in [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/tools/dia.html) up to **1000 Hz**. On battery power, it uses the stock-style matrix period of **11 ms — approximately 90.9 Hz**. This is key scanning, not the Bluetooth report rate, which is controlled by the stock Nordic firmware and BLE connection parameters.
 
 Bluetooth, 3.0 V, single-unit measurements. DMK targets stock-like battery consumption. Stock firmware turns OFF directly and has no matrix-wake sleep mode like DMK.
 

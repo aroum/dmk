@@ -6,7 +6,7 @@
 
 ## Vial
 
-Vial использует `vial.json` и умеет изменять раскладку во время работы. Пользовательские контролы в нём недоступны, поэтому через Vial нельзя настроить точку срабатывания, калибровку, частоту сканирования, LED или Rapid Trigger. Для этих настроек используйте [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html).
+Vial использует `vial.json` и умеет изменять раскладку во время работы. Пользовательские контролы в нём недоступны, поэтому через Vial нельзя настроить точку срабатывания, калибровку, частоту сканирования, LED или Rapid Trigger. Для этих настроек используйте [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/tools/dia.html).
 
 ## VIA/DIA
 
@@ -14,7 +14,7 @@ Vial использует `vial.json` и умеет изменять раскл�
 
 #### DIA
 
-1. Откройте [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) и перейдите в **Design → Load JSON**.
+1. Откройте [DIA](https://aroum.github.io/dmk/tools/dia.html) и перейдите в **Design → Load JSON**.
 2. Выберите файл [via.json](../../via.json) для HHKB.
 3. Подключите клавиатуру через **Connect keyboard**. Для просмотра диагностических сообщений откройте **Console**.
 

@@ -6,7 +6,7 @@
 
 ## Vial
 
-Vial uses `vial.json` and supports live keymap editing. Custom controls are not exposed in Vial, so you cannot configure actuation point, calibration, scan rate, LEDs, or Rapid Trigger there. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) for those settings.
+Vial uses `vial.json` and supports live keymap editing. Custom controls are not exposed in Vial, so you cannot configure actuation point, calibration, scan rate, LEDs, or Rapid Trigger there. Use [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/tools/dia.html) for those settings.
 
 ## VIA/DIA
 
@@ -14,7 +14,7 @@ Vial uses `vial.json` and supports live keymap editing. Custom controls are not 
 
 #### DIA
 
-1. Open [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) and go to **Design → Load JSON**.
+1. Open [DIA](https://aroum.github.io/dmk/tools/dia.html) and go to **Design → Load JSON**.
 2. Select the HHKB [via.json](../../via.json) file.
 3. Connect the keyboard via **Connect keyboard**. Open **Console** to view diagnostic output.
 

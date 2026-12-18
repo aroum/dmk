@@ -49,4 +49,4 @@ For some keyboards that use complex modules, separate documentation is available
 
 ---
 
-**[DMK Config Wizard (Web Editor)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)**
+**[DMK Config Wizard (Web Editor)](https://aroum.github.io/dmk/tools/editor/wizard.html)**

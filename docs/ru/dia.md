@@ -1,6 +1,6 @@
 # DIA
 
-**[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** (`tools/dia.html`) — автономный WebHID-конфигуратор без внешних зависимостей для всех клавиатур на базе DMK (дискретных/механических и аналоговых).
+**[DIA](https://aroum.github.io/dmk/tools/dia.html)** (`tools/dia.html`) — автономный WebHID-конфигуратор без внешних зависимостей для всех клавиатур на базе DMK (дискретных/механических и аналоговых).
 
 Для WebHID используйте браузер на базе Chromium, например Chrome или Edge. В Firefox и Safari WebHID недоступен.
 
