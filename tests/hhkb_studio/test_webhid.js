@@ -104,7 +104,6 @@ test("bootloader-only mode uses Studio boot channels without a firmware image", 
   for (const [vendorId, productId, usagePage] of [
     [0x04FE, 0x0016, 0xFF60],
     [0xCAFE, 0x4015, 0xFF63],
-    [0xCAFE, 0x4016, 0xFF63],
   ]) {
     const elements = new Map();
     function element(id) {

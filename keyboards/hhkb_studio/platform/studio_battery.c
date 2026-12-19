@@ -1,3 +1,4 @@
+#include "studio_clock.h"
 #include "studio_radio.h"
 
 #include "FreeRTOS.h"
@@ -20,7 +21,8 @@ void studio_battery_init(void) {
     GPIOD->MODER = (GPIOD->MODER & ~(3UL << 4)) | (1UL << 4);
     GPIOA->MODER |= 3UL;
     GPIOA->PUPDR &= ~3UL;
-    ADC1_COMMON->CCR = ADC_CCR_CKMODE_1; // HCLK / 2.
+    // Keep the synchronous ADC clock at 20 MHz in both clock modes.
+    ADC1_COMMON->CCR = ADC_CCR_CKMODE_1 | (STUDIO_ADC_DIVIDER == 4U ? ADC_CCR_CKMODE_0 : 0U);
 }
 
 static bool wait_change(volatile uint32_t *reg, uint32_t mask, bool set) {

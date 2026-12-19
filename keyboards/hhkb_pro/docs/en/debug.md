@@ -8,7 +8,7 @@
 
 ## Enabling HID Console in VIA / DIA
 
-- In [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html), open the **Console** tab.
+- In [DIA](https://aroum.github.io/dmk/dia/), open the **Console** tab.
 - In [VIA](https://www.usevia.app/):
   1. Click the gear icon (**Settings**).
   2. Enable **Show HID Console tab**.

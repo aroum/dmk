@@ -18,10 +18,17 @@ function loadDia(extraContext = {}) {
         const el = {
             tagName: (tag || "").toUpperCase(),
             children: [],
+            textContent: "",
             classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
             dataset: {},
             style: {},
-            querySelectorAll() { return []; },
+            querySelectorAll(selector) {
+                return this.children.flatMap((child) => [
+                    ...((selector === "optgroup" && child.tagName === "OPTGROUP") ||
+                        (selector === "[data-combo-keycode]" && child.dataset?.comboKeycode != null) ? [child] : []),
+                    ...(child.querySelectorAll?.(selector) || []),
+                ]);
+            },
             append(...nodes) {
                 this.children.push(...nodes);
                 if (this.tagName === "SELECT") this.options.push(...nodes);
@@ -50,7 +57,9 @@ function loadDia(extraContext = {}) {
                 htmlText = String(val);
                 if (htmlText === "") el.children = [];
                 else if (el.className === "keycap") {
-                    el.children = [{}, { children: [{}, {}], classList: { add() {}, remove() {} } }, {}];
+                    const legend = createElement("span");
+                    legend.append(createElement("span"), createElement("span"));
+                    el.children = [createElement("div"), legend, createElement("span")];
                 }
             },
         });
@@ -58,13 +67,27 @@ function loadDia(extraContext = {}) {
         return el;
     };
     const document = {
-        documentElement: { dataset: {} },
+        documentElement: {
+            dataset: {},
+            style: { setProperty() {}, removeProperty() {} },
+        },
         createElement,
         addEventListener() {},
         querySelectorAll() { return []; },
         getElementById(id) {
             if (!elements.has(id)) {
-                const el = createElement(id.startsWith("sel") ? "select" : "div");
+                const el = createElement(id.startsWith("sel") || id === "themeSelect" ? "select" : "div");
+                if (id === "themeSelect") el.options = ["midnight", "graphite", "light"].map((value) => ({value}));
+                if (id === "modComboForm") {
+                    for (const [, side, value] of html.matchAll(/data-mod-side="(left|right)" value="(\d+)"/g)) {
+                        const input = createElement("input");
+                        input.dataset.modSide = side;
+                        input.value = value;
+                        el.append(input);
+                    }
+                    const query = el.querySelectorAll.bind(el);
+                    el.querySelectorAll = (selector) => selector === "[data-mod-side]" ? el.children : query(selector);
+                }
                 if (id === "selDisplayLayout") {
                     el.options = ["en-us", "en-uk", "ru", "de"].map((value) => ({ value }));
                 }
@@ -198,15 +221,54 @@ test("DIA reads Kabarga Mini layout options and shows VIA dual-role legends", as
     const run = loadDia();
     const result = await run(`(async () => {
         viaCommand = async ([command, value]) => Uint8Array.of(command, value, 0, 0, 0, 1);
-        await refreshKabargaLayout();
+        await refreshDeviceLayout();
         return [state.layoutOpt, ...keycapLegends(["6,3"], 0x422B, "us", false),
             ...keycapLegends(["6,4"], 0x222C, "us", false)];
     })()`);
     assert.equal(result[0], 1);
-    assert.equal(result[1], "LT 2");
+    assert.equal(result[1], "MO(2)/");
     assert.match(result[2], /Tab/i);
-    assert.equal(result[3], "LSFT_T");
+    assert.equal(result[3], "LSFT/");
     assert.match(result[4], /Space/i);
+});
+
+test("DIA uses Studio firmware layout for the shared VIA definition and backup identity", async () => {
+    const studio = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_studio/via.json"), "utf8"));
+    const run = loadDia({ studio });
+    const result = await run(`(async () => {
+        validateDefinition(studio, false);
+        useDefinition(studio);
+        if (!hasCaps(["digital", "mouse"]) || hasCaps(["analog"])) throw Error("Incorrect Studio capabilities");
+        if (state.ctrlMeta.get("id_studio_tapping_term")?.unit !== "ms" ||
+            state.ctrlMeta.get("id_studio_sleep_minutes")?.unit !== "min")
+            throw Error("Missing Studio timing units");
+        const meta = studio.menus[0].content.find(group => group.label === "Debug").content[0];
+        state.values.set("id_socd_enabled", 1);
+        if (evalShowIf(meta.showIf) || controls(true).some(control => control.id === "id_dia_metadata"))
+            throw Error("Studio metadata exposed as a setting");
+        const completionPage = () => controlPages().settings.find(({sub}) => sub.label === "Language Model");
+        state.values.set("id_firmware_version", 1);
+        if (completionPage()) throw Error("Autocomplete section shown in a regular build");
+        state.values.set("id_firmware_version", 2);
+        if (!completionPage()?.sub.content.some(control => control.content[0] === "id_studio_autocomplete"))
+            throw Error("Autocomplete section or toggle missing from the experimental build");
+        const ansi = backupIdentity();
+        const device = {vendorId: 0xCAFE, productId: 0x4015, opened: true};
+        state.keyboard = {device, transport: {assertOpen() {}}};
+        state.viaDev = device;
+        viaCommand = async ([command, value]) => Uint8Array.of(command, value, 0, 0, 0, 1);
+        refreshKeymapLayer = async () => {};
+        refreshAllControls = async () => {};
+        loadMacros = async () => {};
+        renderAll = renderStageSelectors;
+        await syncDeviceState({includeCombos: false});
+        return JSON.stringify([ansi, backupIdentity(), $("layoutOptionsBar").children[0].disabled]);
+    })()`);
+    assert.deepEqual(JSON.parse(result), [
+        [0xCAFE, 0x4015, "DMK HHKB Studio", 0],
+        [0xCAFE, 0x4015, "DMK HHKB Studio", 1],
+        true,
+    ]);
 });
 
 test("Kabarga Mini firmware coordinates match the 36-key 5-column matrix", () => {
@@ -346,7 +408,7 @@ test("DIA palette gates MOUSE/GAMEPAD by board features and supports MODIFIERS c
     assert.equal(res.ctrlAltA, 0x0504);
     assert.equal(res.boardClass, "via-basic-kbd");
     assert.ok(res.keyCount >= 100);
-    assert.match(html, /<dialog id="modComboDialog">/);
+    assert.match(html, /<dialog id="modComboDialog" class="dia-dialog"/);
 });
 
 test("DIA renders Layout selector for Kabarga boolean label and +/- layer buttons when offline", () => {
@@ -397,6 +459,56 @@ test("DIA renders Layout selector for Kabarga boolean label and +/- layer button
     assert.equal(res.countAfterRemove, 4);
 });
 
+test("DIA copies a layer and pastes its keys and encoder actions into another layer", async () => {
+    let dismiss;
+    const run = loadDia({
+        setTimeout(callback, delay) {
+            if (delay === 5000) { dismiss = callback; return; }
+            return setTimeout(callback, delay);
+        },
+    });
+    const result = await run(`(async () => {
+        useDefinition({name: "Layer test", layouts: {keymap: [
+            ["0,0", "0,1", "0,2", ["0,1", "", "", "", "", "", "", "", "", "e"].join("\\n")],
+        ]}});
+        state.layerCount = 3;
+        state.keymap.set("2:0,0", 4);
+        state.keymap.set("2:0,1", 1);
+        state.keymap.set("2:0,2", 0);
+        state.keymap.set("1:0,2", 5);
+        state.encoderMap.set("2:0:1", 0xA9);
+        renderLayerBar();
+        const buttons = () => $("layerBar").children;
+        const transfer = () => buttons().find(({id}) => id === "btnLayerTransfer");
+        await buttons().find(({textContent}) => textContent === "2").onclick();
+        const copyLabel = transfer().dataset.keyTooltip;
+        await transfer().onclick();
+        const pasteMode = transfer().dataset.mode;
+        state.keymap.set("2:0,0", 6); // The clipboard keeps the captured values.
+        await buttons().find(({textContent}) => textContent === "1").onclick();
+        const pasteLabel = transfer().dataset.keyTooltip;
+        await transfer().onclick();
+        return JSON.stringify({
+            copyLabel, pasteMode, pasteLabel, finalMode: transfer().dataset.mode,
+            status: $("layerTransferStatus").textContent,
+            codes: [0, 1, 2].map((col) => state.keymap.get("1:0," + col)),
+            encoder: state.encoderMap.get("1:0:1"),
+        });
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        copyLabel: "Copy layer 2",
+        pasteMode: "paste",
+        pasteLabel: "Paste layer 2 into layer 1",
+        finalMode: "copy",
+        status: "Layer 2 pasted to layer 1.",
+        codes: [4, 1, 0],
+        encoder: 0xA9,
+    });
+    assert.equal(typeof dismiss, "function");
+    dismiss();
+    assert.equal(run('$("layerTransferStatus").textContent'), "");
+});
+
 test("DIA applies single compact font step when keycap legend overflows (MT(MOD_LCTL,KC_A))", () => {
     const run = loadDia();
     const res = run(`(() => {
@@ -438,7 +550,7 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
         };
     })()`);
     assert.equal(res.mtCode, 0x2104);
-    assert.equal(res.mtLabel, "LCTL_T");
+    assert.equal(res.mtLabel, "LCTL/");
     assert.equal(res.mtCompact, true);
     assert.equal(res.aCompact, false);
     assert.match(html, /\.keycap\.is-compact\s+\.key-legend\s*\{\s*font-size:\s*10px;\s*\}/);
@@ -465,6 +577,7 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         delete state.def.vendorId;
         delete state.def.productId;
         $("demoEnabled").checked = true;
+        state.demoMode = "analog";
         $("tab-cal").hidden = false;
         $("kbdCal").querySelector = () => null;
         $("kbdCal").querySelectorAll = () => [{dataset: {rc: "0,0"}}];
@@ -708,15 +821,15 @@ test("DIA parses, formats, searches, and assigns keycodes including Hold-Tap and
     assert.equal(out.parsed.trns, 1);
     assert.equal(out.formatted.a, "A");
     assert.equal(out.formatted.trns, "Transparent");
-    assert.equal(out.formatted.mt, "MT(MOD_LCTL,KC_A)");
+    assert.equal(out.formatted.mt, "MT(LCTL,A)");
     assert.equal(out.formatted.lt, "LT(2,KC_SPC)");
     assert.equal(out.formatted.mo, "MO(1)");
     assert.equal(out.formatted.tg, "TG(3)");
     assert.equal(out.parsed.modCombo, 0x0106);
-    assert.equal(out.formatted.modCombo, "0x0106");
+    assert.equal(out.formatted.modCombo, "LC(C)");
     assert.equal(out.formatted.macro, "M3");
     assert.equal(out.formatted.custom, "Select 1");
-    assert.equal(out.formatted.hex, "0x1234");
+    assert.equal(out.formatted.hex, `RS(' ")`);
     assert.equal(out.assigned, out.parsed.mt);
     assert.ok(out.exactScore > 0);
     assert.equal(out.missScore, -1);
@@ -886,15 +999,18 @@ test("DIA Vial combos read, validate, save, and clear slots", async () => {
         document.getElementById("comboSlot").value = "0";
         await readComboSlot();
         const fields = document.getElementById("comboFields");
-        const selects = fields.children.map((row) => row.children[0]);
-        fields.querySelectorAll = () => selects;
-        selects[0].value = "4";
-        selects[1].value = "4"; // duplicate trigger should fail validation
-        selects[4].value = "6";
+        const [first, second, , , output] = fields.querySelectorAll("[data-combo-keycode]");
+        first.onclick();
+        submitKeycode(4);
+        second.onclick();
+        submitKeycode(4); // duplicate trigger should fail validation
+        output.onclick();
+        submitKeycode(6);
         let dupRejected = false;
         try { await saveCombo(false); } catch { dupRejected = true; }
 
-        selects[1].value = "5";
+        second.onclick();
+        submitKeycode(5);
         await saveCombo(false);
         const savedStatus = document.getElementById("comboStatus").textContent;
         await saveCombo(true);
@@ -915,12 +1031,12 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
     const res = run(`(() => {
         document.getElementById("hhkbDemoDefinition").textContent = JSON.stringify(definition);
         document.getElementById("demoEnabled").checked = true;
-        loadDemo(true);
+        loadDemo("analog");
         const analogCalHidden = document.querySelectorAll ? document.getElementById("tab-cal").hidden : null;
         const analogSensing = state.board.sensing;
         const analogName = state.def.name;
 
-        loadDemo(true);
+        loadDemo("analog");
         document.getElementById("tab-travel").hidden = false;
         const fillEl = { style: {} };
         const pctEl = { textContent: "" };
@@ -933,7 +1049,7 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
         handleConsoleLine("[ANALOG] R0 C3 : raw=1240 base=420 peak=1420 travel=82% DN");
         const testerText = document.getElementById("travelInspector").textContent;
 
-        loadDemo(false);
+        loadDemo("digital");
         const digitalSensing = state.board.sensing;
         const digitalName = state.def.name;
 
@@ -953,6 +1069,79 @@ test("DIA loads analog and digital demos, switches tabs, and handles console tel
     assert.match(out.digitalName, /Mechanical/);
     assert.equal(out.testerText, "R0 C3 · raw=1240 base=420 peak=1420 travel=82% · Pressed");
     assert.match(out.batExported, /\[BAT\] level=76% \(demo\)/);
+});
+
+test("DIA opens imported VIA JSON in demo mode and switches saved keyboards", async () => {
+    const studio = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_studio/via.json"), "utf8"));
+    const store = new Map();
+    const run = loadDia({
+        studio,
+        localStorage: {
+            getItem: (key) => store.get(key) ?? null,
+            setItem: (key, value) => store.set(key, String(value)),
+        },
+    });
+    const result = await run(`(async () => {
+        const upload = (def) => $("fileVia").onchange({
+            target: {files: [{name: def.name + ".json", text: async () => JSON.stringify(def)}]},
+        });
+        $("designV2").checked = false;
+        $("tab-travel").hidden = true;
+        $("tab-cal").hidden = true;
+        await upload(definition);
+        await upload(studio);
+        rememberLayoutOption(studio, 1);
+        const importedOffline = !isDemoProfile();
+        $("designDemo").onclick();
+
+        const studioId = definitionId(studio);
+        const typingControls = () => controlPages().settings.find(({sub}) => sub.label === "Language Model")
+            ?.sub.content.filter(isControlVisible).map((control) => binding(control).id) ?? [];
+        const studioTyping = typingControls();
+        state.values.set("id_firmware_version", 1);
+        const stockTyping = typingControls();
+        state.values.set("id_firmware_version", 2);
+        const legacyTyping = typingControls();
+        state.values.set("id_firmware_version", 3);
+        const selector = $("selBoardProfile");
+        const studioDemo = {
+            id: definitionId(state.def),
+            layout: state.layoutOpt,
+            status: $("connectionStatus").dataset.state,
+            simulation: !$("btnSimTravel").hidden,
+            autocomplete: controlPages().settings.some(({sub}) => sub.label === "Language Model"),
+            selected: selector.children.find((option) => option.selected)?.value,
+        };
+        state.keymap.set("0:0,0", 42);
+        selector.value = definitionId(definition);
+        selector.onchange();
+        const switched = isDemoProfile() && state.def.name === definition.name && !state.keymap.size;
+        const preserved = JSON.stringify(savedDefinitions()[studioId]) === JSON.stringify(studio);
+
+        $("demoEnabled").checked = false;
+        $("demoEnabled").onchange();
+        const disabled = !isDemoProfile() && $("connectionStatus").dataset.state === "disconnected";
+
+        connectMockKeyboard({}, () => { throw Error("Demo attempted a HID request"); });
+        renderAll();
+        $("designDemo").onclick();
+        const protectedConnection = selector.disabled && $("designDemo").disabled && !state.demoMode;
+        return JSON.stringify({
+            importedOffline, studioDemo, switched, preserved, disabled, protectedConnection,
+            studioTyping, stockTyping, legacyTyping,
+        });
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        importedOffline: true,
+        studioDemo: {id: "51966:16405", layout: 1, status: "demo", simulation: true, autocomplete: true, selected: "51966:16405"},
+        switched: true,
+        preserved: true,
+        disabled: true,
+        protectedConnection: true,
+        studioTyping: ["id_studio_autocomplete", "id_studio_autocorrect"],
+        stockTyping: [],
+        legacyTyping: ["id_studio_autocomplete"],
+    });
 });
 
 test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks device ID", async () => {
@@ -1087,51 +1276,48 @@ test("DIA palette tooltips and modComboDialog handle MODIFIERS, CUSTOM, SPECIAL,
         useDefinition(definition);
         state.activeCat = "MODIFIERS";
         renderKeymapPalette();
-        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.title]));
+        const modTitles = Object.fromEntries(palButtons.map((b) => [b.textContent, b.dataset.keyTooltip]));
 
         state.activeCat = "SPECIAL";
         renderKeymapPalette();
-        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.title;
+        const anyTitle = palButtons.find((b) => b.textContent === "Any")?.dataset.keyTooltip;
 
         state.activeCat = "CUSTOM";
         renderKeymapPalette();
-        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.title;
+        const customTitle = palButtons.find((b) => b.textContent === "Select 1")?.dataset.keyTooltip;
 
         state.selectedKey = null;
         state.selectedEncoder = { id: 0, clockwise: true };
         document.getElementById("modComboDialog").showModal = () => {};
+        document.getElementById("modComboDialog").close = () => {};
         state.board.caps = new Set();
-        const modSelect = document.getElementById("modComboKey");
-        modSelect.options = [];
-        modSelect.replaceChildren = () => { modSelect.options.length = 0; };
-        modSelect.append = (...args) => modSelect.options.push(...args);
+        const checked = () => modComboInputs.filter((input) => input.checked)
+            .map((input) => [input.dataset.modSide, input.value]);
         openModComboDialog(0x11);
-        const countNoMouse = modSelect.options.length;
-        const rightChecked = document.getElementById("modRight").checked;
-        const ctrlChecked = document.getElementById("modCtrl").checked;
+        const rightChecks = checked();
+        const leftDisabled = modComboInputs.filter((input) => input.dataset.modSide === "left")
+            .every((input) => input.disabled);
+        document.getElementById("modComboForm").onsubmit({preventDefault() {}});
+        const noMouse = !document.getElementById("viaCats").children.some((button) => button.textContent === "MOUSE");
+        stopPalettePick();
         state.board.caps = new Set(["mouse"]);
         openModComboDialog(0x07);
-        const countWithMouse = modSelect.options.length;
-        const mehChecks = [
-            document.getElementById("modCtrl").checked,
-            document.getElementById("modShift").checked,
-            document.getElementById("modAlt").checked,
-            document.getElementById("modGui").checked,
-            document.getElementById("modRight").checked,
-        ];
-        return JSON.stringify({ modTitles, anyTitle, customTitle, countNoMouse, countWithMouse, rightChecked, ctrlChecked, mehChecks });
+        const mehChecks = checked();
+        document.getElementById("modComboForm").onsubmit({preventDefault() {}});
+        const withMouse = document.getElementById("viaCats").children.some((button) => button.textContent === "MOUSE");
+        return JSON.stringify({ modTitles, anyTitle, customTitle, noMouse, withMouse, rightChecks, leftDisabled, mehChecks });
     })()`);
     const out = JSON.parse(res);
-    assert.equal(out.modTitles["Mod + Key"], "MODIFIERS · Custom modifier + key combination");
-    assert.equal(out.modTitles["LC(...)"], "MODIFIERS · Left Ctrl + Key · LCTL(kc)");
-    assert.equal(out.modTitles["RC(...)"], "MODIFIERS · Right Ctrl + Key · RCTL(kc)");
-    assert.equal(out.modTitles["MEH(...)"], "MODIFIERS · Ctrl + Shift + Alt + Key · MEH(kc)");
-    assert.equal(out.modTitles["HYPER(...)"], "MODIFIERS · Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
-    assert.equal(out.modTitles["OSM"], "OSM · One-shot modifier");
-    assert.equal(out.anyTitle, "SPECIAL · Enter any keycode or QMK expression");
-    assert.equal(out.customTitle, "CUSTOM · Select Bluetooth profile 1 (Hybrid) (0x7E02)");
-    assert.ok(out.countWithMouse > out.countNoMouse);
-    assert.equal(out.rightChecked, true);
-    assert.equal(out.ctrlChecked, true);
-    assert.deepEqual(out.mehChecks, [true, true, true, false, false]);
+    assert.equal(out.modTitles["Mod + Key"], "Custom modifier + key combination");
+    assert.equal(out.modTitles["LC(...)"], "Left Ctrl + Key · LCTL(kc)");
+    assert.equal(out.modTitles["RC(...)"], "Right Ctrl + Key · RCTL(kc)");
+    assert.equal(out.modTitles["MEH(...)"], "Ctrl + Shift + Alt + Key · MEH(kc)");
+    assert.equal(out.modTitles["HYPER(...)"], "Ctrl + Shift + Alt + GUI + Key · HYPR(kc)");
+    assert.equal(out.anyTitle, "Enter any keycode or QMK expression");
+    assert.equal(out.customTitle, "Select Bluetooth profile 1 (Hybrid) (0x7E02)");
+    assert.equal(out.noMouse, true);
+    assert.equal(out.withMouse, true);
+    assert.deepEqual(out.rightChecks, [["right", "1"]]);
+    assert.equal(out.leftDisabled, true);
+    assert.deepEqual(out.mehChecks, [["left", "1"], ["left", "2"], ["left", "4"]]);
 });

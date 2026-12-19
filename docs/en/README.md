@@ -1,4 +1,4 @@
-# DMK Firmware Documentation
+# Table of Contents
 
 Welcome to the **DMK** documentation.
 
@@ -14,7 +14,7 @@ Welcome to the **DMK** documentation.
 2. **[Pins & Ports (`pins.md`)](pins.md)**\
    Pin assignment rules, port naming conventions for all supported microcontrollers, matrix and direct wiring.
 
-3. ⌨**[Keycodes Reference (`keycodes.md`)](keycodes.md)**\
+3. **[Keycodes Reference (`keycodes.md`)](keycodes.md)**\
    Complete keycode reference: basic keys, modifiers, system keys, media keys, and advanced functions.
 
 4. **[Keymaps & Layers (`keymap.md`)](keymap.md)**\
@@ -29,7 +29,7 @@ Welcome to the **DMK** documentation.
 7. **[Building Firmware (`build.md`)](build.md)**\
    Compiling firmware via `build_all.sh` / `build_all.ps1`, toolchain setup (CMake, Ninja, GCC ARM), and GitHub Actions CI.
 
-8. **[Vial / VIA Integration (`vial.md`)](vial.md)**\
+8. **[VIA / DIA / Vial Integration (`vial.md`)](vial.md)**\
    Generating `vial.json`, dynamic EEPROM/Flash keymaps, security unlock, and layout definitions.
 
 9. **[DMK Interactive Assistant (`dia.md`)](dia.md)**\
@@ -49,4 +49,4 @@ For some keyboards that use complex modules, separate documentation is available
 
 ---
 
-**[DMK Config Wizard (Web Editor)](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)**
+**[DMK Config Wizard (Web Editor)](https://aroum.github.io/dmk/wizard/)**

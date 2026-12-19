@@ -5,6 +5,19 @@
 #include "studio_radio.h"
 #include "studio_led.h"
 #include "studio_power.h"
+#include "studio_behavior.h"
+static uint8_t indicator_mode;
+static bool custom_indicator_color;
+bool studio_indicator_color(uint8_t *hue, uint8_t *saturation) {
+    *hue = 0;
+    *saturation = 255;
+    return custom_indicator_color;
+}
+static uint16_t layer_state = 1;
+static uint16_t default_layer;
+uint8_t studio_indicator_mode(void) { return indicator_mode; }
+static uint16_t layers_get_state(void) { return layer_state; }
+static uint16_t layers_get_default(void) { return default_layer; }
 typedef uint32_t TickType_t;
 typedef struct { unsigned count,size; uint8_t data[32][16]; } MockQueue;
 typedef MockQueue *QueueHandle_t;
@@ -40,10 +53,31 @@ bool studio_vbus_present(void) { return vbus; }
 uint8_t studio_radio_last_slot(void) { return stored_slot; }
 void studio_radio_save_slot(uint8_t s) { assert(s<4); stored_slot=s; }
 static uint8_t led_mask,led_color,led_brightness;
-void studio_led_set_brightness(uint8_t mask,uint8_t color,uint8_t brightness) {
-    led_mask=mask; led_color=color; led_brightness=brightness;
+static uint32_t led_frame[STUDIO_LED_COUNT];
+static uint8_t led_events[STUDIO_LED_COUNT], led_hues[STUDIO_LED_COUNT];
+uint8_t studio_indicator_event(unsigned led, uint8_t *hue, uint8_t *saturation) {
+    *hue = led_hues[led];
+    *saturation = 255;
+    return led_events[led];
 }
-void studio_led_set(uint8_t mask,uint8_t color) { studio_led_set_brightness(mask,color,255); }
+void studio_led_set_frame(const uint32_t colors[STUDIO_LED_COUNT]) {
+    led_mask = led_color = led_brightness = 0;
+    memcpy(led_frame, colors, sizeof(led_frame));
+    for (unsigned led = 0; led < STUDIO_LED_COUNT; ++led) {
+        const uint8_t red = colors[led] >> 16, green = colors[led] >> 8, blue = colors[led];
+        if (colors[led]) {
+            led_mask |= 1U << led;
+            led_color = (red ? STUDIO_LED_RED : 0) | (green ? STUDIO_LED_GREEN : 0) | (blue ? STUDIO_LED_BLUE : 0);
+            led_brightness = red ? red : green ? green : blue;
+        }
+    }
+}
+void studio_led_set_brightness(uint8_t mask, uint8_t color, uint8_t brightness) {
+    led_mask = mask;
+    led_color = color;
+    led_brightness = brightness;
+}
+void studio_led_set(uint8_t mask,uint8_t color) { studio_led_set_brightness(mask, color, 255); }
 static bool sleep_wanted, sleep_ready;
 bool studio_power_sleep_requested(void) { return sleep_wanted && !vbus; }
 void studio_power_request_sleep(void) { sleep_wanted=true; }
@@ -76,6 +110,84 @@ static void expect_command(uint8_t sub,uint8_t slot) {
     assert(!memcmp(wire+wire_count-sizeof(expect),expect,sizeof(expect)));
 }
 int main(void) {
+    reset();
+    radio_worker = &control_queue;
+    assert(!studio_radio_profile_action(0, false));
+    assert(!studio_radio_profile_action(5, true));
+    assert(studio_radio_profile_action(3, false));
+    assert(studio_radio_selected_profile() == 1); // Wait for the radio task.
+    service_controls();
+    expect_command(0, 3);
+    assert(studio_radio_selected_profile() == 3);
+    assert(studio_radio_connected_profile() == 0);
+    state(2, 0);
+    assert(studio_radio_connected_profile() == 3);
+
+    reset();
+    assert(studio_radio_profile_action(2, true));
+    service_controls();
+    assert(pairing_requested);
+    assert(studio_radio_selected_profile() == 2);
+
+    reset();
+    profile_display_until = battery_display_until = 0;
+    indicator_mode = STUDIO_LED_MODE_LAYER;
+    drive_led_display(ticks);
+    assert(led_mask == 0); // Implicit base layer 0.
+    layer_state = (1U << 0) | (1U << 1);
+    drive_led_display(ticks);
+    assert(led_mask == 15);
+    layer_state = (1U << 0) | (1U << 2);
+    drive_led_display(ticks);
+    assert(led_mask == 15); // Remapped Fn works on layer 2.
+    default_layer = 1U << 1;
+    layer_state = default_layer;
+    drive_led_display(ticks);
+    assert(led_mask == 0); // DF(1) alone is the base.
+    layer_state |= 1U << 2;
+    drive_led_display(ticks);
+    assert(led_mask == 15);
+    layer_state = default_layer;
+    drive_led_display(ticks);
+    assert(led_mask == 0);
+    indicator_mode = STUDIO_LED_MODE_ALT_BASE;
+    drive_led_display(ticks);
+    assert(led_mask == 15 && led_color == STUDIO_LED_BLUE);
+    custom_indicator_color = true;
+    drive_led_display(ticks);
+    assert(led_mask == 15 && led_frame[0] == 0xFF0000);
+    pairing_until = ticks + 500;
+    display_color = STUDIO_LED_WHITE;
+    drive_led_display(0);
+    assert(led_mask == 15 && led_color == STUDIO_LED_WHITE);
+    led_events[0] = STUDIO_LED_EVENT_DEFAULT_2;
+    led_events[1] = STUDIO_LED_EVENT_LAYER;
+    led_events[2] = STUDIO_LED_EVENT_CAPS;
+    led_events[3] = STUDIO_LED_EVENT_HEARTBEAT;
+    led_hues[1] = 128; // Cyan.
+    caps_lock = true;
+    default_layer = 1U << 2;
+    layer_state = default_layer | (1U << 1);
+    drive_led_display(0);
+    assert(led_mask == 15 && led_color == STUDIO_LED_WHITE); // Pairing overrides every LED.
+    drive_led_display(250);
+    assert(led_mask == 0); // Background must stay dark during the off half of the blink.
+    pairing_until = 0;
+    drive_led_display(0);
+    assert(led_mask == 7);
+    assert(led_frame[0] == 0xFF0000 && led_frame[1] == 0x00FFFF && led_frame[2] == 0xFF0000);
+    drive_led_display(500);
+    assert(led_mask == 15);
+    default_layer = 1U << 1;
+    drive_led_display(500);
+    assert(led_mask == 14); // DF(1) does not trigger the DF(2) indicator.
+    caps_lock = false;
+    memset(led_events, 0, sizeof(led_events));
+    custom_indicator_color = false;
+    indicator_mode = STUDIO_LED_MODE_CAPS;
+    default_layer = 0;
+    layer_state = 1;
+
     // A USB cable to a second host must not win over explicit BLE selection.
     for(uint8_t slot=1;slot<=4;++slot) {
         reset();action((uint16_t)(0x7e01+slot));expect_command(0,slot);
@@ -90,7 +202,7 @@ int main(void) {
     // cycles must start when the select command is sent, including profile 1.
     for(uint8_t slot=1;slot<=4;++slot) {
         reset();action((uint16_t)(0x7e01+slot));
-        drive_led_display(ticks);
+        drive_led_display(ticks + 375);
         assert(led_mask==15 && led_color==profile_color(slot-1));
         // N breathing cycles (fade in + fade out), then off.
         for(unsigned breath=0;breath<slot;++breath) {
@@ -105,7 +217,7 @@ int main(void) {
     reset(); profile_display_until=0; battery_display_until=0; caps_lock=caps_lock_pending=false;
     power_source_changed(true);
     assert(studio_radio_usb_enabled());
-    drive_led_display(ticks);
+    drive_led_display(ticks + 100);
     assert(led_mask==15 && led_color==STUDIO_LED_WHITE);
     drive_led_display(ticks+375); // mid-breath: fading white
     assert(led_mask==15 && led_color==STUDIO_LED_WHITE && led_brightness>0);
@@ -114,7 +226,7 @@ int main(void) {
     // Toggle from BLE back to USB breathes white once too, then goes dark.
     reset(); profile_display_until=0; caps_lock=caps_lock_pending=false; manual_bt_output=true;
     action(0x7e10); assert(studio_radio_usb_enabled());
-    drive_led_display(ticks); assert(led_mask==15 && led_color==STUDIO_LED_WHITE);
+    drive_led_display(ticks + 375); assert(led_mask==15 && led_color==STUDIO_LED_WHITE);
     drive_led_display(ticks+750); assert(led_mask==0);
     // Toggle to USB, then back to the SAME profile, including when disconnected.
     reset();action(0x7e04);state(2,0);state(5,15);
@@ -200,7 +312,7 @@ int main(void) {
         assert(wire_count==sizeof(stop) && !memcmp(wire,stop,sizeof(stop)));
         assert(!pairing_requested && !radio_passcode && !radio_advertising && !radio_connected);
         assert(!studio_radio_usb_enabled() && current_slot()==slot-1 && stored_slot==slot-1);
-        drive_led_display(ticks);assert(led_mask==15 && led_color==profile_color(slot-1));
+        drive_led_display(ticks + 375);assert(led_mask==15 && led_color==profile_color(slot-1));
         ticks+=61000;reconnect_if_needed(ticks);assert(!profile_request.slot);
         assert(studio_radio_hid(1,(const uint8_t[8]){0,0,4},8));
         assert(reports->count==0); // no USB fallback or disconnected BLE traffic
@@ -405,7 +517,7 @@ int main(void) {
     state(2, 0); // connected on BLE2
     assert(radio_connected && active_slot == 1);
     assert(profile_display_until == ticks + 3000);
-    drive_led_display(ticks); assert(led_mask == 15 && led_color == profile_color(1));
+    drive_led_display(ticks + 375); assert(led_mask == 15 && led_color == profile_color(1));
     profile_display_until = 0;
     state(2, 0); // redundant connected status
     assert(!profile_display_until);

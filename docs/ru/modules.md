@@ -1,10 +1,10 @@
 **Язык / Language:** [Русский](modules.md) | [English](../en/modules.md)
 
-**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://aroum.github.io/dmk/wizard/)
 
 ---
 
-# Система внешних модулей и расширений в DMK
+# Внешние модули и расширения
 
 В DMK реализована гибкая и модульная архитектура расширений, позволяющая подключать кастомные аппаратные драйверы, светодиодные индикаторы, экраны, аналоговые датчики и фоновые задачи без модификации и засорения ядра прошивки.
 

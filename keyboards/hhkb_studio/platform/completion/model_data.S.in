@@ -1,0 +1,14 @@
+.section .rodata.studio_completion_model,"a",%progbits
+.balign 4
+.global studio_completion_model
+.type studio_completion_model,%object
+studio_completion_model:
+.incbin "@STUDIO_COMPLETION_DIR@/student.bin"
+.size studio_completion_model, . - studio_completion_model
+
+.section .rodata.studio_typo_words,"a",%progbits
+.global studio_typo_words
+.type studio_typo_words,%object
+studio_typo_words:
+.incbin "@STUDIO_COMPLETION_DIR@/words.bin"
+.size studio_typo_words, . - studio_typo_words

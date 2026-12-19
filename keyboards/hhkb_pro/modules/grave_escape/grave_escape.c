@@ -1,4 +1,10 @@
+#ifdef HHKB_STUDIO_GRAVE_ESCAPE
+#include "studio_behavior.h"
+#define hhkb_gesc_ignore studio_gesc_ignore
+#define hhkb_gesc_overrides studio_gesc_overrides
+#else
 #include "ec_settings.h"
+#endif
 #include "hooks.h"
 #include "keyboard.h"
 #include "keys.h"
@@ -12,10 +18,12 @@ static uint16_t held;
 static uint16_t selected;
 
 bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out) {
+#ifndef HHKB_STUDIO_GRAVE_ESCAPE
     if (dmk_key == 0x7e00 || dmk_key == 0x7e01) {
         *out = 0;
         return true;
     }
+#endif
     if (dmk_key == HHKB_GESC) {
         *out = HHKB_GESC;
         return true;
@@ -24,10 +32,12 @@ bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out) {
 }
 
 bool via_from_keycode_kb(uint16_t via_key, uint32_t *out) {
+#ifndef HHKB_STUDIO_GRAVE_ESCAPE
     if (via_key == 0x7e00 || via_key == 0x7e01) {
         *out = K_NULL;
         return true;
     }
+#endif
     if (via_key == HHKB_GESC) {
         *out = HHKB_GESC;
         return true;

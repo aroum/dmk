@@ -1,6 +1,7 @@
 #include "hal_gpio.h"
 #include "dmk_platform_usb.h"
 #include "studio_boot_hid.h"
+#include "studio_clock.h"
 #include "studio_dip.h"
 #include "studio_power.h"
 #include "tusb.h"
@@ -125,22 +126,26 @@ static void clock_init(void) {
     PWR->CR1 = (PWR->CR1 & ~PWR_CR1_VOS) | PWR_CR1_VOS_0;
     while (PWR->SR2 & PWR_SR2_VOSF) {
     }
-    FLASH->ACR = FLASH_ACR_LATENCY_2WS | FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_PRFTEN;
-    while ((FLASH->ACR & FLASH_ACR_LATENCY) != FLASH_ACR_LATENCY_2WS) {
+    const uint32_t latency = STUDIO_FLASH_WAIT_STATES << FLASH_ACR_LATENCY_Pos;
+    FLASH->ACR = latency | FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_PRFTEN;
+    while ((FLASH->ACR & FLASH_ACR_LATENCY) != latency) {
     }
+
+    // HSI16 / 1 × 10 / 2 gives 80 MHz at PLLR.
     RCC->PLLCFGR = RCC_PLLCFGR_PLLSRC_HSI | (10UL << RCC_PLLCFGR_PLLN_Pos) | RCC_PLLCFGR_PLLREN;
-    RCC->CFGR = RCC_CFGR_HPRE_DIV2 | RCC_CFGR_SW_HSI;
+    const uint32_t ahb = STUDIO_AHB_DIVIDER == 1U ? RCC_CFGR_HPRE_DIV1 : RCC_CFGR_HPRE_DIV2;
+    RCC->CFGR = ahb | RCC_CFGR_SW_HSI;
     RCC->CR |= RCC_CR_PLLON;
     while (!(RCC->CR & RCC_CR_PLLRDY)) {
     }
-    RCC->CFGR = RCC_CFGR_HPRE_DIV2 | RCC_CFGR_SW_PLL;
+    RCC->CFGR = ahb | RCC_CFGR_SW_PLL;
     while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {
     }
 }
 
 #ifdef STUDIO_DEEP_SLEEP
 void studio_power_restore_clocks(void) {
-    // STOP2 disables the PLL. Restore HCLK/PCLK to 40 MHz before any UART,
+    // STOP2 disables the PLL. Restore the configured HCLK/PCLK before any UART,
     // timer or FreeRTOS interrupt can run. USB is already off before entry;
     // its owner task brings it back on VBUS attach.
     clock_init();

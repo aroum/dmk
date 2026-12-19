@@ -30,7 +30,7 @@ def main():
     try:
         import hid
         devices = [d for d in hid.enumerate(0xCAFE, 0)
-                   if d['product_id'] in (0x4015, 0x4016)
+                   if d['product_id'] == 0x4015
                    and d.get('usage_page') == 0xFF60 and d.get('usage') == 0x61
                    and (args.serial is None or d.get('serial_number') == args.serial)]
         if len(devices) != 1:

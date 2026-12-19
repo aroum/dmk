@@ -28,9 +28,10 @@ add_compile_options(${STUDIO_ARCH} -fno-builtin)
 # A command-line define (not config.h) is used so the #ifdef STUDIO_DEEP_SLEEP
 # in studio_power.h is visible in every translation unit regardless of include
 # order.
-add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP)
+add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP DMK_SOCD HHKB_GRAVE_ESCAPE HHKB_STUDIO_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd"
     "${studio_cmsis_l4_SOURCE_DIR}/Include"
     "${DMK_ROOT}/keyboards/hhkb_pro/modules/stm32/dep/cmsis_core/Include"
     "${DMK_ROOT}/keyboards/modules/stm32_common/include"
@@ -43,6 +44,8 @@ set(PLATFORM_SRC
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/studio_pointer.c"
     "${PLATFORM_DIR}/studio_vial_storage.c"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd/socd.c"
+    "${DMK_ROOT}/keyboards/hhkb_pro/modules/grave_escape/grave_escape.c"
     "${PLATFORM_DIR}/studio_matrix_irq.c"
     "${PLATFORM_DIR}/studio_ps2.c"
     "${PLATFORM_DIR}/studio_pads.c"
@@ -63,8 +66,25 @@ set(PLATFORM_SRC
 set(LINKER_SCRIPT "${PLATFORM_DIR}/studio.ld")
 set(PLATFORM_LIBS ${STUDIO_ARCH} --specs=nosys.specs --specs=nano.specs -T${LINKER_SCRIPT})
 
+if(DEFINE MATCHES "(^|[,;])[ \t]*STUDIO_LANGUAGE_MODEL(=[^,;]*)?[ \t]*([,;]|$)")
+    set(STUDIO_COMPLETION_DIR "${PLATFORM_DIR}/completion")
+    set(STUDIO_COMPLETION_DATA "${CMAKE_BINARY_DIR}/studio_completion_model.S")
+    configure_file("${STUDIO_COMPLETION_DIR}/model_data.S.in" "${STUDIO_COMPLETION_DATA}" @ONLY)
+    list(APPEND PLATFORM_SRC
+        "${STUDIO_COMPLETION_DIR}/model.c"
+        "${STUDIO_COMPLETION_DIR}/studio_completion.c"
+        "${STUDIO_COMPLETION_DIR}/studio_typo.c"
+        "${STUDIO_COMPLETION_DATA}")
+    list(APPEND PLATFORM_INC "${STUDIO_COMPLETION_DIR}")
+    list(APPEND PLATFORM_LIBS m)
+endif()
+
 function(platform_configure_target target)
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${LINKER_SCRIPT}")
+    if(STUDIO_COMPLETION_DATA)
+        set_source_files_properties("${STUDIO_COMPLETION_DATA}" PROPERTIES
+            OBJECT_DEPENDS "${STUDIO_COMPLETION_DIR}/student.bin;${STUDIO_COMPLETION_DIR}/words.bin")
+    endif()
 endfunction()
 
 function(platform_post_build target)

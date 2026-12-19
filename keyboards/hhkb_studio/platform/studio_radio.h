@@ -22,6 +22,12 @@ uint16_t studio_battery_centivolts(unsigned trimmed_sum);
 
 // USB/Bluetooth policy and last-profile persistence (Studio settings only).
 bool studio_radio_usb_enabled(void);
+#ifdef STUDIO_LANGUAGE_MODEL
+uint8_t studio_radio_typing_target(unsigned report_count);
+#endif
+bool studio_radio_profile_action(uint8_t slot, bool pair);
+uint8_t studio_radio_selected_profile(void);
+uint8_t studio_radio_connected_profile(void);
 uint8_t studio_radio_last_slot(void);
 void studio_radio_save_slot(uint8_t slot);
 

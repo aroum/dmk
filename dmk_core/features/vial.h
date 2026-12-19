@@ -46,7 +46,10 @@ typedef struct {
 #endif
 #ifdef DMK_VIAL_SETTINGS
     uint32_t settings_magic;
-    uint16_t settings[26];
+#ifndef DMK_VIAL_SETTINGS_COUNT
+#define DMK_VIAL_SETTINGS_COUNT 26
+#endif
+    uint16_t settings[DMK_VIAL_SETTINGS_COUNT];
 #endif
 } vial_storage_data_t;
 

@@ -6,7 +6,7 @@
 
 ## Vial
 
-Vial uses `vial.json` and supports live keymap editing. Custom controls are not exposed in Vial, so you cannot configure actuation point, calibration, scan rate, LEDs, or Rapid Trigger there. Use [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) for those settings.
+Vial uses `vial.json` and supports live keymap editing. Custom controls are not exposed in Vial, so you cannot configure actuation point, calibration, scan rate, LEDs, or Rapid Trigger there. Use [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/dia/) for those settings.
 
 ## VIA/DIA
 
@@ -14,7 +14,7 @@ Vial uses `vial.json` and supports live keymap editing. Custom controls are not 
 
 #### DIA
 
-1. Open [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) and go to **Design → Load JSON**.
+1. Open [DIA](https://aroum.github.io/dmk/dia/) and go to **Design → Load JSON**.
 2. Select the HHKB [via.json](../../via.json) file.
 3. Connect the keyboard via **Connect keyboard**. Open **Console** to view diagnostic output.
 
@@ -30,6 +30,10 @@ All variants enumerate as **HHKB Professional** (`cafe:4014`). Firmware reports 
 > [!TIP]
 > **If layer 0 shows blank keycaps without legends:**
 > Switch to **Layer 1** and back to **Layer 0** (`Layer 1 → Layer 0`) — legends render immediately from cache.
+
+### DIA properties
+
+The shared `via.json` declares HHKB Professional as an analog keyboard with mouse support through `__dmk_meta`. DIA uses these properties to show analog controls, convert Hold-Tap and Quick Tap to milliseconds, and provide sliders with numeric inputs for the travel curve and Rapid Trigger. The metadata block is hidden in VIA. [DIA metadata specification](../../../../docs/en/dia.md#__dmk_meta-specification)
 
 ### Selecting Base/Fn Layer Pair (`DF` / `TO`)
 

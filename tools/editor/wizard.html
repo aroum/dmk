@@ -1,16 +1,29 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DMK Config Wizard</title>
     <link rel="stylesheet" href="./css/wizard.css">
+<!-- site-head -->
 </head>
 <body>
-    <header>
+    <header class="site-header wizard-header">
+        <!-- site-nav-start -->
         <div class="brand">
             <h1>DMK Config Wizard</h1>
         </div>
+
+        <!-- site-nav-end -->
+
+        <nav class="stepper" id="stepper" aria-label="Wizard steps">
+            <button type="button" class="step-item active" aria-current="step" onclick="gotoStep(1)"><span>Архитектура</span></button>
+            <button type="button" class="step-item" onclick="gotoStep(2)"><span>Пины</span></button>
+            <button type="button" class="step-item" onclick="gotoStep(3)"><span>Экстра</span></button>
+            <button type="button" class="step-item" onclick="gotoStep(4)"><span>Матрица</span></button>
+            <button type="button" class="step-item" onclick="gotoStep(5)"><span>Раскладка</span></button>
+            <button type="button" class="step-item" onclick="gotoStep(6)"><span>Экспорт</span></button>
+        </nav>
 
         <!-- Universal Multi-MCU Tab Bar in Header (Centered, visible only when MCU is 'all') -->
         <div id="headerUniversalMcuContainer" style="display: none; align-items: center; gap: 8px;">
@@ -37,44 +50,14 @@
                 <span data-i18n="btnImportVial">Импорт *.json</span>
             </button>
 
-            <a class="btn btn-sm" id="btnDocsLink" href="https://github.com/aroum/dmk/tree/main/docs/ru" target="_blank" rel="noopener noreferrer" title="Документация по прошивке DMK" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-                <span data-i18n="btnDocs">Документация</span>
-            </a>
+            <!-- site-actions-start -->
+            <button class="btn btn-sm" id="btnLangToggle" onclick="toggleLanguage()" title="Переключить язык (RU / EN)">🌐 EN</button>
             <button class="btn btn-sm" id="btnThemeToggle" onclick="toggleTheme()" title="Переключить тему (Светлая / Тёмная)">🌓 Тема</button>
-            <button class="btn btn-sm" id="btnLangToggle" onclick="toggleLanguage()" title="Переключить язык (RU / EN)">🌐 RU</button>
+            <!-- site-actions-end -->
         </div>
     </header>
 
     <main>
-        <!-- Stepper Navigation -->
-        <div class="stepper" id="stepper">
-            <div class="step-item active" onclick="gotoStep(1)">
-                <span class="step-number">1</span>
-                <span>Архитектура</span>
-            </div>
-            <div class="step-item" onclick="gotoStep(2)">
-                <span class="step-number">2</span>
-                <span>Пины</span>
-            </div>
-            <div class="step-item" onclick="gotoStep(3)">
-                <span class="step-number">3</span>
-                <span>Экстра</span>
-            </div>
-            <div class="step-item" onclick="gotoStep(4)">
-                <span class="step-number">4</span>
-                <span>Матрица</span>
-            </div>
-            <div class="step-item" onclick="gotoStep(5)">
-                <span class="step-number">5</span>
-                <span>Раскладка</span>
-            </div>
-            <div class="step-item" onclick="gotoStep(6)">
-                <span class="step-number">6</span>
-                <span>Экспорт</span>
-            </div>
-        </div>
-
         <!-- Step 1: General & Split -->
         <div class="card" id="step-1">
             <div class="card-header">

@@ -115,21 +115,26 @@ function(build_keyboard KEYBOARD_NAME)
         set(VIAL_GEN_H_FILE "${CMAKE_CURRENT_BINARY_DIR}/vial_generated.h")
         set(LAYOUT_JSON_GENERATED OFF)
 
-        if(KBD_BASE STREQUAL "hhkb_pro")
-            # Keep VIA's curated geometry as the source of truth for both clients.
-            # Strip its menus for the embedded definition to conserve firmware space.
+        # A keyboard can opt into generating its embedded Vial JSON from via.json.
+        set(DMK_VIA_GENERATOR "")
+        set(DMK_VIA_GENERATOR_ARGS "")
+        if(EXISTS "${ACTUAL_KEYBOARD_DIR}/via.cmake")
+            include("${ACTUAL_KEYBOARD_DIR}/via.cmake")
+        endif()
+
+        if(DMK_VIA_GENERATOR)
             if(NOT EXISTS "${VIA_JSON_CANDIDATE}")
-                message(FATAL_ERROR "HHKB requires its curated via.json layout definition")
+                message(FATAL_ERROR "${KBD_BASE} requires its curated via.json layout definition")
             endif()
             set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/vial.json")
             set(LAYOUT_JSON_NAME "vial.json")
             set(LAYOUT_JSON_GENERATED ON)
             add_custom_command(
                 OUTPUT "${CHOSEN_LAYOUT_JSON}"
-                COMMAND uv run python3 "${ACTUAL_KEYBOARD_DIR}/tools/generate_vial.py"
-                    "${VIA_JSON_CANDIDATE}" "${CHOSEN_LAYOUT_JSON}"
-                DEPENDS "${VIA_JSON_CANDIDATE}" "${ACTUAL_KEYBOARD_DIR}/tools/generate_vial.py"
-                COMMENT "Generating compact HHKB Vial definition from via.json"
+                COMMAND uv run python3 "${DMK_VIA_GENERATOR}"
+                    "${VIA_JSON_CANDIDATE}" "${CHOSEN_LAYOUT_JSON}" ${DMK_VIA_GENERATOR_ARGS}
+                DEPENDS "${VIA_JSON_CANDIDATE}" "${DMK_VIA_GENERATOR}"
+                COMMENT "Generating ${KBD_BASE} Vial definition from via.json"
                 VERBATIM
             )
         else()

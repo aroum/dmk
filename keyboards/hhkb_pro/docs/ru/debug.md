@@ -8,7 +8,7 @@
 
 ## Включение HID Console в VIA / DIA
 
-- В [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) откройте вкладку **Console**.
+- В [DIA](https://aroum.github.io/dmk/dia/) откройте вкладку **Console**.
 - В [VIA](https://www.usevia.app/):
   1. Нажмите значок шестерёнки (**Settings**).
   2. Включите **Show HID Console tab**.

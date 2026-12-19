@@ -1,4 +1,4 @@
-**Language:** [English](config.md)
+**Language:** [English](config.md) | [Русский](../ru/config.md)
 
 **Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
 
@@ -11,7 +11,7 @@
 | Flag         | Purpose                                                                          |
 | ------------ | -------------------------------------------------------------------------------- |
 | *(default)*  | HHKB Studio ANSI (`PD-ID100B`, USB ID `CAFE:4015`)                               |
-| `STUDIO_JIS` | Provisional HHKB Studio JIS (`PD-ID120`, USB ID `CAFE:4016`)                     |
+| `STUDIO_JIS` | Provisional HHKB Studio JIS (`PD-ID120`, USB ID `CAFE:4015`)                     |
 
 ## Matrix Wake
 

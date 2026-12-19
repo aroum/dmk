@@ -2,7 +2,9 @@
 
 ---
 
-# Custom HHKB Studio Firmware — Stock Controller, No Hardware Mods
+# Introduction
+
+Custom HHKB Studio Firmware — Stock Controller, No Hardware Mods.
 
 Alternative firmware for HHKB Studio keyboards running on the stock STM32L433RCT6 controller, with hot-swappable mechanical switches, a PS/2 pointing stick with three mouse buttons, four capacitive gesture pads, and USB-C and Bluetooth connectivity.
 
@@ -20,9 +22,10 @@ See [Models](docs/en/models.md) for the full list of variants, colorways, and pa
 
 ## Features
 
-- [VIA](https://www.usevia.app/) / [DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html) and Vial definitions (`via.json`, `vial.json`).
+- [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/dia/) and Vial share the [ANSI/JIS definition](via.json).
 - ANSI and provisional JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
-- USB HID keyboard, mouse, and media reports (`CAFE:4015` for ANSI, `CAFE:4016` for JIS).
+- Configurable Hold-Tap, Grave Escape, RGB indicators, Bluetooth profiles and SOCD in VIA/DIA.
+- USB HID keyboard, mouse, and media reports (`CAFE:4015` for both layouts).
 - PS/2 pointing stick and three physical mouse buttons; the center button is a TrackPoint scroll modifier (hold it and move the stick to scroll, tap it for a middle click).
 - Four I²C gesture pads (side strips scroll vertically, front strips scroll horizontally).
 - Bluetooth HID through the stock nRF52, with pairing and selection of four profiles via remappable custom keycodes (`0x7E02`–`0x7E10`).
@@ -30,6 +33,27 @@ See [Models](docs/en/models.md) for the full list of variants, colorways, and pa
 - PFU `MAIN` image packaging and `firmup.py` HID tool to validate and transfer images.
 
 Pending features: deep sleep and wake, DIP switches, and full RGB status LED modes.
+
+## Battery power
+
+A [side-by-side comparison](https://github.com/aroum/dmk/pull/48#issuecomment-7753435343) used the same measurement setup for stock B0.09 and DMK.
+
+| Mode | Stock B0.09 | DMK |
+|---|---:|---:|
+| Boot | 5 mA | ~6 mA |
+| BLE connecting (peak) | 7 mA | ~2–9 mA |
+| BLE pairing (peak) | 4 mA | ~9–14 mA |
+| Idle | 3 mA | ~2–3 mA |
+| Typing | 3 mA | ~3 mA |
+| Sleep | ~0 mA | ~0 mA |
+| Power-off | 0 mA | 0 mA |
+
+The meter was on its 10 A range with about 1 mA resolution. The readings are
+approximate (±1 mA), and current below about 1 mA can register as zero.
+Idle and typing were comparable at this resolution. The higher pairing peak
+likely comes from the status LEDs. DMK flashes all four during pairing, while
+stock flashes one blue LED. These readings are peaks during brief events.
+See [Power saving](docs/en/power-saving.md) for sleep and wake behavior.
 
 ## DIP Switches
 

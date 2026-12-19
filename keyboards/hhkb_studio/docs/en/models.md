@@ -1,4 +1,4 @@
-**Language:** [English](models.md)
+**Language:** [English](models.md) | [Русский](../ru/models.md)
 
 **Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
 
@@ -15,7 +15,7 @@ Default build (no model flag). Switches: mechanical linear 45g (hot-swap), ANSI 
 
 ## HHKB Studio JIS
 
-Build flag: `STUDIO_JIS`. Switches: mechanical linear 45g (hot-swap), JIS (69 keys + 3 mouse buttons), USB-C (`CAFE:4016`) and Bluetooth.
+Build flag: `STUDIO_JIS`. Switches: mechanical linear 45g (hot-swap), JIS (69 keys + 3 mouse buttons), USB-C (`CAFE:4015`) and Bluetooth.
 
 | Commercial Name                | Model Number | Case Color | Keycap Color |
 | :----------------------------- | :----------- | :--------- | :----------- |

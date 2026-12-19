@@ -1,10 +1,10 @@
 **Language / Язык:** [English](vial.md) | [Русский](../ru/vial.md)
 
-**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://aroum.github.io/dmk/wizard/)
 
 ---
 
-# Vial / VIA Integration Guide
+# VIA / DIA / Vial Integration Guide
 
 Vial is an open-source, cross-platform GUI application for configuring keyboard layouts, macros, and settings in real-time. This guide explains how to build and configure `dmk` with Vial support.
 

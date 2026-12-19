@@ -2953,7 +2953,7 @@
               "type": "dropdown",
               "options": [
                 [
-                  "@board|sensing=analog",
+                  "@board|sensing=analog|caps=mouse",
                   0
                 ],
                 ["@ctrl|id=id_hhkb_tapping_term|scale=10|step=10|unit=ms", 1],

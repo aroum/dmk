@@ -17,32 +17,39 @@
 #define MATRIX_IO_DELAY_US 5
 #define MATRIX_BETWEEN_OUTPUTS_US 5
 
-#define ROW_PINS {STUDIO_PIN_B(15), STUDIO_PIN_B(14), STUDIO_PIN_B(13), STUDIO_PIN_B(12), STUDIO_PIN_B(11), STUDIO_PIN_B(10)}
-#define COL_PINS {STUDIO_PIN_C(15), STUDIO_PIN_C(14), STUDIO_PIN_C(2), STUDIO_PIN_C(12), STUDIO_PIN_C(11), \
-                  STUDIO_PIN_C(10), STUDIO_PIN_C(9), STUDIO_PIN_C(8), STUDIO_PIN_C(7), STUDIO_PIN_C(6), \
-                  STUDIO_PIN_C(0), STUDIO_PIN_C(4), STUDIO_PIN_C(3), STUDIO_PIN_C(1), STUDIO_PIN_C(13)}
+#define ROW_PINS                                                                                                       \
+    {STUDIO_PIN_B(15), STUDIO_PIN_B(14), STUDIO_PIN_B(13), STUDIO_PIN_B(12), STUDIO_PIN_B(11), STUDIO_PIN_B(10)}
+#define COL_PINS                                                                                                       \
+    {STUDIO_PIN_C(15), STUDIO_PIN_C(14), STUDIO_PIN_C(2), STUDIO_PIN_C(12), STUDIO_PIN_C(11),                          \
+     STUDIO_PIN_C(10), STUDIO_PIN_C(9),  STUDIO_PIN_C(8), STUDIO_PIN_C(7),  STUDIO_PIN_C(6),                           \
+     STUDIO_PIN_C(0),  STUDIO_PIN_C(4),  STUDIO_PIN_C(3), STUDIO_PIN_C(1),  STUDIO_PIN_C(13)}
 
 #define NUM_ROWS 6
 #define NUM_COLS 15
 #define NUM_KEYS (NUM_ROWS * NUM_COLS)
 
-#define STUDIO_ROW(r) {r, 0}, {r, 1}, {r, 2}, {r, 3}, {r, 4}, {r, 5}, {r, 6}, {r, 7}, \
-                      {r, 8}, {r, 9}, {r, 10}, {r, 11}, {r, 12}, {r, 13}, {r, 14}
+#define STUDIO_ROW(r)                                                                                                  \
+    {r, 0}, {r, 1}, {r, 2}, {r, 3}, {r, 4}, {r, 5}, {r, 6}, {r, 7}, {r, 8}, {r, 9}, {r, 10}, {r, 11}, {r, 12},         \
+        {r, 13}, {r, 14}
 #define LAYOUT {STUDIO_ROW(0), STUDIO_ROW(1), STUDIO_ROW(2), STUDIO_ROW(3), STUDIO_ROW(4), STUDIO_ROW(5)}
 #define LAYOUT_DEFAULT LAYOUT
 
 #define VIAL 1
 #define VIAL_SETTINGS
+#define DMK_VIAL_SETTINGS_COUNT 49
+#ifdef STUDIO_LANGUAGE_MODEL
+#define VIA_FIRMWARE_VERSION 3U
+#endif
 // Report VIA v3 (protocol 12) so the official usevia.app can connect, while
 // keeping VIAL enabled for the DMK DIA app (matching hhkb_pro).
 #define VIA_V3 1
 #define VIAL_VENDOR_ID 0xCAFE
-#ifdef STUDIO_JIS
-#define VIAL_PRODUCT_ID 0x4016
-#define VIAL_KEYBOARD_NAME "DMK HHKB Studio JIS"
-#else
 #define VIAL_PRODUCT_ID 0x4015
-#define VIAL_KEYBOARD_NAME "DMK HHKB Studio ANSI"
+#define VIAL_KEYBOARD_NAME "DMK HHKB Studio"
+#ifdef STUDIO_JIS
+#define VIA_FIXED_LAYOUT_OPTIONS 1U
+#else
+#define VIA_FIXED_LAYOUT_OPTIONS 0U
 #endif
 #define DMK_USB_HID_EXTENSION_HEADER "studio_boot_hid.h"
 #ifndef NO_MACROS

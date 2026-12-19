@@ -1,6 +1,6 @@
 # DIA
 
-**[DIA](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/dia.html)** (`tools/dia.html`) is a standalone, zero-dependency WebHID configurator for all DMK-powered keyboards (digital/mechanical and analog).
+**[DIA](https://aroum.github.io/dmk/dia/)** (`tools/dia.html`) is a standalone, zero-dependency WebHID configurator for all DMK-powered keyboards (digital/mechanical and analog).
 
 For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Safari lack WebHID support.
 
@@ -20,13 +20,24 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 
 - **WebHID (`VID 0xCAFE`):** Connects to VIA (`0xFF60`) and optionally attaches the HID Debug Console (`0xFF31`).
 - **Load `via.json`:** Loads any VIA v3 definition file locally.
-- **Offline Demo Presets:** Built-in `Analog` and `Digital` presets allow testing tag-based UI filtering, keymap rendering, and animations without hardware attached.
+- **Offline Demo Presets:** Built-in `Analog` and `Digital` presets allow testing tag-based UI filtering, keymap rendering, and animations without hardware attached. To try an imported VIA v3 definition, select it in **Design** and click **Try selected keyboard in demo**. Switch keyboards using the selector in **Keymap**.
 
 ### 2. Keymap
 
 - Reads/writes keycodes via VIA (`0x11` layer count, `0x04` get keycode, `0x05` set keycode).
 - Supports switching active layers and `layouts.labels` options (e.g., **ANSI / JIS** on HHKB).
 - Quick keycode palette (`TRNS`, `MO`, `DF`, `TO`, `customKeycodes`) and manual keycode/hex input (`KC_A`, `DF(2)`, `0x5242`).
+
+#### Copy and paste layers
+
+Select the source layer and click **Copy** after the layer numbers. The same
+button changes to **Paste**. Select the destination layer and click **Paste**
+to overwrite its assignments. The button then returns to **Copy**.
+
+The copy includes key and encoder assignments, including **No key** and
+**Transparent**. With a keyboard connected, changes are written immediately.
+Hover over the button to see the action and layer numbers. The paste
+confirmation stays next to the layer numbers for five seconds.
 
 ### 3. Settings & Lighting
 
@@ -58,6 +69,40 @@ For WebHID, use a Chromium-based browser such as Chrome or Edge. Firefox and Saf
 - Live HID debug console log viewer.
 
 ---
+
+## Custom themes
+
+Open the app's **Settings → Import theme** and select a JSON file:
+
+```json
+{
+  "name": "Ocean",
+  "base": "midnight",
+  "colors": {
+    "bg": "#101820",
+    "panel": "#182530",
+    "accent": "#82D9FF",
+    "accent-text": "#101820"
+  }
+}
+```
+
+`name` and at least one entry in `colors` are required. The optional `base`
+is `midnight` (default), `graphite`, or `light`. The base supplies omitted
+colors and the light or dark color scheme. Use `#RGB` or `#RRGGBB` values
+and these color names:
+
+| Purpose                 | Color names                         |
+| ----------------------- | ----------------------------------- |
+| Background and surfaces | `bg`, `panel`, `panel-2`, `border`  |
+| Text                    | `text`, `muted`                     |
+| Accents                 | `accent`, `accent-2`, `accent-text` |
+| Status                  | `warn`, `danger`, `ok`              |
+
+An imported theme is applied immediately and saved in the browser's local
+storage. Select it from the **Theme** list. Importing the same name replaces
+that theme. **Remove theme** deletes the selected custom theme and returns to
+its base. Themes are stored per browser profile and site.
 
 ## Firmware support for the analog tester
 

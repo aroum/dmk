@@ -3440,10 +3440,15 @@ visualElements.push({
         }
 
         function toggleTheme() {
-            document.body.classList.toggle('light-theme');
-            const isLight = document.body.classList.contains('light-theme');
-            localStorage.setItem('dmk_theme', isLight ? 'light' : 'dark');
+            const light = !document.body.classList.contains('light-theme');
+            setWizardTheme(light);
+            localStorage.setItem('dmk_theme', light ? 'light' : 'dark');
             applyLanguage();
+        }
+
+        function setWizardTheme(light) {
+            if (light) document.body.classList.add('light-theme');
+            else document.body.classList.remove('light-theme');
             if (configState.step === 4) initMatrixGrid();
             if (configState.step === 5) renderVisualKeymap();
         }
@@ -3462,16 +3467,9 @@ visualElements.push({
             const themeBtn = document.getElementById('btnThemeToggle');
             if (themeBtn) themeBtn.innerHTML = `${ICONS.theme} ${isLight ? t.themeLight : t.themeDark}`;
             const langBtn = document.getElementById('btnLangToggle');
-            if (langBtn) langBtn.innerHTML = `${ICONS.globe} ${t.langToggle}`;
-            const docsLink = document.getElementById('btnDocsLink');
-            if (docsLink) {
-                docsLink.href = (currentLanguage === 'ru')
-                    ? 'https://github.com/aroum/dmk/tree/main/docs/ru'
-                    : 'https://github.com/aroum/dmk/tree/main/docs/en';
-                docsLink.title = (currentLanguage === 'ru')
-                    ? 'Документация по прошивке DMK на GitHub'
-                    : 'DMK Firmware Documentation on GitHub';
-            }
+            const languageLabel = langBtn?.querySelector('span');
+            if (languageLabel) languageLabel.textContent = t.langToggle;
+            else if (langBtn) langBtn.innerHTML = `${ICONS.globe} ${t.langToggle}`;
 
             // Search input placeholder
             if (document.getElementById('paletteSearchInput')) {
@@ -3497,7 +3495,7 @@ visualElements.push({
             // Stepper items
             const stepNames = [t.step1, t.step2, t.step3, t.step4, t.step5, t.step6];
             document.querySelectorAll('.step-item').forEach((el, idx) => {
-                const span = el.querySelectorAll('span')[1];
+                const span = el.querySelectorAll('span')[0];
                 if (span && stepNames[idx]) span.textContent = stepNames[idx];
             });
 
@@ -3572,9 +3570,7 @@ visualElements.push({
         if (localStorage.getItem('dmk_theme') === 'light') {
             document.body.classList.add('light-theme');
         }
-        if (localStorage.getItem('dmk_lang') === 'en') {
-            currentLanguage = 'en';
-        }
+        currentLanguage = localStorage.getItem('dmk_lang') === 'ru' ? 'ru' : 'en';
 
         // Multi-selection state: array of { type: 'key'|'enc', id: number, dir?: 'ccw'|'cw', r?: number, c?: number }
         configState.selectedItems = [];
@@ -4420,7 +4416,8 @@ visualElements.push({
             items.forEach((item, idx) => {
                 const s = idx + 1;
                 item.classList.toggle('active', s === stepNum);
-                item.classList.toggle('completed', s < stepNum);
+                if (s === stepNum) item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
             });
 
             if (stepNum === 2 || stepNum === 3) {

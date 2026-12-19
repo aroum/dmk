@@ -1,4 +1,5 @@
 #include "hal_gpio.h"
+#include "studio_clock.h"
 
 void hal_gpio_init(pin_t pin) {
     GPIO_TypeDef *port = studio_gpio_port(pin);
@@ -40,6 +41,6 @@ void hal_gpio_pull_down(pin_t pin) {
 
 void hal_sleep_us(uint32_t us) {
     const uint32_t start = DWT->CYCCNT;
-    while (DWT->CYCCNT - start < 40U * us) {
+    while (DWT->CYCCNT - start < STUDIO_CYCLES_PER_US * us) {
     }
 }

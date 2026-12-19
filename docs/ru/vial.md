@@ -1,10 +1,10 @@
 **Язык / Language:** [Русский](vial.md) | [English](../en/vial.md)
 
-**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Навигация / Navigation:** [Сборка](build.md) • [Конфигурация](config.md) • [Коды клавиш](keycodes.md) • [Раскладка](keymap.md) • [Пины](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Модули](modules.md) • [MIDI](midi.md) • [Визард](https://aroum.github.io/dmk/wizard/)
 
 ---
 
-# Руководство по интеграции Vial / VIA
+# Руководство по интеграции VIA / DIA / Vial
 
 Vial — это кроссплатформенное приложение с открытым исходным кодом для настройки раскладок клавиатуры, макросов и параметров в режиме реального времени. В этом руководстве объясняется, как собрать и настроить `dmk` с поддержкой Vial.
 

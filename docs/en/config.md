@@ -1,10 +1,10 @@
 **Language / Язык:** [English](config.md) | [Русский](../ru/config.md)
 
-**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/main/tools/editor/wizard.html)
+**Documentation / Документация:** [Build](build.md) • [Config](config.md) • [Keycodes](keycodes.md) • [Keymap](keymap.md) • [Pins](pins.md) • [VIA/DIA/Vial](vial.md) • [DIA](dia.md) • [Modules](modules.md) • [MIDI](midi.md) • [Wizard](https://aroum.github.io/dmk/wizard/)
 
 ---
 
-# Keyboard Configuration (`config.h`)
+# Keyboard Configuration
 
 All hardware settings, keymaps, and macros are defined in `config.h` (e.g., `keyboards/corne/config.h`).
 
