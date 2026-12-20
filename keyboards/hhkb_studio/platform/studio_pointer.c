@@ -79,10 +79,14 @@ static uint8_t deadzone_raw(uint16_t value) {
 // Gesture pad index (0..3) -> its slider deadzone slot.
 static uint8_t slider_deadzone_slot(uint8_t pad) {
     switch (pad) {
-    case 0: return STUDIO_DZ_SLIDER_LEFT;
-    case 3: return STUDIO_DZ_SLIDER_RIGHT;
-    case 1: return STUDIO_DZ_SLIDER_BOTTOM_LEFT;
-    default: return STUDIO_DZ_SLIDER_BOTTOM_RIGHT; // pad 2
+    case 0:
+        return STUDIO_DZ_SLIDER_LEFT;
+    case 3:
+        return STUDIO_DZ_SLIDER_RIGHT;
+    case 1:
+        return STUDIO_DZ_SLIDER_BOTTOM_LEFT;
+    default:
+        return STUDIO_DZ_SLIDER_BOTTOM_RIGHT; // pad 2
     }
 }
 
@@ -182,10 +186,10 @@ static int32_t cursor_acc_x;
 static int32_t cursor_acc_y;
 static int32_t scroll_acc_x;
 static int32_t scroll_acc_y;
-static uint8_t scroll_gap_ticks;   // ticks left to suppress scroll after an axis switch
-static int8_t scroll_axis;         // 0 = unset, 1 = horizontal, -1 = vertical
-static bool middle_scroll_held;      // physical middle button held (scroll modifier)
-static bool middle_scroll_consumed;  // stick moved while middle held -> cancel the click
+static uint8_t scroll_gap_ticks;    // ticks left to suppress scroll after an axis switch
+static int8_t scroll_axis;          // 0 = unset, 1 = horizontal, -1 = vertical
+static bool middle_scroll_held;     // physical middle button held (scroll modifier)
+static bool middle_scroll_consumed; // stick moved while middle held -> cancel the click
 
 // Reset scroll accumulators and axis-switch state (used by tests/diagnostics).
 void studio_pointer_scroll_reset(void) {
@@ -297,8 +301,10 @@ void keyboard_platform_tick(TickType_t now) {
 
                 // Reset an idle axis's accumulator so a stale fractional
                 // residual from a previous direction doesn't delay the new one.
-                if (!sx) scroll_acc_x = 0;
-                if (!sy) scroll_acc_y = 0;
+                if (!sx)
+                    scroll_acc_x = 0;
+                if (!sy)
+                    scroll_acc_y = 0;
 
                 // Track the current pure scroll axis and open a short gap when
                 // it changes (horizontal <-> vertical).
@@ -311,17 +317,17 @@ void keyboard_platform_tick(TickType_t now) {
                     // Browsers hold horizontal momentum longer than vertical,
                     // so switching to vertical gets a longer gap to release the
                     // host's scroll-axis lock.
-                    scroll_gap_ticks = (axis == -1) ? 24 : 8;  // ~96 ms / ~32 ms
+                    scroll_gap_ticks = (axis == -1) ? 24 : 8; // ~96 ms / ~32 ms
                     scroll_acc_x = scroll_acc_y = 0;
                 }
                 if (axis)
                     scroll_axis = axis;
 
                 if (scroll_gap_ticks == 0) {
-                    const int8_t wheel = scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y,
-                                                     1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
-                    const int8_t pan = scale_accum(sx, scroll_speed_x, &scroll_acc_x,
-                                                   1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    const int8_t wheel =
+                        scale_accum((int16_t)-sy, scroll_speed_y, &scroll_acc_y, 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
+                    const int8_t pan =
+                        scale_accum(sx, scroll_speed_x, &scroll_acc_x, 1000 * STUDIO_SCROLL_UNITS_PER_NOTCH);
                     last_wheel = wheel;
                     last_pan = pan;
                     if (wheel || pan) {
@@ -348,12 +354,11 @@ void keyboard_platform_tick(TickType_t now) {
     }
     // Inject gesture-pad slide pulses as synthetic keys so VIA/VIAL can remap
     // each (pad, direction) independently.
-    static const uint8_t gesture_rows[STUDIO_PAD_GESTURE_COUNT] = {5, 5, 5, 5, 4, 4, 4, 4};
-    static const uint8_t gesture_cols[STUDIO_PAD_GESTURE_COUNT] = {8, 9, 10, 11, 10, 11, 12, 13};
     for (uint8_t g = 0; g < STUDIO_PAD_GESTURE_COUNT; ++g) {
         for (uint8_t n = 0; n < pulses[g]; ++n) {
-            const uint8_t row = gesture_rows[g];
-            const uint8_t col = gesture_cols[g];
+            const bool front = g >= STUDIO_PAD_GESTURE_P1_LEFT;
+            const uint8_t row = front ? STUDIO_FRONT_PAD_ROW : 5;
+            const uint8_t col = front ? STUDIO_FRONT_PAD_FIRST_COL + g - STUDIO_PAD_GESTURE_P1_LEFT : 8 + g;
             const uint32_t key = keyboard_resolve_pressed_key(row, col);
             process_key_event(row, col, key, true);
             process_key_event(row, col, key, false);

@@ -11,6 +11,15 @@
 #define STUDIO_STICK_CLICK_ROW 5
 #define STUDIO_STICK_CLICK_COL 7
 
+// Front strips use slots that are clear of physical keys on each layout.
+#ifdef STUDIO_JIS
+#define STUDIO_FRONT_PAD_ROW 5
+#define STUDIO_FRONT_PAD_FIRST_COL 0
+#else
+#define STUDIO_FRONT_PAD_ROW 4
+#define STUDIO_FRONT_PAD_FIRST_COL 10
+#endif
+
 // Gesture-pad slide directions. Each of the four pads emits slide events; each
 // (pad, direction) pair is a distinct remappable virtual key. Pads 0/3 are the
 // side strips (up/down); pads 1/2 are the front strips (left/right).

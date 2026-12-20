@@ -15,6 +15,7 @@
 #endif
 #include "dmk_fmt.h"
 #include "hold_tap.h"
+#include "keys.h"
 #include "socd.h"
 
 #include "FreeRTOS.h"
@@ -84,6 +85,9 @@ enum {
     STUDIO_AUTOCOMPLETE_SETTING,
     STUDIO_LED_FIRST_SETTING,
     STUDIO_AUTOCORRECT_SETTING = STUDIO_LED_FIRST_SETTING + 12,
+#ifdef STUDIO_JIS
+    STUDIO_FRONT_PAD_LAYOUT_SETTING,
+#endif
 };
 
 // Pointer/scroll speeds are stored in tenths of a percent (1000 = 100.0 = 1x).
@@ -422,6 +426,23 @@ static bool studio_behavior_via(uint8_t const *request, uint8_t *response) {
     }
 }
 
+#ifdef STUDIO_JIS
+static void migrate_front_pad_slots(void) {
+    if (vial_settings_value(STUDIO_FRONT_PAD_LAYOUT_SETTING, 0))
+        return;
+
+    // The legacy front gestures shared physical key slots. Keep those
+    // mappings intact and initialize only unassigned dedicated slots.
+    const uint32_t defaults[] = {MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT};
+    for (unsigned i = 0; i < sizeof(defaults) / sizeof(defaults[0]); ++i) {
+        const unsigned index = STUDIO_FRONT_PAD_ROW * NUM_COLS + STUDIO_FRONT_PAD_FIRST_COL + i;
+        if (!dynamic_keymap[0][index])
+            dynamic_keymap[0][index] = defaults[i];
+    }
+    save_setting(STUDIO_FRONT_PAD_LAYOUT_SETTING, 1);
+}
+#endif
+
 bool vial_platform_storage_load(void) {
     vial_load_stored_data((const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR);
 #ifdef DMK_VIAL_SETTINGS
@@ -430,6 +451,9 @@ bool vial_platform_storage_load(void) {
     for (unsigned slot = STUDIO_SLIDER_LEFT_DEADZONE_SETTING; slot < DMK_VIAL_SETTINGS_COUNT; ++slot)
         if (vial_storage.data.settings[slot] == UINT16_MAX)
             vial_storage.data.settings[slot] = 0;
+#ifdef STUDIO_JIS
+    migrate_front_pad_slots();
+#endif
     socd_config = vial_settings_value(STUDIO_SOCD_SETTING, 0);
 #ifdef STUDIO_LANGUAGE_MODEL
     studio_completion_set_enabled(vial_settings_value(STUDIO_AUTOCOMPLETE_SETTING, 0) == 1);

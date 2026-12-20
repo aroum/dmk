@@ -36,7 +36,11 @@
 
 #define VIAL 1
 #define VIAL_SETTINGS
+#ifdef STUDIO_JIS
+#define DMK_VIAL_SETTINGS_COUNT 50
+#else
 #define DMK_VIAL_SETTINGS_COUNT 49
+#endif
 #ifdef STUDIO_LANGUAGE_MODEL
 #define VIA_FIRMWARE_VERSION 3U
 #endif
@@ -56,6 +60,7 @@
 
 #ifdef DEFINE_KEYMAP
 #include "keys.h"
+#include "studio_pointer.h"
 
 // Both layouts use stock switch coordinates and a physical middle-click.
 #define S(r, c) [(r) * NUM_COLS + (c)]
@@ -72,6 +77,7 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(4, 0) = MO(1), K_GRV, K_LGUI, K_LALT, K_MHEN, K_SPC, K_HENK, K_KANA,
         S(4, 9) = K_RALT, MO(1), K_LEFT, K_DOWN, K_RGHT,
         S(5, 4) = MS_BTN1, MS_BTN3, MS_BTN2,
+        S(STUDIO_FRONT_PAD_ROW, STUDIO_FRONT_PAD_FIRST_COL) = MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT,
     },
     {
         S(0, 1) = K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12, K_BSPC, K_DEL,
@@ -106,7 +112,7 @@ const uint32_t keymap[][NUM_KEYS] = {
         S(5, 4) = MS_BTN1, MS_BTN3, MS_BTN2,
         S(5, 7) = MS_BTN1,
         S(5, 8) = MS_WH_UP, MS_WH_DOWN, MS_WH_UP, MS_WH_DOWN,
-        S(4, 10) = MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT,
+        S(STUDIO_FRONT_PAD_ROW, STUDIO_FRONT_PAD_FIRST_COL) = MS_WH_LEFT, MS_WH_RIGHT, MS_WH_LEFT, MS_WH_RIGHT,
     },
     {
         S(0, 0) = K_TRNS, K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12, K_INS, K_DEL,

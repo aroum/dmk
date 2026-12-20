@@ -323,14 +323,24 @@ static void test_slider_deadzone_raw(void) {
 }
 
 static void test_pad_scroll(void) {
+    const uint8_t row =
+#ifdef STUDIO_JIS
+        5, first_col = 0;
+#else
+        4, first_col = 10;
+#endif
+    for (uint8_t i = 0; i < 4; ++i) {
+        injected_count = 0;
+        studio_pad_scroll_pulse(STUDIO_PAD_GESTURE_P1_LEFT + i);
+        keyboard_platform_tick(0);
+        assert(injected_count == 2);
+        assert(last_injected_key == (0x1000U | (row << 4) | (first_col + i)));
+    }
     injected_count = 0;
-    last_injected_key = 0;
     studio_pad_scroll_pulse(STUDIO_PAD_GESTURE_P0_UP);
-    studio_pad_scroll_pulse(STUDIO_PAD_GESTURE_P2_RIGHT);
     keyboard_platform_tick(0);
-    // Two pulses -> two press + two release events; last is P2_RIGHT (4,13).
-    assert(injected_count == 4);
-    assert(last_injected_key == (0x1000U | (4U << 4) | 13U));
+    assert(injected_count == 2);
+    assert(last_injected_key == (0x1000U | (5U << 4) | 8U));
 }
 
 int main(void) {

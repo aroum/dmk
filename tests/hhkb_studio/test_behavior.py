@@ -189,3 +189,8 @@ int main(void) {
         self.assertIn("4,0", variants["0,1"])
         self.assertIn("2,14", variants["0,1"])  # JIS Enter
         self.assertIn("4,13", variants["0,1"])  # JIS Right
+        jis = {entry.split("\n")[0]: entry.split("\n")[1]
+               for row in via["layouts"]["keymap"] for entry in row
+               if isinstance(entry, str) and entry.endswith("\n0,1")}
+        self.assertEqual([jis[f"5,{i}"] for i in range(4)], ["BLL", "BLR", "BRL", "BRR"])
+        self.assertEqual([jis[f"4,{i}"] for i in range(10, 14)], ["Fn", "←", "↓", "→"])
