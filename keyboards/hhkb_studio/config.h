@@ -52,12 +52,7 @@
 #define VIA_FIXED_LAYOUT_OPTIONS 0U
 #endif
 #define DMK_USB_HID_EXTENSION_HEADER "studio_boot_hid.h"
-#ifndef NO_MACROS
-#define NO_MACROS
-#endif
-#ifndef NO_GAMEPAD
-#define NO_GAMEPAD
-#endif
+#define MIDI_USB 1
 
 #ifdef DEFINE_KEYMAP
 #include "keys.h"

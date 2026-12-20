@@ -28,7 +28,7 @@ add_compile_options(${STUDIO_ARCH} -fno-builtin)
 # A command-line define (not config.h) is used so the #ifdef STUDIO_DEEP_SLEEP
 # in studio_power.h is visible in every translation unit regardless of include
 # order.
-add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 STUDIO_DEEP_SLEEP DMK_SOCD HHKB_GRAVE_ESCAPE HHKB_STUDIO_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
+add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 CFG_TUSB_CONFIG_FILE="studio_tusb_config.h" STUDIO_DEEP_SLEEP DMK_SOCD HHKB_GRAVE_ESCAPE HHKB_STUDIO_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
     "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd"
@@ -62,6 +62,7 @@ set(PLATFORM_SRC
     "${TINYUSB_DIR}/src/device/usbd.c"
     "${TINYUSB_DIR}/src/device/usbd_control.c"
     "${TINYUSB_DIR}/src/class/hid/hid_device.c"
+    "${TINYUSB_DIR}/src/class/midi/midi_device.c"
     "${TINYUSB_DIR}/src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c")
 set(LINKER_SCRIPT "${PLATFORM_DIR}/studio.ld")
 set(PLATFORM_LIBS ${STUDIO_ARCH} --specs=nosys.specs --specs=nano.specs -T${LINKER_SCRIPT})
