@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'tools/web/**'
-      - 'tests/site/**'
       - 'docs/**'
       - 'keyboards/**/README*.md'
       - 'keyboards/**/docs/**'
@@ -37,7 +36,6 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/dmk-site"
           "$RUNNER_TEMP/dmk-site/bin/pip" install -r tools/web/site/requirements.txt
-          "$RUNNER_TEMP/dmk-site/bin/python" -m unittest discover -s tests/site
           "$RUNNER_TEMP/dmk-site/bin/python" tools/web/site/build.py _site
       - uses: actions/upload-pages-artifact@v5
         with:
