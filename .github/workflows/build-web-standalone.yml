@@ -1,0 +1,29 @@
+name: Build standalone DIA and DLE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and verify standalone HTML
+        run: |
+          python3 tools/web/build_standalone.py dist
+          python3 -m unittest discover -s tests/site -p test_standalone.py
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/dia.html
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/dle.html
+          archive: false
+          if-no-files-found: error

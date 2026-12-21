@@ -1,6 +1,6 @@
 # DIA
 
-**[DIA](https://aroum.github.io/dmk/dia/)** (`tools/dia.html`) — автономный WebHID-конфигуратор без внешних зависимостей для всех клавиатур на базе DMK (дискретных/механических и аналоговых).
+**[DIA](https://aroum.github.io/dmk/dia/)** (`tools/web/dia/index.html`) — автономный WebHID-конфигуратор без внешних зависимостей для всех клавиатур на базе DMK (дискретных/механических и аналоговых).
 
 Для WebHID используйте браузер на базе Chromium, например Chrome или Edge. В Firefox и Safari WebHID недоступен.
 
@@ -8,13 +8,13 @@
 
 - **Только стандартные протоколы:** работает поверх существующего интерфейса VIA v3 Raw HID (`UsagePage 0xFF60`, `Usage 0x61`) и HID-консоли DMK (`UsagePage 0xFF31`, `Usage 0x74`). Проприетарный протокол в прошивке не требуется.
 - **Нулевые затраты на МК:** добавляет **0 байт** к Flash и RAM прошивки. Существующие файлы `via.json` полностью совместимы с `usevia.app`.
-- **Поддержка в Config Wizard:** [Config Wizard](../../tools/editor/wizard.html) поддерживает режим **VIA v3 / DIA** и автоматически генерирует блок `__dmk_meta` (`Digital` или `Analog`) в экспортируемом `via.json`.
+- **Поддержка в Config Wizard:** [Config Wizard](../../tools/web/wizard/index.html) поддерживает режим **VIA v3 / DIA** и автоматически генерирует блок `__dmk_meta` (`Digital` или `Analog`) в экспортируемом `via.json`.
 - **Адаптивный интерфейс по тегам:** автоматически показывает или скрывает вкладки и настройки в зависимости от возможностей платы (`digital` / `analog`).
-- **Один переносимый файл:** чистый HTML/CSS/JS без сборщиков и библиотек; запускается локально через `localhost` или как статическая страница на GitHub Pages.
+- **Один переносимый файл:** запустите **Build standalone DIA and DLE** в GitHub Actions или выполните `python3 tools/web/build_standalone.py dist`, чтобы получить автономный `dia.html`.
 
 ---
 
-## Текущие возможности (`tools/dia.html`)
+## Текущие возможности (`tools/web/dia/index.html`)
 
 ### 1. Подключение и режимы работы
 
