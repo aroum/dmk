@@ -7,8 +7,9 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
-const html = readFileSync(path.join(root, "tools/dia.html"), "utf8");
+const html = readFileSync(path.join(root, "tools/web/dia/index.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const themeScript = readFileSync(path.join(root, "tools/web/common/theme.js"), "utf8");
 const definition = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_pro/via.json"), "utf8"));
 
 function loadDia(extraContext = {}) {
@@ -105,6 +106,7 @@ function loadDia(extraContext = {}) {
         definition: structuredClone(definition),
         ...extraContext,
     });
+    vm.runInContext(themeScript, context, { filename: "theme.js" });
     vm.runInContext(script, context, { filename: "dia.html" });
     vm.runInContext(`function connectMockKeyboard(channels, onSendReport) {
         let onReport;
@@ -684,9 +686,7 @@ function loadDiaWithDecoders() {
     return run;
 }
 
-test("DIA stays self-contained for offline use and decodes XZ and LZMA Vial definitions locally", async () => {
-    assert.equal(/<script[^>]+src=/i.test(html), false);
-    assert.equal(/<link[^>]+href=["'](?!data:)/i.test(html), false);
+test("DIA decodes XZ and LZMA Vial definitions locally", async () => {
     assert.equal(/\bfetch\s*\(|XMLHttpRequest/i.test(script), false);
     assert.equal(/https?:\/\//i.test(script), false);
     assert.match(html, /Embedded lzma v2\.3\.2 decoder-only/);

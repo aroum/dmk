@@ -3,12 +3,12 @@ name: Wizard Tests
 on:
   push:
     paths:
-      - 'tools/tools/editor/**'
+      - 'tools/web/wizard/**'
       - 'tests/test_editor.js'
       - '.github/workflows/wizard_tests.yml'
   pull_request:
     paths:
-      - 'tools/tools/editor/**'
+      - 'tools/web/wizard/**'
       - 'tests/test_editor.js'
       - '.github/workflows/wizard_tests.yml'
   workflow_dispatch:

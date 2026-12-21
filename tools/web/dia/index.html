@@ -129,6 +129,7 @@
     margin-bottom: 14px;
   }
   .layer-bar {
+    --control-size: 26px;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -519,6 +520,13 @@
   }
   .app-header { flex-wrap: nowrap; padding: 0 14px; gap: 10px; }
   .app-header h1 { font-size: 17px; margin: 0; }
+  .dia-dialog .toolbar.dialog-settings-header { justify-content: space-between; margin-bottom: 8px; }
+  .dia-dialog .dialog-settings-header h2 { margin: 0; }
+  @media (max-width: 930px) {
+    .app-header:has(.site-actions) { flex-wrap: wrap; padding-block: 8px; }
+    .app-header:has(.site-actions) #tabBar { order: 1; flex: 1 0 100%; }
+    .app-header .site-actions { margin-inline-start: auto; }
+  }
   .app-header .tabs { min-width: 0; flex: 1; border: 0; padding: 0; }
   .app-header .tabs button { padding: 12px 9px; }
   .kbd-stage { background: var(--panel); }
@@ -647,12 +655,26 @@
   }
   #kbdTravel .keycap .pct:empty { display: none; }
 </style>
-<!-- site-head -->
+<!-- site-head-start -->
+<link rel="stylesheet" href="../common/ui.css">
+<script src="../common/theme.js"></script>
+<!-- site-head-end -->
 </head>
 <body>
 
-<header class="app-header site-header">
-  <!-- site-nav-start --><h1>DIA</h1><!-- site-nav-end -->
+<header class="app-header site-header" data-own-site-controls>
+  <!-- site-nav-start -->
+    <details class="local-site-switcher">
+        <summary aria-label="Switch DMK page">DIA<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+        <nav class="site-nav local-site-menu" aria-label="DMK pages"><ul>
+            <li><a href="https://aroum.github.io/dmk/">DMK</a></li>
+            <li><a href="./index.html" aria-current="page">DIA</a></li>
+            <li><a href="../wizard/index.html">Wizard</a></li>
+            <li><a href="../dle/index.html">DLE</a></li>
+            <li><a href="https://aroum.github.io/dmk/docs/">Docs</a></li>
+        </ul></nav>
+    </details>
+  <!-- site-nav-end -->
 <nav class="tabs" id="tabBar">
   <button data-tab="keymap" class="active">Keymap</button>
   <button data-tab="settings">Custom Controls</button>
@@ -662,10 +684,25 @@
   <button data-tab="design">Design</button>
   <button data-tab="cal" data-req="analog">Calibration</button>
   <button data-tab="console">Console</button>
-  <button data-tab="preferences">Settings</button>
 </nav>
 <span id="connectionStatus" role="status" data-state="disconnected">Disconnected</span>
-<!-- site-actions -->
+  <!-- site-actions-start -->
+  <div class="site-actions">
+        <button id="siteSettings" class="site-icon" type="button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.3 2 .9 2.2-.7 2 3.5-1.6 1.7v2.6l1.6 1.7-2 3.5-2.2-.7-2 .9L14 21h-4l-.6-2.3-2-.9-2.2.7-2-3.5 1.6-1.7v-2.6L3.2 9l2-3.5 2.2.7 2-.9z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <a id="siteGitHub" class="site-icon" href="https://github.com/aroum/dmk" target="_blank" rel="noopener noreferrer" aria-label="GitHub Repository" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        </a>
+        <button id="themeToggle" class="site-icon" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+        </button>
+        <button id="siteLanguage" class="site-icon site-language" type="button" aria-label="Switch language" title="Switch language">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18 16 16 0 0 1 0-18Z"/></svg><span>EN</span>
+        </button>
+  </div>
+  <!-- site-actions-end -->
 </header>
 
 <dialog id="anyKeycodeDialog" class="dia-dialog" aria-labelledby="anyKeycodeTitle">
@@ -694,6 +731,24 @@
     <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button id="modComboNext" class="primary">Choose key</button></div>
   </form>
 </dialog>
+  <dialog id="diaPreferences" class="dia-dialog" aria-labelledby="diaPreferencesTitle">
+    <form method="dialog" class="toolbar dialog-settings-header"><h2 id="diaPreferencesTitle">Settings</h2><button class="icon-button" aria-label="Close">×</button></form>
+    <div>
+      <label class="ctrl-row">Theme<select id="themeSelect"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="light">Light</option></select></label>
+      <div class="ctrl-row">
+        <span>Custom themes</span>
+        <div class="toolbar">
+          <label class="btn">Import theme<input id="themeImport" type="file" accept=".json,application/json"></label>
+          <button type="button" id="themeRemove" hidden>Remove theme</button>
+        </div>
+      </div>
+      <output id="themeStatus" role="status"></output>
+      <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
+      <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
+        <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
+      </div></div>
+    </div>
+  </dialog>
 <div id="keyTooltip" role="tooltip" hidden></div>
 <section id="startChoice" aria-labelledby="startChoiceTitle">
   <div>
@@ -789,23 +844,6 @@
   </section>
 
 
-  <section id="tab-preferences" class="tab-panel" hidden>
-    <div class="card">
-      <label class="ctrl-row">Theme<select id="themeSelect"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="light">Light</option></select></label>
-      <div class="ctrl-row">
-        <span>Custom themes</span>
-        <div class="toolbar">
-          <label class="btn">Import theme<input id="themeImport" type="file" accept=".json,application/json"></label>
-          <button type="button" id="themeRemove" hidden>Remove theme</button>
-        </div>
-      </div>
-      <output id="themeStatus" role="status"></output>
-      <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
-      <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
-        <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
-      </div></div>
-    </div>
-  </section>
   <section id="tab-design" class="tab-panel" hidden>
     <div class="kbd-wrap"><div class="kbd" id="kbdDesign"></div></div>
     <div class="card">
@@ -1181,6 +1219,7 @@ class XzReadableStream extends ReadableStream {
 });
 </script>
 <script>
+
 // --- VIA v3 & DMK Console WebHID Protocol (no external dependencies) ---
 const VIA_UP = 0xFF60, VIA_U = 0x61;
 const CON_UP = 0xFF31, CON_U = 0x74;
@@ -1271,6 +1310,135 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+const diaRu = {
+  "Switch DMK page": "Перейти на другую страницу DMK",
+  "DMK pages": "Страницы DMK",
+  "GitHub Repository": "Репозиторий GitHub",
+  "Settings": "Настройки",
+  "Theme": "Тема",
+  "Custom themes": "Пользовательские темы",
+  "Import theme": "Импорт темы",
+  "Remove theme": "Удалить тему",
+  "Light": "Светлая",
+  "Close": "Закрыть",
+  "Switch language": "Переключить язык",
+  "Switch to dark theme": "Включить тёмную тему",
+  "Switch to light theme": "Включить светлую тему",
+  "Keymap": "Раскладка",
+  "Custom Controls": "Управление клавиатурой",
+  "Lighting": "Подсветка",
+  "Save & Load": "Сохранение и загрузка",
+  "Key Tester": "Тестер клавиш",
+  "Design": "Проект",
+  "Calibration": "Калибровка",
+  "Console": "Консоль",
+  "Disconnected": "Не подключена",
+  "Connected": "Подключена",
+  "Demo": "Демо",
+  "Keyboard connected": "Клавиатура подключена",
+  "Enable demos": "Включить демо",
+  "Demo keyboard": "Демо-клавиатура",
+  "HHKB Analog": "HHKB аналоговая",
+  "HHKB Mechanical": "HHKB механическая",
+  "Connect a keyboard or try the demo": "Подключите клавиатуру или запустите демо",
+  "Connect keyboard": "Подключить клавиатуру",
+  "Try demo": "Запустить демо",
+  "Load VIA JSON": "Загрузить VIA JSON",
+  "Any keycode": "Любой кейкод",
+  "Modified key": "Клавиша с модификаторами",
+  "A modified key can use modifiers from one side at a time.": "Для одной клавиши можно выбрать модификаторы только с одной стороны.",
+  "Left modifiers": "Левые модификаторы",
+  "Right modifiers": "Правые модификаторы",
+  "Assign": "Назначить",
+  "Cancel": "Отмена",
+  "Keycode": "Кейкод",
+  "Choose hold": "Выберите удержание",
+  "Choose tap": "Выберите нажатие",
+  "Choose key": "Выберите клавишу",
+  "Apply Hold / Tap": "Применить Hold / Tap",
+  "Save combo": "Сохранить аккорд",
+  "Clear combo": "Очистить аккорд",
+  "Cancel selection": "Отменить выделение",
+  "Click any key to edit": "Выберите клавишу для редактирования",
+  "Save keymap, controls and macros": "Сохранить раскладку, настройки и макросы",
+  "Load keymap, controls and macros": "Загрузить раскладку, настройки и макросы",
+  "Reset all keyboard settings": "Сбросить настройки клавиатуры",
+  "Enter bootloader": "Перейти в загрузчик",
+  "Bootloader": "Загрузчик",
+  "Save": "Сохранить",
+  "Load": "Загрузить",
+  "Reset": "Сбросить",
+  "Load JSON": "Загрузить JSON",
+  "Load Draft Definition": "Загрузить черновик описания",
+  "Use V2 definitions (preview)": "Использовать описания V2 (предпросмотр)",
+  "Shown Keyboard Definition": "Текущее описание клавиатуры",
+  "Try selected keyboard in demo": "Открыть выбранную клавиатуру в демо",
+  "Show Matrix": "Показать матрицу",
+  "Draft Definitions": "Черновики описаний",
+  "Hover or press any key to inspect its travel.": "Наведите курсор или нажмите клавишу, чтобы проверить ход.",
+  "Keyboard matrix": "Матрица клавиатуры",
+  "Simulate Travel": "Имитировать ход",
+  "Simulate Keys": "Имитировать нажатия",
+  "Stop Simulation": "Остановить имитацию",
+  "Enable Analog Stream": "Включить поток аналоговых данных",
+  "Disable Analog Stream": "Выключить поток аналоговых данных",
+  "Travel curve": "Кривая хода",
+  "Read from Keyboard": "Считать с клавиатуры",
+  "Read from keyboard": "Считать с клавиатуры",
+  "Save Macros": "Сохранить макросы",
+  "Macro #": "Макрос №",
+  "Finish & Save": "Завершить и сохранить",
+  "Calibration idle": "Калибровка не запущена",
+  "Debug device": "Устройство отладки",
+  "Add device": "Добавить устройство",
+  "Display keyboard language layout": "Язык схемы клавиатуры",
+  "ENGLISH (US)": "АНГЛИЙСКИЙ (США)",
+  "ENGLISH (UK)": "АНГЛИЙСКИЙ (ВЕЛИКОБРИТАНИЯ)",
+  "GERMAN (QWERTZ)": "НЕМЕЦКИЙ (QWERTZ)",
+  "RUSSIAN (ЙЦУКЕН)": "РУССКИЙ (ЙЦУКЕН)",
+  "Show travel in millimetres": "Показывать ход в миллиметрах"
+};
+let diaLanguage = "en";
+try { if (localStorage.getItem("dmk_lang") === "ru") diaLanguage = "ru"; } catch {}
+const diaText = (message) => diaLanguage === "ru" && Object.hasOwn(diaRu, message) ? diaRu[message] : message;
+let diaLabels;
+function collectDiaLabels() {
+  const labels = [];
+  if (!document.createTreeWalker) return labels;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement.closest("script, style, textarea, option:not([value])")) continue;
+    const source = node.nodeValue.trim();
+    if (Object.hasOwn(diaRu, source)) {
+      const original = node.nodeValue;
+      labels.push(() => { node.nodeValue = original.replace(source, diaText(source)); });
+    }
+  }
+  for (const element of document.querySelectorAll("[aria-label], [title]")) {
+    for (const attribute of ["aria-label", "title"]) {
+      const source = element.getAttribute(attribute);
+      if (Object.hasOwn(diaRu, source)) labels.push(() => element.setAttribute(attribute, diaText(source)));
+    }
+  }
+  return labels;
+}
+function diaSiteLabels() {
+  const languageLabel = $("siteLanguage").querySelectorAll("span")[0];
+  if (languageLabel) languageLabel.textContent = diaLanguage.toUpperCase();
+  const nextTheme = document.documentElement.dataset.theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+  for (const [id, source] of [["siteLanguage", "Switch language"], ["siteGitHub", "GitHub Repository"],
+    ["siteSettings", "Settings"], ["themeToggle", nextTheme]]) {
+    $(id).title = diaText(source);
+    $(id).setAttribute("aria-label", diaText(source));
+  }
+}
+function applyDiaLanguage() {
+  diaLabels ||= collectDiaLabels();
+  document.documentElement.lang = diaLanguage;
+  for (const label of diaLabels) label();
+  diaSiteLabels();
+}
+
 
 const consoleDevices = new Set();
 const consoleReaders = new WeakSet();
@@ -1755,8 +1923,8 @@ function renderConnection() {
   const demo = !connected && isDemoProfile();
   const showStart = !connected && !demo;
   status.dataset.state = connected ? "connected" : demo ? "demo" : "disconnected";
-  status.textContent = connected ? "Connected" : demo ? "Demo" : "Disconnected";
-  status.title = connected ? state.viaDev.productName || "Keyboard connected" : "";
+  status.textContent = diaText(connected ? "Connected" : demo ? "Demo" : "Disconnected");
+  status.title = connected ? state.viaDev.productName || diaText("Keyboard connected") : "";
   $("startChoice").hidden = !showStart;
   document.querySelectorAll("#tabBar button").forEach((button) => {
     button.disabled = showStart && button.dataset.tab !== "design";
@@ -1770,7 +1938,7 @@ function renderTabAvailability() {
     const tab = btn.dataset.tab;
     const ok = hasCaps(required) && (tab !== "lighting" && tab !== "settings" || Boolean(pages[tab].length));
     btn.hidden = !ok;
-    if (!ok && btn.classList.contains("active")) switchTab("preferences");
+    if (!ok && btn.classList.contains("active")) switchTab("keymap");
   });
 }
 
@@ -3340,7 +3508,7 @@ function renderLayerBar() {
     const button = document.createElement("button");
     button.id = "btnLayerTransfer";
     button.type = "button";
-    button.className = "layer-btn";
+    button.className = "layer-btn icon-button";
     button.disabled = layerTransferBusy;
     button.dataset.mode = layerClipboard ? "paste" : "copy";
     const label = layerClipboard ? `Paste layer ${layerClipboard.layer} into layer ${state.activeLayer}`
@@ -3358,7 +3526,7 @@ function renderLayerBar() {
   if (!state.viaDev?.opened) {
     if (state.layerCount > 1) {
       const minus = document.createElement("button");
-      minus.className = "layer-btn";
+      minus.className = "layer-btn icon-button";
       minus.disabled = layerTransferBusy;
       minus.id = "btnLayerRemove";
       minus.title = "Remove layer";
@@ -3373,7 +3541,7 @@ function renderLayerBar() {
     }
     if (state.layerCount < 16) {
       const plus = document.createElement("button");
-      plus.className = "layer-btn";
+      plus.className = "layer-btn icon-button";
       plus.disabled = layerTransferBusy;
       plus.id = "btnLayerAdd";
       plus.title = "Add layer";
@@ -5049,7 +5217,7 @@ function loadDemo(profile) {
   state.layerCount = 4;
   state.comboCount = null;
   state.macros = Array(16).fill("");
-  $("btnSimTravel").textContent = state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys";
+  $("btnSimTravel").textContent = diaText(state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys");
   testerSeen.clear();
   $("testerHost").textContent = "";
   renderConsoleDevices();
@@ -5076,11 +5244,11 @@ $("btnSimTravel").onclick = () => {
   if (state.simTimer) {
     clearInterval(state.simTimer);
     state.simTimer = null;
-    $("btnSimTravel").textContent = state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys";
+    $("btnSimTravel").textContent = diaText(state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys");
     $("testerReset").click();
     return;
   }
-  $("btnSimTravel").textContent = "Stop Simulation";
+  $("btnSimTravel").textContent = diaText("Stop Simulation");
   $("testerHost").textContent = "";
   if (state.board.sensing !== "analog") {
     let index = 0;
@@ -5161,70 +5329,22 @@ if (savedDisplayLayout && [...($("selDisplayLayout").options || [])].some((o) =>
   state.displayLayout = savedDisplayLayout;
 }
 $("selDisplayLayout").value = state.displayLayout;
-const builtInThemes = ["midnight", "graphite", "light"];
-const themeColors = ["bg", "panel", "panel-2", "border", "text", "muted", "accent",
-  "accent-text", "accent-2", "warn", "danger", "ok"];
-
-function parseTheme(theme) {
-  const name = typeof theme?.name === "string" ? theme.name.trim() : "";
-  const base = theme?.base ?? "midnight";
-  if (!name || name.length > 64) throw Error("Theme name must contain 1 to 64 characters.");
-  if (!builtInThemes.includes(base)) throw Error("Theme base must be midnight, graphite or light.");
-  if (!theme.colors || typeof theme.colors !== "object" || Array.isArray(theme.colors)) {
-    throw Error("Theme needs a colors object.");
-  }
-  const colors = Object.entries(theme.colors);
-  if (!colors.length) throw Error("Provide at least one theme color.");
-  for (const [key, color] of colors) {
-    if (!themeColors.includes(key)) throw Error(`Unknown theme color: ${key}`);
-    if (typeof color !== "string" || !/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color)) {
-      throw Error(`Use a hex color for ${key}.`);
-    }
-  }
-  return {name, base, colors: Object.fromEntries(colors)};
-}
-
-function readThemes() {
-  const saved = readStoredJson("dia-themes", []);
-  return Array.isArray(saved) ? saved.flatMap((theme) => {
-    try { return [parseTheme(theme)]; } catch { return []; }
-  }) : [];
-}
-
-let customThemes = readThemes();
-const themeId = (theme) => `custom:${theme.name}`;
 function renderThemeOptions(selected) {
   const select = $("themeSelect");
   select.querySelectorAll("optgroup").forEach((group) => group.remove());
+  const customThemes = DmkTheme.list();
   if (customThemes.length) {
     const group = document.createElement("optgroup");
-    group.label = "Custom themes";
-    for (const theme of customThemes) group.append(new Option(theme.name, themeId(theme)));
+    group.label = diaText("Custom themes");
+    for (const theme of customThemes) group.append(new Option(theme.name, DmkTheme.id(theme)));
     select.append(group);
   }
   select.value = [...select.options].some((option) => option.value === selected) ? selected : "midnight";
 }
 
-function applyTheme() {
-  const id = $("themeSelect").value;
-  const theme = customThemes.find((item) => themeId(item) === id);
-  const root = document.documentElement;
-  root.dataset.theme = theme?.base ?? id;
-  for (const key of themeColors) root.style.removeProperty(`--${key}`);
-  for (const [key, color] of Object.entries(theme?.colors || {})) root.style.setProperty(`--${key}`, color);
-  $("themeRemove").hidden = !theme;
-}
-
-function selectTheme(id) {
-  renderThemeOptions(id);
-  applyTheme();
-  preference("theme", $("themeSelect").value);
-  renderTravelCurve();
-}
-
 $("themeSelect").onchange = () => {
   $("themeStatus").textContent = "";
-  selectTheme($("themeSelect").value);
+  DmkTheme.select($("themeSelect").value);
 };
 $("themeImport").onchange = async (event) => {
   const input = event.target;
@@ -5232,34 +5352,39 @@ $("themeImport").onchange = async (event) => {
   if (!file) return;
   input.value = "";
   try {
-    if (file.size > 16384) throw Error("Theme JSON must be smaller than 16 KB.");
-    const theme = parseTheme(JSON.parse(await file.text()));
-    const id = themeId(theme);
-    const next = [...customThemes.filter((item) => themeId(item) !== id), theme];
-    localStorage.setItem("dia-themes", JSON.stringify(next));
-    customThemes = next;
-    selectTheme(id);
+    const theme = await DmkTheme.readFile(file, diaText("Custom theme"));
+    if (!theme) throw Error("Use a supported base and at least one hex color in a theme JSON under 16 KB.");
+    DmkTheme.add(theme);
     $("themeStatus").textContent = `Imported ${theme.name}.`;
   } catch (error) {
     $("themeStatus").textContent = `Could not import theme: ${error.message}`;
   }
 };
 $("themeRemove").onclick = () => {
-  const id = $("themeSelect").value;
-  const theme = customThemes.find((item) => themeId(item) === id);
-  if (!theme) return;
-  try {
-    const next = customThemes.filter((item) => themeId(item) !== id);
-    localStorage.setItem("dia-themes", JSON.stringify(next));
-    customThemes = next;
-    selectTheme(theme.base);
-    $("themeStatus").textContent = `Removed ${theme.name}.`;
-  } catch (error) {
-    $("themeStatus").textContent = `Could not remove theme: ${error.message}`;
-  }
+  DmkTheme.remove();
+  $("themeStatus").textContent = "";
 };
-renderThemeOptions(preference("theme"));
-applyTheme();
+$("siteSettings").onclick = () => {
+  renderThemeOptions($("themeSelect").value);
+  $("diaPreferences").showModal();
+};
+$("themeToggle").onclick = DmkTheme.toggle;
+$("siteLanguage").onclick = () => {
+  diaLanguage = diaLanguage === "ru" ? "en" : "ru";
+  try { localStorage.setItem("dmk_lang", diaLanguage); } catch {}
+  applyDiaLanguage();
+  renderThemeOptions($("themeSelect").value);
+  renderConnection();
+  $("btnSimTravel").textContent = diaText(state.simTimer ? "Stop Simulation" :
+    state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys");
+};
+applyDiaLanguage();
+DmkTheme.connect((theme) => {
+  renderThemeOptions(DmkTheme.id(theme));
+  $("themeRemove").hidden = !theme.name;
+  diaSiteLabels();
+  renderTravelCurve();
+});
 $("demoEnabled").checked = preference("demos") === "true";
 $("demoActions").hidden = !$("demoEnabled").checked;
 $("demoEnabled").onchange = () => {
@@ -5269,7 +5394,7 @@ $("demoEnabled").onchange = () => {
   if (!enabled) {
     if (state.demoMode)
       useDefinition(definitionId(state.def) ? state.def : null);
-    $("btnSimTravel").textContent = "Simulate Travel";
+    $("btnSimTravel").textContent = diaText("Simulate Travel");
   }
   renderConsoleDevices();
   renderAll();

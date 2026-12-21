@@ -17,10 +17,18 @@ from markdown.extensions.toc import slugify_unicode
 from markdown.treeprocessors import Treeprocessor
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 TEMPLATES = Path(__file__).resolve().parent
+COMMON = TEMPLATES.parent / "common"
 REPO = "https://github.com/aroum/dmk"
-PAGES = ("DMK", "DIA", "Wizard", "Docs")
+PAGES = {
+    "DMK": "tools/web/dmk/index.html",
+    "DIA": "tools/web/dia/index.html",
+    "Wizard": "tools/web/wizard/index.html",
+    "DLE": "tools/web/dle/index.html",
+    "Docs": "tools/web/docs/index.html",
+}
+TOOL_ROUTES = {source: page.lower() for page, source in PAGES.items() if page in {"DIA", "Wizard", "DLE"}}
 BOARD_NAMES = {"hhkb_pro": "HHKB Pro", "hhkb_studio": "HHKB Studio",
                "le_capybara": "Le Capybara", "promicro_test": "Pro Micro Test"}
 IMAGE_EXTENSIONS = {".gif", ".jpg", ".jpeg", ".png", ".svg", ".webp"}
@@ -37,30 +45,34 @@ def inject_shell(html, page):
         '<details class="site-switcher"><summary aria-label="Switch DMK page">'
         f'{page}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" '
         'stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>'
-        '</summary><nav aria-label="DMK pages"><ul>'
+        '</summary><nav class="site-nav" aria-label="DMK pages"><ul>'
         + "".join(items) + '</ul></nav></details>'
     )
-    head = (f'<link rel="stylesheet" href="{prefix}site/site.css">\n'
-            f'<script src="{prefix}site/site.js" defer></script>')
+    if page == "DLE":
+        nav = nav.replace('aria-label="Switch DMK page"', 'aria-label="Перейти на другую страницу DMK" data-i18n-aria-label')
+        nav = nav.replace('aria-label="DMK pages"', 'aria-label="Страницы DMK" data-i18n-aria-label')
+    head = (
+        f'<link rel="stylesheet" href="{prefix}site/site.css">\n'
+        f'<link rel="stylesheet" href="{prefix}common/ui.css">\n'
+        f'<script src="{prefix}common/theme.js"></script>\n'
+        f'<script src="{prefix}site/site.js" defer></script>'
+    )
     actions = (TEMPLATES / "actions.html").read_text()
-    if page in {"Docs", "Wizard"}:
-        icon = re.search(r"globe: `([^`]+)`", (ROOT / "tools/editor/js/i18n.js").read_text())[1]
-        control = ('id="docsLanguage"' if page == "Docs" else
-                   'id="btnLangToggle" onclick="toggleLanguage()"')
-        button = (f'<button class="site-icon site-language" {control} type="button" '
-                  'aria-label="Switch language">' + icon + '<span>EN</span></button>')
-        actions = actions.replace('<div class="site-actions">', '<div class="site-actions">' + button, 1)
-    html = html.replace("<!-- site-head -->", head)
-    for key, markup in (("nav", nav), ("actions", actions)):
+    for key, markup in (("head", head), ("nav", nav), ("actions", actions)):
         html = html.replace(f"<!-- site-{key} -->", markup)
         html = re.sub(f"<!-- site-{key}-start -->.*?<!-- site-{key}-end -->",
                       lambda _: markup, html, flags=re.DOTALL)
     scripts = {
         "Docs": {"../site/docs.js": TEMPLATES / "docs.js"},
-        "Wizard": {f"./js/{name}": ROOT / "tools/editor/js" / name
+        "Wizard": {f"./js/{name}": ROOT / "tools/web/wizard/js" / name
                    for name in ("i18n.js", "wizard_app.js")},
+        "DLE": {
+            **{f"./{name}": ROOT / "tools/web/dle" / name
+               for name in ("i18n.js", "model.js", "gists.js", "studio.js", "layout.css")},
+        },
     }
     assets = {f"{prefix}site/{name}": TEMPLATES / name for name in ("site.css", "site.js")}
+    assets.update({f"{prefix}common/{name}": COMMON / name for name in ("ui.css", "theme.js", "keycodes.js")})
     assets.update(scripts.get(page, {}))
     for url, source in assets.items():
         version = sha256(source.read_bytes()).hexdigest()[:12]
@@ -123,8 +135,8 @@ class Links(Treeprocessor):
                 continue
             attr = "href" if element.tag == "a" else "src"
             url = element.get(attr, "")
-            for tool, source in (("dia", "dia.html"), ("wizard", "editor/wizard.html")):
-                if url == f"https://htmlpreview.github.io/?{REPO}/blob/main/tools/{source}":
+            for source, tool in TOOL_ROUTES.items():
+                if url == f"https://htmlpreview.github.io/?{REPO}/blob/main/{source}":
                     element.set(attr, f"../{tool}/")
                     break
             parts = urlsplit(url)
@@ -139,10 +151,8 @@ class Links(Treeprocessor):
             fragment = "#" + parts.fragment if parts.fragment else ""
             if target in self.document_paths:
                 url = "?" + urlencode({"page": target.relative_to(ROOT).as_posix()})
-            elif target.name == "dia.html" and target.parent == ROOT / "tools":
-                url = "../dia/"
-            elif target == ROOT / "tools/editor/wizard.html":
-                url = "../wizard/"
+            elif target.relative_to(ROOT).as_posix() in TOOL_ROUTES:
+                url = f"../{TOOL_ROUTES[target.relative_to(ROOT).as_posix()]}/"
             elif target.suffix.lower() in IMAGE_EXTENSIONS and target.is_file():
                 destination = self.output / "assets" / target.relative_to(ROOT)
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -194,14 +204,17 @@ def build(output):
     site.mkdir(exist_ok=True)
     for name in ("site.css", "site.js", "docs.js"):
         copy2(TEMPLATES / name, site / name)
+    copytree(COMMON, output / "common", dirs_exist_ok=True)
     copy2(ROOT / "logo.png", site / "logo.png")
-    for page, source in zip(PAGES, (TEMPLATES / "home.html", ROOT / "tools/dia.html",
-                                    ROOT / "tools/editor/wizard.html", TEMPLATES / "docs.html")):
+    for page, path in PAGES.items():
+        source = ROOT / path
         directory = output if page == "DMK" else output / page.lower()
         directory.mkdir(exist_ok=True)
         (directory / "index.html").write_text(inject_shell(source.read_text(), page))
     for asset_dir in ("css", "js"):
-        copytree(ROOT / "tools/editor" / asset_dir, output / "wizard" / asset_dir, dirs_exist_ok=True)
+        copytree(ROOT / "tools/web/wizard" / asset_dir, output / "wizard" / asset_dir, dirs_exist_ok=True)
+    for name in ("layout.css", "i18n.js", "model.js", "gists.js", "studio.js"):
+        copy2(ROOT / "tools/web/dle" / name, output / "dle" / name)
 
     core, boards = markdown_paths()
     paths = set(core).union(*boards.values())

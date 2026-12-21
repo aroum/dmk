@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru" data-theme="midnight">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n>DLE · Редактор раскладок</title>
+    <link rel="stylesheet" href="./layout.css">
+    <!-- site-head-start -->
+    <link rel="stylesheet" href="../common/ui.css">
+    <script src="../common/theme.js"></script>
+<!-- site-head-end -->
+    <script defer src="../common/keycodes.js"></script>
+    <script defer src="./i18n.js"></script>
+    <script defer src="./model.js"></script>
+    <script defer src="./gists.js"></script>
+    <script defer src="./studio.js"></script>
+</head>
+<body>
+    <div id="app">
+        <header class="topbar site-header" data-own-site-controls>
+            <div class="top-navigation">
+                <!-- site-nav-start -->
+                <details class="local-site-switcher">
+                    <summary aria-label="Перейти на другую страницу DMK" data-i18n-aria-label>DLE<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+                    <nav class="site-nav local-site-menu" aria-label="Страницы DMK" data-i18n-aria-label><ul>
+                        <li><a href="https://aroum.github.io/dmk/">DMK</a></li>
+                        <li><a href="../dia/index.html">DIA</a></li>
+                        <li><a href="../wizard/index.html">Wizard</a></li>
+                        <li><a href="./index.html" aria-current="page">DLE</a></li>
+                        <li><a href="https://aroum.github.io/dmk/docs/">Docs</a></li>
+                    </ul></nav>
+                </details>
+                <!-- site-nav-end -->
+                <nav class="modes" aria-label="Этап редактирования" data-i18n-aria-label>
+                    <button id="geometry-mode" aria-current="step"><span data-i18n>Геометрия</span></button>
+                    <button id="layer-mode"><span data-i18n>Раскладка</span></button>
+                </nav>
+            </div>
+            <div class="project-title">
+                <label class="sr-only" for="project-name" data-i18n>Имя проекта</label>
+                <input id="project-name" maxlength="160" spellcheck="false" title="Имя проекта" data-i18n-title>
+                <span id="save-status" class="save-status" role="status" data-i18n>Локальный проект</span>
+            </div>
+            <div class="top-actions">
+                <button id="new-project" aria-label="Новый проект" data-i18n-aria-label title="Новый проект" data-i18n-title><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span data-i18n>Новый</span></button>
+                <button id="print-button" aria-label="Печать" data-i18n-aria-label title="Печать" data-i18n-title><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 7V3h8v4M6 14H3V7h14v7h-3M6 11h8v6H6zM14 9h1"/></svg><span data-i18n>Печать</span></button>
+                <button id="import-button" aria-label="Импорт" data-i18n-aria-label title="Импорт" data-i18n-title><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span data-i18n>Импорт</span></button>
+                <button id="export-button" aria-label="Экспорт" data-i18n-aria-label title="Экспорт" data-i18n-title><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m-4 4 4-4 4 4M3 13v4h14v-4"/></svg><span data-i18n>Экспорт</span></button>
+                <!-- site-actions-start -->
+                <div class="site-actions">
+                      <button id="siteSettings" class="site-icon" type="button" aria-label="Settings" title="Settings">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.3 2 .9 2.2-.7 2 3.5-1.6 1.7v2.6l1.6 1.7-2 3.5-2.2-.7-2 .9L14 21h-4l-.6-2.3-2-.9-2.2.7-2-3.5 1.6-1.7v-2.6L3.2 9l2-3.5 2.2.7 2-.9z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                      <a id="siteGitHub" class="site-icon" href="https://github.com/aroum/dmk" target="_blank" rel="noopener noreferrer" aria-label="GitHub Repository" title="GitHub">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                      </a>
+                      <button id="themeToggle" class="site-icon" type="button" aria-label="Toggle theme" title="Toggle theme">
+                        <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+                        <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+                      </button>
+                      <button id="siteLanguage" class="site-icon site-language" type="button" aria-label="Switch language" title="Switch language">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18 16 16 0 0 1 0-18Z"/></svg><span>EN</span>
+                      </button>
+                </div>
+                <!-- site-actions-end -->
+            </div>
+        </header>
+
+        <main class="workspace">
+            <div class="work-grid">
+                <section class="canvas-card" aria-label="Раскладка" data-i18n-aria-label>
+                    <div class="canvas-header">
+                        <div class="canvas-heading">
+                            <h1 id="canvas-title" data-i18n>Геометрия клавиатуры</h1>
+                            <span id="key-count" class="count"></span>
+                        </div>
+                        <div class="canvas-tools">
+                            <div class="undo-group">
+                                <button id="undo" class="icon-button" title="Отменить (Ctrl/⌘ Z)" data-i18n-title aria-label="Отменить" data-i18n-aria-label>↶</button>
+                                <button id="redo" class="icon-button" title="Повторить (Ctrl/⌘ Shift Z)" data-i18n-title aria-label="Повторить" data-i18n-aria-label>↷</button>
+                            </div>
+                            <div id="add-key-group" class="add-key-group">
+                                <button id="add-key" class="soft"><span aria-hidden="true">＋</span><span data-i18n>Добавить клавишу</span></button>
+                                <details id="add-key-options" class="add-key-options">
+                                    <summary class="soft" aria-label="Варианты добавления клавиш" data-i18n-aria-label>
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+                                    </summary>
+                                    <div id="add-key-menu" class="add-key-menu"></div>
+                                </details>
+                            </div>
+                            <button id="add-grid" title="Добавить прямоугольную группу клавиш" data-i18n-title data-i18n>Сетка</button>
+                        </div>
+                    </div>
+                    <div id="variant-bar" class="subbar" hidden></div>
+                    <div id="layer-bar" class="subbar layer-bar" hidden></div>
+                    <div id="viewport" class="viewport" tabindex="0" aria-labelledby="canvas-title">
+                        <div id="board" class="board"></div>
+                    </div>
+                    <div class="canvas-footer">
+                        <span id="canvas-hint" data-i18n>Ctrl/⌘ + клик добавляет клавишу к выделению. Shift + клик выделяет диапазон. Стрелки перемещают, Shift ускоряет.</span>
+                        <div class="zoom-tools">
+                            <button id="snap" aria-pressed="true" title="Привязка при перетаскивании" data-i18n-title data-i18n>Шаг 0,25 u</button>
+                            <button id="zoom-out" class="icon-button" aria-label="Уменьшить масштаб" data-i18n-aria-label>−</button>
+                            <button id="zoom-reset" class="zoom-value" title="Автомасштаб" data-i18n-title aria-label="Автомасштаб" data-i18n-aria-label></button>
+                            <button id="zoom-in" class="icon-button" aria-label="Увеличить масштаб" data-i18n-aria-label>＋</button>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="inspector" aria-label="Свойства" data-i18n-aria-label>
+                    <div class="inspector-heading">
+                        <h2 id="inspector-title" data-i18n>Свойства клавиши</h2>
+                        <span id="selection-id" class="count"></span>
+                    </div>
+                    <div id="inspector-body"></div>
+                </aside>
+
+                <section id="gestures-card" class="gestures-card" aria-labelledby="gestures-title">
+                    <div class="gestures-heading">
+                        <div>
+                            <h2 id="gestures-title" data-i18n>Аккорды и Tap Dance</h2>
+                            <p id="gestures-description"></p>
+                        </div>
+                        <button id="add-gesture" class="soft" data-i18n>＋ Действие</button>
+                    </div>
+                    <div id="gestures"></div>
+                </section>
+            </div>
+            <p id="notice" role="status" hidden></p>
+        </main>
+    </div>
+
+    <dialog id="dialog">
+        <form id="dialog-form">
+            <div class="dialog-heading">
+                <h2 id="dialog-title"></h2>
+                <button type="button" class="icon-button" id="close-dialog" aria-label="Закрыть" data-i18n-aria-label>×</button>
+            </div>
+            <div id="dialog-body"></div>
+            <p class="form-error" id="dialog-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+                <button type="button" id="cancel-dialog" data-i18n>Отмена</button>
+                <button type="submit" class="primary" id="dialog-submit" data-i18n>Готово</button>
+            </div>
+        </form>
+    </dialog>
+    <input id="file-input" type="file" accept=".json,.vil,application/json" hidden>
+    <div id="print-sheet" aria-hidden="true"></div>
+</body>
+</html>

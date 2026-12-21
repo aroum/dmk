@@ -8,12 +8,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const WIZARD_HTML_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'wizard.html');
-const CODEGEN_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'codegen.js');
-const KEYCODES_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'keycodes.js');
-const PRESETS_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'presets.js');
-const I18N_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'i18n.js');
-const CONFIG_PARSER_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'config_parser.js');
+const WIZARD_HTML_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'index.html');
+const CODEGEN_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'js', 'codegen.js');
+const KEYCODES_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'common', 'keycodes.js');
+const PRESETS_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'js', 'presets.js');
+const I18N_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'js', 'i18n.js');
+const CONFIG_PARSER_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'js', 'config_parser.js');
 
 function createSandbox() {
     const domStore = new Map();
@@ -98,6 +98,7 @@ function createSandbox() {
     };
 
     const documentMock = {
+        documentElement: {lang: "en"},
         getElementById(id) { return getElement(id); },
         createElement(tag) {
             const el = getElement(`elem_${tag}_${Math.random()}`);
@@ -209,7 +210,7 @@ function createSandbox() {
     runFile(PRESETS_JS_PATH);
     runFile(CONFIG_PARSER_JS_PATH);
 
-    const WIZARD_APP_JS_PATH = path.join(ROOT_DIR, 'tools', 'editor', 'js', 'wizard_app.js');
+    const WIZARD_APP_JS_PATH = path.join(ROOT_DIR, 'tools', 'web', 'wizard', 'js', 'wizard_app.js');
     let wizardScriptContent = '';
     if (fs.existsSync(WIZARD_APP_JS_PATH)) {
         wizardScriptContent = fs.readFileSync(WIZARD_APP_JS_PATH, 'utf8');

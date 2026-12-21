@@ -33,7 +33,7 @@
    Генерация `vial.json`, настройка динамической раскладки в EEPROM/Flash, разблокировка и безопасность Vial.
 
 9. **[DMK Interactive Assistant (`dia.md`)](dia.md)**\
-   Браузерный WebHID-конфигуратор (`tools/dia.html`) для [VIA/Vial](vial.md), просмотра хода клавиш, пошаговой калибровки и настройки [Rapid Trigger](modules.md#5-кастомные-матрицы-датчики-холла-rapid-trigger-mux-трекболы).
+   Браузерный WebHID-конфигуратор (`tools/web/dia/index.html`) для [VIA/Vial](vial.md), просмотра хода клавиш, пошаговой калибровки и настройки [Rapid Trigger](modules.md#5-кастомные-матрицы-датчики-холла-rapid-trigger-mux-трекболы).
 
 ---
 

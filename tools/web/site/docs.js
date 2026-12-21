@@ -92,7 +92,7 @@ function renderDocs(sections) {
   const lang = target?.lang || (saved === "ru" ? "ru" : "en");
   const visible = all.filter(doc => doc.lang === lang);
   const current = target || visible[0];
-  const languageButton = document.getElementById("docsLanguage");
+  const languageButton = document.getElementById("siteLanguage");
   languageButton.querySelector("span").textContent = lang.toUpperCase();
   languageButton.setAttribute("aria-label", lang === "en" ? "Switch to Russian" : "Переключить на английский");
   document.documentElement.lang = lang;

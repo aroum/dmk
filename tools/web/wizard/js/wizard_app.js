@@ -68,7 +68,7 @@
         });
 
         document.addEventListener('change', (e) => {
-            if (e.target && (e.target.id === 'btnThemeToggle' || e.target.id === 'btnLangToggle')) return;
+            if (e.target && (['themeToggle', 'siteLanguage', 'siteSettings'].includes(e.target.id))) return;
             markDirty();
         });
 
@@ -3440,9 +3440,12 @@ visualElements.push({
         }
 
         function toggleTheme() {
+            if (document.getElementById('themeToggle')?.onclick) {
+                document.getElementById('themeToggle').click();
+                return;
+            }
             const light = !document.body.classList.contains('light-theme');
             setWizardTheme(light);
-            localStorage.setItem('dmk_theme', light ? 'light' : 'dark');
             applyLanguage();
         }
 
@@ -3461,15 +3464,7 @@ visualElements.push({
 
         function applyLanguage() {
             const t = I18N[currentLanguage];
-            const isLight = document.body.classList.contains('light-theme');
-            
-            // Header buttons with SVG icons
-            const themeBtn = document.getElementById('btnThemeToggle');
-            if (themeBtn) themeBtn.innerHTML = `${ICONS.theme} ${isLight ? t.themeLight : t.themeDark}`;
-            const langBtn = document.getElementById('btnLangToggle');
-            const languageLabel = langBtn?.querySelector('span');
-            if (languageLabel) languageLabel.textContent = t.langToggle;
-            else if (langBtn) langBtn.innerHTML = `${ICONS.globe} ${t.langToggle}`;
+            document.documentElement.lang = currentLanguage;
 
             // Search input placeholder
             if (document.getElementById('paletteSearchInput')) {
@@ -3566,10 +3561,7 @@ visualElements.push({
             }
         }
 
-        // Apply saved theme & lang on startup
-        if (localStorage.getItem('dmk_theme') === 'light') {
-            document.body.classList.add('light-theme');
-        }
+        // Apply the saved language on startup.
         currentLanguage = localStorage.getItem('dmk_lang') === 'ru' ? 'ru' : 'en';
 
         // Multi-selection state: array of { type: 'key'|'enc', id: number, dir?: 'ccw'|'cw', r?: number, c?: number }

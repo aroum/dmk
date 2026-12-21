@@ -16,12 +16,23 @@ class LocalAssets(HTMLParser):
     def __init__(self):
         super().__init__()
         self.urls = []
+        self.navigation = []
+        self.in_site_nav = False
 
     def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "nav":
+            self.in_site_nav = "site-nav" in attrs.get("class", "").split()
+        if tag == "a" and self.in_site_nav:
+            self.navigation.append((attrs["href"], attrs.get("aria-current") == "page"))
         if tag in {"script", "link", "img"}:
-            url = dict(attrs).get("href" if tag == "link" else "src")
+            url = attrs.get("href" if tag == "link" else "src")
             if url and url.startswith(("./", "../")):
                 self.urls.append(url)
+
+    def handle_endtag(self, tag):
+        if tag == "nav":
+            self.in_site_nav = False
 
 
 class SiteTests(unittest.TestCase):
@@ -30,27 +41,54 @@ class SiteTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
         cls.site = Path(temp.name) / "dmk"
-        subprocess.run([sys.executable, ROOT / "tools/site/build.py", cls.site], check=True)
+        subprocess.run([sys.executable, ROOT / "tools/web/site/build.py", cls.site], check=True)
         cls.sections = json.loads((cls.site / "docs/index.json").read_text())
 
     def test_shared_navigation_and_assets(self):
-        for page in ("", "dia", "wizard", "docs"):
+        pages = ("", "dia", "wizard", "dle", "docs")
+        for page in pages:
             with self.subTest(page=page):
                 directory = self.site / page
                 html = (directory / "index.html").read_text()
                 prefix = "../" if page else "./"
-                for route in ("", "dia/", "wizard/", "docs/"):
-                    self.assertIn(f'href="{prefix}{route}"', html)
+                self.assertIn('<details class="site-switcher">', html)
+                self.assertNotIn('<details class="site-switcher" open', html)
+                assets = LocalAssets()
+                assets.feed(html)
+                self.assertEqual(assets.navigation, [
+                    (prefix + (route + "/" if route else ""), route == page)
+                    for route in pages
+                ])
+                for url, _ in assets.navigation:
+                    self.assertTrue((directory / url / "index.html").is_file(), url)
                 self.assertEqual(html.count('aria-current="page"'), 1)
-                self.assertIn('id="themeToggle"', html)
+                controls = ("siteSettings", "siteGitHub", "themeToggle", "siteLanguage")
+                for control in controls:
+                    self.assertEqual(html.count(f'id="{control}"'), 1)
+                self.assertEqual(
+                    [html.index(f'id="{control}"') for control in controls],
+                    sorted(html.index(f'id="{control}"') for control in controls),
+                )
                 self.assertRegex(html, r'<header class="[^"]*site-header')
                 if page == "wizard":
                     self.assertNotIn('id="btnDocsLink"', html)
                 self.assertIn('href="https://github.com/aroum/dmk"', html)
-                assets = LocalAssets()
-                assets.feed(html)
+                if page == "dia":
+                    self.assertNotIn('data-tab="preferences"', html)
+                    self.assertIn('<dialog id="diaPreferences"', html)
                 for url in assets.urls:
                     self.assertTrue((directory / urlsplit(url).path).is_file(), url)
+
+    def test_standalone_tools_link_to_each_other(self):
+        paths = {ROOT / path for path in ("tools/web/dia/index.html", "tools/web/wizard/index.html", "tools/web/dle/index.html")}
+        for source in paths:
+            with self.subTest(source=source):
+                parser = LocalAssets()
+                html = source.read_text()
+                self.assertIn('<details class="local-site-switcher">', html)
+                parser.feed(html)
+                local = {(source.parent / href).resolve() for href, _ in parser.navigation if href.startswith(".")}
+                self.assertEqual(local, paths)
 
     def test_vial_guide_preserves_nested_code_and_hides_navigation(self):
         docs = {doc["id"]: doc for doc in self.sections[0]["docs"]}

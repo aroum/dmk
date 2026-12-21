@@ -33,7 +33,7 @@ Welcome to the **DMK** documentation.
    Generating `vial.json`, dynamic EEPROM/Flash keymaps, security unlock, and layout definitions.
 
 9. **[DMK Interactive Assistant (`dia.md`)](dia.md)**\
-   Browser WebHID configurator (`tools/dia.html`) for [VIA/Vial](vial.md), live key travel, guided per-key calibration, and [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs) controls.
+   Browser WebHID configurator (`tools/web/dia/index.html`) for [VIA/Vial](vial.md), live key travel, guided per-key calibration, and [Rapid Trigger](modules.md#5-custom-matrix-drivers-hall-effect-rapid-trigger-mux-trackballs) controls.
 
 ---
 
