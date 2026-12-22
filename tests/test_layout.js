@@ -260,3 +260,25 @@ test("group transform rotates key centers together and translates the selection"
         [[6, -3, 6, -3, 90], [6, -1, 6, -1, 90]]);
     assert.deepEqual(model.bounds(keys), {left: 5, top: -3, width: 1, height: 3});
 });
+
+test("KLE export stacks variants of the selected geometry with layer decals", () => {
+    const board = model.fromKle([[{a: 7}, "A"], [{r: 20, rx: 2, ry: 1, a: 7}, "B"]]);
+    board.layers[0].name = "Base";
+    board.layers[0].defaultName = null;
+    const second = model.layer("Symbols");
+    second.bindings[board.keys[0].id] = {kind: "code", value: "KC_EXLM"};
+    board.layers.push(second);
+    const original = JSON.stringify(board);
+    const data = model.exportKleLayers(board, {});
+    assert.equal(JSON.stringify(board), original);
+    const back = model.fromKle(data);
+    const headings = back.keys.filter((key) => key.decal);
+    assert.deepEqual(headings.map((item) => item.legends[4]), ["Base", "Symbols"]);
+    const first = back.keys.slice(1, 3);
+    const next = back.keys.slice(4, 6);
+    assert.equal(next.find((item) => item.legends[4] === "KC_EXLM").r, 0);
+    assert.equal(next.find((item) => item.legends[4] === "B").r, 20);
+    const bounds = model.bounds(first);
+    assert.ok(Math.abs(headings[1].y - bounds.top - bounds.height - 1) < 0.001);
+    assert.ok(Math.abs(model.bounds(next).top - headings[1].y - 1) < 0.001);
+});

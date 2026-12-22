@@ -195,7 +195,7 @@ const LayoutI18n = (() => {
         "Или вставьте JSON": "Or paste JSON",
         "Проект DMK": "DMK project",
         "Геометрия, все слои, легенды и действия.": "Geometry, all layers, legends, and actions.",
-        "Геометрия текущего варианта с легендами выбранного слоя.": "Geometry of the current layout option with legends from the selected layer.",
+        "Все слои текущего варианта, один под другим, с названиями.": "All layers of the current layout option, stacked with their names.",
         "Описание VIA/Vial": "VIA/Vial definition",
         "Геометрия с адресами матрицы и вариантами.": "Geometry with matrix addresses and layout options.",
         "Экспорт раскладки": "Export layout",

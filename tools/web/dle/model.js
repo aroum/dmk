@@ -400,7 +400,9 @@ const LayoutModel = (() => {
 
     function kleRows(items, serialize) {
         let y = 0, rx = 0, ry = 0, r = 0, color = "#cccccc";
-        return [...items].sort((a, b) => a.r - b.r || a.rx - b.rx || a.ry - b.ry || a.y - b.y || a.x - b.x)
+        return [...items].sort((a, b) => (a.layerIndex ?? 0) - (b.layerIndex ?? 0) ||
+            Number(Boolean(b.layerTitle)) - Number(Boolean(a.layerTitle)) ||
+            a.r - b.r || a.rx - b.rx || a.ry - b.ry || a.y - b.y || a.x - b.x)
             .map((item) => {
                 const pivotX = item.r ? item.rx : 0;
                 const pivotY = item.r ? item.ry : 0;
@@ -431,9 +433,30 @@ const LayoutModel = (() => {
     }
 
     function exportKle(board, activeLayer, choices, labelFor = (value) => value) {
-        const rows = kleRows(visibleKeys(board, choices), (item) => {
-            const cells = resolvedLegends(board, activeLayer, item, labelFor);
-            return [kleAlignments[0].map((position) => cells[position].replaceAll("\n", " ")).join("\n").trimEnd(), 0];
+        const rows = kleRows(visibleKeys(board, choices), (item) => kleLegend(board, activeLayer, item, labelFor));
+        return [{name: projectName(board)}, ...rows];
+    }
+
+    function kleLegend(board, currentLayer, item, labelFor) {
+        const cells = resolvedLegends(board, currentLayer, item, labelFor);
+        return [kleAlignments[0].map((position) => cells[position].replaceAll("\n", " ")).join("\n").trimEnd(), 0];
+    }
+
+    function exportKleLayers(board, choices, labelFor = (value) => value) {
+        const keys = visibleKeys(board, choices);
+        const frame = bounds(keys);
+        const items = board.layers.flatMap((layer, layerIndex) => {
+            const top = layerIndex * (frame.height + 2);
+            const offset = top + 1 - frame.top;
+            const heading = {x: 0, y: top, w: Math.max(2, round(frame.width)), h: 1,
+                r: 0, rx: 0, ry: 0, decal: true, layerIndex, layerTitle: true};
+            return [heading, ...keys.map((item) => ({...item, layerIndex,
+                x: item.x - frame.left, rx: item.rx - frame.left, y: item.y + offset, ry: item.ry + offset}))];
+        });
+        const rows = kleRows(items, (item) => {
+            const current = board.layers[item.layerIndex];
+            return item.layerTitle ? [layerName(current).replaceAll("\n", " "), 7] :
+                kleLegend(board, current, item, labelFor);
         });
         return [{name: projectName(board)}, ...rows];
     }
@@ -684,7 +707,7 @@ const LayoutModel = (() => {
 
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
-        fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportVia, resolvedLegends,
+        fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportKleLayers, exportVia, resolvedLegends,
         removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
 })();
 

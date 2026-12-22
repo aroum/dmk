@@ -1289,7 +1289,7 @@ function radioOptions(name, options) {
 function openExport() {
     const formats = radioOptions("export-format", [
         ["project", t("Проект DMK"), t("Геометрия, все слои, легенды и действия.")],
-        ["kle", "KLE JSON", t("Геометрия текущего варианта с легендами выбранного слоя.")],
+        ["kle", "KLE JSON", t("Все слои текущего варианта, один под другим, с названиями.")],
         ["via", t("Описание VIA/Vial"), t("Геометрия с адресами матрицы и вариантами.")],
     ]);
     const vendor = input(project.device?.vendorId || "", {placeholder: "0xCAFE"});
@@ -1306,7 +1306,7 @@ function openExport() {
         if (format === "project") download(project, base + ".dmk.json");
         else if (format === "kle") {
             if (!visibleKeys().length) throw Error(t("Для экспорта KLE добавьте клавиши."));
-            download(M.exportKle(project, activeLayer(), choices, caption), base + ".kle.json");
+            download(M.exportKleLayers(project, choices, caption), base + ".kle.json");
         } else download(M.exportVia(project, vendor.value.trim(), product.value.trim()), base + ".via.json");
     }, t("Скачать JSON"));
 }
