@@ -501,6 +501,20 @@ const LayoutModel = (() => {
         item.y = round(y);
     }
 
+    function rotateKey(item, angle) {
+        const nextAngle = angle % 360;
+        if (nextAngle === item.r) return;
+        const radians = item.r * Math.PI / 180;
+        const dx = item.x + item.w / 2 - item.rx;
+        const dy = item.y + item.h / 2 - item.ry;
+        // Convert the key's center from its current pivot to board coordinates.
+        item.rx = round(item.rx + dx * Math.cos(radians) - dy * Math.sin(radians));
+        item.ry = round(item.ry + dx * Math.sin(radians) + dy * Math.cos(radians));
+        item.x = round(item.rx - item.w / 2);
+        item.y = round(item.ry - item.h / 2);
+        item.r = nextAngle;
+    }
+
     function copyKeys(board, keys) {
         const layers = board.layers.map(({id, name, defaultName, bindings}) => ({
             id, name, defaultName,
@@ -654,7 +668,7 @@ const LayoutModel = (() => {
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportVia, resolvedLegends,
-        removeKeys, moveKey, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
+        removeKeys, moveKey, rotateKey, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
 })();
 
 if (typeof module !== "undefined") module.exports = LayoutModel;

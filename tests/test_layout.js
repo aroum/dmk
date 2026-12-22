@@ -241,3 +241,14 @@ test("keycode search prioritizes literal keys and matches symbols and names", ()
     assert.deepEqual(find("open parenthesis"), ["0x0226"]);
     assert.deepEqual(find("kp_1"), ["0x0059"]);
 });
+
+test("editing the angle keeps the rendered key center fixed", () => {
+    const key = model.key({id: "rotated", x: 8, y: 3, w: 2, h: 1, r: 90, rx: 4, ry: 2});
+    model.rotateKey(key, 180);
+    assert.deepEqual([key.rx, key.ry, key.x, key.y, key.r], [2.5, 7, 1.5, 6.5, 180]);
+    model.rotateKey(key, -45);
+    assert.deepEqual([key.rx, key.ry, key.x, key.y, key.r], [2.5, 7, 1.5, 6.5, -45]);
+    const fresh = model.key({id: "fresh", x: 4, y: 3});
+    model.rotateKey(fresh, 45);
+    assert.deepEqual([fresh.x, fresh.y, fresh.rx, fresh.ry], [4, 3, 4.5, 3.5]);
+});

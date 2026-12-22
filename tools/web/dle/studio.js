@@ -549,13 +549,14 @@ function updateSelection() {
 function numberControl(value, minimum, maximum, change, step = "any") {
     const control = input(value, {type: "number", min: minimum, max: maximum, step});
     control.lang = "en";
+    control.defaultValue = String(value);
     control.onchange = () => {
         if (control.value === "" || !control.checkValidity()) {
-            control.value = value;
+            control.value = control.defaultValue;
             return;
         }
         change(control.valueAsNumber);
-        value = control.valueAsNumber;
+        control.defaultValue = control.value;
     };
     return control;
 }
@@ -567,12 +568,22 @@ function details(label, children) {
 function renderGeometryControls(body, item) {
     const numeric = (name, value, min, max, change) =>
         field(name, numberControl(value, min, max, (number) => edit(() => change(number), renderBoard)));
+    const xField = numeric("X, u", item.x, -256, 256, (x) => M.moveKey(item, x, item.y));
+    const yField = numeric("Y, u", item.y, -256, 256, (y) => M.moveKey(item, item.x, y));
+    const pivotXField = numeric(t("Центр поворота X, u"), item.rx, -256, 256, (rx) => { item.rx = rx; });
+    const pivotYField = numeric(t("Центр поворота Y, u"), item.ry, -256, 256, (ry) => { item.ry = ry; });
     const main = [
-        numeric("X, u", item.x, -256, 256, (x) => M.moveKey(item, x, item.y)),
-        numeric("Y, u", item.y, -256, 256, (y) => M.moveKey(item, item.x, y)),
+        xField,
+        yField,
         numeric(t("Ширина, u"), item.w, 0.25, 32, (w) => { item.w = w; }),
         numeric(t("Высота, u"), item.h, 0.25, 32, (h) => { item.h = h; }),
-        numeric(t("Угол, °"), item.r, -360, 360, (r) => { item.r = r % 360; }),
+        numeric(t("Угол, °"), item.r, -360, 360, (r) => {
+            M.rotateKey(item, r);
+            for (const [field, value] of [[xField, item.x], [yField, item.y], [pivotXField, item.rx], [pivotYField, item.ry]]) {
+                const control = field.querySelector("input");
+                control.value = control.defaultValue = String(value);
+            }
+        }),
     ];
     const color = input(item.color || "#ffffff", {type: "color"});
     color.onchange = () => edit(() => { item.color = color.value; }, renderBoard);
@@ -594,10 +605,7 @@ function renderGeometryControls(body, item) {
     };
     const position = item.encoder ? element("p", "field-note field-wide", tr`Энкодер ${item.encoder[0]}, направление ${item.encoder[1]}`) :
         field(t("Строка, столбец матрицы"), matrix, true);
-    const pivot = element("div", "fields fields-2", [position,
-        numeric(t("Центр поворота X, u"), item.rx, -256, 256, (rx) => { item.rx = rx; }),
-        numeric(t("Центр поворота Y, u"), item.ry, -256, 256, (ry) => { item.ry = ry; }),
-    ]);
+    const pivot = element("div", "fields fields-2", [position, pivotXField, pivotYField]);
     const extraToggle = input("", {type: "checkbox", checked: Boolean(item.extra)});
     const extraFields = element("div", "fields fields-2");
 
