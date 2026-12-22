@@ -374,6 +374,7 @@ small { color: var(--muted); }
 #inspector-body { padding: 14px 16px 16px; }
 .fields { display: grid; gap: 10px; }
 .fields-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.group-transform-apply { grid-column: 1 / -1; justify-self: start; }
 .fields-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 .field input, .field select, .field textarea { font-size: 13px; font-weight: 500; }

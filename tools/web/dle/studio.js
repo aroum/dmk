@@ -743,6 +743,7 @@ function renderInspector() {
     ]);
     const apply = element("button", "soft", t("Применить"));
     apply.type = "submit";
+    apply.classList.add("group-transform-apply");
     transform.append(apply);
     transform.onsubmit = (event) => {
         event.preventDefault();
