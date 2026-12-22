@@ -218,17 +218,26 @@ test("paired themes share selection and appearance across documents", () => {
     assert.equal(first.painted.has("--accent"), false);
 });
 
-test("keycode search prioritizes literal keys and matches hex only when requested", () => {
+test("keycode search prioritizes literal keys and matches symbols and names", () => {
     const options = [
         {value: "KC_TRNS", title: "Transparent", hex: "0x0001"},
         {value: "KC_M", title: "M", hex: "0x0010"},
         {value: "KC_F1", title: "F1", hex: "0x003a"},
         {value: "KC_1", title: "! 1", hex: "0x001e"},
         {value: "0x0059", title: "Keypad 1", search: "KC_KP_1"},
+        {value: "KC_9", title: "( 9"},
+        {value: "0x0226", title: "(", search: "KC_LPRN open parenthesis"},
+        {value: "KC_QUOT", title: "' \"", search: "quote apostrophe"},
+        {value: "MO(0)", title: "Hold layer 0"},
     ];
     const find = (query) => model.searchKeycodes(options, query).map(({value}) => value);
     assert.deepEqual(find("1"), ["KC_1", "0x0059", "KC_F1"]);
     assert.deepEqual(find(" KC_1 "), ["KC_1"]);
-    assert.deepEqual(find("0x001"), ["KC_M", "KC_1"]);
+    assert.deepEqual(find("0x001"), []);
+    assert.deepEqual(find("0x0226"), []);
+    assert.deepEqual(find("("), ["0x0226", "KC_9"]);
+    assert.deepEqual(find('"'), ["KC_QUOT"]);
+    assert.deepEqual(find("quote"), ["KC_QUOT"]);
+    assert.deepEqual(find("open parenthesis"), ["0x0226"]);
     assert.deepEqual(find("kp_1"), ["0x0059"]);
 });

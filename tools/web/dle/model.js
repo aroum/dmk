@@ -635,14 +635,15 @@ const LayoutModel = (() => {
     function searchKeycodes(options, text) {
         const query = text.trim().toLowerCase();
         if (!query) return options;
-        const hexQuery = query.startsWith("0x");
+        const symbol = !/[\p{L}\p{N}]/u.test(query);
         return options.map((option) => {
-            const {value, title, search, hex} = option;
-            const names = [title, search, hexQuery || !/^0x/i.test(value) ? value : "", hexQuery ? hex : ""]
-                .filter(Boolean).map((name) => name.toLowerCase());
+            const {value, title, search} = option;
+            const names = [title, search, value].filter((name) => name && !/^0x[\da-f]+$/i.test(name))
+                .map((name) => name.toLowerCase());
             const exact = names.includes(query) || (/^KC_/i.test(value) && value.slice(3).toLowerCase() === query);
             const rank = exact ? 0
                 : names.some((name) => name.split(/\s+/).includes(query)) ? 1
+                : symbol ? Infinity
                 : names.some((name) => name.startsWith(query)) ? 2
                 : names.some((name) => name.includes(query)) ? 3 : Infinity;
             return {option, rank};

@@ -960,6 +960,16 @@ function focusSelectedKey() {
     viewport.focus({preventScroll: true});
 }
 
+const keycodeSearchNames = {
+    KC_QUOT: "quote quotes quotation mark apostrophe single quote double quote кавычки апостроф",
+    KC_LPRN: "left parenthesis open parenthesis opening parenthesis открывающая круглая скобка",
+    KC_RPRN: "right parenthesis close parenthesis closing parenthesis закрывающая круглая скобка",
+    KC_LBRC: "left bracket opening square bracket открывающая квадратная скобка",
+    KC_RBRC: "right bracket closing square bracket закрывающая квадратная скобка",
+    KC_LCBR: "left brace opening curly bracket открывающая фигурная скобка",
+    KC_RCBR: "right brace closing curly bracket закрывающая фигурная скобка",
+};
+
 function pickerOptions() {
     const options = new Map();
     const optionsByCode = [...dmkViaCodes].sort(([left], [right]) => left - right);
@@ -970,11 +980,11 @@ function pickerOptions() {
         const hex = M.numericCode(code);
         const value = symbolic.startsWith("KC_") && (code <= 0xA4 || (code >= 0xE0 && code <= 0xE7))
             ? symbolic : hex;
-        const search = `${names} ${names.replace(/KC_/g, "K_")}`;
-        options.set(value, {value, title, search, hex});
+        const search = [names, names.replace(/KC_/g, "K_"), keycodeSearchNames[symbolic]].filter(Boolean).join(" ");
+        options.set(value, {value, title, search});
     }
-    options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX", hex: "0x0000"});
-    options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______", hex: "0x0001"});
+    options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX"});
+    options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______"});
     for (const [value, title, search] of [
         ["K_LYRUP", t("Следующий слой"), "layer up next"],
         ["K_LYRDWN", t("Предыдущий слой"), "layer down previous"],
