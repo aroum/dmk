@@ -358,6 +358,8 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
     const labels = element("span", "key-labels");
     const automaticHold = binding && ["lt", "mt"].includes(binding.kind) && !binding.legends?.[7] &&
         cells[7] && !cells[6] && !cells[8];
+    const pairedLegends = automaticHold && wideCenter && cells[4];
+    if (pairedLegends) labels.classList.add("tap-hold-labels");
     cells.slice(0, 9).forEach((value, index) => {
         if (!value) return;
         const main = index === 4 && wideCenter;
@@ -365,7 +367,7 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const classes = main ? " main-legend" :
             index === 7 && automaticHold ? " hold-legend" : "";
         const label = keyLegend(value, classes);
-        if (main && legendMeasure) {
+        if ((main || (pairedLegends && index === 7)) && legendMeasure) {
             const width = Math.max(1, ...parts.map((part) => legendMeasure.measureText(part).width)) / 100;
             label.style.setProperty("--legend-fit", 76 / width + "cqi");
         }
@@ -373,7 +375,7 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const onlyInRow = cells.slice(row * 3, row * 3 + 3).filter(Boolean).length === 1;
         label.style.gridColumn = onlyInRow ? "1 / -1" : String(index % 3 + 1);
         label.style.gridRow = String(row + 1);
-        if (main && parts.length > 1) {
+        if (main && parts.length > 1 && !pairedLegends) {
             const hasTop = cells.slice(0, 3).some(Boolean);
             const hasBottom = cells.slice(6, 9).some(Boolean);
             label.style.gridRow = `${hasTop ? 2 : 1} / ${hasBottom ? 3 : 4}`;
@@ -753,12 +755,20 @@ function removeSelectedKeys() {
 function renderGestureRow(gesture, layer, printing) {
     const row = element("div", "gesture-row");
     const keyNames = gesture.keys.map((id) => project.keys.find((item) => item.id === id))
-        .filter(Boolean).map((item) => keyTitle(item, layer)).join(" + ");
-    const steps = gesture.steps.map(({trigger, action}) => [trigger, action].filter(Boolean).join(" · ")).filter(Boolean);
+        .filter(Boolean).map((item) => keyTitle(item, layer));
     const title = gesture.name || ({chord: t("Аккорд"), dance: "Tap Dance", other: t("Действие")})[gesture.kind];
-    const header = element("div", "", [element("strong", "", title), element("small", "", keyNames),
-        ...(steps.length ? [element("small", "", steps.join(" / "))] : [])]);
-    row.append(element("span", "marker", gesture.marker), header);
+    const heading = element("div", "gesture-name", [element("span", "marker", gesture.marker), element("strong", "", title)]);
+    const keys = element("div", "gesture-combination");
+    for (const [index, name] of keyNames.entries()) {
+        if (index) keys.append(element("span", "gesture-plus", "+"));
+        keys.append(element("kbd", "", name));
+    }
+    const steps = element("div", "gesture-results", gesture.steps.filter(({trigger, action}) => trigger || action)
+        .map(({trigger, action}) => element("div", "gesture-result", [
+            ...(trigger ? [element("span", "gesture-trigger", trigger)] : []),
+            ...(action ? [element("strong", "", action)] : []),
+        ])));
+    row.append(heading, element("div", "gesture-flow", [keys, steps]));
     if (!printing) row.append(button(t("Изменить"), () => openGesture(gesture.id)));
     return row;
 }

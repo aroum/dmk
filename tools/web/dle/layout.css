@@ -329,6 +329,9 @@ small { color: var(--muted); }
     line-height: 1.12;
     align-self: center;
 }
+.tap-hold-labels { grid-template-rows: minmax(0, .75fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.tap-hold-labels .main-legend { align-self: center; }
+.tap-hold-labels .hold-legend { align-self: center; }
 .key-front { position: absolute; inset: auto 12% 2%; font-size: clamp(5px, calc(var(--u) * .085), 8px); display: grid; grid-template-columns: repeat(3, 1fr); opacity: .76; }
 .key-markers { position: absolute; inset: 6% 6% auto auto; display: flex; flex-wrap: wrap; justify-content: end; gap: 2px; max-width: 66%; pointer-events: none; }
 .marker {
@@ -390,11 +393,18 @@ small { color: var(--muted); }
 .gestures-card { grid-column: 1; padding-bottom: 12px; }
 .gestures-heading { padding-bottom: 8px; }
 .gestures-heading p { font-size: 12px; color: var(--muted); margin-top: 4px; }
-#gestures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; padding-inline: 16px; }
-.gesture-row { display: flex; align-items: baseline; gap: 9px; border: 1px solid var(--line); padding: 8px 10px; border-radius: 9px; min-width: 0; text-align: left; }
-.gesture-row > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.gesture-row strong { margin-right: 6px; }
-.gesture-row small { display: block; font-size: 11px; }
+#gestures { display: grid; gap: 8px; padding-inline: 16px; }
+.gesture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border: 1px solid var(--line); padding: 10px 12px; border-radius: 9px; min-width: 0; text-align: left; }
+.gesture-name, .gesture-combination, .gesture-result { display: flex; align-items: center; flex-wrap: wrap; gap: .45em; min-width: 0; overflow-wrap: anywhere; }
+.gesture-name { flex: 0 1 10em; }
+.gesture-name .marker { font-size: .85em; }
+.gesture-flow { flex: 1 1 16em; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em; }
+.gesture-combination, .gesture-results { flex: 1 1 7em; min-width: 0; }
+.gesture-combination kbd { border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); padding: .18em .42em; font: inherit; font-weight: 650; }
+.gesture-results { display: grid; gap: .35em; }
+.gesture-plus, .gesture-trigger { color: var(--muted); }
+.gesture-trigger { border-right: 1px solid var(--line); padding-inline-end: .45em; }
+.gesture-row button { margin-inline-start: auto; }
 .gesture-row button { min-height: 25px; padding: 2px 6px; font-size: 12px; }
 .gesture-empty { color: var(--muted); font-size: 12px; padding: 5px 0; }
 
@@ -523,7 +533,9 @@ dialog::backdrop { background: #15142870; }
     .highlight-print .keycap[data-held] .key-face-outline path { stroke-width: 2.5px; }
     .sheet .key-face { box-shadow: none; }
     .sheet .gesture-row { break-inside: avoid; padding: 1.8mm 2mm; font-size: 9pt; }
-    .sheet .gesture-row small { font-size: 8pt; }
+    .sheet .gesture-row { gap: .7mm 2mm; }
+    .sheet .gesture-name { flex-basis: auto; }
+    .sheet .gesture-combination kbd { background: transparent; }
     .print-gestures { display: grid; gap: 1.6mm; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sheet h2 { font-size: 11pt; margin-bottom: 2mm; }
     #print-sheet.compact-print {
@@ -538,12 +550,10 @@ dialog::backdrop { background: #15142870; }
     .compact-print .sheet figure { margin-bottom: 2mm; }
     .compact-print .sheet h2 { font-size: 9pt; }
     .compact-print .gesture-row { padding: .8mm 1.2mm; font-size: 8pt; }
-    .compact-print .gesture-row small { font-size: 7pt; }
 }
 
-.hold-legend { text-align: center; color: var(--accent); }
+.hold-legend { text-align: center; color: var(--accent); font-size: max(5px, min(clamp(6px, calc(var(--u) * .17), 13px), var(--legend-fit, 13px))); }
 .check-row { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); margin: 8px 0; }
-.hold-legend { font-size: clamp(5px, calc(var(--u) * .112), 10px); }
 
 @media print {
     .sheet .print-notes-title { margin-top: 2mm; }
