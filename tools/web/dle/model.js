@@ -8,8 +8,8 @@ const LayoutModel = (() => {
     const MAX_KEYS = 512;
     const MAX_LAYERS = 32;
     const modifierNames = {
-        LCTL: "Ctrl", LSFT: "Shift", LALT: "Alt", LGUI: "GUI",
-        RCTL: "R Ctrl", RSFT: "R Shift", RALT: "R Alt", RGUI: "R GUI",
+        LCTL: "LCTRL", LSFT: "LSHIFT", LALT: "LALT", LGUI: "LGUI",
+        RCTL: "RCTRL", RSFT: "RSHIFT", RALT: "RALT", RGUI: "RGUI",
     };
     const modifierMasks = { LCTL: 1, LSFT: 2, LALT: 4, LGUI: 8, RCTL: 17, RSFT: 18, RALT: 20, RGUI: 24 };
     // KLE serializes legends in alignment-dependent order. Internally use a 3×3 face and 3 front positions.
@@ -61,6 +61,7 @@ const LayoutModel = (() => {
                 uint(properties.encoder[0]) && uint(properties.encoder[1], 1) ? properties.encoder : null,
             color: hex(properties.color), decal: properties.decal === true,
             stepped: properties.stepped === true,
+            ghosted: properties.ghosted === true, homing: properties.homing === true,
             legends: legendFields(properties.legends),
         };
     }
@@ -258,6 +259,7 @@ const LayoutModel = (() => {
                     {x: props.x2, y: props.y2, w: props.w2 ?? w, h: props.h2 ?? h} : null;
                 board.keys.push(key({
                     x, y, w, h, r, rx, ry, extra, color, legends, decal: props.d, stepped: props.l,
+                    ghosted: props.g, homing: props.n,
                     matrix: definition && !encoder ? matrixPosition(labels[0]) : null,
                     encoder: encoder ? matrixPosition(labels[0]) : null,
                     option: definition ? matrixPosition(labels[3]) : null,
@@ -417,6 +419,8 @@ const LayoutModel = (() => {
                 if (item.extra) Object.assign(props, {x2: item.extra.x, y2: item.extra.y, w2: item.extra.w, h2: item.extra.h});
                 if (item.decal) props.d = true;
                 if (item.stepped) props.l = true;
+                if (item.ghosted) props.g = true;
+                if (item.homing) props.n = true;
                 const nextColor = item.color || "#cccccc";
                 if (color !== nextColor) props.c = nextColor;
                 const [label, alignment] = serialize(item);
@@ -510,7 +514,7 @@ const LayoutModel = (() => {
         try {
             const fragment = JSON.parse(text);
             if (fragment?.format !== KEY_FRAGMENT || !fragment.keys?.length) return null;
-            return normalizeProject({...fragment, format: FORMAT});
+            return {...normalizeProject({...fragment, format: FORMAT}), cut: fragment.cut === true};
         } catch {
             return null;
         }
@@ -521,10 +525,16 @@ const LayoutModel = (() => {
         const layers = new Map(fragment.layers.map((source) => [source.id,
             board.layers.find((target) => target.id === source.id) ??
             (source.defaultName == null ? null : board.layers.find((target) => target.defaultName === source.defaultName))]));
+        const occupied = new Set(board.keys.flatMap(({matrix, encoder}) =>
+            matrix ? ["m:" + matrix] : encoder ? ["e:" + encoder] : []));
         return fragment.keys.map((item) => {
             const group = item.option?.[0];
             const option = variants(board)[group] == null ? null : [group, choices[group] ?? 0];
-            const copy = key({...item, id: null, matrix: null, encoder: null, option});
+            const address = item.matrix ? "m:" + item.matrix : item.encoder ? "e:" + item.encoder : "";
+            const preserveAddress = fragment.cut && address && !occupied.has(address);
+            if (preserveAddress) occupied.add(address);
+            const copy = key({...item, id: null, matrix: preserveAddress ? item.matrix : null,
+                encoder: preserveAddress ? item.encoder : null, option});
             moveKey(copy, item.x + dx, item.y + dy);
             board.keys.push(copy);
             for (const source of fragment.layers) {

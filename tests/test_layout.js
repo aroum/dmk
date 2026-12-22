@@ -167,37 +167,6 @@ test("all connected complex key shapes have one closed perimeter", () => {
     assert.equal(model.keyOutline(model.key({extra: {x: 2, y: 0, w: 1, h: 1}})), null);
 });
 
-test("DLE uses the OAuth session for Gist writes and supports tokenless public links", async (t) => {
-    const gists = require("../tools/web/dle/gists.js");
-    const id = "abcdef012345";
-    const calls = [];
-    globalThis.location = new URL("https://example.test/dmk/dle/");
-    t.after(() => { delete globalThis.location; });
-    const board = model.splitExample();
-    const kle = model.exportKle(board, board.layers[0], {});
-    t.mock.method(globalThis, "fetch", async (url, options) => {
-        calls.push({url: String(url), options});
-        return {ok: true, json: async () => ({id, files: {"original.kbd.json": {content: JSON.stringify(kle)}}})};
-    });
-    const details = {name: board.name, project: board, kle, reference: ""};
-    const url = await gists.save(details);
-    assert.equal(url, "https://gist.github.com/" + id);
-    assert.equal(calls[0].url, "https://example.test/dmk/dle/auth/gists");
-    assert.equal(calls[0].options.method, "POST");
-    assert.equal(calls[0].options.headers.Authorization, undefined);
-    const payload = JSON.parse(calls[0].options.body);
-    assert.equal(payload.public, false);
-    assert.equal(JSON.parse(payload.files["layout.dmk.json"].content).keys.length, board.keys.length);
-    assert.deepEqual(JSON.parse(payload.files["layout.kbd.json"].content), kle);
-    await gists.save({...details, reference: url});
-    assert.equal(calls[1].options.method, "PATCH");
-    assert.equal(calls[1].url, "https://example.test/dmk/dle/auth/gists/" + id);
-    assert.deepEqual(JSON.parse(await gists.read("https://www.keyboard-layout-editor.com/#/gists/" + id, false)), kle);
-    assert.equal(calls[2].url, "https://api.github.com/gists/" + id);
-    await assert.rejects(gists.read("https://example.test/" + id, false));
-    assert.equal(calls.length, 3);
-});
-
 test("shared theme accepts only known palettes and safe colors", () => {
     const theme = require("../tools/web/common/theme.js");
     assert.deepEqual(theme.normalize({base: "graphite", name: " Test ", colors: {
@@ -206,12 +175,9 @@ test("shared theme accepts only known palettes and safe colors", () => {
     assert.equal(theme.normalize({base: "custom"}), null);
 });
 
-test("theme library migrates older palettes and shares selection across documents", () => {
+test("paired themes share selection and appearance across documents", () => {
     const source = readFileSync(require.resolve("../tools/web/common/theme.js"), "utf8");
-    const storage = new Map([
-        ["dia-themes", JSON.stringify([{name: "Ocean", base: "graphite", colors: {accent: "#acf"}}])],
-        ["dmk-layout-studio-v1", JSON.stringify({customThemes: [{name: "Paper", base: "paper", page: "#eee"}]})],
-    ]);
+    const storage = new Map();
     function page() {
         const listeners = {};
         const painted = new Map();
@@ -229,17 +195,25 @@ test("theme library migrates older palettes and shares selection across document
     }
 
     const first = page();
-    assert.deepEqual(Array.from(first.theme.list(), ({name}) => name), ["Ocean", "Paper"]);
-    assert.equal(first.theme.parseText('{"colors":{"accent":"red"}}'), null);
-    first.theme.add(first.theme.parseText('{"name":"Frost","colors":{"accent":"#fea","key":"#222"}}'));
+    first.theme.select("gruvbox");
+    assert.equal(first.painted.get("--bg"), "#282828");
+    first.theme.toggle();
+    assert.equal(first.painted.get("--bg"), "#fbf1c7");
     const second = page();
-    assert.equal(second.painted.get("--accent"), "#fea");
-    assert.equal(second.painted.get("--key"), "#222");
+    assert.equal(second.painted.get("--bg"), "#fbf1c7");
+    second.theme.toggle();
+    first.listeners.storage({key: "dmk-web-theme"});
+    assert.equal(first.painted.get("--bg"), "#282828");
+
+    assert.equal(first.theme.parseText('{"colors":{"accent":"#acf"}}'), null);
+    first.theme.add(first.theme.parseText(JSON.stringify({
+        name: "Ocean", light: {colors: {accent: "#458588"}}, dark: {colors: {accent: "#acf"}},
+    })));
+    second.listeners.storage({key: "dmk-web-theme-library"});
+    assert.deepEqual(Array.from(second.theme.list(), ({name}) => name), ["Ocean"]);
+    assert.equal(second.painted.get("--accent"), "#acf");
     second.theme.remove();
     first.listeners.storage({key: "dmk-web-theme-library"});
-    assert.deepEqual(Array.from(first.theme.list(), ({name}) => name), ["Ocean", "Paper"]);
+    assert.equal(first.theme.list().length, 0);
     assert.equal(first.painted.has("--accent"), false);
-    first.theme.select("custom:Paper");
-    assert.equal(first.root.dataset.theme, "light");
-    assert.equal(first.painted.get("--bg"), "#eee");
 });

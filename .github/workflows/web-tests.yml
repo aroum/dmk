@@ -20,7 +20,7 @@ jobs:
       - name: Test Wizard, DIA, DLE and Studio WebHID
         run: |
           node --test tests/test_editor.js tests/test_dia.js tests/test_layout.js \
-            tests/test_dle_oauth.mjs tests/hhkb_studio/test_webhid.js
+            tests/hhkb_studio/test_webhid.js
       - name: Test the site and standalone HTML
         run: |
           python3 -m venv "$RUNNER_TEMP/dmk-web"

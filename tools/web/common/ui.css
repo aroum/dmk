@@ -84,3 +84,37 @@ button.icon-button {
   padding-inline: 7px;
 }
 .site-language svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+dialog.site-preferences {
+  box-sizing: border-box;
+  width: min(400px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+.site-preferences::backdrop { background: #0008; }
+.site-preferences h2 { margin: 0; font-size: 17px; }
+.site-preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.site-preference-row + .site-preference-row { margin-top: 10px; }
+.site-preference-row select, .site-preference-row button {
+  min-height: var(--site-control-height);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+}
+.site-preference-row select { width: 55%; padding: 4px 8px; }
+.site-preference-row button { cursor: pointer; }
+.site-preference-row button:hover { border-color: var(--accent); }
+.site-preference-row button svg { width: 18px; height: 18px; }
+.site-preference-row button[hidden], .site-preferences input[type="file"][hidden] { display: none; }
+.site-preference-actions { justify-content: flex-end; }
+.site-preferences output:not(:empty) { display: block; margin-top: 8px; }
+#diaPreferencesExtras { margin-top: 12px; border-top: 1px solid var(--border); }

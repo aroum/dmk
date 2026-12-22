@@ -6,6 +6,7 @@ const $ = (name) => document.getElementById(name);
 const store = "dmk-layout-studio-v1";
 const viewport = $("viewport");
 const boardElement = $("board");
+const legendMeasure = document.createElement("canvas").getContext("2d");
 const dialog = $("dialog");
 const fileInput = $("file-input");
 const undo = [], redo = [];
@@ -20,6 +21,8 @@ let mode = "geometry";
 let choices = {};
 let zoom = 1;
 let snap = true;
+let snapStep = 0.25;
+const snapSteps = [1, 0.5, 0.25];
 let drag = null;
 let suppressClick = false;
 let handledControlClick = null;
@@ -31,23 +34,53 @@ let receiveFile;
 let boardMetrics;
 
 const displayCodes = window.DISPLAY_MAP;
-const basicCodes = [
-    "NO", "TRNS", "", "",
-    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ..."1234567890", "ENT", "ESC", "BSPC", "TAB", "SPC",
-    "MINS", "EQL", "LBRC", "RBRC", "BSLS", "NONUS_HASH", "SCLN", "QUOT", "GRV", "COMM", "DOT", "SLSH", "CAPS",
-    ...Array.from({length: 12}, (_, i) => "F" + (i + 1)),
-    "PSCR", "SCRL", "PAUS", "INS", "HOME", "PGUP", "DEL", "END", "PGDN", "RGHT", "LEFT", "DOWN", "UP",
-    "NLCK", "KP_SLASH", "KP_ASTERISK", "KP_MINUS", "KP_PLUS", "KP_ENTER", "KP1", "KP2", "KP3", "KP4", "KP5",
-    "KP6", "KP7", "KP8", "KP9", "KP0", "KP_DOT", "NONUS_BSLASH", "MENU", "POWER", "KP_EQUAL",
-    ...Array.from({length: 12}, (_, i) => "F" + (i + 13)),
+const dmkViaCodes = new Map(VIA_KEY_CATALOG.filter(([code]) =>
+    (code <= 0x3FFF && !(code >= 0xC0 && code <= 0xCC) && !(code >= 0xD6 && code <= 0xD8)) ||
+    (code >= 0x7200 && code <= 0x722D) || (code >= 0x7820 && code <= 0x782B) || code === 0x7C00)
+    .map(([code, title, names]) => [code, {title, names}]));
+
+for (const [code, title, names] of [
+    [0x7F, "Keyboard Mute", "HID_KEY_MUTE"],
+    [0x80, "Keyboard Volume Up", "HID_KEY_VOLUME_UP"],
+    [0x81, "Keyboard Volume Down", "HID_KEY_VOLUME_DOWN"],
+    [0x9E, "Return", "HID_KEY_RETURN"],
+    [0x9F, "Separator", "HID_KEY_SEPARATOR"],
+]) dmkViaCodes.set(code, {title, names});
+
+// DMK consumes native MIDI values on the VIA wire (see keys.h).
+const midiNotes = ["C", "C_SHARP", "D", "D_SHARP", "E", "F", "F_SHARP", "G", "G_SHARP", "A", "A_SHARP", "B"];
+const midiCodes = [
+    ...["ON", "OFF", "TOGGLE"],
+    ...Array.from({length: 6}, (_, octave) => midiNotes.map((note) => `NOTE_${note}_${octave}`)).flat(),
+    ...Array.from({length: 10}, (_, index) => `OCTAVE_${index < 2 ? "N" + (2 - index) : index - 2}`),
+    "OCTAVE_DOWN", "OCTAVE_UP",
+    ...Array.from({length: 13}, (_, index) => `TRANSPOSE_${index < 6 ? "N" + (6 - index) : index - 6}`),
+    "TRANSPOSE_DOWN", "TRANSPOSE_UP",
+    ...Array.from({length: 11}, (_, index) => `VELOCITY_${index}`),
+    "VELOCITY_DOWN", "VELOCITY_UP",
+    ...Array.from({length: 16}, (_, index) => `CHANNEL_${index + 1}`),
+    "CHANNEL_DOWN", "CHANNEL_UP", "ALL_NOTES_OFF", "SUSTAIN", "PORTAMENTO", "SOSTENUTO", "SOFT",
+    "LEGATO", "MODULATION", "MODULATION_SPEED_DOWN", "MODULATION_SPEED_UP", "PITCH_BEND_DOWN", "PITCH_BEND_UP",
 ];
-const hid = new Map(basicCodes.map((symbol, i) => [i, symbol]).filter(([, symbol]) => symbol));
-["LCTRL", "LSHIFT", "LALT", "LGUI", "RCTRL", "RSHIFT", "RALT", "RGUI"].forEach((symbol, i) => hid.set(224 + i, symbol));
-const qmkNames = {LCTRL: "LCTL", RCTRL: "RCTL", LSHIFT: "LSFT", RSHIFT: "RSFT", NONUS_HASH: "NUHS", NONUS_BSLASH: "NUBS"};
+midiCodes.forEach((name, index) => {
+    dmkViaCodes.set(0x7100 + index, {title: "MIDI " + name.replaceAll("_", " "), names: "MIDI_" + name});
+});
+for (let index = 0; index < 32; index++) {
+    dmkViaCodes.set(0x7700 + index, {title: `Macro ${index}`, names: `M${index}`});
+}
+for (const [group, action] of ["INC", "DEC", "VAL_127", "TOGGLE"].entries()) {
+    for (let controller = 0; controller < 16; controller++) {
+        dmkViaCodes.set(0x7E00 + group * 16 + controller, {
+            title: `MIDI CC ${controller} · ${action.replaceAll("_", " ")}`, names: `MIDI_CC_${action}(${controller})`,
+        });
+    }
+}
+
 const aliases = {ENTER: "ENT", ESCAPE: "ESC", SPACE: "SPC", BACKSPACE: "BSPC", BSPACE: "BSPC", DELETE: "DEL", RGHT: "RIGHT",
     TRANSPARENT: "TRNS", SCOLON: "SCLN", QUOTE: "QUOT", SLASH: "SLSH", COMMA: "COMM",
     LBRACKET: "LBRC", RBRACKET: "RBRC", MINUS: "MINS", EQUAL: "EQL", PGDOWN: "PGDN"};
-for (const [dmk, qmk] of Object.entries(qmkNames)) aliases[qmk] = dmk;
+Object.assign(aliases, {LCTL: "LCTRL", LSFT: "LSHIFT", RCTL: "RCTRL", RSFT: "RSHIFT",
+    NUHS: "NONUS_HASH", NUBS: "NONUS_BSLASH"});
 
 function element(tag, className = "", content) {
     const node = document.createElement(tag);
@@ -62,6 +95,14 @@ function button(label, event, className) {
     node.type = "button";
     node.onclick = event;
     return node;
+}
+
+function iconButton(label, path, action, className = "") {
+    const control = button("", action, "icon-button " + className);
+    control.title = label;
+    control.setAttribute("aria-label", label);
+    control.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    return control;
 }
 
 function field(label, control, wide = false) {
@@ -108,7 +149,7 @@ function showNotice(message) {
 function persist() {
     const status = $("save-status");
     try {
-        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode}));
+        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode, snap, snapStep}));
         status.textContent = t("Сохранено в браузере");
         delete status.dataset.error;
     } catch {
@@ -156,23 +197,38 @@ function caption(value) {
     const numerical = /^0x([\da-f]{1,4})$/i.exec(value);
     if (numerical) {
         const code = parseInt(numerical[1], 16);
-        if (hid.has(code)) return caption("KC_" + hid.get(code));
         if (code >= 0x7E00 && code <= 0x7EFF) {
             const custom = project.device?.customKeycodes[code - 0x7E00];
             if (custom) return custom.shortName || custom.name;
         }
         if (code >= 0x7700 && code <= 0x771F) return "M" + (code - 0x7700);
+        const entry = dmkViaCodes.get(code);
+        if (entry) {
+            const name = entry.names.split(" ")[0];
+            if (code === 0) return "None";
+            if (code === 1) return "Trans";
+            const label = code >= 4 && code <= 0xA4 ? caption(name) : entry.title;
+            return label === name ? entry.title : label;
+        }
         const layerKind = ({0x5200: "TO", 0x5220: "MO", 0x5240: "DF", 0x5260: "TG", 0x5280: "OSL"})[code & 0xFFE0];
         if (layerKind) return `${layerKind}(${code & 31})`;
     }
     const symbol = /^(?:K|KC)_(.+)$/i.exec(value)?.[1]?.toUpperCase();
+    if (/^(?:KC_NO|K_NO|K_NULL|XXXXXXX)$/i.test(value)) return "None";
+    if (/^(?:KC_TRNS|K_TRNS|_______)$/i.test(value)) return "Trans";
     if (Object.hasOwn(displayCodes, value)) return displayCodes[value];
     return displayCodes["K_" + (aliases[symbol] || symbol)] || value;
 }
 
 function keyTitle(item, layer = activeLayer()) {
     const cells = M.resolvedLegends(project, layer, item, caption);
-    return legendTitle(item, cells) || (item.matrix ? item.matrix.join(", ") : tr`Клавиша ${project.keys.indexOf(item) + 1}`);
+    return legendTitle(item, keyLegendsForDisplay(item, cells, boardMetrics)) || (item.matrix ? item.matrix.join(", ") : tr`Клавиша ${project.keys.indexOf(item) + 1}`);
+}
+
+function keyLegendsForDisplay(item, cells, metrics) {
+    const side = metrics && /HHKB/i.test(project.device?.name || "") ?
+        (item.x + item.w / 2 < metrics.left + metrics.width / 2 ? "L" : "R") : "";
+    return cells.map((value) => capitalizeKeyLegend(modifierKeyLegend(value, side)));
 }
 
 function legendTitle(item, cells) {
@@ -245,11 +301,30 @@ function keyLegend(value, classes = "") {
     return label;
 }
 
-function makeKey(item, layer, marks, metrics, printing) {
+function layerEntryKeys(layer) {
+    const index = project.layers.indexOf(layer);
+    const entries = new Set();
+    for (const source of project.layers) {
+        if (source === layer) continue;
+        for (const [id, binding] of Object.entries(source.bindings)) {
+            if (binding.kind === "lt" && binding.target === layer.id) {
+                entries.add(id);
+            } else if (binding.kind === "code") {
+                const expression = /^(?:TO|MO|DF|TG|OSL|OS_LAYER)\(\s*(\d+)\s*\)$/i.exec(binding.value.trim());
+                const wire = /^0x[\da-f]{1,4}$/i.test(binding.value) ? Number(binding.value) : -1;
+                if (Number(expression?.[1]) === index ||
+                    (wire >= 0x5200 && wire < 0x52A0 && (wire & 31) === index)) entries.add(id);
+            }
+        }
+    }
+    return entries;
+}
+
+function makeKey(item, layer, marks, metrics, printing, layerEntry) {
     const geometry = !printing && mode === "geometry";
     const node = element(printing ? "div" : "button", "keycap");
     const ownLegends = geometry && item.legends.some(Boolean);
-    const cells = ownLegends ? [...item.legends] : M.resolvedLegends(project, layer, item, caption);
+    const cells = keyLegendsForDisplay(item, ownLegends ? item.legends : M.resolvedLegends(project, layer, item, caption), metrics);
     const binding = ownLegends ? null : layer.bindings[item.id];
     const wideCenter = !cells[3] && !cells[5];
     if (!printing) {
@@ -261,7 +336,13 @@ function makeKey(item, layer, marks, metrics, printing) {
         node.title = [label, binding?.value || binding?.tap, item.matrix && tr`Матрица ${item.matrix.join(",")}`]
             .filter(Boolean).join(" · ");
         if (mode === "geometry") node.dataset.drag = "";
+        else if (layerEntry) {
+            const label = t("Переход на этот слой");
+            node.title += " · " + label;
+            node.setAttribute("aria-description", label);
+        }
     }
+    if (layerEntry) node.dataset.held = "";
     if (item.color) {
         node.dataset.color = "";
         node.style.setProperty("--cap-color", item.color);
@@ -270,6 +351,8 @@ function makeKey(item, layer, marks, metrics, printing) {
     }
     if (item.decal) node.dataset.decal = "";
     if (item.stepped) node.dataset.stepped = "";
+    if (item.ghosted) node.dataset.ghosted = "";
+    if (item.homing && !item.decal) node.append(element("span", "key-homing"));
     drawKeyFace(node, item);
     if (!cells.some(Boolean) && !printing && mode === "geometry" && item.matrix) cells[4] = item.matrix.join(",");
     const labels = element("span", "key-labels");
@@ -278,12 +361,14 @@ function makeKey(item, layer, marks, metrics, printing) {
     cells.slice(0, 9).forEach((value, index) => {
         if (!value) return;
         const main = index === 4 && wideCenter;
-        const parts = value.split(/[\s/\-]+/u).filter(Boolean);
-        const longest = Math.max(1, ...parts.map((part) => part.length));
-        const classes = main ? (longest < 6 ? " main-legend" : " wide-legend") :
+        const parts = value.split(/\s+|(?<=[/\-])/u).filter(Boolean);
+        const classes = main ? " main-legend" :
             index === 7 && automaticHold ? " hold-legend" : "";
         const label = keyLegend(value, classes);
-        if (main) label.style.setProperty("--legend-scale", Math.min(longest < 6 ? 0.26 : 0.14, 0.83 / longest));
+        if (main && legendMeasure) {
+            const width = Math.max(1, ...parts.map((part) => legendMeasure.measureText(part).width)) / 100;
+            label.style.setProperty("--legend-fit", 76 / width + "cqi");
+        }
         const row = Math.floor(index / 3);
         const onlyInRow = cells.slice(row * 3, row * 3 + 3).filter(Boolean).length === 1;
         label.style.gridColumn = onlyInRow ? "1 / -1" : String(index % 3 + 1);
@@ -318,6 +403,7 @@ function metricsFor(items, printing) {
 
 function renderBoard(target = boardElement, layer = mode === "geometry" ? project.layers[0] : activeLayer(), printing = false, compact = false) {
     const items = visibleKeys();
+    if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
     const metrics = metricsFor(items, printing);
     const markers = printing || mode === "layers" ? markerInfo(layer, items) : [];
     if (printing) {
@@ -339,7 +425,9 @@ function renderBoard(target = boardElement, layer = mode === "geometry" ? projec
         viewport.querySelector(".empty-board")?.remove();
         if (!items.length) viewport.append(element("p", "empty-board", t("Добавьте клавишу, сетку или импортируйте геометрию.")));
     }
-    target.replaceChildren(...items.map((item) => makeKey(item, layer, markers.filter((mark) => mark.keys.includes(item.id)), metrics, printing)));
+    const entries = printing || mode === "layers" ? layerEntryKeys(layer) : new Set();
+    target.replaceChildren(...items.map((item) =>
+        makeKey(item, layer, markers.filter((mark) => mark.keys.includes(item.id)), metrics, printing, entries.has(item.id))));
 }
 
 function renderBoardAndGestures() {
@@ -366,7 +454,8 @@ function renderVariants() {
 
 function renderLayers() {
     const bar = $("layer-bar");
-    bar.hidden = mode !== "layers";
+    const actions = $("layer-actions");
+    bar.hidden = actions.hidden = mode !== "layers";
     if (bar.hidden) return;
     const current = activeLayer();
     const controls = project.layers.map((layer, i) => {
@@ -379,13 +468,14 @@ function renderLayers() {
         control.setAttribute("aria-pressed", layer === current);
         return control;
     });
-    const add = button(t("+ Слой"), () => addLayer(false), "soft");
-    const copy = button(t("Копия"), () => addLayer(true));
-    const rename = button(t("Имя"), () => renameLayer());
-    const remove = button(t("Удалить"), () => deleteLayer(), "danger");
+    const add = iconButton(t("Добавить слой"), "M12 5v14M5 12h14", () => addLayer(false), "soft");
+    const copy = iconButton(t("Дублировать слой"), "M9 9h12v12H9zM15 6V3H3v12h3", () => addLayer(true));
+    const rename = iconButton(t("Переименовать слой"), "m4 16-1 5 5-1L21 7l-4-4L4 16zm10-10 4 4", renameLayer);
+    const remove = iconButton(t("Удалить слой"), "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7", deleteLayer, "danger");
     add.disabled = copy.disabled = project.layers.length >= M.MAX_LAYERS;
     remove.disabled = project.layers.length === 1;
-    bar.replaceChildren(...controls, element("div", "layer-actions", [add, copy, rename, remove]));
+    bar.replaceChildren(...controls);
+    actions.replaceChildren(add, copy, rename, remove);
 }
 
 function render() {
@@ -400,16 +490,15 @@ function render() {
     $(geometry ? "geometry-mode" : "layer-mode").setAttribute("aria-current", "step");
     $("layer-mode").disabled = !project.keys.length;
     $("gestures-card").hidden = geometry;
-    $("canvas-title").textContent = geometry ? t("Геометрия клавиатуры") : t("Назначения клавиш");
+    viewport.setAttribute("aria-label", geometry ? t("Геометрия клавиатуры") : t("Назначения клавиш"));
     $("key-count").textContent = count + t(" кл.");
-    $("canvas-hint").textContent = geometry ? t("Ctrl/⌘ + клик добавляет клавишу к выделению. Shift + клик выделяет диапазон. Стрелки перемещают, Shift ускоряет.") :
-        t("Выберите клавишу, чтобы изменить назначение и подписи.");
-    $("add-key-group").hidden = $("add-grid").hidden = $("snap").hidden = !geometry;
-    $("add-key").disabled = $("add-grid").disabled = project.keys.length >= M.MAX_KEYS;
+    const hint = geometry ? t("Потяните по фону для выделения.") : t("Выберите клавишу для назначения.");
+    $("canvas-hint").textContent = $("canvas-hint").title = hint;
+    $("add-key-group").hidden = $("delete-key").hidden = $("snap-group").hidden = !geometry;
+    $("add-key").disabled = project.keys.length >= M.MAX_KEYS;
     $("add-key-options").open = false;
     renderAddKeyMenu();
-    $("snap").setAttribute("aria-pressed", snap);
-    $("snap").textContent = snap ? t("Шаг 0,25 u") : t("Свободный шаг");
+    renderSnap();
     $("print-button").disabled = !count;
     renderVariants();
     renderLayers();
@@ -457,6 +546,7 @@ function updateSelection() {
 
 function numberControl(value, minimum, maximum, change, step = "any") {
     const control = input(value, {type: "number", min: minimum, max: maximum, step});
+    control.lang = "en";
     control.onchange = () => {
         if (control.value === "" || !control.checkValidity()) {
             control.value = value;
@@ -507,8 +597,6 @@ function renderGeometryControls(body, item) {
         numeric(t("Центр поворота Y, u"), item.ry, -256, 256, (ry) => { item.ry = ry; }),
     ]);
     const extraToggle = input("", {type: "checkbox", checked: Boolean(item.extra)});
-    const decalToggle = input("", {type: "checkbox", checked: item.decal});
-    const stepToggle = input("", {type: "checkbox", checked: item.stepped});
     const extraFields = element("div", "fields fields-2");
 
     function renderExtra() {
@@ -522,22 +610,26 @@ function renderGeometryControls(body, item) {
         edit(() => { item.extra = extraToggle.checked ? {x: 0, y: 1, w: 1.5, h: 1} : null; }, renderBoard);
         renderExtra();
     };
-    decalToggle.onchange = () => edit(() => { item.decal = decalToggle.checked; }, renderBoard);
-    stepToggle.onchange = () => edit(() => { item.stepped = stepToggle.checked; }, renderBoard);
     renderExtra();
     const advanced = details(t("Матрица, поворот и форма"), [pivot, element("label", "check-row", [extraToggle, t("Второй прямоугольник")]),
-        extraFields, element("label", "check-row", [stepToggle, t("Ступенчатая клавиша")]),
-        element("label", "check-row", [decalToggle, t("Текст без контура клавиши")])]);
-    body.append(advanced);
+        extraFields]);
+    const flags = [["ghosted", "Полупрозрачная"], ["stepped", "Ступенчатая клавиша"], ["homing", "Домашняя метка"],
+        ["decal", "Текстовое поле"]].map(([property, name]) => {
+        const toggle = input("", {type: "checkbox", checked: item[property]});
+        toggle.onchange = () => edit(() => { item[property] = toggle.checked; }, renderBoard);
+        return element("label", "check-row", [toggle, t(name)]);
+    });
+    body.append(advanced, element("div", "key-flags", flags));
     body.append(legendControls(item.legends, (index, value) => edit(() => { item.legends[index] = value; }, renderBoardAndGestures), t("Легенды геометрии")));
 }
 
+const legendSymbols = ["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘", "↙", "↓", "↘"];
 const positions = ["Верх слева", "Верх по центру", "Верх справа", "Середина слева", "Центр", "Середина справа",
     "Низ слева", "Низ по центру", "Низ справа", "Торец слева", "Торец по центру", "Торец справа"];
 
 function legendControls(legends, change, title) {
     const fields = element("div", "fields fields-3 legend-fields", positions.map((name, index) => {
-        const control = input(legends?.[index] || "", {placeholder: index < 9 ? ["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘"][index] : t("Торец")});
+        const control = input(legends?.[index] || "", {placeholder: index < 9 ? legendSymbols[index] : t("Торец")});
         control.setAttribute("aria-label", t(name));
         control.title = t(name);
         control.onchange = () => change(index, control.value);
@@ -597,19 +689,10 @@ function renderBindingControls(body, item) {
     }
     if (binding) {
         const legends = binding.legends ||= [];
-        const updateLegend = (index, value) => edit(() => { legends[index] = value; }, renderBoardAndGestures);
-        const central = input(legends[4] || "", {placeholder: t("Подпись на клавише")});
-        if (kind === "label") {
-            central.onchange = () => updateLegend(4, central.value);
-            fields.append(field(t("Текст"), central));
-        }
-        const custom = legendControls(legends, (index, value) => {
-            updateLegend(index, value);
-            if (index === 4) central.value = value;
-        }, t("Легенды слоя · 12 позиций"));
-        if (kind === "label") central.addEventListener("change", () => {
-            custom.querySelectorAll("input")[4].value = central.value;
-        });
+        const custom = legendControls(legends,
+            (index, value) => edit(() => { legends[index] = value; }, renderBoardAndGestures),
+            t(kind === "label" ? "Только текст" : "Легенды слоя · 12 позиций"));
+        custom.open = kind === "label";
         fields.append(custom);
     }
     body.append(fields);
@@ -618,6 +701,7 @@ function renderBindingControls(body, item) {
 function renderInspector() {
     const body = $("inspector-body");
     const items = selectedKeys();
+    $("delete-key").disabled = !items.length;
     const item = items[0];
     const geometry = mode === "geometry";
     $("inspector-title").textContent = geometry ? t("Свойства клавиши") : t("Назначение клавиши");
@@ -632,12 +716,28 @@ function renderInspector() {
         renderBindingControls(body, item);
         return;
     }
-    if (items.length === 1) renderGeometryControls(body, item);
-    else body.append(element("p", "field-note", t("Перетащите одну из выбранных клавиш, чтобы переместить группу.")));
-    const duplicate = button(t("Дублировать"), () => duplicateKeys());
-    duplicate.disabled = project.keys.length + items.length > M.MAX_KEYS;
-    body.append(element("div", "inspector-actions", [duplicate, button(t("Удалить"), removeSelectedKeys, "danger"),
-        ...(items.length === 1 && item.color ? [button(t("Цвет темы"), () => edit(() => { item.color = ""; }))] : [])]));
+    if (items.length === 1) {
+        renderGeometryControls(body, item);
+        if (item.color) body.append(element("div", "inspector-actions",
+            [button(t("Цвет темы"), () => edit(() => { item.color = ""; }))]));
+        return;
+    }
+    body.append(element("p", "field-note", t("Перетащите одну из выбранных клавиш, чтобы переместить группу.")));
+    const fields = element("div", "fields fields-3 legend-fields", positions.map((name, index) => {
+        const clear = button(legendSymbols[index], () => {
+            edit(() => {
+                for (const key of items) key.legends[index] = "";
+            }, renderBoardAndGestures);
+            clear.disabled = true;
+        });
+        clear.disabled = !items.some((key) => key.legends[index]);
+        clear.title = tr`Очистить легенду · ${t(name)}`;
+        clear.setAttribute("aria-label", clear.title);
+        return clear;
+    }));
+    const batch = details(t("Очистить легенды выбранных клавиш"), [fields]);
+    batch.open = true;
+    body.append(batch);
 }
 
 function removeSelectedKeys() {
@@ -681,6 +781,10 @@ function openDialog(title, content, action, confirm = t("Готово")) {
     $("dialog-error").hidden = true;
     submitDialog = action;
     if (!dialog.open) dialog.showModal();
+    if (action) {
+        const initial = content.querySelector("[autofocus], input:not([type=hidden]), select, textarea");
+        (initial || $("dialog-submit")).focus();
+    }
 }
 
 function dialogError(error) {
@@ -690,13 +794,21 @@ function dialogError(error) {
 
 $("dialog-form").onsubmit = (event) => {
     event.preventDefault();
+    if (!submitDialog) return;
     try {
-        if (submitDialog?.() !== false) dialog.close();
+        if (submitDialog() !== false) dialog.close();
     } catch (error) {
         dialogError(error);
     }
 };
-$("close-dialog").onclick = $("cancel-dialog").onclick = () => dialog.close();
+$("dialog-form").onkeydown = (event) => {
+    if (event.key !== "Enter" || event.isComposing || event.defaultPrevented || !submitDialog ||
+        $("dialog-submit").disabled || event.target.closest("button, summary")) return;
+    if (event.target.closest("textarea, [contenteditable]") && !event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    event.currentTarget.requestSubmit($("dialog-submit"));
+};
+$("close-dialog").onclick = () => dialog.close();
 
 function askName(title, value, action) {
     const name = input(value, {required: true, maxLength: 60, autofocus: true});
@@ -757,8 +869,22 @@ function deleteLayer() {
 }
 
 function addKeys(rows, cols) {
+    if (project.keys.length + rows * cols > M.MAX_KEYS) throw Error(tr`В проекте может быть до ${M.MAX_KEYS} клавиш.`);
+    const taken = new Set(project.keys.flatMap(({matrix}) => matrix ? [matrix.join(",")] : []));
     const shapes = Array.from({length: rows * cols}, (_, i) => ({x: i % cols, y: Math.floor(i / cols)}));
-    insertKeys(shapes);
+    for (let row = 0; row <= 255 - rows; row++) {
+        if (shapes.some(({x, y}) => taken.has(`${row + y},${x}`))) continue;
+        insertKeys(shapes.map((shape) => ({...shape, matrix: [row + shape.y, shape.x]})));
+        return;
+    }
+    throw Error(t("Нет свободных адресов для этой сетки."));
+}
+
+function openGrid() {
+    const rows = input("3", {type: "number", min: 1, max: 32, required: true});
+    const cols = input("5", {type: "number", min: 1, max: 32, required: true});
+    openDialog(t("Добавить сетку клавиш"), element("div", "fields fields-2", [field(t("Ряды"), rows), field(t("Столбцы"), cols)]),
+        () => addKeys(rows.valueAsNumber, cols.valueAsNumber), t("Добавить"));
 }
 
 function insertKeys(shapes) {
@@ -804,11 +930,8 @@ function renderAddKeyMenu() {
         item(count === 1 ? t("Добавить 1 клавишу") : tr`Добавить ${count} клавиш`, count, () => addKeys(1, count)));
     const presets = Object.entries(M.keyPresets).map(([name, shapes]) =>
         item(t(keyPresetNames[name]), shapes.length, () => insertKeys(shapes)));
+    counts.push(item(t("Сетка"), 1, openGrid));
     $("add-key-menu").replaceChildren(element("section", "", counts), element("section", "", presets));
-}
-
-function duplicateKeys() {
-    pasteGeometry(M.copyKeys(project, selectedKeys()));
 }
 
 function pasteGeometry(fragment) {
@@ -839,19 +962,48 @@ function focusSelectedKey() {
 
 function pickerOptions() {
     const options = new Map();
-    for (const symbol of hid.values()) {
-        const name = "KC_" + (qmkNames[symbol] || symbol);
-        options.set(name, {value: name, title: caption(name), search: "K_" + symbol});
+    const optionsByCode = [...dmkViaCodes].sort(([left], [right]) => left - right);
+    const customCodes = project.device?.customKeycodes || [];
+    for (const [code, {title, names}] of optionsByCode) {
+        if (customCodes[code - 0x7E00]) continue;
+        const symbolic = names.split(" ")[0];
+        const hex = M.numericCode(code);
+        const value = symbolic.startsWith("KC_") && (code <= 0xA4 || (code >= 0xE0 && code <= 0xE7))
+            ? symbolic : hex;
+        const search = `${hex} ${names} ${names.replace(/KC_/g, "K_")}`;
+        options.set(value, {value, title, search});
     }
-    for (const [value, title] of Object.entries(displayCodes)) {
-        const qmkName = value.startsWith("K_") ? "KC_" + (qmkNames[value.slice(2)] || value.slice(2)) : "";
-        if (!options.has(qmkName) && /^[A-Z][A-Z_0-9]*$/.test(value) && !value.startsWith("MOD_")) {
-            options.set(value, {value, title, search: ""});
+    options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX 0x0000"});
+    options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______ 0x0001"});
+    for (const [value, title, search] of [
+        ["K_LYRUP", t("Следующий слой"), "layer up next"],
+        ["K_LYRDWN", t("Предыдущий слой"), "layer down previous"],
+    ]) options.set(value, {value, title, search});
+    const modifiers = ["LCTL", "LSFT", "LALT", "LGUI", "RCTL", "RSFT", "RALT", "RGUI"];
+    for (const modifier of modifiers) {
+        const value = `OSM(MOD_${modifier})`;
+        options.set(value, {value, title: t("Одноразовый модификатор {0}", M.modifierNames[modifier]),
+            search: `one-shot modifier OS_MOD MOD_${modifier}`});
+    }
+    if (/HHKB/i.test(project.device?.name || "")) {
+        options.set("0x7C16", {value: "0x7C16", title: "Grave Escape", search: "KC_GESC"});
+    }
+    const layerActions = {
+        TO: "Перейти на слой {0}",
+        MO: "Слой {0} при удержании",
+        DF: "Слой {0} по умолчанию",
+        TG: "Включить или выключить слой {0}",
+        OSL: "Слой {0} на одно нажатие",
+    };
+    for (const [index, layer] of project.layers.slice(0, 16).entries()) {
+        for (const [code, label] of Object.entries(layerActions)) {
+            const value = `${code}(${index})`;
+            options.set(value, {value, title: t(label, index), search: `layer ${index} ${M.layerName(layer)}`});
         }
     }
-    for (const [i, custom] of (project.device?.customKeycodes || []).entries()) {
+    for (const [i, custom] of customCodes.entries()) {
         const value = M.numericCode(0x7E00 + i);
-        options.set(value, {value, title: custom.shortName || custom.name || value, search: custom.name});
+        options.set(value, {value, title: custom.shortName || custom.name || value, search: [custom.name, custom.title].filter(Boolean).join(" ")});
     }
     return [...options.values()];
 }
@@ -876,6 +1028,11 @@ function openKeycodes(action) {
         results.replaceChildren(...(links.length ? links : [element("p", "field-note", t("Совпадений нет."))]));
     }
     search.oninput = filter;
+    search.onkeydown = (event) => {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        results.querySelector("button")?.click();
+    };
     openDialog(t("Выбрать кейкод"), element("div", "", [search, results]));
     filter();
     search.focus();
@@ -1039,7 +1196,7 @@ function openImport() {
     }), "soft");
     openDialog(t("Импорт раскладки"), element("div", "fields", [
         element("p", "field-note", t("Проект DMK, геометрия KLE, VIA/Vial или QMK. Для бэкапа DIA или файла .vil сначала загрузите геометрию той же клавиатуры.")),
-        load, button(t("Загрузить из GitHub Gist"), () => openGist(false)), field(t("Или вставьте JSON"), source),
+        load, field(t("Или вставьте JSON"), source),
     ]), () => importLayout(source.value), t("Импорт"));
 }
 
@@ -1055,7 +1212,7 @@ function download(data, fileName) {
 function radioOptions(name, options) {
     return element("div", "option-list", options.map(([value, title, detail], index) => {
         const control = input(value, {type: "radio", name, checked: index === 0});
-        return element("label", "radio-row", [control, element("span", "", [title, element("small", "", detail)])]);
+        return element("label", "radio-row", [control, element("span", "", [title, ...(detail ? [element("small", "", detail)] : [])])]);
     }));
 }
 
@@ -1064,7 +1221,6 @@ function openExport() {
         ["project", t("Проект DMK"), t("Геометрия, все слои, легенды и действия.")],
         ["kle", "KLE JSON", t("Геометрия текущего варианта с легендами выбранного слоя.")],
         ["via", t("Описание VIA/Vial"), t("Геометрия с адресами матрицы и вариантами.")],
-        ["gist", "GitHub Gist", t("Сохранить проект в свой Gist.")],
     ]);
     const vendor = input(project.device?.vendorId || "", {placeholder: "0xCAFE"});
     const product = input(project.device?.productId || "", {placeholder: "0x0001"});
@@ -1073,14 +1229,9 @@ function openExport() {
     formats.onchange = () => {
         const format = formats.querySelector(":checked").value;
         ids.hidden = format !== "via";
-        $("dialog-submit").textContent = format === "gist" ? t("Далее") : t("Скачать JSON");
     };
     openDialog(t("Экспорт раскладки"), element("div", "fields", [formats, ids]), () => {
         const format = formats.querySelector(":checked").value;
-        if (format === "gist") {
-            openGist(true);
-            return false;
-        }
         const base = M.projectName(project).trim().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-|-$/g, "") || "layout";
         if (format === "project") download(project, base + ".dmk.json");
         else if (format === "kle") {
@@ -1090,175 +1241,13 @@ function openExport() {
     }, t("Скачать JSON"));
 }
 
-function openGist(saving, outcome) {
-    const reference = input("", {placeholder: "https://gist.github.com/…"});
-    const status = element("output", "field-note");
-    status.setAttribute("role", "status");
-    const account = element("p", "field-note");
-    const recent = element("div", "code-results");
-    const controller = new AbortController();
-    const onClose = () => controller.abort();
-    dialog.addEventListener("close", onClose, {once: true});
-    let busy = false;
-    let session = {available: false, user: null};
+let printAppearance = {colors: true, highlight: true};
 
-    const login = button(t("Войти через GitHub"), () => {
-        persist();
-        LayoutGists.login(saving ? "save" : "load");
-    }, "soft");
-    const logout = button(t("Выйти из GitHub"), () => run(async () => {
-        await LayoutGists.logout(controller.signal);
-        session.user = null;
-        recent.replaceChildren();
-        status.textContent = "";
-        refreshControls();
-    }));
-    const list = button(t("Мои Gist"), () => run(async () => {
-        const items = await LayoutGists.recent(controller.signal);
-        if (controller.signal.aborted) return;
-        status.textContent = items.length ? "" : t("В недавних Gist нет файлов JSON.");
-        recent.replaceChildren(...items.map(({id, description}) => button(description || id, () => {
-            reference.value = id;
-            reference.focus();
-        })));
-    }));
-
-    function refreshControls() {
-        login.hidden = Boolean(session.user);
-        logout.hidden = !session.user;
-        list.hidden = saving || !session.user;
-        list.disabled = logout.disabled = busy;
-        login.disabled = busy || !session.available;
-        $("dialog-submit").disabled = busy || (saving && !session.user);
-        account.textContent = session.user ? tr`GitHub · ${session.user}` :
-            session.available ? t("Войдите через GitHub, чтобы сохранить раскладку или открыть свои Gist.") :
-                t("Вход в GitHub доступен на сервере DLE с настроенным OAuth.");
-    }
-
-    async function run(action) {
-        if (busy) return;
-        busy = true;
-        refreshControls();
-        $("dialog-error").hidden = true;
-        status.textContent = t("Подключение к GitHub…");
-        try {
-            await action();
-        } catch (error) {
-            if (!controller.signal.aborted) {
-                if (error.status === 401) session.user = null;
-                status.textContent = "";
-                dialogError(error);
-            }
-        } finally {
-            busy = false;
-            if ($("dialog-body").contains(account)) refreshControls();
-        }
-    }
-
-    openDialog(saving ? t("Сохранить в GitHub Gist") : t("Загрузить из GitHub Gist"), element("div", "fields", [
-        field(saving ? t("Ссылка на Gist для обновления") : t("Ссылка или ID Gist"), reference),
-        ...(saving ? [element("p", "field-note", t("Оставьте ссылку пустой, чтобы создать Gist с доступом по ссылке."))] : []),
-        account, element("div", "inspector-actions", [login, logout, list]), recent, status,
-    ]), () => {
-        run(async () => {
-            if (saving) {
-                const url = await LayoutGists.save({reference: reference.value, name: M.projectName(project),
-                    project, kle: visibleKeys().length ? M.exportKle(project, activeLayer(), choices, caption) : null,
-                    signal: controller.signal});
-                if (controller.signal.aborted) return;
-                const link = element("a", "", url);
-                link.href = url;
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-                status.replaceChildren(t("Сохранено в Gist. "), link);
-                dialog.removeEventListener("close", onClose);
-                onClose();
-                openDialog(t("Сохранено в GitHub Gist"), status);
-            } else {
-                const source = await LayoutGists.read(reference.value, Boolean(session.user), controller.signal);
-                if (controller.signal.aborted) return;
-                if (importLayout(source)) dialog.close();
-            }
-        });
-        return false;
-    }, saving ? t("Сохранить") : t("Загрузить"));
-    run(async () => {
-        session = await LayoutGists.status(controller.signal);
-        if (controller.signal.aborted) return;
-        status.textContent = outcome === "cancelled" ? t("Вход в GitHub отменён.") :
-            outcome === "failed" ? t("Не удалось завершить вход в GitHub.") : "";
-    });
-}
-
-function openTheme() {
-    const control = element("select");
-    const source = element("textarea");
-    Object.assign(source, {rows: 3, placeholder: '{"name":"Ocean","base":"midnight","colors":{"accent":"#70d6ff"}}'});
-
-    function exportTheme() {
-        const style = getComputedStyle(document.documentElement);
-        const colors = Object.fromEntries(DmkTheme.properties.map((name) =>
-            [name, style.getPropertyValue("--" + name).trim()]));
-        download({name: theme.name || theme.base, base: theme.base, colors}, "dmk-layout-theme.json");
-    }
-
-    function removeTheme() {
-        DmkTheme.remove();
-        refreshThemes();
-    }
-
-    const status = element("output", "field-note");
-    status.setAttribute("role", "status");
-    const remove = button(t("Удалить тему"), removeTheme, "danger");
-    function refreshThemes() {
-        const builtIn = element("optgroup");
-        builtIn.label = t("Встроенные темы");
-        builtIn.append(...DmkTheme.bases.map((base) =>
-            new Option(({midnight: "Midnight", graphite: "Graphite", light: t("Светлая")})[base], base)));
-        const custom = element("optgroup");
-        custom.label = t("Пользовательские темы");
-        custom.append(...DmkTheme.list().map((item) => new Option(item.name, DmkTheme.id(item))));
-        control.replaceChildren(builtIn, ...(custom.children.length ? [custom] : []));
-        control.value = DmkTheme.id(theme);
-        remove.hidden = !theme.name;
-    }
-
-    function loadTheme(text) {
-        const next = DmkTheme.parseText(text, t("Пользовательская тема"));
-        if (!next) throw Error(t("В теме нет поддерживаемых цветов HEX."));
-        DmkTheme.add(next);
-        source.value = "";
-        refreshThemes();
-        $("dialog-error").hidden = true;
-        status.textContent = t("Тема загружена.");
-    }
-
-    control.onchange = () => {
-        status.textContent = "";
-        DmkTheme.select(control.value);
-        refreshThemes();
-    };
-    refreshThemes();
-    openDialog(t("Настройки"), element("div", "fields", [
-        field(t("Тема"), control),
-        element("p", "field-note", t("Темы DIA можно загрузить из JSON.")),
-        field(t("Или вставьте JSON-палитру"), source),
-        status,
-        element("div", "inspector-actions", [
-            button(t("Импорт темы"), () => chooseFile(loadTheme)),
-            button(t("Скачать тему"), exportTheme),
-            remove,
-        ]),
-    ]), () => {
-        if (!source.value.trim()) return;
-        loadTheme(source.value);
-        return false;
-    }, t("Применить"));
-}
-
-function buildPrint({layers, compact = false}) {
+function buildPrint({layers, compact = false, colors = printAppearance.colors, highlight = printAppearance.highlight}) {
     const container = $("print-sheet");
     container.classList.toggle("compact-print", compact);
+    container.classList.toggle("color-print", colors);
+    container.classList.toggle("highlight-print", highlight);
     const items = visibleKeys();
     container.replaceChildren(...layers.map((layer) => {
         const header = element("header", "sheet-header", [
@@ -1271,8 +1260,9 @@ function buildPrint({layers, compact = false}) {
         const gestures = markerInfo(layer, items);
         if (gestures.length) sheet.append(element("h2", "", t("Аккорды и действия")),
             element("div", "print-gestures", gestures.map((gesture) => renderGestureRow(gesture, layer, true))));
+        const metrics = M.bounds(items);
         const longLegends = items.flatMap((item) => {
-            const cells = M.resolvedLegends(project, layer, item, caption);
+            const cells = keyLegendsForDisplay(item, M.resolvedLegends(project, layer, item, caption), metrics);
             const long = cells.filter((label, index) => label.length > (index === 4 ? 8 : 5));
             if (!long.length) return [];
             const position = item.matrix?.join(",") || `№${project.keys.indexOf(item) + 1}`;
@@ -1292,11 +1282,18 @@ function openPrint() {
         ["compact", t("Все слои компактно"), t("Две колонки на листе с переносом по мере заполнения.")],
         ["all", t("Все слои крупно"), t("Каждый слой начинается с нового листа.")],
     ]);
+    const palette = select([["color", t("Цвета клавиш")], ["mono", t("Чёрно-белая печать")]],
+        printAppearance.colors ? "color" : "mono");
+    const highlight = input("", {type: "checkbox", checked: printAppearance.highlight});
     openDialog(t("Печать шпаргалки"), element("div", "fields", [
-        formats, element("p", "field-note", t("Формат A4, альбомная ориентация. В окне печати можно сохранить PDF.")),
+        formats, field(t("Цвет печати"), palette),
+        element("label", "check-row", [highlight, t("Подсвечивать клавиши перехода на слой")]),
+        element("p", "field-note", t("Формат A4, альбомная ориентация. В окне печати можно сохранить PDF.")),
     ]), () => {
         const scope = formats.querySelector(":checked").value;
-        printSelection = {layers: scope === "active" ? [activeLayer()] : project.layers, compact: scope === "compact"};
+        printAppearance = {colors: palette.value === "color", highlight: highlight.checked};
+        printSelection = {layers: scope === "active" ? [activeLayer()] : project.layers, compact: scope === "compact",
+            ...printAppearance};
         dialog.close();
         buildPrint(printSelection);
         requestAnimationFrame(() => window.print());
@@ -1308,10 +1305,25 @@ window.addEventListener("afterprint", () => {
     $("print-sheet").replaceChildren();
 });
 
-boardElement.addEventListener("pointerdown", (event) => {
+viewport.addEventListener("pointerdown", (event) => {
     const node = event.target.closest("[data-key]");
     handledControlClick = null;
-    if (!node || mode !== "geometry") return;
+    if (mode !== "geometry" || !event.isPrimary || drag) return;
+    if (!node) {
+        if (event.button !== 0 || event.pointerType === "touch") return;
+        suppressClick = false;
+        const bounds = viewport.getBoundingClientRect();
+        if (event.clientX >= bounds.left + viewport.clientLeft + viewport.clientWidth ||
+            event.clientY >= bounds.top + viewport.clientTop + viewport.clientHeight) return;
+        drag = {
+            pointer: event.pointerId, startX: event.clientX, startY: event.clientY, started: false,
+            marquee: true, previous: [...selected], previousAnchor: selectionAnchor,
+            initial: event.ctrlKey || event.metaKey || event.shiftKey ? [...selected] : [],
+        };
+        event.preventDefault();
+        viewport.focus({preventScroll: true});
+        return;
+    }
     if (isMac && event.ctrlKey && (event.button === 0 || event.button === 2)) {
         event.preventDefault();
         handledControlClick = node.dataset.key;
@@ -1331,6 +1343,30 @@ viewport.addEventListener("pointermove", (event) => {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (!drag.started && Math.hypot(dx, dy) < 4) return;
+    if (drag.marquee) {
+        if (!drag.started) {
+            drag.started = true;
+            drag.overlay = element("div", "selection-rectangle");
+            drag.overlay.setAttribute("aria-hidden", "true");
+            viewport.append(drag.overlay);
+            viewport.setPointerCapture(event.pointerId);
+        }
+        const left = Math.min(drag.startX, event.clientX), top = Math.min(drag.startY, event.clientY);
+        const right = Math.max(drag.startX, event.clientX), bottom = Math.max(drag.startY, event.clientY);
+        Object.assign(drag.overlay.style, {left: left + "px", top: top + "px",
+            width: (right - left) + "px", height: (bottom - top) + "px"});
+        const hits = [...boardElement.children].filter((node) =>
+            [...node.querySelectorAll(".key-face")].some((face) => {
+                const rect = face.getBoundingClientRect();
+                return rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top;
+            })).map((node) => node.dataset.key);
+        const next = new Set([...drag.initial, ...hits]);
+        if (next.size !== selected.size || [...next].some((id) => !selected.has(id))) {
+            setSelection([...next]);
+            updateSelection();
+        }
+        return;
+    }
     if (!drag.started) {
         if (!selected.has(drag.anchor)) pickKey(drag.anchor);
         drag.before = snapshot();
@@ -1341,7 +1377,7 @@ viewport.addEventListener("pointermove", (event) => {
         viewport.setPointerCapture(event.pointerId);
         viewport.classList.add("dragging");
     }
-    const step = snap && !event.altKey ? 0.25 : 0.01;
+    const step = snap && !event.altKey ? snapStep : 0.01;
     const xOffset = Math.round(dx / drag.metrics.unit / step) * step;
     const yOffset = Math.round(dy / drag.metrics.unit / step) * step;
     for (const {item, x, y, node} of drag.items) {
@@ -1357,6 +1393,14 @@ function finishDrag(event) {
     viewport.classList.remove("dragging");
     if (!state.started) return;
     suppressClick = true;
+    if (state.marquee) {
+        state.overlay.remove();
+        if (event.type === "pointercancel") {
+            setSelection(state.previous, state.previousAnchor);
+            updateSelection();
+        }
+        return;
+    }
     if (event.type === "pointercancel") ({project} = state.before);
     else if (state.items.some(({item, x, y}) => item.x !== x || item.y !== y)) record(state.before);
     render();
@@ -1394,23 +1438,27 @@ viewport.addEventListener("click", (event) => {
 
 function canUseShortcuts(target) {
     return !dialog.open && !drag?.started &&
-        !target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false]), summary, details[open] nav, #add-key-menu");
+        !target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false]), summary, details[open] nav, #add-key-menu, #snap-menu");
 }
 
-function copyGeometry() {
+function copyGeometry(cut = false) {
     const keys = selectedKeys();
     if (!keys.length) return null;
     clipboardKeys = M.copyKeys(project, keys);
+    if (cut) clipboardKeys.cut = true;
     return clipboardKeys;
 }
 
-document.addEventListener("copy", (event) => {
+function clipboardWrite(event) {
     if (mode !== "geometry" || !canUseShortcuts(event.target) || !window.getSelection()?.isCollapsed) return;
-    const clipboard = copyGeometry();
+    const clipboard = copyGeometry(event.type === "cut");
     if (!clipboard || !event.clipboardData) return;
     event.clipboardData.setData("text/plain", JSON.stringify(clipboard));
     event.preventDefault();
-});
+    if (event.type === "cut") removeSelectedKeys();
+}
+document.addEventListener("copy", clipboardWrite);
+document.addEventListener("cut", clipboardWrite);
 
 document.addEventListener("paste", (event) => {
     if (mode !== "geometry" || !canUseShortcuts(event.target)) return;
@@ -1440,8 +1488,11 @@ document.addEventListener("keydown", (event) => {
         return;
     }
     const nativeClipboard = isMac ? event.metaKey : event.ctrlKey;
-    if (primary && key === "c" && window.getSelection()?.isCollapsed) {
-        if (copyGeometry() && !nativeClipboard) event.preventDefault();
+    if (primary && ["c", "x"].includes(key) && !nativeClipboard && window.getSelection()?.isCollapsed) {
+        if (copyGeometry(key === "x")) {
+            event.preventDefault();
+            if (key === "x") removeSelectedKeys();
+        }
         return;
     }
     if (primary && key === "v" && !nativeClipboard && clipboardKeys) {
@@ -1466,7 +1517,7 @@ document.addEventListener("keydown", (event) => {
     if (!offset || !items.length || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     edit(() => {
-        const step = event.shiftKey ? 1 : 0.25;
+        const step = event.shiftKey ? 1 : snap ? snapStep : 0.25;
         for (const item of items) M.moveKey(item, item.x + offset[0] * step, item.y + offset[1] * step);
     }, () => {
         renderBoard();
@@ -1488,29 +1539,54 @@ $("siteLanguage").onclick = () => {
 $("undo").onclick = () => restore(undo, redo);
 $("redo").onclick = () => restore(redo, undo);
 $("add-key").onclick = () => addKeys(1, 1);
-document.addEventListener("click", (event) => {
-    const options = $("add-key-options");
-    if (options.open && !options.contains(event.target)) options.open = false;
-});
-$("add-key-options").onkeydown = (event) => {
-    const options = event.currentTarget;
-    if (event.key !== "Escape" || !options.open) return;
-    event.preventDefault();
-    options.open = false;
-    options.querySelector("summary").focus();
-};
-$("add-grid").onclick = () => {
-    const rows = input("3", {type: "number", min: 1, max: 32, required: true});
-    const cols = input("5", {type: "number", min: 1, max: 32, required: true});
-    openDialog(t("Добавить сетку клавиш"), element("div", "fields fields-2", [field(t("Ряды"), rows), field(t("Столбцы"), cols)]),
-        () => addKeys(rows.valueAsNumber, cols.valueAsNumber), t("Добавить"));
-};
+$("delete-key").onclick = removeSelectedKeys;
+for (const id of ["add-key-options", "snap-options"]) {
+    const options = $(id);
+    document.addEventListener("click", (event) => {
+        if (options.open && !options.parentElement.contains(event.target)) options.open = false;
+    });
+    options.onkeydown = (event) => {
+        if (event.key !== "Escape" || !options.open) return;
+        event.preventDefault();
+        options.open = false;
+        options.querySelector("summary").focus();
+    };
+}
 $("add-gesture").onclick = () => openGesture();
 $("snap").onclick = () => {
     snap = !snap;
-    $("snap").setAttribute("aria-pressed", snap);
-    $("snap").textContent = snap ? t("Шаг 0,25 u") : t("Свободный шаг");
+    persist();
+    renderSnap();
 };
+
+function renderSnap() {
+    const units = (step) => step + " u";
+    $("snap").setAttribute("aria-pressed", snap);
+    $("snap").textContent = snap ? tr`Шаг ${units(snapStep)}` : t("Свободный шаг");
+    $("snap-menu").replaceChildren(...snapSteps.map((step) => {
+        const option = button(units(step), () => {
+            snapStep = step;
+            snap = true;
+            $("snap-options").open = false;
+            $("snap-options").querySelector("summary").focus();
+            persist();
+            renderSnap();
+        });
+        option.setAttribute("aria-pressed", step === snapStep);
+        return option;
+    }));
+}
+
+$("inspector-body").addEventListener("wheel", (event) => {
+    const control = event.target.closest("select");
+    if (mode !== "layers" || !control || control !== document.activeElement ||
+        !event.deltaY || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const next = Math.max(0, Math.min(control.options.length - 1, control.selectedIndex + Math.sign(event.deltaY)));
+    if (next === control.selectedIndex) return;
+    control.selectedIndex = next;
+    control.dispatchEvent(new Event("change", {bubbles: true}));
+}, {passive: false});
 $("zoom-reset").onclick = () => { zoom = 1; renderBoard(); };
 $("zoom-out").onclick = () => { zoom = Math.max(0.5, M.round(zoom - 0.25)); renderBoard(); };
 $("zoom-in").onclick = () => { zoom = Math.min(2.5, M.round(zoom + 0.25)); renderBoard(); };
@@ -1521,15 +1597,21 @@ $("project-name").onchange = () => edit(() => {
 });
 $("new-project").onclick = () => {
     const options = radioOptions("project-template", [
-        ["empty", t("Пустая геометрия"), t("Добавьте клавиши или прямоугольную сетку.")],
-        ["split", "Split 36", t("Разнесённые половины, смещённые колонки и повёрнутые клавиши большого пальца.")],
+        ["empty", t("Пустая геометрия")],
+        ["split", "Split 36"],
+        ["split42", "Split 42"],
+        ["hhkbAnsi", "HHKB ANSI"],
+        ["hhkbJis", "HHKB JIS"],
+        ["pncateho", "PNCATEHO"],
     ]);
-    openDialog(t("Новый проект"), options, () => installProject(options.querySelector(":checked").value === "split" ?
-        M.splitExample() : M.project()), t("Создать"));
+    const templates = {empty: M.project, split: M.splitExample, ...LayoutTemplates};
+    openDialog(t("Новый проект"), options, () => {
+        installProject(templates[options.querySelector(":checked").value]());
+    }, t("Создать"));
 };
 $("import-button").onclick = openImport;
 $("export-button").onclick = openExport;
-$("siteSettings").onclick = openTheme;
+DmkTheme.preferences();
 $("themeToggle").onclick = DmkTheme.toggle;
 $("print-button").onclick = openPrint;
 
@@ -1557,6 +1639,8 @@ try {
         choices = Object.fromEntries(Object.entries(saved.choices || {}).filter(([index, value]) =>
             /^\d+$/.test(index) && Number.isInteger(value) && value >= 0));
         mode = saved.mode === "layers" ? "layers" : "geometry";
+        snap = saved.snap !== false;
+        if (snapSteps.includes(saved.snapStep)) snapStep = saved.snapStep;
     }
 } catch (error) {
     showNotice(t("Не удалось восстановить локальные настройки. ") + error.message);
@@ -1574,16 +1658,6 @@ if (!project) {
 activeId = activeLayer().id;
 persist();
 render();
-
-const returnUrl = new URL(location.href);
-const gistMode = returnUrl.searchParams.get("gist");
-if (gistMode === "save" || gistMode === "load") {
-    const outcome = returnUrl.searchParams.get("github");
-    returnUrl.searchParams.delete("gist");
-    returnUrl.searchParams.delete("github");
-    history.replaceState(history.state, "", returnUrl);
-    openGist(gistMode === "save", outcome);
-}
 
 new ResizeObserver(() => {
     if (!drag?.started) renderBoard();

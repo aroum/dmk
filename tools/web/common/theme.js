@@ -3,18 +3,20 @@
 const DmkTheme = (() => {
     const storageKey = "dmk-web-theme";
     const libraryKey = "dmk-web-theme-library";
-    const parameter = "dmk-theme";
     const maxThemeSize = 16384;
     const bases = ["midnight", "graphite", "light"];
     const properties = [
         "bg", "panel", "panel-2", "border", "text", "muted", "accent", "accent-text", "accent-2",
         "warn", "danger", "ok", "stage", "dot", "key", "key-line", "key-shadow",
     ];
-    const fallback = {base: "midnight", colors: {}};
-    const aliases = {page: "bg", line: "border", soft: "panel-2"};
+    const presetNames = {midnight: "Midnight", graphite: "Graphite", gruvbox: "Gruvbox"};
+    const modes = ["light", "dark", "system"];
     let active;
     let library;
     let refreshUI;
+    let refreshPreferences;
+    let mode = "system";
+    const system = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
     function stored(key) {
         try { return localStorage.getItem(key); } catch { return null; }
@@ -39,53 +41,53 @@ const DmkTheme = (() => {
         return {base: value.base, colors, ...(name ? {name} : {})};
     }
 
-    function parse(value, defaultName = "Custom theme") {
+    function parse(value, defaultName) {
         if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-        const base = value.base === "paper" ? "light" : value.base ?? "midnight";
-        const name = typeof value.name === "string" ? value.name.trim() : defaultName;
-        const colors = Object.fromEntries(Object.entries(value.colors ?? value).map(([key, color]) => {
-            const property = key.replace(/^--/, "");
-            return [Object.hasOwn(aliases, property) ? aliases[property] : property, color];
-        }));
-        const theme = normalize({base, name, colors});
-        if (!theme || !name || name.length > 64 || !Object.keys(theme.colors).length) return null;
-        return theme;
+        const isPalette = (palette) => palette && typeof palette === "object" && !Array.isArray(palette)
+            && palette.colors && typeof palette.colors === "object" && !Array.isArray(palette.colors);
+        if (!isPalette(value.light) || !isPalette(value.dark)) return null;
+        const light = normalize({base: value.light.base ?? "light", colors: value.light.colors});
+        const dark = normalize({base: value.dark.base ?? "midnight", colors: value.dark.colors});
+        const name = value.name ?? defaultName;
+        if (light?.base !== "light" || !dark || dark.base === "light" ||
+            typeof name !== "string" || !name.trim() || name.trim().length > 64) return null;
+        return {name: name.trim(), light, dark};
     }
+
+    const gruvbox = {
+        light: {
+            "bg": "#fbf1c7", "panel": "#f9f5d7", "panel-2": "#ebdbb2", "border": "#bdae93",
+            "text": "#3c3836", "muted": "#665c54", "accent": "#076678", "accent-text": "#f9f5d7",
+            "accent-2": "#427b58", "warn": "#b57614", "danger": "#9d0006", "ok": "#79740e",
+            "stage": "#f2e5bc", "dot": "#bdae93", "key": "#f9f5d7", "key-line": "#a89984",
+            "key-shadow": "#d5c4a1",
+        },
+        dark: {
+            "bg": "#282828", "panel": "#32302f", "panel-2": "#3c3836", "border": "#665c54",
+            "text": "#ebdbb2", "muted": "#bdae93", "accent": "#83a598", "accent-text": "#282828",
+            "accent-2": "#8ec07c", "warn": "#fabd2f", "danger": "#fb4934", "ok": "#b8bb26",
+            "stage": "#282828", "dot": "#504945", "key": "#3c3836", "key-line": "#7c6f64",
+            "key-shadow": "#282828",
+        },
+    };
+    const preset = (base) => ({
+        base,
+        light: {base: "light", colors: base === "gruvbox" ? gruvbox.light : {}},
+        dark: {base: base === "gruvbox" ? "midnight" : base, colors: base === "gruvbox" ? gruvbox.dark : {}},
+    });
+    const fallback = preset("midnight");
 
     const id = (theme) => theme.name ? `custom:${theme.name}` : theme.base;
 
-    // Some browsers isolate file:// localStorage by document, so carry the
-    // validated palette on links between standalone files.
-    function fileLinks(theme) {
-        if (typeof location === "undefined" || location.protocol !== "file:" || !theme) return;
-        for (const link of document.querySelectorAll(".site-nav a")) {
-            const url = new URL(link.href);
-            if (url.protocol !== "file:") continue;
-            url.searchParams.set(parameter, JSON.stringify(theme));
-            link.href = url.href;
-        }
-    }
-
-    function write(value) {
-        const theme = normalize(value);
-        if (!theme) return;
-        store(storageKey, theme);
-        fileLinks(theme);
+    function write(theme) {
+        store(storageKey, {...theme, mode});
     }
 
     function read() {
-        if (typeof location !== "undefined" && location.protocol === "file:") {
-            const url = new URL(location.href);
-            const incoming = normalize(json(url.searchParams.get(parameter)));
-            if (incoming && !read.consumed) {
-                read.consumed = true;
-                url.searchParams.delete(parameter);
-                try { history.replaceState(history.state, "", url); } catch {}
-                write(incoming);
-                return incoming;
-            }
-        }
-        return normalize(json(stored(storageKey)));
+        const saved = json(stored(storageKey));
+        mode = modes.includes(saved?.mode) ? saved.mode : "system";
+        if (Object.hasOwn(presetNames, saved?.base)) return preset(saved.base);
+        return parse(saved) || fallback;
     }
 
     function paint(value, root = document.documentElement) {
@@ -100,25 +102,7 @@ const DmkTheme = (() => {
 
     function loadLibrary() {
         const saved = json(stored(libraryKey));
-        if (Array.isArray(saved)) return saved.map(normalize).filter((theme) => theme?.name);
-        const layout = json(stored("dmk-layout-studio-v1"));
-        const diaThemes = json(stored("dia-themes"));
-        const previous = [...(Array.isArray(diaThemes) ? diaThemes : []),
-            ...(Array.isArray(layout?.customThemes) ? layout.customThemes : [])];
-        const migrated = previous.map((item) => parse(item)).filter(Boolean);
-        const themes = [...new Map(migrated.map((item) => [item.name, item])).values()];
-        store(libraryKey, themes);
-        return themes;
-    }
-
-    function legacyTheme() {
-        const dia = stored("dia-theme");
-        const old = json(stored("dmk-layout-studio-v1"))?.theme;
-        const site = stored("dmk-site-theme") || stored("dmk_theme");
-        if (bases.includes(dia)) return {base: dia, colors: {}};
-        return list().find((item) => id(item) === dia) ||
-            normalize(old) || parse(old) ||
-            (site === "light" || site === "dark" ? {base: site === "light" ? "light" : "midnight", colors: {}} : null);
+        return Array.isArray(saved) ? saved.map((theme) => parse(theme)).filter(Boolean) : [];
     }
 
     function list() {
@@ -131,26 +115,45 @@ const DmkTheme = (() => {
         store(libraryKey, library);
     }
 
+    function appearance() {
+        return mode === "system" ? (system?.matches === false ? "light" : "dark") : mode;
+    }
+
+    function setMode(next) {
+        mode = next;
+        write(active);
+        refresh(active);
+    }
+
     function refresh(theme) {
         active = theme;
-        paint(active);
-        fileLinks(active);
-        refreshUI(active);
+        const palette = active[appearance()];
+        paint(palette);
+        refreshUI(palette);
+        refreshPreferences?.();
     }
 
     function select(value) {
-        const theme = list().find((item) => id(item) === value) || normalize({base: value});
+        const theme = list().find((item) => id(item) === value) || (Object.hasOwn(presetNames, value) ? preset(value) : null);
         if (!theme) return;
         write(theme);
         refresh(theme);
     }
 
     function toggle() {
-        select(active.base === "light" ? "midnight" : "light");
+        setMode(appearance() === "light" ? "dark" : "light");
     }
 
     function add(theme) {
         if (stored(libraryKey)) library = loadLibrary();
+        const existing = list().find((item) => item.name === theme.name);
+        if (existing && JSON.stringify(existing) !== JSON.stringify(theme)) {
+            const name = theme.name;
+            for (let index = 2; list().some((item) => item.name === theme.name); index++) {
+                const suffix = ` (${index})`;
+                theme = {...theme, name: name.slice(0, 64 - suffix.length) + suffix};
+            }
+        }
         saveLibrary([...list().filter((item) => item.name !== theme.name), theme]);
         select(id(theme));
     }
@@ -159,10 +162,10 @@ const DmkTheme = (() => {
         if (!active.name) return;
         if (stored(libraryKey)) library = loadLibrary();
         saveLibrary(list().filter((item) => item.name !== active.name));
-        select(active.base);
+        select(active.dark.base);
     }
 
-    function parseText(text, defaultName) {
+    function parseText(text, defaultName = "Custom theme") {
         return text.length > maxThemeSize ? null : parse(json(text.replace(/^\uFEFF/, "")), defaultName);
     }
 
@@ -172,26 +175,120 @@ const DmkTheme = (() => {
 
     function connect(apply) {
         refreshUI = apply;
-        const saved = read();
-        const initial = saved || legacyTheme() || fallback;
+        const initial = read();
+        system?.addEventListener("change", () => { if (mode === "system") refresh(active); });
         if (initial.name && !list().some((theme) => id(theme) === id(initial))) {
             saveLibrary([...list(), initial]);
         }
-        if (!saved && initial !== fallback) write(initial);
         refresh(initial);
         if (typeof window === "undefined" || !window.addEventListener) return;
         window.addEventListener("storage", (event) => {
             if (event.key === libraryKey) library = loadLibrary();
-            if (event.key === storageKey || event.key === libraryKey) refresh(read() || fallback);
+            if (event.key === storageKey || event.key === libraryKey) refresh(read());
         });
         window.addEventListener("pageshow", (event) => {
             if (!event.persisted) return;
             library = loadLibrary();
-            refresh(read() || active);
+            refresh(read());
         });
     }
 
-    return {bases, properties, normalize, parseText, id, list, select, toggle, add, remove, readFile, connect};
+    function preferences(extra) {
+        const trigger = document.getElementById("siteSettings");
+        trigger.onclick = () => {
+            const local = (en, ru) => document.documentElement.lang === "ru" ? ru : en;
+            const node = (tag, text) => Object.assign(document.createElement(tag), {textContent: text || ""});
+            let dialog = extra?.parentElement || document.getElementById("sitePreferences");
+            if (!dialog) {
+                dialog = node("dialog");
+                dialog.id = "sitePreferences";
+                document.body.append(dialog);
+            }
+            dialog.className = "site-preferences";
+            dialog.setAttribute("aria-labelledby", "sitePreferencesTitle");
+            dialog.onclick = (event) => {
+                if (event.target !== dialog) return;
+                const bounds = dialog.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+                    event.clientY < bounds.top || event.clientY >= bounds.bottom) dialog.close();
+            };
+            const title = node("h2", local("Settings", "Настройки"));
+            title.id = "sitePreferencesTitle";
+            const icon = (label, path, action) => {
+                const button = node("button");
+                button.type = "button";
+                button.className = "icon-button";
+                button.title = label;
+                button.setAttribute("aria-label", label);
+                button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+                button.onclick = action;
+                return button;
+            };
+            const row = (...children) => {
+                const div = node("div");
+                div.className = "site-preference-row";
+                div.append(...children);
+                return div;
+            };
+            const field = (text, control) => {
+                const label = node("label");
+                label.className = "site-preference-row";
+                label.append(node("span", text), control);
+                return label;
+            };
+            const themes = node("select");
+            themes.onchange = () => select(themes.value);
+            const appearanceSelect = node("select");
+            appearanceSelect.append(new Option(local("Light", "Светлый"), "light"),
+                new Option(local("Dark", "Тёмный"), "dark"), new Option(local("System", "Системный"), "system"));
+            appearanceSelect.onchange = () => setMode(appearanceSelect.value);
+            const input = node("input");
+            Object.assign(input, {type: "file", accept: ".json,application/json", hidden: true, multiple: true});
+            const status = node("output");
+            status.setAttribute("role", "status");
+            input.onchange = async () => {
+                const files = [...input.files];
+                input.value = "";
+                const results = await Promise.allSettled(files.map((file) => readFile(file, file.name.replace(/\.json$/i, ""))));
+                for (const result of results) if (result.status === "fulfilled" && result.value) add(result.value);
+                status.textContent = results.some((result) => result.status === "rejected" || !result.value)
+                    ? local("Some theme files could not be imported.", "Не удалось импортировать часть файлов тем.") : "";
+            };
+            const exportButton = icon(local("Export theme", "Экспорт темы"), "M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5", () => {
+                const theme = {
+                    name: active.name || presetNames[active.base],
+                    light: active.light, dark: active.dark,
+                };
+                const url = URL.createObjectURL(new Blob([JSON.stringify(theme, null, 2)], {type: "application/json"}));
+                const link = node("a");
+                link.href = url;
+                link.download = "dmk-theme.json";
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+            const removeButton = icon(local("Remove theme", "Удалить тему"), "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7", remove);
+            refreshPreferences = () => {
+                const presets = Object.entries(presetNames).map(([base, name]) => new Option(name, base));
+                themes.replaceChildren(...presets, ...list().map((theme) => new Option(theme.name, id(theme))));
+                themes.value = id(active);
+                appearanceSelect.value = mode;
+                removeButton.hidden = !active.name;
+            };
+            refreshPreferences();
+            const actions = row(
+                icon(local("Import theme", "Импорт темы"), "M12 16V4m-4 4 4-4 4 4M4 16v5h16v-5", () => input.click()),
+                exportButton, removeButton);
+            actions.classList.add("site-preference-actions");
+            dialog.replaceChildren(row(title, icon(local("Close", "Закрыть"), "m6 6 12 12M18 6 6 18", () => dialog.close())),
+                field(local("Theme", "Тема"), themes),
+                field(local("Appearance", "Режим"), appearanceSelect),
+                actions, input, status, ...(extra ? [extra] : []));
+            if (extra) extra.hidden = false;
+            if (!dialog.open) dialog.showModal();
+        };
+    }
+
+    return {bases, properties, normalize, parseText, id, list, select, toggle, add, remove, readFile, connect, preferences};
 })();
 
 if (typeof module !== "undefined") module.exports = DmkTheme;

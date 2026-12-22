@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TEMPLATES = Path(__file__).resolve().parent
 COMMON = TEMPLATES.parent / "common"
 REPO = "https://github.com/aroum/dmk"
+SITE_URL = "https://aroum.github.io/dmk/"
 PAGES = {
     "DMK": "tools/web/dmk/index.html",
     "DIA": "tools/web/dia/index.html",
@@ -40,7 +41,7 @@ def inject_shell(html, page):
     for label in PAGES:
         path = "" if label == "DMK" else f"{label.lower()}/"
         current = ' aria-current="page"' if label == page else ""
-        items.append(f'<li><a href="{prefix}{path}"{current}>{label}</a></li>')
+        items.append(f'<li><a href="{SITE_URL}{path}"{current}>{label}</a></li>')
     nav = (
         '<details class="site-switcher"><summary aria-label="Switch DMK page">'
         f'{page}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" '
@@ -68,11 +69,11 @@ def inject_shell(html, page):
                    for name in ("i18n.js", "wizard_app.js")},
         "DLE": {
             **{f"./{name}": ROOT / "tools/web/dle" / name
-               for name in ("i18n.js", "model.js", "gists.js", "studio.js", "layout.css")},
+               for name in ("i18n.js", "model.js", "templates.js", "studio.js", "layout.css")},
         },
     }
     assets = {f"{prefix}site/{name}": TEMPLATES / name for name in ("site.css", "site.js")}
-    assets.update({f"{prefix}common/{name}": COMMON / name for name in ("ui.css", "theme.js", "keycodes.js")})
+    assets.update({f"{prefix}common/{name}": COMMON / name for name in ("ui.css", "theme.js", "keycodes.js", "via-keycodes.js")})
     assets.update(scripts.get(page, {}))
     for url, source in assets.items():
         version = sha256(source.read_bytes()).hexdigest()[:12]
@@ -213,7 +214,7 @@ def build(output):
         (directory / "index.html").write_text(inject_shell(source.read_text(), page))
     for asset_dir in ("css", "js"):
         copytree(ROOT / "tools/web/wizard" / asset_dir, output / "wizard" / asset_dir, dirs_exist_ok=True)
-    for name in ("layout.css", "i18n.js", "model.js", "gists.js", "studio.js"):
+    for name in ("layout.css", "i18n.js", "model.js", "templates.js", "studio.js"):
         copy2(ROOT / "tools/web/dle" / name, output / "dle" / name)
 
     core, boards = markdown_paths()

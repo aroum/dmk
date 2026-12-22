@@ -35,7 +35,7 @@ class StandaloneTests(unittest.TestCase):
                     resources.feed(html)
                     self.assertEqual(resources.external, [])
                     self.assertFalse(any(href.startswith(".") for href in resources.links))
-                    self.assertIn('href="#" aria-current="page"', html)
+                    self.assertIn(f'href="https://aroum.github.io/dmk/{name}/" aria-current="page"', html)
                     self.assertIn("https://aroum.github.io/dmk/wizard/", resources.links)
                     self.assertEqual(html.count("const DmkTheme ="), 1)
                     self.assertIn("--site-control-height: 34px", html)
@@ -47,6 +47,6 @@ class StandaloneTests(unittest.TestCase):
 
             dle = (Path(output) / "dle.html").read_text(encoding="utf-8")
             self.assertIn("--zoom-control-size: 32px", dle)
-            for filename in ("i18n.js", "model.js", "gists.js", "studio.js"):
+            for filename in ("i18n.js", "model.js", "templates.js", "studio.js"):
                 script = (ROOT / "tools/web/dle" / filename).read_text(encoding="utf-8")
                 self.assertGreater(dle.index(script), dle.index('id="app"'))

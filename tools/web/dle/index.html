@@ -10,9 +10,10 @@
     <script src="../common/theme.js"></script>
 <!-- site-head-end -->
     <script defer src="../common/keycodes.js"></script>
+    <script defer src="../common/via-keycodes.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./model.js"></script>
-    <script defer src="./gists.js"></script>
+    <script defer src="./templates.js"></script>
     <script defer src="./studio.js"></script>
 </head>
 <body>
@@ -24,9 +25,9 @@
                     <summary aria-label="Перейти на другую страницу DMK" data-i18n-aria-label>DLE<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
                     <nav class="site-nav local-site-menu" aria-label="Страницы DMK" data-i18n-aria-label><ul>
                         <li><a href="https://aroum.github.io/dmk/">DMK</a></li>
-                        <li><a href="../dia/index.html">DIA</a></li>
-                        <li><a href="../wizard/index.html">Wizard</a></li>
-                        <li><a href="./index.html" aria-current="page">DLE</a></li>
+                        <li><a href="https://aroum.github.io/dmk/dia/">DIA</a></li>
+                        <li><a href="https://aroum.github.io/dmk/wizard/">Wizard</a></li>
+                        <li><a href="https://aroum.github.io/dmk/dle/" aria-current="page">DLE</a></li>
                         <li><a href="https://aroum.github.io/dmk/docs/">Docs</a></li>
                     </ul></nav>
                 </details>
@@ -70,17 +71,15 @@
             <div class="work-grid">
                 <section class="canvas-card" aria-label="Раскладка" data-i18n-aria-label>
                     <div class="canvas-header">
-                        <div class="canvas-heading">
-                            <h1 id="canvas-title" data-i18n>Геометрия клавиатуры</h1>
-                            <span id="key-count" class="count"></span>
-                        </div>
+                        <div id="layer-bar" class="layer-bar" hidden></div>
                         <div class="canvas-tools">
                             <div class="undo-group">
                                 <button id="undo" class="icon-button" title="Отменить (Ctrl/⌘ Z)" data-i18n-title aria-label="Отменить" data-i18n-aria-label>↶</button>
                                 <button id="redo" class="icon-button" title="Повторить (Ctrl/⌘ Shift Z)" data-i18n-title aria-label="Повторить" data-i18n-aria-label>↷</button>
                             </div>
+                            <div id="layer-actions" class="layer-actions" hidden></div>
                             <div id="add-key-group" class="add-key-group">
-                                <button id="add-key" class="soft"><span aria-hidden="true">＋</span><span data-i18n>Добавить клавишу</span></button>
+                                <button id="add-key" class="soft"><span aria-hidden="true">＋</span><span data-i18n>Добавить</span></button>
                                 <details id="add-key-options" class="add-key-options">
                                     <summary class="soft" aria-label="Варианты добавления клавиш" data-i18n-aria-label>
                                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
@@ -88,18 +87,28 @@
                                     <div id="add-key-menu" class="add-key-menu"></div>
                                 </details>
                             </div>
-                            <button id="add-grid" title="Добавить прямоугольную группу клавиш" data-i18n-title data-i18n>Сетка</button>
+                            <button id="delete-key" class="icon-button danger" title="Удалить" aria-label="Удалить" data-i18n-title data-i18n-aria-label>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+                            </button>
                         </div>
                     </div>
                     <div id="variant-bar" class="subbar" hidden></div>
-                    <div id="layer-bar" class="subbar layer-bar" hidden></div>
-                    <div id="viewport" class="viewport" tabindex="0" aria-labelledby="canvas-title">
+                    <div id="viewport" class="viewport" tabindex="0" aria-label="Геометрия клавиатуры">
                         <div id="board" class="board"></div>
                     </div>
                     <div class="canvas-footer">
-                        <span id="canvas-hint" data-i18n>Ctrl/⌘ + клик добавляет клавишу к выделению. Shift + клик выделяет диапазон. Стрелки перемещают, Shift ускоряет.</span>
+                        <span id="canvas-hint" data-i18n>Потяните по фону для выделения.</span>
                         <div class="zoom-tools">
-                            <button id="snap" aria-pressed="true" title="Привязка при перетаскивании" data-i18n-title data-i18n>Шаг 0,25 u</button>
+                            <div id="snap-group" class="add-key-group">
+                                <button id="snap" aria-pressed="true" title="Привязка при перетаскивании" data-i18n-title></button>
+                                <details id="snap-options" class="add-key-options">
+                                    <summary class="soft" aria-label="Шаг привязки" data-i18n-aria-label>
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>
+                                    </summary>
+                                    <div id="snap-menu" class="add-key-menu"></div>
+                                </details>
+                            </div>
+                            <span id="key-count" class="count"></span>
                             <button id="zoom-out" class="icon-button" aria-label="Уменьшить масштаб" data-i18n-aria-label>−</button>
                             <button id="zoom-reset" class="zoom-value" title="Автомасштаб" data-i18n-title aria-label="Автомасштаб" data-i18n-aria-label></button>
                             <button id="zoom-in" class="icon-button" aria-label="Увеличить масштаб" data-i18n-aria-label>＋</button>
@@ -139,7 +148,6 @@
             <div id="dialog-body"></div>
             <p class="form-error" id="dialog-error" role="alert" hidden></p>
             <div class="dialog-actions">
-                <button type="button" id="cancel-dialog" data-i18n>Отмена</button>
                 <button type="submit" class="primary" id="dialog-submit" data-i18n>Готово</button>
             </div>
         </form>

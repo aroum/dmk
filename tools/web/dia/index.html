@@ -520,8 +520,6 @@
   }
   .app-header { flex-wrap: nowrap; padding: 0 14px; gap: 10px; }
   .app-header h1 { font-size: 17px; margin: 0; }
-  .dia-dialog .toolbar.dialog-settings-header { justify-content: space-between; margin-bottom: 8px; }
-  .dia-dialog .dialog-settings-header h2 { margin: 0; }
   @media (max-width: 930px) {
     .app-header:has(.site-actions) { flex-wrap: wrap; padding-block: 8px; }
     .app-header:has(.site-actions) #tabBar { order: 1; flex: 1 0 100%; }
@@ -568,6 +566,8 @@
   }
   .dia-dialog::backdrop { background: color-mix(in srgb, var(--bg) 75%, transparent); }
   .dia-dialog h2 { margin: 0 0 12px; font-size: 17px; }
+  .dia-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .dia-dialog-heading h2 { margin: 0; }
   .dia-dialog .toolbar { justify-content: end; margin-top: 12px; }
   .dia-dialog input[type="text"], #anyKeycodeInput {
     background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
@@ -658,6 +658,7 @@
 <!-- site-head-start -->
 <link rel="stylesheet" href="../common/ui.css">
 <script src="../common/theme.js"></script>
+<script src="../common/via-keycodes.js"></script>
 <!-- site-head-end -->
 </head>
 <body>
@@ -668,9 +669,9 @@
         <summary aria-label="Switch DMK page">DIA<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
         <nav class="site-nav local-site-menu" aria-label="DMK pages"><ul>
             <li><a href="https://aroum.github.io/dmk/">DMK</a></li>
-            <li><a href="./index.html" aria-current="page">DIA</a></li>
-            <li><a href="../wizard/index.html">Wizard</a></li>
-            <li><a href="../dle/index.html">DLE</a></li>
+            <li><a href="https://aroum.github.io/dmk/dia/" aria-current="page">DIA</a></li>
+            <li><a href="https://aroum.github.io/dmk/wizard/">Wizard</a></li>
+            <li><a href="https://aroum.github.io/dmk/dle/">DLE</a></li>
             <li><a href="https://aroum.github.io/dmk/docs/">Docs</a></li>
         </ul></nav>
     </details>
@@ -707,16 +708,18 @@
 
 <dialog id="anyKeycodeDialog" class="dia-dialog" aria-labelledby="anyKeycodeTitle">
   <form id="anyKeycodeForm">
-    <h2 id="anyKeycodeTitle">Any keycode</h2>
-    <label class="ctrl-row">Keycode <input id="anyKeycodeInput" placeholder="KC_A, LT(1,KC_A), 0x0004" required></label>
-    <div class="toolbar"><button id="anyKeycodeCancel" type="button">Cancel</button><button class="primary">Assign</button></div>
+    <div class="dia-dialog-heading"><h2 id="anyKeycodeTitle">Any keycode</h2>
+      <button id="anyKeycodeCancel" class="icon-button" type="button" aria-label="Close">×</button></div>
+    <label class="ctrl-row">Keycode <input id="anyKeycodeInput" autofocus placeholder="KC_A, LT(1,KC_A), 0x0004" required></label>
+    <div class="toolbar"><button class="primary">Assign</button></div>
   </form>
 </dialog>
 <dialog id="modComboDialog" class="dia-dialog" aria-labelledby="modComboTitle">
   <form id="modComboForm">
-    <h2 id="modComboTitle">Modified key</h2>
+    <div class="dia-dialog-heading"><h2 id="modComboTitle">Modified key</h2>
+      <button id="modComboCancel" class="icon-button" type="button" aria-label="Close">×</button></div>
     <fieldset class="mod-checks"><legend>Left modifiers</legend><div>
-      <label><input type="checkbox" data-mod-side="left" value="1"> Ctrl</label>
+      <label><input type="checkbox" data-mod-side="left" value="1" autofocus> Ctrl</label>
       <label><input type="checkbox" data-mod-side="left" value="2"> Shift</label>
       <label><input type="checkbox" data-mod-side="left" value="4"> Alt</label>
       <label><input type="checkbox" data-mod-side="left" value="8"> GUI</label>
@@ -728,21 +731,11 @@
       <label><input type="checkbox" data-mod-side="right" value="8"> GUI</label>
     </div></fieldset>
     <p class="dialog-hint">A modified key can use modifiers from one side at a time.</p>
-    <div class="toolbar"><button id="modComboCancel" type="button">Cancel</button><button id="modComboNext" class="primary">Choose key</button></div>
+    <div class="toolbar"><button id="modComboNext" class="primary">Choose key</button></div>
   </form>
 </dialog>
-  <dialog id="diaPreferences" class="dia-dialog" aria-labelledby="diaPreferencesTitle">
-    <form method="dialog" class="toolbar dialog-settings-header"><h2 id="diaPreferencesTitle">Settings</h2><button class="icon-button" aria-label="Close">×</button></form>
-    <div>
-      <label class="ctrl-row">Theme<select id="themeSelect"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="light">Light</option></select></label>
-      <div class="ctrl-row">
-        <span>Custom themes</span>
-        <div class="toolbar">
-          <label class="btn">Import theme<input id="themeImport" type="file" accept=".json,application/json"></label>
-          <button type="button" id="themeRemove" hidden>Remove theme</button>
-        </div>
-      </div>
-      <output id="themeStatus" role="status"></output>
+  <dialog id="diaPreferences">
+    <div id="diaPreferencesExtras">
       <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
         <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
@@ -2414,7 +2407,7 @@ function testerLegendKeycode(lines, modifierIndex = 0, hhkbVariant = "") {
   }
   if (hhkbVariant === "ANSI" && legend === "Delete") return 0x2A;
   const modifiers = {"CTRL": 0xE0, "SHIFT": 0xE1, "ALT": 0xE2, "OPTION": 0xE2,
-    "GUI": 0xE3, "⌘": 0xE3};
+    "GUI": 0xE3, "⌘": 0xE3, "⌥": 0xE2};
   const modifier = modifiers[legend.toUpperCase()];
   if (modifier != null) return modifier + (modifierIndex ? 4 : 0);
   const aliases = {"↑": 0x52, "↓": 0x51, "←": 0x50, "→": 0x4F, RETURN: 0x28,
@@ -2465,8 +2458,7 @@ const mediaIconPaths = {
 const shortKeyLabels = {
   0x2A: "Bksp", 0x39: "Caps", 0x46: "PrtSc", 0x47: "ScrLk",
   0x49: "Ins", 0x4B: "PgUp", 0x4C: "Del", 0x4E: "PgDn", 0x53: "Num",
-  0xE0: "LCTL", 0xE1: "LSFT", 0xE2: "LALT", 0xE3: "LGUI",
-  0xE4: "RCTL", 0xE5: "RSFT", 0xE6: "RALT", 0xE7: "RGUI",
+  ...Object.fromEntries(MODIFIER_KEY_LEGENDS.map((name, index) => [0xE0 + index, name])),
 };
 
 const mouseOutline = "M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6z";
@@ -2484,6 +2476,7 @@ const mouseIconPaths = {
 };
 
 function renderKeyLabel(element, label, code) {
+  label = capitalizeKeyLegend(modifierKeyLegend(label));
   const mouseButton = code >= 0xD1 && code <= 0xD8;
   const mouseAccel = code >= 0xDD && code <= 0xDF;
   const path = mediaIconPaths[code] || mouseIconPaths[code] ||
@@ -2640,7 +2633,7 @@ function renderKeyboard(containerId, definition = state.def) {
         cap.style.transformOrigin = "center";
       }
       let legend = lines[1] || rc, secondary = "", legendCode;
-      const group = ({Option: "Alt", "⌘": "GUI"})[lines[1]] || lines[1];
+      const group = modifierKeyLegend(lines[1] || "");
       const modifierIndex = modifierCounts.get(group) || 0;
       modifierCounts.set(group, modifierIndex + 1);
       const demoCode = demo ? (state.activeLayer > 0 ? 0x0001 :
@@ -2691,6 +2684,10 @@ function renderKeyboard(containerId, definition = state.def) {
           renderKeymapPalette();
           renderKeyboard("kbdKeymap");
         };
+      }
+      if (legendCode == null && legend === (lines[1] || rc)) {
+        const modifier = testerLegendKeycode(lines, modifierIndex, hhkbVariant);
+        if (modifier >= 0xE0 && modifier <= 0xE7) legend = shortKeyLabels[modifier];
       }
       cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
       if (legendCode != null) cap.dataset.keyTooltip = describeKeycode(legendCode);
@@ -2789,471 +2786,10 @@ function handleConsoleLine(line) {
 }
 
 // VIA protocol 11/12 keycode numbers. Extended groups are limited to DMK handlers.
-const KEY_CATALOG = [
-  [0x7C02, "Debug", "DEBUG"],
-  [0x7013, "Toggle NKRO", "MAGIC_TOGGLE_NKRO"],
-  [0x7C1A, "Left Shift / (", "KC_LSPO"],
-  [0x7C1B, "Right Shift / )", "KC_RSPC"],
-  [0x7C18, "Left Ctrl / (", "KC_LCPO"],
-  [0x7C19, "Right Ctrl / )", "KC_RCPC"],
-  [0x7C1C, "Left Alt / (", "KC_LAPO"],
-  [0x7C1D, "Right Alt / )", "KC_RAPC"],
-  [0x7C1E, "Shift / Enter", "KC_SFTENT"],
-  [0x7480, "Audio On", "AU_ON"],
-  [0x7481, "Audio Off", "AU_OFF"],
-  [0x7482, "Audio Toggle", "AU_TOG"],
-  [0x7490, "Music On", "MU_ON"],
-  [0x7491, "Music Off", "MU_OFF"],
-  [0x7492, "Music Toggle", "MU_TOG"],
-  [0x7493, "Music Mode", "MU_MOD"],
-  [0x7017, "Swap Lctl Lgui", "MAGIC_SWAP_LCTL_LGUI"],
-  [0x7019, "Swap Rctl Rgui", "MAGIC_SWAP_RCTL_RGUI"],
-  [0x7018, "Unswap Lctl Lgui", "MAGIC_UNSWAP_LCTL_LGUI"],
-  [0x701A, "Unswap Rctl Rgui", "MAGIC_UNSWAP_RCTL_RGUI"],
-  [0x701B, "Swap Ctrl GUI", "MAGIC_SWAP_CTL_GUI"],
-  [0x701C, "Unswap Ctrl GUI", "MAGIC_UNSWAP_CTL_GUI"],
-  [0x701D, "Toggle Ctrl GUI", "MAGIC_TOGGLE_CTL_GUI"],
-  [0x7005, "Swap Lalt Lgui", "MAGIC_SWAP_LALT_LGUI"],
-  [0x7006, "Unswap Lalt Lgui", "MAGIC_UNSWAP_LALT_LGUI"],
-  [0x7007, "Swap Ralt Rgui", "MAGIC_SWAP_RALT_RGUI"],
-  [0x7008, "Unswap Ralt Rgui", "MAGIC_UNSWAP_RALT_RGUI"],
-  [0x7014, "Swap Alt GUI", "MAGIC_SWAP_ALT_GUI"],
-  [0x7015, "Unswap Alt GUI", "MAGIC_UNSWAP_ALT_GUI"],
-  [0x7016, "Toggle Alt GUI", "MAGIC_TOGGLE_ALT_GUI"],
-  [0x7009, "GUI On", "MAGIC_GUI_ON"],
-  [0x700A, "GUI Off", "MAGIC_GUI_OFF"],
-  [0x700B, "Toggle GUI", "MAGIC_TOGGLE_GUI"],
-  [0x701E, "Ee Hands Left", "MAGIC_EE_HANDS_LEFT"],
-  [0x701F, "Ee Hands Right", "MAGIC_EE_HANDS_RIGHT"],
-  [0x748A, "Clicky Toggle", "CLICKY_TOGGLE"],
-  [0x748B, "Clicky Enable", "CLICKY_ENABLE"],
-  [0x748C, "Clicky Disable", "CLICKY_DISABLE"],
-  [0x748D, "Clicky Up", "CLICKY_UP"],
-  [0x748E, "Clicky Down", "CLICKY_DOWN"],
-  [0x748F, "Clicky Reset", "CLICKY_RESET"],
-  [0x021E, "!", "KC_EXLM"],
-  [0x021F, "@", "KC_AT"],
-  [0x0220, "#", "KC_HASH"],
-  [0x0221, "$", "KC_DLR"],
-  [0x0222, "%", "KC_PERC"],
-  [0x0223, "^", "KC_CIRC"],
-  [0x0224, "&", "KC_AMPR"],
-  [0x0225, "*", "KC_ASTR"],
-  [0x0226, "(", "KC_LPRN"],
-  [0x0227, ")", "KC_RPRN"],
-  [0x022D, "_", "KC_UNDS"],
-  [0x022E, "+", "KC_PLUS"],
-  [0x022F, "{", "KC_LCBR"],
-  [0x0230, "}", "KC_RCBR"],
-  [0x0231, "|", "KC_PIPE"],
-  [0x0233, ":", "KC_COLN"],
-  [0x0234, "\"", "KC_DQUO"],
-  [0x0236, "<", "KC_LT"],
-  [0x0237, ">", "KC_GT"],
-  [0x0238, "?", "KC_QUES"],
-  [0x0235, "~", "KC_TILD"],
-  [0x0000, "No key", "KC_NO"],
-  [0x0001, "Transparent", "KC_TRNS"],
-  [0x0004, "A", "KC_A"],
-  [0x0005, "B", "KC_B"],
-  [0x0006, "C", "KC_C"],
-  [0x0007, "D", "KC_D"],
-  [0x0008, "E", "KC_E"],
-  [0x0009, "F", "KC_F"],
-  [0x000A, "G", "KC_G"],
-  [0x000B, "H", "KC_H"],
-  [0x000C, "I", "KC_I"],
-  [0x000D, "J", "KC_J"],
-  [0x000E, "K", "KC_K"],
-  [0x000F, "L", "KC_L"],
-  [0x0010, "M", "KC_M"],
-  [0x0011, "N", "KC_N"],
-  [0x0012, "O", "KC_O"],
-  [0x0013, "P", "KC_P"],
-  [0x0014, "Q", "KC_Q"],
-  [0x0015, "R", "KC_R"],
-  [0x0016, "S", "KC_S"],
-  [0x0017, "T", "KC_T"],
-  [0x0018, "U", "KC_U"],
-  [0x0019, "V", "KC_V"],
-  [0x001A, "W", "KC_W"],
-  [0x001B, "X", "KC_X"],
-  [0x001C, "Y", "KC_Y"],
-  [0x001D, "Z", "KC_Z"],
-  [0x001E, "! 1", "KC_1"],
-  [0x001F, "@ 2", "KC_2"],
-  [0x0020, "# 3", "KC_3"],
-  [0x0021, "$ 4", "KC_4"],
-  [0x0022, "% 5", "KC_5"],
-  [0x0023, "^ 6", "KC_6"],
-  [0x0024, "& 7", "KC_7"],
-  [0x0025, "* 8", "KC_8"],
-  [0x0026, "( 9", "KC_9"],
-  [0x0027, ") 0", "KC_0"],
-  [0x0028, "Enter", "KC_ENT"],
-  [0x0029, "Esc", "KC_ESC"],
-  [0x002A, "Backspace", "KC_BSPC"],
-  [0x002B, "Tab", "KC_TAB"],
-  [0x002C, "Space", "KC_SPC"],
-  [0x002D, "- _", "KC_MINS"],
-  [0x002E, "= +", "KC_EQL"],
-  [0x002F, "[ {", "KC_LBRC"],
-  [0x0030, "] }", "KC_RBRC"],
-  [0x0031, "\\\\ |", "KC_BSLS"],
-  [0x0032, "# ~", "KC_NUHS"],
-  [0x0033, "; :", "KC_SCLN"],
-  [0x0034, "' \"", "KC_QUOT"],
-  [0x0035, "` ~", "KC_GRV"],
-  [0x0036, ", <", "KC_COMM"],
-  [0x0037, ". >", "KC_DOT"],
-  [0x0038, "/ ?", "KC_SLSH"],
-  [0x0039, "Caps Lock", "KC_CAPS"],
-  [0x003A, "F1", "KC_F1"],
-  [0x003B, "F2", "KC_F2"],
-  [0x003C, "F3", "KC_F3"],
-  [0x003D, "F4", "KC_F4"],
-  [0x003E, "F5", "KC_F5"],
-  [0x003F, "F6", "KC_F6"],
-  [0x0040, "F7", "KC_F7"],
-  [0x0041, "F8", "KC_F8"],
-  [0x0042, "F9", "KC_F9"],
-  [0x0043, "F10", "KC_F10"],
-  [0x0044, "F11", "KC_F11"],
-  [0x0045, "F12", "KC_F12"],
-  [0x0046, "Print Screen", "KC_PSCR"],
-  [0x0047, "Scroll Lock", "KC_SLCK"],
-  [0x0048, "Pause", "KC_PAUS"],
-  [0x0049, "Insert", "KC_INS"],
-  [0x004A, "Home", "KC_HOME"],
-  [0x004B, "Page Up", "KC_PGUP"],
-  [0x004C, "Delete", "KC_DEL"],
-  [0x004D, "End", "KC_END"],
-  [0x004E, "Page Down", "KC_PGDN"],
-  [0x004F, "Right", "KC_RGHT"],
-  [0x0050, "Left", "KC_LEFT"],
-  [0x0051, "Down", "KC_DOWN"],
-  [0x0052, "Up", "KC_UP"],
-  [0x0053, "Num Lock", "KC_NLCK"],
-  [0x0054, "Num ÷", "KC_PSLS"],
-  [0x0055, "Num ×", "KC_PAST"],
-  [0x0056, "Num −", "KC_PMNS"],
-  [0x0057, "Num +", "KC_PPLS"],
-  [0x0058, "Num Enter", "KC_PENT"],
-  [0x0059, "Num 1", "KC_P1"],
-  [0x005A, "Num 2", "KC_P2"],
-  [0x005B, "Num 3", "KC_P3"],
-  [0x005C, "Num 4", "KC_P4"],
-  [0x005D, "Num 5", "KC_P5"],
-  [0x005E, "Num 6", "KC_P6"],
-  [0x005F, "Num 7", "KC_P7"],
-  [0x0060, "Num 8", "KC_P8"],
-  [0x0061, "Num 9", "KC_P9"],
-  [0x0062, "Num 0", "KC_P0"],
-  [0x0063, "Num .", "KC_PDOT"],
-  [0x0064, "NUBS", "KC_NUBS"],
-  [0x0065, "Menu", "KC_APP"],
-  [0x0066, "POWER", "KC_POWER"],
-  [0x0067, "Num =", "KC_PEQL"],
-  [0x0068, "F13", "KC_F13"],
-  [0x0069, "F14", "KC_F14"],
-  [0x006A, "F15", "KC_F15"],
-  [0x006B, "F16", "KC_F16"],
-  [0x006C, "F17", "KC_F17"],
-  [0x006D, "F18", "KC_F18"],
-  [0x006E, "F19", "KC_F19"],
-  [0x006F, "F20", "KC_F20"],
-  [0x0070, "F21", "KC_F21"],
-  [0x0071, "F22", "KC_F22"],
-  [0x0072, "F23", "KC_F23"],
-  [0x0073, "F24", "KC_F24"],
-  [0x0074, "EXECUTE", "KC_EXECUTE"],
-  [0x0075, "HELP", "KC_HELP"],
-  [0x0076, "MENU", "KC_MENU"],
-  [0x0077, "SELECT", "KC_SELECT"],
-  [0x0078, "STOP", "KC_STOP"],
-  [0x0079, "AGAIN", "KC_AGAIN"],
-  [0x007A, "UNDO", "KC_UNDO"],
-  [0x007B, "CUT", "KC_CUT"],
-  [0x007C, "COPY", "KC_COPY"],
-  [0x007D, "PASTE", "KC_PASTE"],
-  [0x007E, "FIND", "KC_FIND"],
-  [0x0082, "LCAP", "KC_LCAP"],
-  [0x0083, "LNUM", "KC_LNUM"],
-  [0x0084, "LSCR", "KC_LSCR"],
-  [0x0085, "Num ,", "KC_PCMM"],
-  [0x0086, "KP EQUAL AS400", "KC_KP_EQUAL_AS400"],
-  [0x0087, "RO", "KC_RO"],
-  [0x0088, "KANA", "KC_KANA"],
-  [0x0089, "JYEN", "KC_JYEN"],
-  [0x008A, "HENK", "KC_HENK"],
-  [0x008B, "MHEN", "KC_MHEN"],
-  [0x008C, "INT6", "KC_INT6"],
-  [0x008D, "INT7", "KC_INT7"],
-  [0x008E, "INT8", "KC_INT8"],
-  [0x008F, "INT9", "KC_INT9"],
-  [0x0090, "HAEN", "KC_HAEN"],
-  [0x0091, "HANJ", "KC_HANJ"],
-  [0x0092, "LANG3", "KC_LANG3"],
-  [0x0093, "LANG4", "KC_LANG4"],
-  [0x0094, "LANG5", "KC_LANG5"],
-  [0x0095, "LANG6", "KC_LANG6"],
-  [0x0096, "LANG7", "KC_LANG7"],
-  [0x0097, "LANG8", "KC_LANG8"],
-  [0x0098, "LANG9", "KC_LANG9"],
-  [0x0099, "ERAS", "KC_ERAS"],
-  [0x009A, "SYSREQ", "KC_SYSREQ"],
-  [0x009B, "CANCEL", "KC_CANCEL"],
-  [0x009C, "CLR", "KC_CLR KC_CLEAR"],
-  [0x009D, "PRIOR", "KC_PRIOR"],
-  [0x00A0, "OUT", "KC_OUT"],
-  [0x00A1, "OPER", "KC_OPER"],
-  [0x00A2, "CLEAR AGAIN", "KC_CLEAR_AGAIN"],
-  [0x00A3, "CRSEL", "KC_CRSEL"],
-  [0x00A4, "EXSEL", "KC_EXSEL"],
-  [0x00A5, "Power", "KC_PWR"],
-  [0x00A6, "Sleep", "KC_SLEP"],
-  [0x00A7, "Wake", "KC_WAKE"],
-  [0x00A8, "Mute", "KC_MUTE"],
-  [0x00A9, "Volume +", "KC_VOLU"],
-  [0x00AA, "Volume -", "KC_VOLD"],
-  [0x00AB, "Next Track", "KC_MNXT"],
-  [0x00AC, "Previous Track", "KC_MPRV"],
-  [0x00AD, "Stop", "KC_MSTP"],
-  [0x00AE, "Play / Pause", "KC_MPLY"],
-  [0x00AF, "Media Select", "KC_MSEL"],
-  [0x00B0, "Eject", "KC_EJCT"],
-  [0x00B1, "Mail", "KC_MAIL"],
-  [0x00B2, "Calculator", "KC_CALC"],
-  [0x00B3, "My Computer", "KC_MYCM"],
-  [0x00B4, "Web Search", "KC_WWW_SEARCH"],
-  [0x00B5, "Web Home", "KC_WWW_HOME"],
-  [0x00B6, "Web Back", "KC_WWW_BACK"],
-  [0x00B7, "Web Forward", "KC_WWW_FORWARD"],
-  [0x00B8, "Web Stop", "KC_WWW_STOP"],
-  [0x00B9, "Web Refresh", "KC_WWW_REFRESH"],
-  [0x00BA, "Web Favorites", "KC_WWW_FAVORITES"],
-  [0x00BB, "Fast Forward", "KC_MFFD"],
-  [0x00BC, "Rewind", "KC_MRWD"],
-  [0x00BD, "Brightness +", "KC_BRIU"],
-  [0x00BE, "Brightness -", "KC_BRID"],
-  [0x00C1, "MCTL", "KC_MCTL"],
-  [0x00C2, "LPAD", "KC_LPAD"],
-  [0x00CD, "Mouse UP", "KC_MS_UP"],
-  [0x00CE, "Mouse DOWN", "KC_MS_DOWN"],
-  [0x00CF, "Mouse LEFT", "KC_MS_LEFT"],
-  [0x00D0, "Mouse RIGHT", "KC_MS_RIGHT"],
-  [0x00D1, "Mouse BTN1", "KC_MS_BTN1"],
-  [0x00D2, "Mouse BTN2", "KC_MS_BTN2"],
-  [0x00D3, "Mouse BTN3", "KC_MS_BTN3"],
-  [0x00D4, "Mouse BTN4", "KC_MS_BTN4"],
-  [0x00D5, "Mouse BTN5", "KC_MS_BTN5"],
-  [0x00D6, "Mouse BTN6", "KC_MS_BTN6"],
-  [0x00D7, "Mouse BTN7", "KC_MS_BTN7"],
-  [0x00D8, "Mouse BTN8", "KC_MS_BTN8"],
-  [0x00D9, "Mouse WH UP", "KC_MS_WH_UP"],
-  [0x00DA, "Mouse WH DOWN", "KC_MS_WH_DOWN"],
-  [0x00DB, "Mouse WH LEFT", "KC_MS_WH_LEFT"],
-  [0x00DC, "Mouse WH RIGHT", "KC_MS_WH_RIGHT"],
-  [0x00DD, "Mouse ACCEL0", "KC_MS_ACCEL0"],
-  [0x00DE, "Mouse ACCEL1", "KC_MS_ACCEL1"],
-  [0x00DF, "Mouse ACCEL2", "KC_MS_ACCEL2"],
-  [0x00E0, "Left Ctrl", "KC_LCTL"],
-  [0x00E1, "Left Shift", "KC_LSFT"],
-  [0x00E2, "Left Alt", "KC_LALT"],
-  [0x00E3, "Left GUI", "KC_LGUI"],
-  [0x00E4, "Right Ctrl", "KC_RCTL"],
-  [0x00E5, "Right Shift", "KC_RSFT"],
-  [0x00E6, "Right Alt", "KC_RALT"],
-  [0x00E7, "Right GUI", "KC_RGUI"],
-  [0x7200, "GP A", "GP_A GP_BTN1"],
-  [0x7201, "GP B", "GP_B GP_BTN2"],
-  [0x7202, "GP X", "GP_X GP_BTN3"],
-  [0x7203, "GP Y", "GP_Y GP_BTN4"],
-  [0x7204, "GP LB", "GP_LB GP_BTN5"],
-  [0x7205, "GP RB", "GP_RB GP_BTN6"],
-  [0x7206, "GP Select", "GP_SELECT GP_BTN7"],
-  [0x7207, "GP Start", "GP_START GP_BTN8"],
-  [0x7208, "GP Home", "GP_HOME GP_BTN9"],
-  [0x7209, "GP L3", "GP_L3 GP_BTN10"],
-  [0x720A, "GP R3", "GP_R3 GP_BTN11"],
-  ...Array.from({length: 21}, (_, i) => [0x720B + i, `GP Btn ${i + 12}`, `GP_BTN${i + 12}`]),
-  [0x7220, "GP DPad Up", "GP_DPAD_UP"],
-  [0x7221, "GP DPad Down", "GP_DPAD_DOWN"],
-  [0x7222, "GP DPad Left", "GP_DPAD_LEFT"],
-  [0x7223, "GP DPad Right", "GP_DPAD_RIGHT"],
-  [0x7224, "GP LX Left", "GP_LX_L"],
-  [0x7225, "GP LX Right", "GP_LX_R"],
-  [0x7226, "GP LY Up", "GP_LY_U"],
-  [0x7227, "GP LY Down", "GP_LY_D"],
-  [0x7228, "GP RX Left", "GP_RX_L"],
-  [0x7229, "GP RX Right", "GP_RX_R"],
-  [0x722A, "GP RY Up", "GP_RY_U"],
-  [0x722B, "GP RY Down", "GP_RY_D"],
-  [0x722C, "GP LT", "GP_LT"],
-  [0x722D, "GP RT", "GP_RT"],
-  [0x7100, "MI ON", "MI_ON"],
-  [0x7101, "MI OFF", "MI_OFF"],
-  [0x7102, "MI TOG", "MI_TOG"],
-  [0x7110, "MI C", "MI_C"],
-  [0x7111, "MI Cs", "MI_Cs"],
-  [0x7112, "MI D", "MI_D"],
-  [0x7113, "MI Ds", "MI_Ds"],
-  [0x7114, "MI E", "MI_E"],
-  [0x7115, "MI F", "MI_F"],
-  [0x7116, "MI Fs", "MI_Fs"],
-  [0x7117, "MI G", "MI_G"],
-  [0x7118, "MI Gs", "MI_Gs"],
-  [0x7119, "MI A", "MI_A"],
-  [0x711A, "MI As", "MI_As"],
-  [0x711B, "MI B", "MI_B"],
-  [0x7120, "MI C 1", "MI_C_1"],
-  [0x7121, "MI Cs 1", "MI_Cs_1"],
-  [0x7122, "MI D 1", "MI_D_1"],
-  [0x7123, "MI Ds 1", "MI_Ds_1"],
-  [0x7124, "MI E 1", "MI_E_1"],
-  [0x7125, "MI F 1", "MI_F_1"],
-  [0x7126, "MI Fs 1", "MI_Fs_1"],
-  [0x7127, "MI G 1", "MI_G_1"],
-  [0x7128, "MI Gs 1", "MI_Gs_1"],
-  [0x7129, "MI A 1", "MI_A_1"],
-  [0x712A, "MI As 1", "MI_As_1"],
-  [0x712B, "MI B 1", "MI_B_1"],
-  [0x7130, "MI C 2", "MI_C_2"],
-  [0x7131, "MI Cs 2", "MI_Cs_2"],
-  [0x7132, "MI D 2", "MI_D_2"],
-  [0x7133, "MI Ds 2", "MI_Ds_2"],
-  [0x7134, "MI E 2", "MI_E_2"],
-  [0x7135, "MI F 2", "MI_F_2"],
-  [0x7136, "MI Fs 2", "MI_Fs_2"],
-  [0x7137, "MI G 2", "MI_G_2"],
-  [0x7138, "MI Gs 2", "MI_Gs_2"],
-  [0x7139, "MI A 2", "MI_A_2"],
-  [0x713A, "MI As 2", "MI_As_2"],
-  [0x713B, "MI B 2", "MI_B_2"],
-  [0x7140, "MI C 3", "MI_C_3"],
-  [0x7141, "MI Cs 3", "MI_Cs_3"],
-  [0x7142, "MI D 3", "MI_D_3"],
-  [0x7143, "MI Ds 3", "MI_Ds_3"],
-  [0x7144, "MI E 3", "MI_E_3"],
-  [0x7145, "MI F 3", "MI_F_3"],
-  [0x7146, "MI Fs 3", "MI_Fs_3"],
-  [0x7147, "MI G 3", "MI_G_3"],
-  [0x7148, "MI Gs 3", "MI_Gs_3"],
-  [0x7149, "MI A 3", "MI_A_3"],
-  [0x714A, "MI As 3", "MI_As_3"],
-  [0x714B, "MI B 3", "MI_B_3"],
-  [0x7150, "MI C 4", "MI_C_4"],
-  [0x7151, "MI Cs 4", "MI_Cs_4"],
-  [0x7152, "MI D 4", "MI_D_4"],
-  [0x7153, "MI Ds 4", "MI_Ds_4"],
-  [0x7154, "MI E 4", "MI_E_4"],
-  [0x7155, "MI F 4", "MI_F_4"],
-  [0x7156, "MI Fs 4", "MI_Fs_4"],
-  [0x7157, "MI G 4", "MI_G_4"],
-  [0x7158, "MI Gs 4", "MI_Gs_4"],
-  [0x7159, "MI A 4", "MI_A_4"],
-  [0x715A, "MI As 4", "MI_As_4"],
-  [0x715B, "MI B 4", "MI_B_4"],
-  [0x7160, "MI C 5", "MI_C_5"],
-  [0x7161, "MI Cs 5", "MI_Cs_5"],
-  [0x7162, "MI D 5", "MI_D_5"],
-  [0x7163, "MI Ds 5", "MI_Ds_5"],
-  [0x7164, "MI E 5", "MI_E_5"],
-  [0x7165, "MI F 5", "MI_F_5"],
-  [0x7166, "MI Fs 5", "MI_Fs_5"],
-  [0x7167, "MI G 5", "MI_G_5"],
-  [0x7168, "MI Gs 5", "MI_Gs_5"],
-  [0x7169, "MI A 5", "MI_A_5"],
-  [0x716A, "MI As 5", "MI_As_5"],
-  [0x716B, "MI B 5", "MI_B_5"],
-  [0x7170, "MI OCT N2", "MI_OCT_N2"],
-  [0x7171, "MI OCT N1", "MI_OCT_N1"],
-  [0x7172, "MI OCT 0", "MI_OCT_0"],
-  [0x7173, "MI OCT 1", "MI_OCT_1"],
-  [0x7174, "MI OCT 2", "MI_OCT_2"],
-  [0x7175, "MI OCT 3", "MI_OCT_3"],
-  [0x7176, "MI OCT 4", "MI_OCT_4"],
-  [0x7177, "MI OCT 5", "MI_OCT_5"],
-  [0x7178, "MI OCT 6", "MI_OCT_6"],
-  [0x7179, "MI OCT 7", "MI_OCT_7"],
-  [0x717A, "MI OCTD", "MI_OCTD"],
-  [0x717B, "MI OCTU", "MI_OCTU"],
-  [0x7180, "MI TRNS N6", "MI_TRNS_N6"],
-  [0x7181, "MI TRNS N5", "MI_TRNS_N5"],
-  [0x7182, "MI TRNS N4", "MI_TRNS_N4"],
-  [0x7183, "MI TRNS N3", "MI_TRNS_N3"],
-  [0x7184, "MI TRNS N2", "MI_TRNS_N2"],
-  [0x7185, "MI TRNS N1", "MI_TRNS_N1"],
-  [0x7186, "MI TRNS 0", "MI_TRNS_0"],
-  [0x7187, "MI TRNS 1", "MI_TRNS_1"],
-  [0x7188, "MI TRNS 2", "MI_TRNS_2"],
-  [0x7189, "MI TRNS 3", "MI_TRNS_3"],
-  [0x718A, "MI TRNS 4", "MI_TRNS_4"],
-  [0x718B, "MI TRNS 5", "MI_TRNS_5"],
-  [0x718C, "MI TRNS 6", "MI_TRNS_6"],
-  [0x718D, "MI TRNSD", "MI_TRNSD"],
-  [0x718E, "MI TRNSU", "MI_TRNSU"],
-  [0x7190, "MI VEL 0", "MI_VEL_0"],
-  [0x7191, "MI VEL 1", "MI_VEL_1"],
-  [0x7192, "MI VEL 2", "MI_VEL_2"],
-  [0x7193, "MI VEL 3", "MI_VEL_3"],
-  [0x7194, "MI VEL 4", "MI_VEL_4"],
-  [0x7195, "MI VEL 5", "MI_VEL_5"],
-  [0x7196, "MI VEL 6", "MI_VEL_6"],
-  [0x7197, "MI VEL 7", "MI_VEL_7"],
-  [0x7198, "MI VEL 8", "MI_VEL_8"],
-  [0x7199, "MI VEL 9", "MI_VEL_9"],
-  [0x719A, "MI VEL 10", "MI_VEL_10"],
-  [0x719B, "MI VELD", "MI_VELD"],
-  [0x719C, "MI VELU", "MI_VELU"],
-  [0x71A0, "MI CH1", "MI_CH1"],
-  [0x71A1, "MI CH2", "MI_CH2"],
-  [0x71A2, "MI CH3", "MI_CH3"],
-  [0x71A3, "MI CH4", "MI_CH4"],
-  [0x71A4, "MI CH5", "MI_CH5"],
-  [0x71A5, "MI CH6", "MI_CH6"],
-  [0x71A6, "MI CH7", "MI_CH7"],
-  [0x71A7, "MI CH8", "MI_CH8"],
-  [0x71A8, "MI CH9", "MI_CH9"],
-  [0x71A9, "MI CH10", "MI_CH10"],
-  [0x71AA, "MI CH11", "MI_CH11"],
-  [0x71AB, "MI CH12", "MI_CH12"],
-  [0x71AC, "MI CH13", "MI_CH13"],
-  [0x71AD, "MI CH14", "MI_CH14"],
-  [0x71AE, "MI CH15", "MI_CH15"],
-  [0x71AF, "MI CH16", "MI_CH16"],
-  [0x71B0, "MI CHD", "MI_CHD"],
-  [0x71B1, "MI CHU", "MI_CHU"],
-  [0x71C0, "MI ALLOFF", "MI_ALLOFF"],
-  [0x71C1, "MI SUST", "MI_SUST"],
-  [0x71C2, "MI PORT", "MI_PORT"],
-  [0x71C3, "MI SOST", "MI_SOST"],
-  [0x71C4, "MI SOFT", "MI_SOFT"],
-  [0x71C5, "MI LEG", "MI_LEG"],
-  [0x71C6, "MI MOD", "MI_MOD"],
-  [0x71C7, "MI MODSD", "MI_MODSD"],
-  [0x71C8, "MI MODSU", "MI_MODSU"],
-  [0x71C9, "MI BENDD", "MI_BENDD"],
-  [0x71CA, "MI BENDU", "MI_BENDU"],
-  [0x7820, "RGB TOG", "RGB_TOG"],
-  [0x7821, "RGB MOD", "RGB_MOD"],
-  [0x7822, "RGB RMOD", "RGB_RMOD"],
-  [0x7823, "RGB HUI", "RGB_HUI"],
-  [0x7824, "RGB HUD", "RGB_HUD"],
-  [0x7825, "RGB SAI", "RGB_SAI"],
-  [0x7826, "RGB SAD", "RGB_SAD"],
-  [0x7827, "RGB VAI", "RGB_VAI"],
-  [0x7828, "RGB VAD", "RGB_VAD"],
-  [0x7829, "RGB SPI", "RGB_SPI"],
-  [0x782A, "RGB SPD", "RGB_SPD"],
-  [0x782B, "RGB M P", "RGB_M_P"],
-  [0x7C00, "Bootloader", "RESET"],
-  [0x7C16, "Grave Escape", "KC_GESC"],
-];
-const KEY_NAMES = Object.fromEntries(KEY_CATALOG.map(([code, label]) => [code, label]));
-const KEY_SYMBOLS = Object.fromEntries(KEY_CATALOG.map(([code, , aliases]) => [code, aliases.split(" ")[0]]));
+const KEY_NAMES = Object.fromEntries(VIA_KEY_CATALOG.map(([code, label]) => [code, label]));
+const KEY_SYMBOLS = Object.fromEntries(VIA_KEY_CATALOG.map(([code, , aliases]) => [code, aliases.split(" ")[0]]));
 const KEY_ALIASES = new Map();
-for (const [code, label, aliases] of KEY_CATALOG) {
+for (const [code, label, aliases] of VIA_KEY_CATALOG) {
   for (const name of [label, ...aliases.split(" ")]) KEY_ALIASES.set(name.toUpperCase(), code);
 }
 for (const [name, code] of Object.entries({
@@ -3660,7 +3196,7 @@ $("selMacro").onchange = () => { $("txtMacro").value = state.macros[Number($("se
 
 function paletteCategories() {
   const range = (min, max) => (code) => code >= min && code <= max;
-  const basic = [0, 1, 0x29, ...KEY_CATALOG.map(([code]) => code).filter(range(4, 0x27)),
+  const basic = [0, 1, 0x29, ...VIA_KEY_CATALOG.map(([code]) => code).filter(range(4, 0x27)),
     45, 46, 53, 47, 48, 49, 51, 52, 54, 55, 56, 0x67, 0x85,
     ...Array.from({length: 12}, (_, i) => 0x3A + i),
     0x46, 0x47, 0x48, 0x2B, 0x2A, 0x49, 0x4C, 0x4A, 0x4D, 0x4B, 0x4E, 0x53, 0x39, 0x28,
@@ -3672,18 +3208,18 @@ function paletteCategories() {
   return {
     BASIC: basic,
     MODIFIERS: [],
-    MEDIA: KEY_CATALOG.map(([code]) => code).filter(media),
+    MEDIA: VIA_KEY_CATALOG.map(([code]) => code).filter(media),
     COMBOS: [],
     MACRO: Array.from({length: Math.min(state.macroCount, 32)}, (_, i) => 0x7700 + i),
     LAYERS: [],
     OSM: [],
     "HOLD / TAP": [],
-    SPECIAL: KEY_CATALOG.map(([code]) => code).filter((code) =>
+    SPECIAL: VIA_KEY_CATALOG.map(([code]) => code).filter((code) =>
       !basic.includes(code) && !lighting(code) && !midi(code) && !gamepad(code)),
-    MOUSE: KEY_CATALOG.map(([code]) => code).filter(mouse),
-    GAMEPAD: KEY_CATALOG.map(([code]) => code).filter(gamepad),
-    LIGHTING: KEY_CATALOG.map(([code]) => code).filter(lighting),
-    MIDI: KEY_CATALOG.map(([code]) => code).filter(midi),
+    MOUSE: VIA_KEY_CATALOG.map(([code]) => code).filter(mouse),
+    GAMEPAD: VIA_KEY_CATALOG.map(([code]) => code).filter(gamepad),
+    LIGHTING: VIA_KEY_CATALOG.map(([code]) => code).filter(lighting),
+    MIDI: VIA_KEY_CATALOG.map(([code]) => code).filter(midi),
     CUSTOM: (state.def?.customKeycodes || []).map((_, i) => 0x7E00 + i),
   };
 }
@@ -3757,6 +3293,11 @@ function openModComboDialog(presetMask = 0x01) {
 }
 $("modComboForm").onchange = updateModComboInputs;
 $("modComboCancel").onclick = () => $("modComboDialog").close();
+$("modComboForm").onkeydown = (event) => {
+  if (event.key !== "Enter" || event.isComposing || event.defaultPrevented || event.target.closest("button")) return;
+  event.preventDefault();
+  event.currentTarget.requestSubmit($("modComboNext"));
+};
 $("modComboForm").onsubmit = (event) => {
   event.preventDefault();
   const selected = modComboInputs.filter((input) => input.checked && !input.disabled);
@@ -5329,59 +4870,18 @@ if (savedDisplayLayout && [...($("selDisplayLayout").options || [])].some((o) =>
   state.displayLayout = savedDisplayLayout;
 }
 $("selDisplayLayout").value = state.displayLayout;
-function renderThemeOptions(selected) {
-  const select = $("themeSelect");
-  select.querySelectorAll("optgroup").forEach((group) => group.remove());
-  const customThemes = DmkTheme.list();
-  if (customThemes.length) {
-    const group = document.createElement("optgroup");
-    group.label = diaText("Custom themes");
-    for (const theme of customThemes) group.append(new Option(theme.name, DmkTheme.id(theme)));
-    select.append(group);
-  }
-  select.value = [...select.options].some((option) => option.value === selected) ? selected : "midnight";
-}
-
-$("themeSelect").onchange = () => {
-  $("themeStatus").textContent = "";
-  DmkTheme.select($("themeSelect").value);
-};
-$("themeImport").onchange = async (event) => {
-  const input = event.target;
-  const file = input.files[0];
-  if (!file) return;
-  input.value = "";
-  try {
-    const theme = await DmkTheme.readFile(file, diaText("Custom theme"));
-    if (!theme) throw Error("Use a supported base and at least one hex color in a theme JSON under 16 KB.");
-    DmkTheme.add(theme);
-    $("themeStatus").textContent = `Imported ${theme.name}.`;
-  } catch (error) {
-    $("themeStatus").textContent = `Could not import theme: ${error.message}`;
-  }
-};
-$("themeRemove").onclick = () => {
-  DmkTheme.remove();
-  $("themeStatus").textContent = "";
-};
-$("siteSettings").onclick = () => {
-  renderThemeOptions($("themeSelect").value);
-  $("diaPreferences").showModal();
-};
+DmkTheme.preferences($("diaPreferencesExtras"));
 $("themeToggle").onclick = DmkTheme.toggle;
 $("siteLanguage").onclick = () => {
   diaLanguage = diaLanguage === "ru" ? "en" : "ru";
   try { localStorage.setItem("dmk_lang", diaLanguage); } catch {}
   applyDiaLanguage();
-  renderThemeOptions($("themeSelect").value);
   renderConnection();
   $("btnSimTravel").textContent = diaText(state.simTimer ? "Stop Simulation" :
     state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys");
 };
 applyDiaLanguage();
-DmkTheme.connect((theme) => {
-  renderThemeOptions(DmkTheme.id(theme));
-  $("themeRemove").hidden = !theme.name;
+DmkTheme.connect(() => {
   diaSiteLabels();
   renderTravelCurve();
 });

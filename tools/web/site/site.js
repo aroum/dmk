@@ -28,8 +28,6 @@
   function store(name, value) {
     try { localStorage.setItem(name, value); } catch {}
   }
-  let activeTheme;
-  let updateThemeOptions = () => {};
 
   function local(en, ru) { return root.lang === "ru" ? ru : en; }
 
@@ -48,7 +46,6 @@
 
   let wizardPalette = [];
   function applyTheme(theme) {
-    activeTheme = theme;
     if (wizard) {
       for (const name of wizardPalette) document.body.style.removeProperty("--" + name);
       const palette = {...theme.colors};
@@ -65,7 +62,6 @@
       setWizardTheme(theme.base === "light");
     }
     labels();
-    updateThemeOptions();
   }
   DmkTheme.connect(applyTheme);
   toggle.onclick = DmkTheme.toggle;
@@ -89,72 +85,5 @@
   }
   new MutationObserver(labels).observe(root, {attributes: true, attributeFilter: ["lang"]});
 
-  settings.onclick = () => {
-    let dialog = document.getElementById("sitePreferences");
-    if (!dialog) {
-      dialog = document.createElement("dialog");
-      dialog.id = "sitePreferences";
-      dialog.className = "site-preferences";
-      dialog.setAttribute("aria-labelledby", "sitePreferencesTitle");
-      document.body.append(dialog);
-    }
-    const form = document.createElement("form");
-    form.method = "dialog";
-    const title = document.createElement("h2");
-    title.id = "sitePreferencesTitle";
-    title.textContent = local("Settings", "Настройки");
-    const rows = document.createElement("div");
-    rows.className = "site-preference-options";
-    const preferenceButton = (text, action) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = text;
-      button.onclick = action;
-      return button;
-    };
-    const themeLabel = document.createElement("label");
-    themeLabel.textContent = local("Theme", "Тема") + " ";
-    const themes = document.createElement("select");
-    themes.onchange = () => DmkTheme.select(themes.value);
-    themeLabel.append(themes);
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".json,application/json";
-    input.hidden = true;
-    const status = document.createElement("output");
-    status.setAttribute("role", "status");
-    input.onchange = async () => {
-      const file = input.files[0];
-      input.value = "";
-      if (!file) return;
-      try {
-        const theme = await DmkTheme.readFile(file, local("Custom theme", "Пользовательская тема"));
-        if (!theme) throw Error();
-        DmkTheme.add(theme);
-        status.textContent = "";
-      } catch {
-        status.textContent = local("Could not import the theme JSON.", "Не удалось импортировать тему JSON.");
-      }
-    };
-    const removeTheme = preferenceButton(local("Remove theme", "Удалить тему"), DmkTheme.remove);
-    updateThemeOptions = () => {
-      const labels = {midnight: "Midnight", graphite: "Graphite", light: local("Light", "Светлая")};
-      const presets = DmkTheme.bases.map((base) => new Option(labels[base], base));
-      const custom = DmkTheme.list().map((theme) => new Option(theme.name, DmkTheme.id(theme)));
-      themes.replaceChildren(...presets, ...custom);
-      themes.value = DmkTheme.id(activeTheme);
-      removeTheme.hidden = !activeTheme.name;
-    };
-    updateThemeOptions();
-    rows.append(themeLabel, input, preferenceButton(local("Import theme", "Импорт темы"), () => input.click()),
-      removeTheme, preferenceButton(languageButton.title, () => {
-      languageButton.click();
-      if (!docs) settings.click();
-    }));
-    const close = document.createElement("button");
-    close.textContent = local("Done", "Готово");
-    form.append(title, rows, status, close);
-    dialog.replaceChildren(form);
-    if (!dialog.open) dialog.showModal();
-  };
+  DmkTheme.preferences();
 })();

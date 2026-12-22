@@ -6,7 +6,6 @@ import re
 
 
 WEB = Path(__file__).resolve().parent
-SITE_URL = "https://aroum.github.io/dmk/"
 ASSET = re.compile(
     r'<link rel="stylesheet" href="(?P<css>\.{1,2}/[^"]+)">'
     r'|<script (?P<defer>defer )?src="(?P<js>\.{1,2}/[^"]+)"></script>'
@@ -31,10 +30,7 @@ def bundle(tool):
         return inline
 
     html = ASSET.sub(inline_asset, source.read_text(encoding="utf-8"))
-    html = html.replace("</body>", "\n".join(deferred + ["</body>"]), 1)
-    html = re.sub(r'href="\.\./(dia|dle|wizard)/index\.html"',
-                  lambda match: f'href="{SITE_URL}{match[1]}/"', html)
-    return html.replace('href="./index.html" aria-current="page"', 'href="#" aria-current="page"')
+    return html.replace("</body>", "\n".join(deferred + ["</body>"]), 1)
 
 
 if __name__ == "__main__":

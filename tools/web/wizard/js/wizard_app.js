@@ -1980,9 +1980,7 @@
 
         function openAppModal(title, contentHtml, onConfirm) {
             const isRu = (currentLanguage !== 'en');
-            const cancelBtn = document.getElementById('btnAppModalCancel');
             const confirmBtn = document.getElementById('btnAppModalConfirm');
-            if (cancelBtn) cancelBtn.textContent = isRu ? 'Отмена' : 'Cancel';
             if (confirmBtn) confirmBtn.textContent = isRu ? 'Применить' : 'Apply';
 
             document.getElementById('appModalTitle').textContent = title;
@@ -1994,6 +1992,13 @@
             } else {
                 overlay.style.display = 'flex';
             }
+            overlay.onkeydown = (event) => {
+                if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented ||
+                    event.target.closest('button, textarea, [contenteditable]') || confirmBtn.disabled) return;
+                event.preventDefault();
+                confirmBtn.click();
+            };
+            (document.getElementById('appModalContent').querySelector('select, input:not([type=hidden])') || confirmBtn).focus?.();
         }
 
         function closeAppModal() {
@@ -2083,13 +2088,13 @@
                                 <option value="MOD_LSHIFT">Left Shift — OS(MOD_LSHIFT)</option>
                                 <option value="MOD_LCTRL">Left Ctrl — OS(MOD_LCTRL)</option>
                                 <option value="MOD_LALT">Left Alt — OS(MOD_LALT)</option>
-                                <option value="MOD_LGUI">Left Win / Cmd — OS(MOD_LGUI)</option>
+                                <option value="MOD_LGUI">LGUI — OS(MOD_LGUI)</option>
                             </optgroup>
                             <optgroup label="${isRu ? 'Правые модификаторы (Right OSM)' : 'Right Modifiers (Right OSM)'}">
                                 <option value="MOD_RSHIFT">Right Shift — OS(MOD_RSHIFT)</option>
                                 <option value="MOD_RCTRL">Right Ctrl — OS(MOD_RCTRL)</option>
                                 <option value="MOD_RALT">Right Alt — OS(MOD_RALT)</option>
-                                <option value="MOD_RGUI">Right Win / Cmd — OS(MOD_RGUI)</option>
+                                <option value="MOD_RGUI">RGUI — OS(MOD_RGUI)</option>
                             </optgroup>
                             <optgroup label="${isRu ? 'Комбинации' : 'Combinations'}">
                                 <option value="MOD_HYPER">Hyper (Ctrl+Shift+Alt+Cmd) — OS(MOD_HYPER)</option>
@@ -2351,13 +2356,13 @@
                                         <option value="LS">Left Shift (LS)</option>
                                         <option value="LC">Left Ctrl (LC)</option>
                                         <option value="LA">Left Alt (LA)</option>
-                                        <option value="LG">Left Win/Cmd (LG)</option>
+                                        <option value="LG">LGUI (LG)</option>
                                     </optgroup>
                                     <optgroup label="${isRu ? 'Правые модификаторы' : 'Right Modifiers'}">
                                         <option value="RS">Right Shift (RS)</option>
                                         <option value="RC">Right Ctrl (RC)</option>
                                         <option value="RA">Right Alt (RA)</option>
-                                        <option value="RG">Right Win/Cmd (RG)</option>
+                                        <option value="RG">RGUI (RG)</option>
                                     </optgroup>
                                     <optgroup label="${isRu ? 'Комбинации' : 'Combinations'}">
                                         <option value="HYPER">Hyper (Ctrl+Shift+Alt+Cmd)</option>
@@ -2368,7 +2373,7 @@
                                         <option value="HT_RSHIFT">Hold R-Shift / Tap Key</option>
                                         <option value="HT_LCTRL">Hold Ctrl / Tap Key</option>
                                         <option value="HT_LALT">Hold Alt / Tap Key</option>
-                                        <option value="HT_LGUI">Hold Win / Tap Key</option>
+                                        <option value="HT_LGUI">Hold LGUI / Tap Key</option>
                                     </optgroup>
                                 </select>
                                 <button class="btn btn-sm" onclick="addModalModifier()" style="padding: 5px 10px; white-space: nowrap;">${isRu ? '+ Добавить' : '+ Add'}</button>
@@ -3539,8 +3544,6 @@ visualElements.push({
             }
 
             // Modal buttons
-            const modalCancelBtn = document.getElementById('btnAppModalCancel');
-            if (modalCancelBtn) modalCancelBtn.textContent = t.btnCancel || (currentLanguage === 'en' ? 'Cancel' : 'Отмена');
             const modalConfirmBtn = document.getElementById('btnAppModalConfirm');
             if (modalConfirmBtn) modalConfirmBtn.textContent = t.btnApply || (currentLanguage === 'en' ? 'Apply' : 'Применить');
 
@@ -4012,7 +4015,7 @@ visualElements.push({
                         }
 
                         parsedKeys.push({
-                            label: item,
+                            label: /^(?:K_[LR](?:CTRL|SHIFT|ALT|GUI))$/.test(finalCode) ? finalCode.slice(2) : item,
                             x: current_x,
                             y: current_y,
                             w: current_w,

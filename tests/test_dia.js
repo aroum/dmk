@@ -10,6 +10,7 @@ const root = path.join(__dirname, "..");
 const html = readFileSync(path.join(root, "tools/web/dia/index.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const themeScript = readFileSync(path.join(root, "tools/web/common/theme.js"), "utf8");
+const keycodeScript = readFileSync(path.join(root, "tools/web/common/via-keycodes.js"), "utf8");
 const definition = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_pro/via.json"), "utf8"));
 
 function loadDia(extraContext = {}) {
@@ -107,6 +108,7 @@ function loadDia(extraContext = {}) {
         ...extraContext,
     });
     vm.runInContext(themeScript, context, { filename: "theme.js" });
+    vm.runInContext(keycodeScript, context, { filename: "via-keycodes.js" });
     vm.runInContext(script, context, { filename: "dia.html" });
     vm.runInContext(`function connectMockKeyboard(channels, onSendReport) {
         let onReport;

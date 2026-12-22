@@ -50,17 +50,14 @@ class SiteTests(unittest.TestCase):
             with self.subTest(page=page):
                 directory = self.site / page
                 html = (directory / "index.html").read_text()
-                prefix = "../" if page else "./"
                 self.assertIn('<details class="site-switcher">', html)
                 self.assertNotIn('<details class="site-switcher" open', html)
                 assets = LocalAssets()
                 assets.feed(html)
                 self.assertEqual(assets.navigation, [
-                    (prefix + (route + "/" if route else ""), route == page)
+                    ("https://aroum.github.io/dmk/" + (route + "/" if route else ""), route == page)
                     for route in pages
                 ])
-                for url, _ in assets.navigation:
-                    self.assertTrue((directory / url / "index.html").is_file(), url)
                 self.assertEqual(html.count('aria-current="page"'), 1)
                 controls = ("siteSettings", "siteGitHub", "themeToggle", "siteLanguage")
                 for control in controls:
@@ -79,7 +76,7 @@ class SiteTests(unittest.TestCase):
                 for url in assets.urls:
                     self.assertTrue((directory / urlsplit(url).path).is_file(), url)
 
-    def test_standalone_tools_link_to_each_other(self):
+    def test_source_tools_link_to_published_pages(self):
         paths = {ROOT / path for path in ("tools/web/dia/index.html", "tools/web/wizard/index.html", "tools/web/dle/index.html")}
         for source in paths:
             with self.subTest(source=source):
@@ -87,8 +84,9 @@ class SiteTests(unittest.TestCase):
                 html = source.read_text()
                 self.assertIn('<details class="local-site-switcher">', html)
                 parser.feed(html)
-                local = {(source.parent / href).resolve() for href, _ in parser.navigation if href.startswith(".")}
-                self.assertEqual(local, paths)
+                self.assertEqual({href for href, _ in parser.navigation}, {
+                    "https://aroum.github.io/dmk/" + route for route in ("", "dia/", "dle/", "wizard/", "docs/")
+                })
 
     def test_vial_guide_preserves_nested_code_and_hides_navigation(self):
         docs = {doc["id"]: doc for doc in self.sections[0]["docs"]}
