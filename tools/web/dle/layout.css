@@ -426,6 +426,8 @@ dialog::backdrop { background: #15142870; }
 .gesture-keys label { display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 7px; padding: 3px; }
 .gesture-steps { display: grid; gap: 6px; }
 .gesture-step { display: grid; grid-template-columns: 1fr 1.25fr auto; gap: 5px; }
+.gesture-step > .soft { grid-column: 2 / -1; justify-self: start; }
+.gesture-picker { grid-column: 1 / -1; min-width: 0; }
 #notice {
     position: fixed;
     bottom: 17px;

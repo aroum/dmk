@@ -970,11 +970,11 @@ function pickerOptions() {
         const hex = M.numericCode(code);
         const value = symbolic.startsWith("KC_") && (code <= 0xA4 || (code >= 0xE0 && code <= 0xE7))
             ? symbolic : hex;
-        const search = `${hex} ${names} ${names.replace(/KC_/g, "K_")}`;
-        options.set(value, {value, title, search});
+        const search = `${names} ${names.replace(/KC_/g, "K_")}`;
+        options.set(value, {value, title, search, hex});
     }
-    options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX 0x0000"});
-    options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______ 0x0001"});
+    options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX", hex: "0x0000"});
+    options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______", hex: "0x0001"});
     for (const [value, title, search] of [
         ["K_LYRUP", t("Следующий слой"), "layer up next"],
         ["K_LYRDWN", t("Предыдущий слой"), "layer down previous"],
@@ -1008,24 +1008,20 @@ function pickerOptions() {
     return [...options.values()];
 }
 
-function openKeycodes(action) {
+function keycodePicker(action) {
     const search = input("", {type: "search", placeholder: t("Кейкод, название или символ"), className: "choice-search"});
     search.setAttribute("aria-label", t("Поиск кейкодов"));
     const results = element("div", "code-results");
     const options = pickerOptions();
     function filter() {
-        const query = search.value.toLowerCase().trim();
-        const matches = options.filter(({value, title, search}) =>
-            `${value} ${title} ${search}`.toLowerCase().includes(query));
+        const matches = M.searchKeycodes(options, search.value);
         const links = matches.map(({value, title}) => {
-            const node = button("", () => {
-                action(value);
-                dialog.close();
-            });
+            const node = button("", () => action(value));
             node.append(element("span", "", title), element("code", "", value));
             return node;
         });
         results.replaceChildren(...(links.length ? links : [element("p", "field-note", t("Совпадений нет."))]));
+        results.scrollTop = 0;
     }
     search.oninput = filter;
     search.onkeydown = (event) => {
@@ -1033,9 +1029,17 @@ function openKeycodes(action) {
         event.preventDefault();
         results.querySelector("button")?.click();
     };
-    openDialog(t("Выбрать кейкод"), element("div", "", [search, results]));
     filter();
-    search.focus();
+    return {contents: element("div", "", [search, results]), search};
+}
+
+function openKeycodes(action) {
+    const picker = keycodePicker((value) => {
+        action(value);
+        dialog.close();
+    });
+    openDialog(t("Выбрать кейкод"), picker.contents);
+    picker.search.focus();
 }
 
 function openGesture(gestureId) {
@@ -1066,8 +1070,25 @@ function openGesture(gestureId) {
         const result = input(action, {placeholder: t("Кейкод или текст")});
         when.setAttribute("aria-label", t("Условие действия"));
         result.setAttribute("aria-label", t("Результат действия"));
-        const row = element("div", "gesture-step", [when, result, button("×", () => row.remove())]);
-        row.lastElementChild.setAttribute("aria-label", t("Удалить условие"));
+        const remove = button("×", () => row.remove(), "icon-button");
+        remove.setAttribute("aria-label", t("Удалить условие"));
+        const panel = element("div", "gesture-picker");
+        panel.hidden = true;
+        const pick = button(t("Выбрать кейкод"), () => {
+            panel.hidden = !panel.hidden;
+            pick.setAttribute("aria-expanded", String(!panel.hidden));
+            if (panel.hidden) return;
+            const picker = keycodePicker((value) => {
+                result.value = value;
+                panel.hidden = true;
+                pick.setAttribute("aria-expanded", "false");
+                result.focus();
+            });
+            panel.replaceChildren(picker.contents);
+            picker.search.focus();
+        }, "soft");
+        pick.setAttribute("aria-expanded", "false");
+        const row = element("div", "gesture-step", [when, result, remove, pick, panel]);
         steps.append(row);
     }
     kind.onchange = () => {
@@ -1076,7 +1097,7 @@ function openGesture(gestureId) {
             chosen.clear();
             chosen.add(first);
         }
-        if (kind.value === "dance" && steps.children.length === 1 && [...steps.querySelectorAll("input")].every((control) => !control.value)) {
+        if (kind.value === "dance" && steps.children.length === 1 && [...steps.querySelectorAll(".gesture-step > input")].every((control) => !control.value)) {
             steps.replaceChildren();
             addStep(t("1 нажатие"));
             addStep(t("2 нажатия"));
@@ -1099,7 +1120,7 @@ function openGesture(gestureId) {
         const minimum = kind.value === "chord" ? 2 : 1;
         if (chosen.size < minimum) throw Error(kind.value === "chord" ? t("Выберите хотя бы две клавиши.") : t("Выберите клавишу."));
         const records = [...steps.children].map((row) => {
-            const [trigger, action] = row.querySelectorAll("input");
+            const [trigger, action] = row.querySelectorAll(":scope > input");
             return {trigger: trigger.value.trim(), action: action.value.trim()};
         }).filter(({action}) => action);
         if (!records.length) throw Error(t("Укажите хотя бы одно действие."));

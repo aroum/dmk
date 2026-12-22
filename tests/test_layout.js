@@ -217,3 +217,18 @@ test("paired themes share selection and appearance across documents", () => {
     assert.equal(first.theme.list().length, 0);
     assert.equal(first.painted.has("--accent"), false);
 });
+
+test("keycode search prioritizes literal keys and matches hex only when requested", () => {
+    const options = [
+        {value: "KC_TRNS", title: "Transparent", hex: "0x0001"},
+        {value: "KC_M", title: "M", hex: "0x0010"},
+        {value: "KC_F1", title: "F1", hex: "0x003a"},
+        {value: "KC_1", title: "! 1", hex: "0x001e"},
+        {value: "0x0059", title: "Keypad 1", search: "KC_KP_1"},
+    ];
+    const find = (query) => model.searchKeycodes(options, query).map(({value}) => value);
+    assert.deepEqual(find("1"), ["KC_1", "0x0059", "KC_F1"]);
+    assert.deepEqual(find(" KC_1 "), ["KC_1"]);
+    assert.deepEqual(find("0x001"), ["KC_M", "KC_1"]);
+    assert.deepEqual(find("kp_1"), ["0x0059"]);
+});

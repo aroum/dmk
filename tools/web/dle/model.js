@@ -632,10 +632,28 @@ const LayoutModel = (() => {
         };
     }
 
+    function searchKeycodes(options, text) {
+        const query = text.trim().toLowerCase();
+        if (!query) return options;
+        const hexQuery = query.startsWith("0x");
+        return options.map((option) => {
+            const {value, title, search, hex} = option;
+            const names = [title, search, hexQuery || !/^0x/i.test(value) ? value : "", hexQuery ? hex : ""]
+                .filter(Boolean).map((name) => name.toLowerCase());
+            const exact = names.includes(query) || (/^KC_/i.test(value) && value.slice(3).toLowerCase() === query);
+            const rank = exact ? 0
+                : names.some((name) => name.split(/\s+/).includes(query)) ? 1
+                : names.some((name) => name.startsWith(query)) ? 2
+                : names.some((name) => name.includes(query)) ? 3 : Infinity;
+            return {option, rank};
+        }).filter(({rank}) => Number.isFinite(rank)).sort((a, b) => a.rank - b.rank)
+            .map(({option}) => option);
+    }
+
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportVia, resolvedLegends,
-        removeKeys, moveKey, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode};
+        removeKeys, moveKey, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
 })();
 
 if (typeof module !== "undefined") module.exports = LayoutModel;
