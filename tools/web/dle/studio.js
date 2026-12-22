@@ -733,6 +733,26 @@ function renderInspector() {
         return;
     }
     body.append(element("p", "field-note", t("Перетащите одну из выбранных клавиш, чтобы переместить группу.")));
+    const dx = input(0, {type: "number", step: "any", min: -256, max: 256});
+    const dy = input(0, {type: "number", step: "any", min: -256, max: 256});
+    const angle = input(0, {type: "number", step: "any", min: -360, max: 360});
+    const transform = element("form", "fields fields-2", [
+        field(t("Смещение X, u"), dx),
+        field(t("Смещение Y, u"), dy),
+        field(t("Поворот группы, °"), angle),
+    ]);
+    const apply = element("button", "soft", t("Применить"));
+    apply.type = "submit";
+    transform.append(apply);
+    transform.onsubmit = (event) => {
+        event.preventDefault();
+        const values = [dx, dy, angle].map((control) => Number(control.value));
+        if (!values.some(Boolean)) return;
+        edit(() => M.transformKeys(items, ...values), renderBoardAndGestures);
+        transform.reset();
+    };
+    for (const control of [dx, dy, angle]) control.defaultValue = "0";
+    body.append(transform);
     const fields = element("div", "fields fields-3 legend-fields", positions.map((name, index) => {
         const clear = button(legendSymbols[index], () => {
             edit(() => {

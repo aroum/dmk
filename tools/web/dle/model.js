@@ -515,6 +515,23 @@ const LayoutModel = (() => {
         item.r = nextAngle;
     }
 
+    function transformKeys(items, dx, dy, angle) {
+        const frame = bounds(items);
+        const centerX = frame.left + frame.width / 2;
+        const centerY = frame.top + frame.height / 2;
+        const radians = (angle % 360) * Math.PI / 180;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        for (const item of items) {
+            const x = item.rx - centerX;
+            const y = item.ry - centerY;
+            const rx = centerX + x * cos - y * sin + dx;
+            const ry = centerY + x * sin + y * cos + dy;
+            moveKey(item, item.x + rx - item.rx, item.y + ry - item.ry);
+            item.r = round((item.r + angle) % 360);
+        }
+    }
+
     function copyKeys(board, keys) {
         const layers = board.layers.map(({id, name, defaultName, bindings}) => ({
             id, name, defaultName,
@@ -668,7 +685,7 @@ const LayoutModel = (() => {
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportVia, resolvedLegends,
-        removeKeys, moveKey, rotateKey, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
+        removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
 })();
 
 if (typeof module !== "undefined") module.exports = LayoutModel;

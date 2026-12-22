@@ -252,3 +252,11 @@ test("editing the angle keeps the rendered key center fixed", () => {
     model.rotateKey(fresh, 45);
     assert.deepEqual([fresh.x, fresh.y, fresh.rx, fresh.ry], [4, 3, 4.5, 3.5]);
 });
+
+test("group transform rotates key centers together and translates the selection", () => {
+    const keys = [model.key({id: "left"}), model.key({id: "right", x: 2})];
+    model.transformKeys(keys, 4, -2, 90);
+    assert.deepEqual(keys.map(({x, y, rx, ry, r}) => [x, y, rx, ry, r]),
+        [[6, -3, 6, -3, 90], [6, -1, 6, -1, 90]]);
+    assert.deepEqual(model.bounds(keys), {left: 5, top: -3, width: 1, height: 3});
+});
