@@ -212,6 +212,50 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  build-stm32-windows:
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
+    name: Build STM32 firmware on Windows
+    runs-on: windows-latest
+    env:
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Install Arm GNU Toolchain 15.3.Rel2
+        shell: pwsh
+        run: |
+          $version = '15.3.rel2'
+          $toolchain = "arm-gnu-toolchain-${version}-mingw-w64-x86_64-arm-none-eabi"
+          $archive = Join-Path $env:RUNNER_TEMP "$toolchain.zip"
+          $url = "https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/$version/$toolchain.zip"
+          curl.exe --fail --location --retry 3 $url --output $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP "$toolchain/bin"
+          if ((& (Join-Path $bin 'arm-none-eabi-gcc.exe') -dumpfullversion) -ne '15.3.1') {
+            throw 'Expected Arm GCC 15.3.1'
+          }
+          $bin >> $env:GITHUB_PATH
+
+      - name: Smoke test HHKB Hybrid firmware
+        shell: pwsh
+        run: |
+          ./build_all.ps1 -Keyboard hhkb_pro -Define HHKB_HYBRID -Clean
+          if (!(Test-Path 'build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin' -PathType Leaf)) {
+            throw 'HHKB Hybrid binary was not produced'
+          }
+
+      - name: Build Le Capybara firmware
+        shell: pwsh
+        run: |
+          cmake -S . -B build/le_capybara -DKEYBOARD=le_capybara
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/le_capybara
+
   build-hhkb-hybrid:
     if: ${{ inputs.hhkb_jis_phase_profile || !inputs.hhkb_scan_diagnostics }}
     name: Build HHKB Hybrid ${{ matrix.layout }}${{ inputs.hhkb_jis_phase_profile && ' (phase profile)' || '' }}
