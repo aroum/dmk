@@ -319,13 +319,13 @@ small { color: var(--muted); }
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));
-    font-size: clamp(6px, calc(var(--u) * .14), 12px);
+    font-size: calc(var(--u) * .14);
     line-height: 1;
     pointer-events: none;
 }
 .key-legend { overflow: hidden; white-space: normal; min-width: 0; }
 .main-legend {
-    font-size: max(6px, min(clamp(8px, calc(var(--u) * .26), 22px), var(--legend-fit, 22px)));
+    font-size: min(calc(var(--u) * .26), var(--legend-fit, 76cqi));
     line-height: 1.12;
     align-self: center;
 }
@@ -333,9 +333,9 @@ small { color: var(--muted); }
 .tap-hold-labels .main-legend { align-self: center; }
 .tap-hold-labels .hold-legend { align-self: center; }
 .shortcut-legend { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.shortcut-modifiers { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px .3em; max-width: 100%; font-size: clamp(5px, 19cqi, 12px); color: var(--accent); }
+.shortcut-modifiers { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px .3em; max-width: 100%; font-size: min(calc(var(--u) * .19), 19cqi); color: var(--accent); }
 .shortcut-modifier { white-space: nowrap; }
-.shortcut-key { max-width: 100%; font-size: clamp(6px, 25cqi, 18px); line-height: 1.08; }
+.shortcut-key { max-width: 100%; font-size: min(calc(var(--u) * .25), 25cqi); line-height: 1.08; }
 .shortcut-short { display: none; }
 @container (max-width: 42px) {
     .shortcut-full { display: none; }
@@ -343,7 +343,7 @@ small { color: var(--muted); }
 }
 .shortcut-modifiers:has(.shortcut-modifier:nth-child(3)) .shortcut-full { display: none; }
 .shortcut-modifiers:has(.shortcut-modifier:nth-child(3)) .shortcut-short { display: inline; }
-.key-front { position: absolute; inset: auto 12% 2%; font-size: clamp(5px, calc(var(--u) * .085), 8px); display: grid; grid-template-columns: repeat(3, 1fr); opacity: .76; }
+.key-front { position: absolute; inset: auto 12% 2%; font-size: calc(var(--u) * .085); display: grid; grid-template-columns: repeat(3, 1fr); opacity: .76; }
 .key-markers { position: absolute; inset: 6% 6% auto auto; display: flex; flex-wrap: wrap; justify-content: end; gap: 2px; max-width: 66%; pointer-events: none; }
 .marker {
     font: 700 clamp(6px, calc(var(--u, 42px) * .14), 10px)/1.2 ui-monospace, monospace;
@@ -564,7 +564,7 @@ dialog::backdrop { background: #15142870; }
     .compact-print .gesture-row { padding: .8mm 1.2mm; font-size: 8pt; }
 }
 
-.hold-legend { text-align: center; color: var(--accent); font-size: max(5px, min(clamp(6px, calc(var(--u) * .17), 13px), var(--legend-fit, 13px))); }
+.hold-legend { text-align: center; color: var(--accent); font-size: min(calc(var(--u) * .17), var(--legend-fit, 76cqi)); }
 .check-row { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); margin: 8px 0; }
 
 @media print {
