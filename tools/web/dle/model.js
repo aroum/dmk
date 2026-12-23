@@ -394,6 +394,27 @@ const LayoutModel = (() => {
     }
 
     const numericCode = (code) => "0x" + code.toString(16).toUpperCase().padStart(4, "0");
+    const keycodeModifiers = {
+        LCTL: "L Ctrl", RCTL: "R Ctrl", LSFT: "L Shift", RSFT: "R Shift",
+        LALT: "L Alt", RALT: "R Alt", LGUI: "L GUI", RGUI: "R GUI",
+    };
+
+    function splitModifiedKeycode(value) {
+        const modifiers = new Set();
+        let code = value;
+        let match;
+        while ((match = /^([LR](?:CTL|SFT|ALT|GUI))\((.+)\)$/.exec(code))) {
+            modifiers.add(match[1]);
+            code = match[2];
+        }
+        return {code, modifiers};
+    }
+
+    function modifiedKeycode(code, modifiers) {
+        if (!code) return "";
+        return Object.keys(keycodeModifiers).filter((modifier) => modifiers.has(modifier))
+            .reduceRight((tap, modifier) => `${modifier}(${tap})`, code);
+    }
     const variants = (board) => board.device?.labels || [];
     const visibleKeys = (board, choices) => board.keys.filter((item) => !item.option ||
         item.option[1] === (choices[item.option[0]] ?? 0));
@@ -708,7 +729,7 @@ const LayoutModel = (() => {
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportKleLayers, exportVia, resolvedLegends,
-        removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes};
+        removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode};
 })();
 
 if (typeof module !== "undefined") module.exports = LayoutModel;

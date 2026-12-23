@@ -111,6 +111,7 @@ const LayoutI18n = (() => {
         "Hold/Tap · слой": "Hold/Tap · layer",
         "Только текст": "Text only",
         "Тип назначения": "Assignment type",
+        "Модификаторы": "Modifiers",
         "Кейкод или выражение": "Keycode or expression",
         "Tap · короткое нажатие": "Tap · short press",
         "Выбрать кейкод": "Choose keycode",
