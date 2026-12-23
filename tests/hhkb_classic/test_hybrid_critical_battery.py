@@ -88,6 +88,10 @@ static bool off_from_battery,button_was_down,button_handled,button_sleep_wake;
 static bool matrix_sleeping,down,pairing,pairing_active,off_wake_ready;
 static uint32_t critical_battery_since,button_down_since,power_off_flash_until;
 static uint32_t battery_display_until,profile_display_until;
+enum { USB_OUTPUT_FLASH_MS = 200 };
+#define pdMS_TO_TICKS(ms) (ms)
+static bool usb_output_flash;
+static uint32_t usb_output_flash_started;
 static uint8_t display_slot,level=100;
 static unsigned deep,shorts,longs,refreshes,resets;
 static bool hhkb_hybrid_on_battery(void){return battery;}
@@ -159,6 +163,12 @@ int main(void){
  setup();hhkb_hybrid_critical_battery_poll(0);level=100;
  hhkb_hybrid_critical_battery_poll(1);down=true;hhkb_hybrid_button_poll(100);
  hhkb_hybrid_button_poll(2100);assert(longs==1 && !deep);
+ // The USB pulse lights both channels across tick wrap and then releases them.
+ battery=false;usb_output_flash=true;usb_output_flash_started=UINT32_MAX-99;
+ assert(hhkb_hybrid_led_override(0,99,&on) && on);
+ assert(hhkb_hybrid_led_override(1,99,&on) && on);
+ assert(!hhkb_hybrid_led_override(0,100,&on));
+ assert(!hhkb_hybrid_led_override(1,100,&on));
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:
