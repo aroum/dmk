@@ -295,3 +295,11 @@ test("modifier checkboxes round-trip a modified keycode", () => {
     assert.equal(model.modifiedKeycode(right.code, right.modifiers), "RCTL(RALT(KC_Z))");
     assert.equal(model.splitModifiedKeycode("MO(1)").code, "MO(1)");
 });
+
+test("explicit geometry legend mode survives project reload", () => {
+    const board = model.fromKle([[{a: 7}, "Custom"]]);
+    board.layers[0].bindings[board.keys[0].id] = {kind: "none"};
+    const loaded = model.normalizeProject(board);
+    assert.equal(loaded.layers[0].bindings[loaded.keys[0].id].kind, "none");
+    assert.equal(model.resolvedLegends(loaded, loaded.layers[0], loaded.keys[0], (code) => code)[4], "Custom");
+});
