@@ -1323,3 +1323,18 @@ test("DIA palette tooltips and modComboDialog handle MODIFIERS, CUSTOM, SPECIAL,
     assert.equal(out.leftDisabled, true);
     assert.deepEqual(out.mehChecks, [["left", "1"], ["left", "2"], ["left", "4"]]);
 });
+
+test("DIA start screen wires all three entry points", async () => {
+    const run = loadDia();
+    const calls = run(`
+        const startCalls = [];
+        connectWebHID = async () => startCalls.push("connect");
+        startDemo = (profile) => startCalls.push(profile);
+        switchTab = (tab) => startCalls.push(tab);
+        $("startConnect").onclick();
+        $("startDemo").onclick();
+        $("startDesign").onclick();
+        startCalls.join(",")
+    `);
+    assert.equal(calls, "connect,analog,design");
+});

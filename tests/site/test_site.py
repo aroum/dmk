@@ -73,6 +73,8 @@ class SiteTests(unittest.TestCase):
                 if page == "dia":
                     self.assertNotIn('data-tab="preferences"', html)
                     self.assertIn('<dialog id="diaPreferences"', html)
+                    catalog = next(url for url in assets.urls if urlsplit(url).path == "../common/via-keycodes.js")
+                    self.assertLess(html.index(f'src="{catalog}"'), html.index("const KEY_NAMES"))
                 for url in assets.urls:
                     self.assertTrue((directory / urlsplit(url).path).is_file(), url)
 
