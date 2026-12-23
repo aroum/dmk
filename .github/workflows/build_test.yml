@@ -243,13 +243,18 @@ jobs:
           if ((Get-FileHash -Algorithm SHA256 -Path $archive).Hash -ne $sha256) {
             throw 'Arm GNU Toolchain archive checksum mismatch'
           }
-          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          $installDir = Join-Path $env:RUNNER_TEMP $toolchain
+          New-Item -ItemType Directory -Path $installDir | Out-Null
+          tar.exe -xf $archive -C $installDir
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $bin = Join-Path $env:RUNNER_TEMP "$toolchain/bin"
-          if ((& (Join-Path $bin 'arm-none-eabi-gcc.exe') -dumpfullversion) -ne '15.2.1') {
+          $compiler = @(Get-ChildItem -LiteralPath $installDir -Recurse -File -Filter 'arm-none-eabi-gcc.exe')
+          if ($compiler.Count -ne 1) {
+            throw "Expected one Arm GCC executable in the archive, found $($compiler.Count)"
+          }
+          if ((& $compiler[0].FullName -dumpfullversion) -ne '15.2.1') {
             throw 'Expected Arm GCC 15.2.1'
           }
-          $bin >> $env:GITHUB_PATH
+          $compiler[0].DirectoryName >> $env:GITHUB_PATH
 
       - name: Smoke test HHKB Hybrid firmware
         shell: pwsh
