@@ -663,14 +663,13 @@ function legendControls(legends, change, title) {
 
 function renderBindingControls(body, item) {
     const layer = activeLayer();
-    const binding = layer.bindings[item.id];
-    const kind = binding?.kind || "none";
-    const types = [["none", t("Легенда геометрии")], ["code", t("Кейкод")], ["mt", t("Hold/Tap · модификатор")],
-        ["lt", t("Hold/Tap · слой")], ["label", t("Только текст")]];
+    const binding = layer.bindings[item.id] || {kind: "code", value: "", legends: []};
+    const kind = binding.kind;
+    const types = [["code", t("Кейкод")], ["mt", t("Hold/Tap · модификатор")],
+        ["lt", t("Hold/Tap · слой")], ["label", t("Только текст")], ["none", t("Легенда геометрии")]];
     const type = select(types, kind);
     const save = (next, redraw = renderBoardAndGestures) => edit(() => {
-        if (next) layer.bindings[item.id] = next;
-        else delete layer.bindings[item.id];
+        layer.bindings[item.id] = next;
     }, redraw);
     type.onchange = () => {
         const value = binding?.value || binding?.tap || "";
@@ -678,7 +677,7 @@ function renderBindingControls(body, item) {
             (binding?.legends || (type.value === "label" ? [...item.legends] : []));
         const target = project.layers.find((candidate) => candidate !== layer) || layer;
         const next = {
-            none: null, code: {kind: "code", value, legends}, label: {kind: "label", legends},
+            none: {kind: "none"}, code: {kind: "code", value, legends}, label: {kind: "label", legends},
             mt: {kind: "mt", tap: value, modifier: binding?.modifier || "LCTL", legends},
             lt: {kind: "lt", tap: value, target: binding?.target || target.id, legends},
         };
@@ -697,7 +696,12 @@ function renderBindingControls(body, item) {
         const updateCode = (value) => {
             code.value = value;
             const next = M.modifiedKeycode(value, current.modifiers);
-            if (next !== binding[property]) edit(() => { binding[property] = next; }, renderBoardAndGestures);
+            if (next !== binding[property]) {
+                edit(() => {
+                    binding[property] = next;
+                    layer.bindings[item.id] = binding;
+                }, renderBoardAndGestures);
+            }
         };
         const picker = keycodePicker((value) => {
             updateCode(value);
@@ -759,10 +763,13 @@ function renderBindingControls(body, item) {
         target.onchange = () => edit(() => { binding.target = target.value; }, renderBoard);
         fields.append(field(t("Hold · слой"), target));
     }
-    if (binding) {
+    if (kind !== "none") {
         const legends = binding.legends ||= [];
         const custom = legendControls(legends,
-            (index, value) => edit(() => { legends[index] = value; }, renderBoardAndGestures),
+            (index, value) => edit(() => {
+                legends[index] = value;
+                layer.bindings[item.id] = binding;
+            }, renderBoardAndGestures),
             t(kind === "label" ? "Только текст" : "Легенды слоя · 12 позиций"));
         custom.open = kind === "label";
         fields.append(custom);

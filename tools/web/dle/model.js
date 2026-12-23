@@ -170,7 +170,7 @@ const LayoutModel = (() => {
                 } else if (binding.kind === "mt" && Object.hasOwn(modifierNames, binding.modifier)) {
                     normalized.modifier = binding.modifier;
                     normalized.tap = text(binding.tap);
-                } else normalized.kind = "label";
+                } else if (binding.kind !== "none") normalized.kind = "label";
                 result.bindings[keyId] = normalized;
             }
             const gestures = Array.isArray(source.gestures) ? source.gestures.slice(0, 100) : [];
@@ -517,8 +517,8 @@ const LayoutModel = (() => {
 
     function resolvedLegends(board, activeLayer, item, labelFor) {
         const binding = activeLayer.bindings[item.id];
-        const cells = binding ? legendFields(binding.legends) : [...item.legends];
-        if (!binding) return cells;
+        if (!binding || binding.kind === "none") return [...item.legends];
+        const cells = legendFields(binding.legends);
         if (binding.kind === "code") cells[4] ||= labelFor(binding.value);
         if (binding.kind === "lt" || binding.kind === "mt") {
             cells[4] ||= labelFor(binding.tap);
