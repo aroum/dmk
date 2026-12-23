@@ -282,3 +282,16 @@ test("KLE export stacks variants of the selected geometry with layer decals", ()
     assert.ok(Math.abs(headings[1].y - bounds.top - bounds.height - 1) < 0.001);
     assert.ok(Math.abs(model.bounds(next).top - headings[1].y - 1) < 0.001);
 });
+
+test("modifier checkboxes round-trip a modified keycode", () => {
+    const {code, modifiers} = model.splitModifiedKeycode("LCTL(LSFT(KC_Z))");
+    assert.equal(code, "KC_Z");
+    assert.deepEqual([...modifiers], ["LCTL", "LSFT"]);
+    assert.equal(model.modifiedKeycode(code, modifiers), "LCTL(LSFT(KC_Z))");
+    modifiers.delete("LSFT");
+    assert.equal(model.modifiedKeycode(code, modifiers), "LCTL(KC_Z)");
+    const right = model.splitModifiedKeycode("RCTL(RALT(KC_Z))");
+    assert.deepEqual([...right.modifiers], ["RCTL", "RALT"]);
+    assert.equal(model.modifiedKeycode(right.code, right.modifiers), "RCTL(RALT(KC_Z))");
+    assert.equal(model.splitModifiedKeycode("MO(1)").code, "MO(1)");
+});

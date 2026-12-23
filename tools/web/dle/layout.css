@@ -332,6 +332,17 @@ small { color: var(--muted); }
 .tap-hold-labels { grid-template-rows: minmax(0, .75fr) minmax(0, 1.25fr) minmax(0, 1fr); }
 .tap-hold-labels .main-legend { align-self: center; }
 .tap-hold-labels .hold-legend { align-self: center; }
+.shortcut-legend { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.shortcut-modifiers { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px .3em; max-width: 100%; font-size: clamp(5px, 19cqi, 12px); color: var(--accent); }
+.shortcut-modifier { white-space: nowrap; }
+.shortcut-key { max-width: 100%; font-size: clamp(6px, 25cqi, 18px); line-height: 1.08; }
+.shortcut-short { display: none; }
+@container (max-width: 42px) {
+    .shortcut-full { display: none; }
+    .shortcut-short { display: inline; }
+}
+.shortcut-modifiers:has(.shortcut-modifier:nth-child(3)) .shortcut-full { display: none; }
+.shortcut-modifiers:has(.shortcut-modifier:nth-child(3)) .shortcut-short { display: inline; }
 .key-front { position: absolute; inset: auto 12% 2%; font-size: clamp(5px, calc(var(--u) * .085), 8px); display: grid; grid-template-columns: repeat(3, 1fr); opacity: .76; }
 .key-markers { position: absolute; inset: 6% 6% auto auto; display: flex; flex-wrap: wrap; justify-content: end; gap: 2px; max-width: 66%; pointer-events: none; }
 .marker {

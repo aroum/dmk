@@ -194,6 +194,8 @@ function updateUndo() {
 
 function caption(value) {
     if (!value) return "";
+    const {code: base, modifiers} = M.splitModifiedKeycode(value);
+    if (modifiers.size) return [...modifiers].map((modifier) => M.keycodeModifiers[modifier]).concat(caption(base)).join("+");
     const numerical = /^0x([\da-f]{1,4})$/i.exec(value);
     if (numerical) {
         const code = parseInt(numerical[1], 16);
@@ -359,15 +361,26 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
     const automaticHold = binding && ["lt", "mt"].includes(binding.kind) && !binding.legends?.[7] &&
         cells[7] && !cells[6] && !cells[8];
     const pairedLegends = automaticHold && wideCenter && cells[4];
+    const shortcut = M.splitModifiedKeycode(binding?.value || binding?.tap || "");
     if (pairedLegends) labels.classList.add("tap-hold-labels");
     cells.slice(0, 9).forEach((value, index) => {
         if (!value) return;
         const main = index === 4 && wideCenter;
+        const modified = index === 4 && !binding?.legends?.[4] && shortcut.modifiers.size > 0;
         const parts = value.split(/\s+|(?<=[/\-])/u).filter(Boolean);
         const classes = main ? " main-legend" :
             index === 7 && automaticHold ? " hold-legend" : "";
-        const label = keyLegend(value, classes);
-        if ((main || (pairedLegends && index === 7)) && legendMeasure) {
+        const label = modified ? element("span", "key-legend shortcut-legend", [
+            element("span", "shortcut-modifiers", [...shortcut.modifiers].map((modifier) => {
+                const full = M.keycodeModifiers[modifier].replace(" ", "");
+                return element("span", "shortcut-modifier", [
+                    element("span", "shortcut-full", full),
+                    element("span", "shortcut-short", full.slice(0, 2)),
+                ]);
+            })),
+            keyLegend(caption(shortcut.code), " shortcut-key"),
+        ]) : keyLegend(value, classes);
+        if (!modified && (main || (pairedLegends && index === 7)) && legendMeasure) {
             const width = Math.max(1, ...parts.map((part) => legendMeasure.measureText(part).width)) / 100;
             label.style.setProperty("--legend-fit", 76 / width + "cqi");
         }
@@ -375,7 +388,7 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const onlyInRow = cells.slice(row * 3, row * 3 + 3).filter(Boolean).length === 1;
         label.style.gridColumn = onlyInRow ? "1 / -1" : String(index % 3 + 1);
         label.style.gridRow = String(row + 1);
-        if (main && parts.length > 1 && !pairedLegends) {
+        if (main && (modified || (parts.length > 1 && !pairedLegends))) {
             const hasTop = cells.slice(0, 3).some(Boolean);
             const hasBottom = cells.slice(6, 9).some(Boolean);
             label.style.gridRow = `${hasTop ? 2 : 1} / ${hasBottom ? 3 : 4}`;
@@ -661,7 +674,8 @@ function renderBindingControls(body, item) {
     }, redraw);
     type.onchange = () => {
         const value = binding?.value || binding?.tap || "";
-        const legends = binding?.legends || (type.value === "label" ? [...item.legends] : []);
+        const legends = kind === "label" && type.value !== "label" ? [] :
+            (binding?.legends || (type.value === "label" ? [...item.legends] : []));
         const target = project.layers.find((candidate) => candidate !== layer) || layer;
         const next = {
             none: null, code: {kind: "code", value, legends}, label: {kind: "label", legends},
@@ -678,14 +692,62 @@ function renderBindingControls(body, item) {
     const fields = element("div", "fields", [field(t("Тип назначения"), type)]);
     if (["code", "lt", "mt"].includes(kind)) {
         const property = kind === "code" ? "value" : "tap";
-        const code = input(binding[property], {placeholder: "KC_A, K_A, MO(1), 0x0004…"});
+        const current = M.splitModifiedKeycode(binding[property]);
+        const code = input(current.code, {type: "search", placeholder: "KC_A, K_A, MO(1)…", autocomplete: "off"});
         const updateCode = (value) => {
             code.value = value;
-            edit(() => { binding[property] = value; }, renderBoardAndGestures);
+            const next = M.modifiedKeycode(value, current.modifiers);
+            if (next !== binding[property]) edit(() => { binding[property] = next; }, renderBoardAndGestures);
         };
-        code.onchange = () => updateCode(code.value.trim());
-        fields.append(field(kind === "code" ? t("Кейкод или выражение") : t("Tap · короткое нажатие"), code),
-            button(t("Выбрать кейкод"), () => openKeycodes(updateCode), "soft"));
+        const picker = keycodePicker((value) => {
+            updateCode(value);
+            code.focus();
+            picker.results.hidden = true;
+        }, code);
+        picker.contents.prepend(field(kind === "code" ? t("Кейкод или выражение") : t("Tap · короткое нажатие"), code));
+        picker.results.hidden = true;
+        code.onfocus = code.oninput = () => {
+            picker.filter();
+            picker.results.hidden = false;
+        };
+        code.onkeydown = (event) => {
+            if (event.isComposing) return;
+            const first = picker.results.hidden ? null : picker.results.querySelector("button");
+            if (event.key === "Enter") {
+                event.preventDefault();
+                if (first && code.value.trim()) first.click();
+                else updateCode(code.value.trim());
+                picker.results.hidden = true;
+            } else if (event.key === "ArrowDown" && first) {
+                event.preventDefault();
+                first.focus();
+            }
+        };
+        picker.contents.onkeydown = (event) => {
+            if (event.key !== "Escape" || picker.results.hidden) return;
+            event.stopPropagation();
+            code.value = M.splitModifiedKeycode(binding[property]).code;
+            code.focus();
+            picker.results.hidden = true;
+        };
+        picker.contents.onfocusout = (event) => {
+            if (picker.contents.contains(event.relatedTarget)) return;
+            picker.results.hidden = true;
+            updateCode(code.value.trim());
+        };
+        fields.append(picker.contents);
+        const checks = Object.entries(M.keycodeModifiers).map(([modifier, label]) => {
+            const control = input("", {type: "checkbox", checked: current.modifiers.has(modifier)});
+            control.onchange = () => {
+                if (control.checked) current.modifiers.add(modifier);
+                else current.modifiers.delete(modifier);
+                updateCode(code.value.trim());
+            };
+            return element("label", "check-row", [control, label]);
+        });
+        const modifierMenu = details(t("Модификаторы"), [element("div", "fields fields-2", checks)]);
+        modifierMenu.open = current.modifiers.size > 0;
+        fields.append(modifierMenu);
     }
     if (kind === "mt") {
         const modifier = select(Object.entries(M.modifierNames), binding.modifier);
@@ -1057,9 +1119,9 @@ function pickerOptions() {
     return [...options.values()];
 }
 
-function keycodePicker(action) {
-    const search = input("", {type: "search", placeholder: t("Кейкод, название или символ"), className: "choice-search"});
-    search.setAttribute("aria-label", t("Поиск кейкодов"));
+function keycodePicker(action, fieldInput) {
+    const search = fieldInput || input("", {type: "search", placeholder: t("Кейкод, название или символ"), className: "choice-search"});
+    if (!fieldInput) search.setAttribute("aria-label", t("Поиск кейкодов"));
     const results = element("div", "code-results");
     const options = pickerOptions();
     function filter() {
@@ -1078,17 +1140,8 @@ function keycodePicker(action) {
         event.preventDefault();
         results.querySelector("button")?.click();
     };
-    filter();
-    return {contents: element("div", "", [search, results]), search};
-}
-
-function openKeycodes(action) {
-    const picker = keycodePicker((value) => {
-        action(value);
-        dialog.close();
-    });
-    openDialog(t("Выбрать кейкод"), picker.contents);
-    picker.search.focus();
+    if (!fieldInput) filter();
+    return {contents: element("div", "", fieldInput ? [results] : [search, results]), search, results, filter};
 }
 
 function openGesture(gestureId) {
