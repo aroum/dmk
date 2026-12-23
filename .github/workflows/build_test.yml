@@ -230,19 +230,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> $env:GITHUB_PATH
 
-      - name: Install Arm GNU Toolchain 15.3.Rel2
+      - name: Install Arm GNU Toolchain 15.2.Rel1
         shell: pwsh
         run: |
-          $version = '15.3.rel2'
+          $version = '15.2.rel1'
           $toolchain = "arm-gnu-toolchain-${version}-mingw-w64-x86_64-arm-none-eabi"
           $archive = Join-Path $env:RUNNER_TEMP "$toolchain.zip"
-          $url = "https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/$version/$toolchain.zip"
+          $url = "https://armkeil.blob.core.windows.net/developer/files/downloads/gnu/$version/binrel/$toolchain.zip"
           curl.exe --fail --location --retry 3 $url --output $archive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP
+          $sha256 = '7936cac895611023ffb22a64b8e426098c7104cb689778c1894572ca840b9ece'
+          if ((Get-FileHash -Algorithm SHA256 -Path $archive).Hash -ne $sha256) {
+            throw 'Arm GNU Toolchain archive checksum mismatch'
+          }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Join-Path $env:RUNNER_TEMP "$toolchain/bin"
-          if ((& (Join-Path $bin 'arm-none-eabi-gcc.exe') -dumpfullversion) -ne '15.3.1') {
-            throw 'Expected Arm GCC 15.3.1'
+          if ((& (Join-Path $bin 'arm-none-eabi-gcc.exe') -dumpfullversion) -ne '15.2.1') {
+            throw 'Expected Arm GCC 15.2.1'
           }
           $bin >> $env:GITHUB_PATH
 
