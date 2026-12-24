@@ -9,7 +9,8 @@ body:
       label: Affected areas
       description: Select all that apply. Area labels will be assigned automatically when the labeling workflow is enabled.
       options:
-        - label: HHKB
+        - label: HHKB Pro
+        - label: HHKB Studio
         - label: Other keyboard
         - label: DMK core
         - label: Docs

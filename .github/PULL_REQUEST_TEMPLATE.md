@@ -13,10 +13,14 @@ Describe what this PR changes and why it is needed.
 
 Select all that apply:
 
-- [ ] HHKB
+- [ ] HHKB Pro
+- [ ] HHKB Studio
 - [ ] Other keyboard
 - [ ] DMK core
 - [ ] Docs
+
+> [!NOTE]
+> If this PR modifies **DMK core**, please keep the **KISS** principle in mind: any new functionality that can be implemented as a module should be implemented as a module rather than added to the core.
 
 ## Type of change
 
