@@ -3,6 +3,9 @@
  * Physical ranges are candidates from the PFU EEPROM map, not an assertion that
  * every factory revision leaves them free. Unknown contents block enrollment. */
 #include "hhkb_compact_storage.h"
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+#include "hhkb_key_overrides.h"
+#endif
 #include "hhkb_storage_codec.h"
 #include "settings_storage_guard.h"
 #ifndef HHKB_STORAGE_LOCK
@@ -196,12 +199,29 @@ void hhkb_compact_save_cal(const hhkb_eeprom_cal_t *cal) {
 void vial_keyboard_storage_changed(void) {
     if(c_packing) { c_packing=false; c_pending=true; }
 }
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+void hhkb_compact_override_changed(void) {
+    // VIA debounces saves. Do not report a previous snapshot as the new rule's save.
+    if (c_target >= 0)
+        c_pending = true;
+    if (!c_blocked)
+        c_status = "Pending";
+}
+#endif
 void vial_keyboard_keymap_load(void) {
     c_init();
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    memset(hhkb_key_overrides, 0, sizeof(hhkb_key_overrides));
+#endif
     if(c_active>=0) {
         c_decode_range(0,sizeof(dynamic_keymap),dynamic_keymap);
         c_decode_range(sizeof(dynamic_keymap),sizeof(vial_storage.data.combos),vial_storage.data.combos);
         c_decode_range(sizeof(dynamic_keymap)+sizeof(vial_storage.data.combos),sizeof(vial_storage.data.macro_buffer),vial_storage.data.macro_buffer);
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+        // Older slots have zero padding. The original compressed stream and its length stay intact.
+        if (c_image[2] <= C_CAPACITY - sizeof(hhkb_key_overrides))
+            memcpy(hhkb_key_overrides, (uint8_t *)&c_image[5] + c_image[2], sizeof(hhkb_key_overrides));
+#endif
     }
     c_keymap_ready=true; if(c_active<0) c_pending=true;
 }
@@ -255,6 +275,18 @@ static bool c_build(void) {
         HHKB_EEPROM_LOG("save failed: full (%u B raw)", (unsigned)C_RAW_BYTES);
         return false;
     }
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    if (size <= C_CAPACITY - sizeof(hhkb_key_overrides)) {
+        memcpy((uint8_t *)&c_image[5] + size, hhkb_key_overrides, sizeof(hhkb_key_overrides));
+    } else {
+        // Disabled rules can retain selections in RAM. Only enabled rules require storage.
+        for (unsigned i = 0; i < HHKB_KEY_OVERRIDE_COUNT; ++i)
+            if (hhkb_key_overrides[i].modifiers) {
+                c_status = "Full: not saved";
+                return false;
+            }
+    }
+#endif
     if(c_active>=0 && *c_word((unsigned)c_active,2)==size) {
         bool equal=true;
         for(unsigned i=5;i<C_SLOT_BYTES/4;++i) if(c_image[i]!=*c_word((unsigned)c_active,i)) { equal=false; break; }
@@ -277,6 +309,9 @@ bool hhkb_compact_reset(void) {
     }
     if(!write_word(c_phys(0x1708),C_RESET)) { HHKB_EEPROM_LOG("reset failed: marker"); return false; }
     if(!write_word(c_word(0,4),0) || !write_word(c_word(1,4),0)) { HHKB_EEPROM_LOG("reset failed: slot clear"); return false; }
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    memset(hhkb_key_overrides, 0, sizeof(hhkb_key_overrides));
+#endif
     c_active=c_target=-1; c_pending=c_packing=false; c_status="Defaults (compressed)";
     HHKB_EEPROM_LOG("reset to defaults");
     return true; /* tombstone remains until the first default snapshot commits */

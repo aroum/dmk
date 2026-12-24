@@ -11,14 +11,15 @@ class CompactStorageTest(unittest.TestCase):
         for jis in (False, True):
             with self.subTest(jis=jis), tempfile.TemporaryDirectory() as temp:
                 exe = str(Path(temp) / 'storage')
-                command = ['clang', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                command = ['clang', '-std=c11', '-DHHKB_KEY_OVERRIDES=1', '-O2', '-Wall', '-Wextra', '-Werror',
                            '-Wno-unused-function', '-Wno-unused-variable',
                            '-fsanitize=address,undefined', '-fno-omit-frame-pointer']
                 if jis:
                     command += ['-DHHKB_JIS']
                 for include in ['tests/hhkb_classic/mocks', 'keyboards/hhkb_pro',
                                 'keyboards/hhkb_pro/modules/stm32', 'keyboards/hhkb_pro/modules/ec',
-                                'keyboards/hhkb_pro/modules/via_settings', 'dmk_core/features', 'dmk_core/include']:
+                                'keyboards/hhkb_pro/modules/via_settings', 'keyboards/hhkb_pro/modules/key_overrides',
+                                'dmk_core/features', 'dmk_core/include']:
                     command += ['-I', str(ROOT / include)]
                 subprocess.run(command + [str(ROOT/'tests/hhkb_classic/test_compact_storage.c'), '-o', exe], check=True)
                 subprocess.run([exe], check=True)

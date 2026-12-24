@@ -499,7 +499,31 @@
   .control-nav { padding: 12px; }
   .control-nav h3 { font-size: 13px; color: var(--muted); margin: 9px 0 4px; }
   .control-nav button { display: block; width: 100%; text-align: left; margin: 3px 0; }
-  .control-page { padding: 12px; }
+  .control-page { padding: 12px; min-width: 0; }
+  .override-table { container-type: inline-size; }
+  .override-row {
+    display: grid; align-items: center; gap: 8px; padding: 10px 0;
+    grid-template-columns: 34px 66px minmax(90px, 1.1fr) minmax(70px, 1fr) 20px minmax(105px, 1.2fr);
+    border-bottom: 1px solid var(--border);
+  }
+  .override-row select { width: 100%; min-width: 0; padding: 8px 5px; }
+  .override-row .ctrl-input { min-width: 0; }
+  .override-row > span { color: var(--muted); text-align: center; }
+  .override-row .arrow { color: var(--accent); font-size: 18px; }
+  .override-headers { font-size: 12px; color: var(--muted); padding: 5px 0 8px; }
+  .override-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+  .override-footer output { flex: 1; color: var(--muted); }
+  .override-footer .primary { color: var(--accent-text); background: var(--accent); }
+  .override-row .field-name { display: none; }
+  @container (max-width: 480px) {
+    .override-row { grid-template-columns: 26px minmax(0, 1fr) 18px minmax(0, 1.3fr); }
+    .override-headers { display: none; }
+    .override-row .ctrl-input { display: block; }
+    .override-row .field-name { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .override-row .field-1, .override-row .field-2 { grid-column: 2; }
+    .override-row .field-0 { grid-column: 3 / 5; }
+    .override-row .arrow { align-self: end; padding-bottom: 7px; }
+  }
   #holdTap { margin: 12px 0; }
   #holdTap select { max-width: 240px; }
   @media(max-width: 620px) { .control-layout { grid-template-columns: 1fr; } }
@@ -1307,6 +1331,18 @@ const diaRu = {
   "DMK pages": "Страницы DMK",
   "GitHub Repository": "Репозиторий GitHub",
   "Settings": "Настройки",
+  "Add rule": "Добавить правило",
+  "Rule": "Правило",
+  "Modifiers": "Модификаторы",
+  "Input": "Ввод",
+  "Output": "Вывод",
+  "Enabled": "Включено",
+  "Saving…": "Сохранение…",
+  "Could not read all rules. Reconnect the keyboard.": "Не удалось прочитать все правила. Подключите клавиатуру заново.",
+  "The keyboard did not retain the rule.": "Клавиатура не сохранила правило.",
+  "The rule was not saved. Changes will be lost after restart.": "Правило не сохранено. После перезапуска изменения будут потеряны.",
+  "Could not confirm that the rule was saved.": "Не удалось подтвердить сохранение правила.",
+  "Choose input and output keys": "Выберите клавиши ввода и вывода",
   "Theme": "Тема",
   "Custom themes": "Пользовательские темы",
   "Import theme": "Импорт темы",
@@ -1992,6 +2028,7 @@ async function refreshAllControls(strict = false) {
   state.labels.clear();
   for (const item of controls(true)) {
     assertCurrentKeyboard(keyboard);
+    if (item.id.startsWith("id_hhkb_override_")) state.values.delete(item.id);
     try { await readControl(item, keyboard); } catch (error) { if (strict && !item.text) throw error; }
   }
 }
@@ -2032,6 +2069,19 @@ function isControlVisible(control) {
   const meta = item && state.ctrlMeta.get(item.id);
   return (item || control.type === "label") && (!meta || hasCaps(meta.req)) && evalShowIf(control.showIf);
 }
+// Older HHKB definitions had a submenu per rule. Only group the known VIA bindings.
+function overrideRules(items) {
+  if (!items?.length || items.length % 4 || items.length > 176) return null;
+  if (!items.every((control, index) => {
+    const id = 80 + index;
+    const item = binding(control);
+    return control.type === "dropdown" && Array.isArray(control.options) && item && !item.wide &&
+      item.id === `id_hhkb_override_${id}` && item.address.length === 2 &&
+      item.address[0] === 0 && item.address[1] === id;
+  })) return null;
+  return Array.from({length: items.length / 4}, (_, i) => items.slice(i * 4, i * 4 + 4));
+}
+
 function controlPages() {
   const pages = { settings: [], lighting: [] };
   const builtInLighting = new Set([BUILTIN_MENUS.qmk_backlight, BUILTIN_MENUS.qmk_rgblight, BUILTIN_MENUS.qmk_rgb_matrix]);
@@ -2040,6 +2090,11 @@ function controlPages() {
     if (!hasCaps(req)) continue;
     const kind = tab === "lighting" || (!tab && (builtInLighting.has(top) || top.label === "RGB Global")) ? "lighting" : "settings";
     if (!evalShowIf(top.showIf)) continue;
+    const legacy = top.label === "Key Overrides" && top.content?.flatMap(sub => sub.content || []);
+    if (legacy && overrideRules(legacy)) {
+      pages[kind].push({top, sub: {label: "Rules", content: legacy}});
+      continue;
+    }
     for (const sub of top.content || []) {
       if (evalShowIf(sub.showIf) && sub.content?.some(isControlVisible)) {
         pages[kind].push({top, sub});
@@ -2277,6 +2332,167 @@ function buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal) {
   return box;
 }
 
+// VIA acknowledges the RAM update before the HHKB commits its EEPROM snapshot.
+async function waitForOverrideStorage(keyboard, timeout = 10000) {
+  const deadline = Date.now() + timeout;
+  const storage = {id: "id_hhkb_storage_status", address: [0, 12], text: true};
+  do {
+    assertCurrentKeyboard(keyboard);
+    await readControl(storage, keyboard);
+    const status = state.labels.get(storage.id);
+    if (status === "Saved (compressed)") return;
+    if (status.endsWith("not saved")) {
+      throw Error(diaText("The rule was not saved. Changes will be lost after restart.") + " " + status);
+    }
+    if (!["Pending", "Saving", "Write failed: retrying"].includes(status)) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  } while (Date.now() < deadline);
+  throw Error(diaText("Could not confirm that the rule was saved."));
+}
+
+let overrideSave = null;
+function renderOverrideTable(grid, rules) {
+  const card = document.createElement("div");
+  card.className = "card override-table";
+  const title = document.createElement("h2");
+  title.textContent = "Key Overrides";
+  const header = document.createElement("div");
+  header.className = "override-row override-headers";
+  for (const label of ["Rule", "Layer", "Modifiers", "Input", "", "Output"]) {
+    const cell = document.createElement("div");
+    cell.textContent = diaText(label);
+    header.append(cell);
+  }
+  const footer = document.createElement("div");
+  footer.className = "override-footer";
+  const status = document.createElement("output");
+  const add = document.createElement("button");
+  add.className = "primary";
+  const cancel = document.createElement("button");
+  cancel.textContent = diaText("Cancel");
+  footer.append(status, cancel, add);
+  grid.append(card);
+
+  const keyboard = state.keyboard;
+  const definition = state.def;
+  const labels = ["Modifiers", "Layer", "Input", "Output"];
+  const values = fields => fields.map(c => state.values.get(c.content[0]) ?? 0);
+  const enabled = fields => values(fields)[0] !== 0;
+  const complete = ([mods, , input, output]) => Boolean(mods && input && output);
+  const busy = () => overrideSave?.keyboard === keyboard && overrideSave?.definition === definition;
+  let draft = null;
+
+  const save = async (fields, changes) => {
+    if (busy() || definition !== state.def || keyboard !== state.keyboard) return;
+    const operation = {keyboard, definition};
+    overrideSave = operation;
+    draw();
+    let error;
+    try {
+      for (const [i, value] of changes) {
+        assertCurrentKeyboard(keyboard);
+        if (definition !== state.def) return;
+        await writeControl(binding(fields[i]), value, keyboard);
+      }
+      if (keyboard) {
+        await keyboard.via(VIA_CMD.SAVE_CUSTOM, [0]);
+        await waitForOverrideStorage(keyboard);
+        for (const [i, value] of changes) {
+          const item = binding(fields[i]);
+          state.values.delete(item.id);
+          await readControl(item, keyboard);
+          if (state.values.get(item.id) !== value) throw Error(diaText("The keyboard did not retain the rule."));
+        }
+      }
+      draft = null;
+    } catch (err) {
+      // Once the keyboard has accepted the rule, show its current RAM values.
+      if (draft?.fields === fields && enabled(fields)) draft = null;
+      error = err;
+      logConsole(`[ERR] ${err.message}`);
+    } finally {
+      if (overrideSave === operation) overrideSave = null;
+      if (keyboard === state.keyboard && definition === state.def) {
+        if ($("settingsGrid").contains(card)) draw();
+        else renderSettings();
+        if (error) alert(error.message);
+      }
+    }
+  };
+
+  const draw = () => {
+    card.replaceChildren(title, header);
+    if (keyboard && rules.some(fields => fields.some(c => !state.values.has(c.content[0])))) {
+      status.textContent = diaText("Could not read all rules. Reconnect the keyboard.");
+      card.replaceChildren(title, status);
+      return;
+    }
+    const count = rules.filter(fields => complete(values(fields))).length;
+    const available = rules.find(fields => !enabled(fields));
+    status.textContent = `${diaText("Enabled")} · ${count} / ${rules.length}`;
+    add.disabled = !available || busy();
+    cancel.hidden = !draft;
+    cancel.disabled = busy();
+    add.textContent = draft ? diaText("Save") : "+ " + diaText("Add rule");
+    add.onclick = () => {
+      if (add.disabled || busy()) return;
+      if (!draft) {
+        draft = {fields: available, values: [1, 0, 0, 0]};
+        draw();
+        return;
+      }
+      const changes = [1, 2, 3, 0].map(i => [i, draft.values[i]]);
+      return save(draft.fields, changes);
+    };
+    cancel.onclick = () => { draft = null; draw(); };
+    for (const [index, fields] of rules.entries()) {
+      const editing = draft?.fields === fields;
+      if (!enabled(fields) && !editing) continue;
+      const row = document.createElement("div");
+      row.className = "override-row";
+      const priority = document.createElement("span");
+      priority.textContent = index + 1;
+      row.append(priority);
+      const current = editing ? draft.values : values(fields);
+      const updateDraft = () => {
+        add.disabled = busy() || !complete(current);
+        status.textContent = !complete(current) ? diaText("Choose input and output keys") : "";
+      };
+      for (const i of [1, 0, 2, 3]) {
+        if (i === 3) {
+          const arrow = document.createElement("span");
+          arrow.className = "arrow";
+          arrow.textContent = "→";
+          row.append(arrow);
+        }
+        const source = fields[i];
+        const item = binding(source);
+        const c = !editing && i >= 2 && current[i]
+          ? {...source, options: source.options.filter(([, value]) => value !== 0)} : source;
+        const send = value => {
+          if (busy() || (draft && !editing)) return;
+          if (!editing) return save(fields, [[i, value]]);
+          current[i] = value;
+          updateDraft();
+        };
+        const box = buildControlWidget(c, item, item.id, null, rangeMeta(c, item.id), current[i], send);
+        box.children[0].disabled = busy() || Boolean(draft && !editing);
+        box.classList.add("field-" + i);
+        const label = document.createElement("span");
+        label.className = "field-name";
+        label.textContent = diaText(labels[i]);
+        box.prepend(label);
+        row.append(box);
+      }
+      card.append(row);
+      if (editing) updateDraft();
+    }
+    if (busy()) status.textContent = diaText("Saving…");
+    card.append(footer);
+  };
+  draw();
+}
+
 function renderSettings() {
   for (const id of ["settingsGrid", "lightingGrid"]) $(id).replaceChildren();
   const addSection = (grid, title, items) => {
@@ -2400,7 +2616,9 @@ function renderSettings() {
       };
       menuGroup.append(button);
       if (key === active) {
-        addSection(content, sub.label, sub.content);
+        const rules = overrideRules(sub.content);
+        if (rules) renderOverrideTable(content, rules);
+        else addSection(content, sub.label, sub.content);
         if (!content.children.length) content.textContent = "No controls available for the current settings.";
       }
     }

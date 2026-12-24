@@ -17,6 +17,9 @@
 #else
 #define VIA_FIRMWARE_VERSION 2U
 #endif
+#if defined(HHKB_KEY_OVERRIDES) && HHKB_KEY_OVERRIDES
+#define HHKB_KEY_OVERRIDE_COUNT 16
+#endif
 #define DYNAMIC_KEYMAP_MAX_LAYERS 4
 
 /*
