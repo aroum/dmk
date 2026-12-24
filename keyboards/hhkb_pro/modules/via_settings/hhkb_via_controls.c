@@ -1,6 +1,7 @@
 #include "analog_snapshot.h"
 #include "classic_matrix.h"
 #include "socd.h"
+#include "deep_repeat.h"
 #include "sof_lock.h"
 #ifdef HHKB_COMPACT_STORAGE
 #include "hhkb_compact_storage.h"
@@ -54,6 +55,9 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
     bool is_get = (op == 0x08);
     uint8_t id = request[2];
     uint8_t val = request[3];
+
+    if (id >= HHKB_REPEAT_VIA_FIRST && id <= HHKB_REPEAT_VIA_LAST)
+        return hhkb_repeat_via(op, id, val, &response[3]);
 
     if (id >= SOCD_VIA_FIRST)
         return socd_via(op, id, val, &response[3]);

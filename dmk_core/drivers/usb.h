@@ -21,6 +21,9 @@ void usb_init(void);
  * @param pressed True on press, false on release
  */
 void usb_process_key(uint16_t keycode, bool pressed);
+#ifdef HHKB_DEEP_REPEAT
+void usb_repeat_keys(const uint8_t *keys, unsigned count);
+#endif
 
 #ifdef MATRIX_REPORT_BATCH
 void usb_process_batched_key(uint16_t keycode, bool pressed);

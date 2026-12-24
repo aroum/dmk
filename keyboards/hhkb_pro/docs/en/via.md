@@ -67,6 +67,19 @@ The custom menu in `via.json` contains 9 subsections:
 - **Ignore modifier in reports:** strips the chosen modifier (`None`, `Alt`, `Ctrl`, `GUI`) from reports when Escape/tilde triggers.
 - **Always Escape with Alt / Ctrl / GUI / Shift:** forces Escape instead of `` ` `` / `~` when the selected modifier is held.
 
+#### Deep Press Repeat
+
+In **HHKB Settings → Behavior → Deep Press Repeat**, enable the feature and select the key groups that should repeat faster when pressed deeply. On a normal press, the key registers immediately and the OS handles hold-to-repeat. The keyboard starts repeating at the configured rate after the key has stayed in the deep zone for 250 ms. A shorter deep tap sends only the original press. Leaving the deep zone resets the delay. Lifting the key three percentage points below the threshold returns it to normal hold behavior. Releasing the key stops the repeat.
+
+- **Enable deep press repeat** turns the feature on or off. It is off by default.
+- **Arrow keys**, **Page Up / Page Down**, and **Delete / Backspace** turn each group on or off independently.
+- **Deep press threshold (%)** is a slider from 50% to 100%, in 1% steps. The default is 85%. At 100%, repeat starts at the calibrated bottom of the key's travel.
+- **Deep press repeat rate (Hz)** is a slider from 5 to 60 repeats per second, in steps of one. The default is 40. On Hybrid models, the rate delivered over Bluetooth also depends on the connection.
+
+DIA also provides a number field next to each slider. The settings apply to the keycode selected when the key was pressed, including keys on Fn layers. Held modifiers stay active during the repeat. VIA and DIA save the settings to the keyboard.
+
+The firmware sets the delay before the first repeat. To change it, set `FIRST_REPEAT_DELAY_MS` to the desired number of milliseconds in [`modules/ec/deep_repeat.c`](../../modules/ec/deep_repeat.c), then rebuild and flash the firmware.
+
 ### 3. Calibration
 
 Capacitance rise in Topre electro-capacitive switches can be non-linear. To accurately convert ADC readings into physical millimeters, DMK uses **5-point piecewise cubic monotonic PCHIP interpolation** with adjustable smoothing:

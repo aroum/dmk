@@ -210,6 +210,80 @@
               ]
             },
             {
+              "label": "Deep Press Repeat",
+              "type": "label",
+              "content": [
+                "Repeat faster while holding a key past the depth threshold."
+              ]
+            },
+            {
+              "label": "Enable deep press repeat",
+              "type": "toggle",
+              "content": [
+                "id_hhkb_deep_repeat_enabled",
+                0,
+                73
+              ]
+            },
+            {
+              "label": "Arrow keys",
+              "type": "toggle",
+              "content": [
+                "id_hhkb_deep_repeat_arrows",
+                0,
+                74
+              ],
+              "showIf": "{id_hhkb_deep_repeat_enabled} == 1"
+            },
+            {
+              "label": "Page Up / Page Down",
+              "type": "toggle",
+              "content": [
+                "id_hhkb_deep_repeat_pages",
+                0,
+                75
+              ],
+              "showIf": "{id_hhkb_deep_repeat_enabled} == 1"
+            },
+            {
+              "label": "Delete / Backspace",
+              "type": "toggle",
+              "content": [
+                "id_hhkb_deep_repeat_editing",
+                0,
+                76
+              ],
+              "showIf": "{id_hhkb_deep_repeat_enabled} == 1"
+            },
+            {
+              "label": "Deep press threshold (%)",
+              "type": "range",
+              "content": [
+                "id_hhkb_deep_repeat_threshold",
+                0,
+                77
+              ],
+              "options": [
+                50,
+                100
+              ],
+              "showIf": "{id_hhkb_deep_repeat_enabled} == 1"
+            },
+            {
+              "label": "Deep press repeat rate (Hz)",
+              "type": "range",
+              "content": [
+                "id_hhkb_deep_repeat_rate",
+                0,
+                78
+              ],
+              "options": [
+                5,
+                60
+              ],
+              "showIf": "{id_hhkb_deep_repeat_enabled} == 1"
+            },
+            {
               "label": "Grave Escape",
               "type": "label",
               "content": [

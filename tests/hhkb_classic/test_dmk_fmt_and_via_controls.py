@@ -75,6 +75,15 @@ void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
 #define EC_CURVE_ENABLE  30
 #define EC_CURVE_STATUS  37
 #define DMK_FW_VERSION   "26.11.25-test"
+#define HHKB_REPEAT_VIA_FIRST 73
+#define HHKB_REPEAT_VIA_LAST 78
+
+bool hhkb_repeat_via(uint8_t op, uint8_t id, uint8_t value, uint8_t *reply) {
+    if (op != 8 || value != 0)
+        return false;
+    *reply = id;
+    return true;
+}
 
 bool analog_snapshot_via(const uint8_t *request, uint8_t *response) {
     (void)request; (void)response; return false;
@@ -156,7 +165,9 @@ int main(void) {
         assert(call(0x07, 68 + i, socd_values[i], resp));
         assert(call(0x08, 68 + i, 0, resp) && resp[3] == socd_values[i]);
     }
-    assert(!call(0x07, 72, 32, resp) && !call(0x08, 73, 0, resp));
+    assert(!call(0x07, 72, 32, resp) && !call(0x08, 79, 0, resp));
+    for (uint8_t id = 73; id <= 78; ++id)
+        assert(call(0x08, id, 0, resp) && resp[3] == id);
     assert(call(0x09, 0, 0, resp) && s_dirty == 2);
     // Debug flags 19, 23, 24, 25, 62
     const uint8_t dbg_ids[] = {19, 23, 24, 25, 62};

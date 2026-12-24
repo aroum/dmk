@@ -37,6 +37,10 @@ bool USB_HID_Init(void);
  * @retval true on success, false otherwise.
  */
 bool USB_HID_SendReport(const USB_HID_KeyboardReport_TypeDef *report);
+#ifdef HHKB_DEEP_REPEAT
+void USB_HID_SendRepeat(const USB_HID_KeyboardReport_TypeDef *released,
+                        const USB_HID_KeyboardReport_TypeDef *pressed);
+#endif
 
 /**
  * @brief  Sends a consumer report to the host.

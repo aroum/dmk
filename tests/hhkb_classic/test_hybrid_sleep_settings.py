@@ -46,6 +46,9 @@ static bool s_calibration_mode;
 static uint8_t s_debug_flags;
 static uint8_t s_gesc_overrides,s_gesc_ignore;
 volatile uint16_t socd_config;
+static uint16_t repeat_config;
+uint16_t hhkb_repeat_save(void){return repeat_config;}
+void hhkb_repeat_load(uint16_t value){repeat_config=value;}
 uint8_t ec_curve_settings[EC_CURVE_FIELDS];
 static unsigned dirty;
 static bool s_settings_dirty;
@@ -96,6 +99,8 @@ int main(void){
    unsigned saved_ignore=(hz+led+enabled)&3;s_gesc_ignore=saved_ignore;
    uint16_t saved_socd = ((hz + led) << 5) | (led << 1) | enabled;
    socd_config=saved_socd;
+   repeat_config=0xB1CD;
+   s_rt_cfg.act_pm=775;s_rt_cfg.press_pm=35;s_rt_cfg.reset_pm=125;
    s_classic_release_pm=1125;s_rt_cfg.release_pm=975;
    assert(hhkb_settings_storage_writable());
    flash.PECR=0;hhkb_calibration_save_to_eeprom();assert(snapshot_depth==0);
@@ -103,8 +108,9 @@ int main(void){
    s_bt_sleep_hz=1;s_bt_matrix_wake=false;s_bt_sleep_minutes=0;
    s_bt_deep_index=0;s_bt_short_action=0;s_bt_long_action=0;s_bt_last_slot=0;
    s_led_mode[0]=0;s_led_mode[1]=0;
-   s_gesc_overrides=0;s_gesc_ignore=0;socd_config=0;
+   s_gesc_overrides=0;s_gesc_ignore=0;socd_config=0;repeat_config=0;
    hhkb_calibration_load();
+   assert(repeat_config==0xB1CD && s_rt_cfg.act_pm==775 && s_rt_cfg.press_pm==35 && s_rt_cfg.reset_pm==125);
    assert(socd_config==saved_socd && s_classic_release_pm==1125 && s_rt_cfg.release_pm==975);
    assert(s_gesc_ignore==saved_ignore);
    assert(s_gesc_overrides==saved_overrides && s_debug_flags==16 && s_rt_cfg.bottom_dz==hz);
@@ -129,12 +135,14 @@ int main(void){
  cal->debug_flags&=~0x40;cal->rt.bottom_dz=255;
  cal->crc16=compute_crc16((const uint8_t *)&cal->baseline,sizeof(*cal)-offsetof(hhkb_eeprom_cal_t,baseline));
  hhkb_calibration_load();assert(s_rt_cfg.bottom_dz==5);
- // Old record: no rate or SOCD settings stored. Recalculate its real CRC before loading.
+ // Old record: no rate, repeat or SOCD settings stored. Recalculate its real CRC before loading.
  cal->classic_release_pm=1125;cal->rt.release_pm=975;
+ cal->rt.act_pm=775;cal->rt.press_pm=35;cal->rt.reset_pm=125;
  cal->led_mode[0]&=15;cal->led_mode[1]&=15;cal->scan_rate&=0x87;
  cal->crc16=compute_crc16((const uint8_t *)&cal->baseline,sizeof(*cal)-offsetof(hhkb_eeprom_cal_t,baseline));
  s_bt_sleep_hz=1;hhkb_calibration_load();assert(hhkb_bt_sleep_hz()==1 && s_led_mode[0]==4 && s_gesc_overrides==0 && !s_gesc_ignore);
  assert(socd_config==0 && s_classic_release_pm==1125 && s_rt_cfg.release_pm==975);
+ assert(repeat_config==0 && s_rt_cfg.act_pm==775 && s_rt_cfg.press_pm==35 && s_rt_cfg.reset_pm==125);
  // Reject ANSI legacy data instead of reading it as a five-row record.
 #ifdef HHKB_JIS
  cal->magic=USER_EEPROM_LEGACY_MAGIC;

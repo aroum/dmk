@@ -30,6 +30,10 @@
 #include "task_internal.h"
 #include "usb.h"
 
+#ifdef HHKB_DEEP_REPEAT
+#include "deep_repeat.h"
+#endif
+
 #ifdef DMK_SOCD
 #include "socd.h"
 #endif
@@ -249,6 +253,9 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
     if ((key & 0xFF000000) == DMK_MK) {
         uint8_t mod_mask = (uint8_t)((key >> 8) & 0xFF);
         uint8_t kc = (uint8_t)(key & 0xFF);
+#ifdef HHKB_DEEP_REPEAT
+        hhkb_repeat_key(row, col, kc, pressed);
+#endif
         usb_process_key_with_modifiers(mod_mask, kc, pressed);
         return;
     }
@@ -287,6 +294,9 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
 
 send_hid:
     // 12. Standard HID Keycode
+#ifdef HHKB_DEEP_REPEAT
+    hhkb_repeat_key(row, col, key, pressed);
+#endif
 #ifdef DMK_SOCD
     if (socd_process_key(key, pressed))
         return;
@@ -359,6 +369,10 @@ void keyboard_check(void) {
     TickType_t r;
 #ifdef DMK_SOCD
     next_deadline = socd_check_timeouts(now);
+#endif
+#ifdef HHKB_DEEP_REPEAT
+    if ((r = hhkb_repeat_tick(now)) < next_deadline)
+        next_deadline = r;
 #endif
     if (hold_tap_has_active() && (r = hold_tap_check_timeouts(now)) < next_deadline)
         next_deadline = r;

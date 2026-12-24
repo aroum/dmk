@@ -1,6 +1,7 @@
 #include "classic_matrix.h"
 #include "analog_snapshot.h"
 #include "ec_curve.h"
+#include "deep_repeat.h"
 #include "ec_settings.h"
 #include "layers.h"
 #include "rapid_trigger.h"
@@ -64,6 +65,8 @@ static inline uint16_t adc_finish_sample(void) {
 }
 
 static hhkb_scan_cache_t s_scan_cache;
+static uint16_t repeat_press, repeat_release;
+static bool repeat_at_bottom;
 // Reused by the single matrix task; no extra stack pressure.
 static uint16_t s_cal_samples[MATRIX_COLS][MATRIX_ROWS];
 typedef struct {
@@ -71,6 +74,27 @@ typedef struct {
     uint8_t col, row;
     bool valid, pressed;
 } scan_pending_t;
+
+// Keep repeat processing out of the SRAM acquisition loop.
+static __attribute__((noinline)) void scan_repeat_depth(const scan_pending_t *pending, const rt_key_t *key,
+                                                        const rt_scan_cfg_t *scan) {
+    uint16_t travel = repeat_press && pending->pressed && pending->raw != UINT16_MAX
+                          ? rt_scan_normalize(key, pending->raw, scan)
+                          : 0;
+    uint8_t depth = 0;
+    if (travel) {
+        bool deep = travel >= repeat_press;
+        if (repeat_at_bottom) {
+            // Fixed-point travel can round down at the calibrated peak.
+            uint16_t peak = s_cal_peak[pending->col][pending->row];
+            if (peak < key->base + RT_MIN_RANGE)
+                peak = key->base + RT_DEFAULT_RANGE;
+            deep = pending->raw >= peak;
+        }
+        depth = deep ? 2 : travel >= repeat_release;
+    }
+    hhkb_repeat_depth[pending->row][pending->col] = depth;
+}
 
 // Normalize once while C57 discharges, with IRQs enabled.
 static inline __attribute__((always_inline)) void scan_prepare_pending(scan_pending_t *pending,
@@ -114,6 +138,8 @@ scan_process_pending(scan_pending_t *pending, const rt_scan_cfg_t *scan, bool ca
         pending->pressed =
             rt_update_scan_cached(key, &s_scan_cache.key[pending->col][pending->row], scan, pending->raw, NULL);
     }
+    if (pending->pressed || (previous & bit))
+        scan_repeat_depth(pending, key, scan);
     if (__builtin_expect(pending->pressed, 0)) {
         if (!(previous & bit)) {
             matrix[pending->row] = previous | bit;
@@ -507,6 +533,14 @@ hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
                 rt_key_reset(hhkb_get_rt_key(col, row));
     }
     uint16_t max_travel = curve ? curve[125] : 1000;
+    uint16_t repeat = hhkb_repeat_config;
+    repeat_press = 0;
+    if (!is_calibrating && (repeat & HHKB_REPEAT_ENABLED)) {
+        unsigned percent = ((repeat >> HHKB_REPEAT_DEPTH_SHIFT) & HHKB_REPEAT_DEPTH_MASK) + HHKB_REPEAT_MIN_DEPTH;
+        repeat_at_bottom = percent == 100;
+        repeat_press = (max_travel * percent + 99) / 100;
+        repeat_release = (max_travel * (percent - HHKB_REPEAT_HYSTERESIS) + 99) / 100;
+    }
     if (scan_cfg.act_pm > max_travel)
         scan_cfg.act_pm = max_travel;
     if (scan_cfg.press_pm > max_travel)

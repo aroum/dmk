@@ -772,6 +772,18 @@ void hhkb_hybrid_report(uint8_t modifiers, const uint8_t keys[6]) {
     taskEXIT_CRITICAL();
 }
 
+void hhkb_hybrid_repeat_report(uint8_t modifiers, const uint8_t released[6], const uint8_t pressed[6]) {
+    taskENTER_CRITICAL();
+    if (powered && !matrix_sleeping && !poweroff_pending && !control_command && active_slot < 4 && queue_count <= 4) {
+        uint8_t packet[8] = {1, modifiers};
+        memcpy(packet + 2, released, 6);
+        enqueue_input(packet);
+        memcpy(packet + 2, pressed, 6);
+        enqueue_input(packet);
+    }
+    taskEXIT_CRITICAL();
+}
+
 bool hhkb_hybrid_consumer_report(uint16_t usage) {
     uint8_t packet[8] = {2};
     bool supported = usage == 0;

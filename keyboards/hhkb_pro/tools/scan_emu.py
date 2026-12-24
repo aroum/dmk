@@ -64,6 +64,13 @@ class ScanEmulator:
         if adc_samples is not None and (not adc_samples or any(not 0<=v<=4095 for v in adc_samples)):
             raise ValueError('invalid ADC sample values')
         segments,self.symbols,self.functions=load_elf(elf_path,bin_path)
+        # GCC can rename private data when splitting a Hybrid LTO link.
+        for name in ('s_rt_cfg', 's_actuation_offset_pct', 's_debug_flags'):
+            if name not in self.symbols:
+                matches = [address for symbol, address in self.symbols.items()
+                           if re.fullmatch(rf'{name}\.lto_priv\.\d+', symbol)]
+                if len(matches) == 1:
+                    self.symbols[name] = matches[0]
         self.function_starts=[f[0] for f in self.functions]
         core_cls=UnicornCore if backend=='unicorn' else ThumbCore
         self.core=core_cls(self._code,self._read,self._write)

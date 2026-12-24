@@ -342,6 +342,35 @@ bool USB_HID_SendReport(const USB_HID_KeyboardReport_TypeDef *report) {
     return usb_enqueue_key_report(&queued);
 }
 
+#ifdef HHKB_DEEP_REPEAT
+void USB_HID_SendRepeat(const USB_HID_KeyboardReport_TypeDef *released,
+                        const USB_HID_KeyboardReport_TypeDef *pressed) {
+#ifdef HHKB_HYBRID
+    if (!hhkb_hybrid_powered())
+        return;
+    if (hhkb_hybrid_output_bluetooth()) {
+        hhkb_hybrid_repeat_report(pressed->Modifier, released->Keycodes, pressed->Keycodes);
+        return;
+    }
+#endif
+    if (!s_keyboard_queue || !tud_mounted() || tud_suspended())
+        return;
+
+    taskENTER_CRITICAL();
+    // Keep room for real key transitions and enqueue both halves or neither.
+    bool queued = !s_resync_pending && uxQueueSpacesAvailable(s_keyboard_queue) >= 4;
+    if (queued) {
+        queued_key_report_t report = {.report_id = 1, .keyboard = *released};
+        xQueueSend(s_keyboard_queue, &report, 0);
+        report.keyboard = *pressed;
+        xQueueSend(s_keyboard_queue, &report, 0);
+    }
+    taskEXIT_CRITICAL();
+    if (queued && s_usb_task_handle)
+        xTaskNotifyGive(s_usb_task_handle);
+}
+#endif
+
 bool USB_HID_SendConsumerReport(uint16_t usage) {
     if (!s_keyboard_queue)
         return false;
