@@ -40,6 +40,24 @@ class HhkbGenerateVialTest(unittest.TestCase):
             self.assertEqual(json.loads(lzma.decompress(compressed)), vial)
         self.assertEqual(VIA.read_bytes(), source_bytes)
 
+    def test_override_definition_preserves_via_and_exposes_sixteen_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "via-overrides.json"
+            subprocess.run([sys.executable, str(GENERATOR), str(VIA), str(output), "--key-overrides"], check=True)
+            via = json.loads(output.read_bytes())
+        menu = via["menus"].pop()
+        self.assertEqual(via, json.loads(VIA.read_bytes()))
+        self.assertEqual(menu["label"], "Key Overrides")
+        controls = [control for group in menu["content"] for control in group["content"]]
+        self.assertEqual([c["content"][1:] for c in controls], [[0, i] for i in range(80, 144)])
+        self.assertEqual([c["label"] for c in controls], ["Modifiers", "Layer", "Input", "Output"] * 16)
+        self.assertEqual(dict(controls[0]["options"])["Ctrl"], 1)
+        self.assertEqual(dict(controls[0]["options"])["Disabled"], 0)
+        self.assertEqual(dict(controls[1]["options"])["2"], 2)
+        self.assertEqual(dict(controls[2]["options"])["B"], 5)
+        self.assertEqual(dict(controls[3]["options"])["Arrow Left"], 80)
+        self.assertEqual(dict(controls[3]["options"])["Backspace"], 42)
+
     def test_geometry_edits_propagate_without_changing_matrix_labels(self):
         via = json.loads(VIA.read_bytes())
         rows = via["layouts"]["keymap"]

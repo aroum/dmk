@@ -147,6 +147,41 @@ test("DIA validates the real HHKB Pro definition and rejects an out-of-matrix ke
     assert.throws(() => run("validateDefinition(definition, false)"), /key must be inside the matrix/);
 });
 
+test("DIA writes and reloads the HHKB override controls", async () => {
+    const { execFileSync } = require("node:child_process");
+    const { mkdtempSync, rmSync } = require("node:fs");
+    const tmp = mkdtempSync(path.join(require("node:os").tmpdir(), "dmk-overrides-"));
+    let via;
+    try {
+        const output = path.join(tmp, "via-overrides.json");
+        execFileSync("python3", [path.join(root, "keyboards/hhkb_pro/tools/generate_vial.py"),
+            path.join(root, "keyboards/hhkb_pro/via.json"), output, "--key-overrides"]);
+        via = JSON.parse(readFileSync(output, "utf8"));
+    } finally {
+        rmSync(tmp, {recursive: true, force: true});
+    }
+    const run = loadDia({definition: via});
+    const result = await run(`(async () => {
+        validateDefinition(definition, false);
+        state.def = {menus: [definition.menus.at(-1)]};
+        const fields = controls();
+        const data = new Uint8Array(144);
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
+            const reply = packet.slice();
+            if (packet[0] === 7) data[packet[2]] = packet[3];
+            if (packet[0] === 8) reply[3] = data[packet[2]];
+            return reply;
+        });
+        const values = Array.from({length: 16}, (_, i) => [1, i % 4, 4 + i, 80]).flat();
+        for (const [i, field] of fields.entries()) await writeControl(field, values[i]);
+        await saveControls();
+        state.values.clear();
+        await refreshAllControls(true);
+        return JSON.stringify(fields.map(field => state.values.get(field.id)));
+    })()`);
+    assert.deepEqual(JSON.parse(result), Array.from({length: 16}, (_, i) => [1, i % 4, 4 + i, 80]).flat());
+});
+
 test("DIA metadata gates analog features and decodes control scale", () => {
     const run = loadDia();
     run(`parseMetaFromDef({

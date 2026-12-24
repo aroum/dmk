@@ -62,6 +62,13 @@ int main(void) {
 #include <stdint.h>
 #include <string.h>
 #include "socd.h"
+#define DMK_KEY_OVERRIDE_COUNT 16
+#define DYNAMIC_KEYMAP_MAX_LAYERS 4
+#include "key_overrides.h"
+#include "keys.h"
+dmk_key_override_t key_overrides[DMK_KEY_OVERRIDE_COUNT];
+static unsigned saves;
+void vial_eeprom_save(void) { ++saves; }
 
 TickType_t g_mock_ticks;
 void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
@@ -156,6 +163,25 @@ static bool call(uint8_t op, uint8_t id, uint8_t val, uint8_t *resp) {
 
 int main(void) {
     uint8_t resp[32] = {0};
+    uint8_t values[sizeof(key_overrides)];
+    for (unsigned i = 0; i < DMK_KEY_OVERRIDE_COUNT; ++i) {
+        values[4 * i] = 1 + i % 15;
+        values[4 * i + 1] = i % 4;
+        values[4 * i + 2] = HID_KEY_A + i;
+        values[4 * i + 3] = HID_KEY_ARROW_LEFT;
+    }
+    for (unsigned i = 0; i < sizeof(values); ++i) {
+        assert(call(0x07, 80 + i, values[i], resp));
+        assert(call(0x08, 80 + i, 0, resp) && resp[3] == values[i]);
+    }
+    assert(saves == 60 && key_overrides[15].output == HID_KEY_ARROW_LEFT);
+    assert(call(0x07, 80, 16, resp) && resp[0] == 0xff);
+    assert(call(0x07, 81, 4, resp) && resp[0] == 0xff);
+    assert(call(0x07, 82, 3, resp) && resp[0] == 0xff);
+    assert(call(0x07, 83, 0xe0, resp) && resp[0] == 0xff);
+    assert(!call(0x07, 144, 1, resp) && saves == 60);
+    assert(!memcmp(values, key_overrides, sizeof(values)));
+    assert(call(0x07, 80, 0, resp) && !key_overrides[0].modifiers && saves == 61);
     // Save command (0x09)
     assert(call(0x09, 0, 0, resp) && s_dirty == 1);
     // SOCD controls use channel 0 and the existing settings save command.

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 
@@ -23,21 +24,57 @@ def make_vial_definition(via, include_controls=False):
     return definition
 
 
+def add_key_overrides(via):
+    # Use the firmware's HID names for both selectors. VIA and DIA exchange one byte per field.
+    keys = Path(__file__).resolve().parents[3] / "dmk_core/include/keys.h"
+    usages = [["None", 0]]
+    for name, code in re.findall(r"^#define HID_KEY_(\w+) (0x[0-9A-Fa-f]+)", keys.read_text(), re.M):
+        value = int(code, 16)
+        if 4 <= value <= 0xA4:
+            label = name.replace("_", " ")
+            usages.append([label if len(label) == 1 else label.title(), value])
+
+    modifiers = [["Disabled", 0]]
+    names = ("Ctrl", "Shift", "Alt", "GUI")
+    for mask in range(1, 16):
+        modifiers.append(["+".join(name for bit, name in enumerate(names) if mask & (1 << bit)), mask])
+    layers = [[str(layer), layer] for layer in range(4)]
+    fields = [("Modifiers", modifiers), ("Layer", layers), ("Input", usages), ("Output", usages)]
+    config = Path(__file__).resolve().parents[1] / "config.h"
+    count = int(re.search(r"^#define DMK_KEY_OVERRIDE_COUNT (\d+)", config.read_text(), re.M).group(1))
+    if not 1 <= count <= 44:
+        raise ValueError("Key overrides must fit VIA IDs 80 through 255")
+    groups = []
+    for rule in range(count):
+        controls = []
+        for index, (label, options) in enumerate(fields):
+            address = 80 + 4 * rule + index
+            controls.append({"label": label, "type": "dropdown", "options": options,
+                             "content": [f"id_hhkb_override_{address}", 0, address]})
+        groups.append({"label": f"Rule {rule + 1}", "content": controls})
+    via["menus"].append({"label": "Key Overrides", "content": groups})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_file", type=Path, help="Curated HHKB via.json")
     parser.add_argument("output_file", type=Path, help="Compact vial.json to generate")
     parser.add_argument("--include-controls", action="store_true",
                         help="Keep VIA menus and custom keycodes for DIA")
+    parser.add_argument("--key-overrides", action="store_true",
+                        help="Generate the full VIA/DIA definition for HHKB_KEY_OVERRIDES")
     args = parser.parse_args()
     if args.input_file.resolve() == args.output_file.resolve():
         parser.error("Input and output must differ; preserve the full VIA definition")
 
     via = json.loads(args.input_file.read_text(encoding="utf-8"))
-    vial = make_vial_definition(via, include_controls=args.include_controls)
+    if args.key_overrides:
+        add_key_overrides(via)
+    else:
+        via = make_vial_definition(via, include_controls=args.include_controls)
     args.output_file.parent.mkdir(parents=True, exist_ok=True)
     args.output_file.write_text(
-        json.dumps(vial, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(via, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
 

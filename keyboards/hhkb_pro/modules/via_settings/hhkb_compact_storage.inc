@@ -3,6 +3,7 @@
  * Physical ranges are candidates from the PFU EEPROM map, not an assertion that
  * every factory revision leaves them free. Unknown contents block enrollment. */
 #include "hhkb_compact_storage.h"
+#include "key_overrides.h"
 #include "hhkb_storage_codec.h"
 #include "settings_storage_guard.h"
 #ifndef HHKB_STORAGE_LOCK
@@ -202,6 +203,11 @@ void vial_keyboard_keymap_load(void) {
         c_decode_range(0,sizeof(dynamic_keymap),dynamic_keymap);
         c_decode_range(sizeof(dynamic_keymap),sizeof(vial_storage.data.combos),vial_storage.data.combos);
         c_decode_range(sizeof(dynamic_keymap)+sizeof(vial_storage.data.combos),sizeof(vial_storage.data.macro_buffer),vial_storage.data.macro_buffer);
+#ifdef DMK_KEY_OVERRIDE_COUNT
+        // Older slots have zero padding. The original compressed stream and its length stay intact.
+        if (c_image[2] <= C_CAPACITY - sizeof(key_overrides))
+            memcpy(key_overrides, (uint8_t *)&c_image[5] + c_image[2], sizeof(key_overrides));
+#endif
     }
     c_keymap_ready=true; if(c_active<0) c_pending=true;
 }
@@ -255,6 +261,18 @@ static bool c_build(void) {
         HHKB_EEPROM_LOG("save failed: full (%u B raw)", (unsigned)C_RAW_BYTES);
         return false;
     }
+#ifdef DMK_KEY_OVERRIDE_COUNT
+    if (size <= C_CAPACITY - sizeof(key_overrides)) {
+        memcpy((uint8_t *)&c_image[5] + size, key_overrides, sizeof(key_overrides));
+    } else {
+        // Disabled rules can retain selections in RAM. Only enabled rules require storage.
+        for (unsigned i = 0; i < DMK_KEY_OVERRIDE_COUNT; ++i)
+            if (key_overrides[i].modifiers) {
+                c_status = "Full: not saved";
+                return false;
+            }
+    }
+#endif
     if(c_active>=0 && *c_word((unsigned)c_active,2)==size) {
         bool equal=true;
         for(unsigned i=5;i<C_SLOT_BYTES/4;++i) if(c_image[i]!=*c_word((unsigned)c_active,i)) { equal=false; break; }

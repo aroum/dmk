@@ -37,6 +37,12 @@ if(HHKB_BUILD_HYBRID)
         "${CMAKE_CURRENT_LIST_DIR}/../hybrid/hybrid_stop.c"
         APPEND PROPERTY COMPILE_OPTIONS -Os -fno-lto)
 endif()
+# Keep the optional resolver and report handling within the 64 KiB bank.
+if(NOT HHKB_BUILD_HYBRID AND "HHKB_KEY_OVERRIDES" IN_LIST HHKB_BUILD_DEFINES)
+    set_property(SOURCE "${DMK_ROOT}/dmk_core/core/keyboard.c"
+        "${DMK_ROOT}/dmk_core/drivers/usb.c"
+        APPEND PROPERTY COMPILE_OPTIONS -flto)
+endif()
 target_link_options(${TARGET_NAME} PRIVATE -flto)
 
 target_compile_definitions(${TARGET_NAME} PRIVATE HHKB_USB_REPORT_DIAGNOSTICS=1 HHKB_DEEP_REPEAT=1)

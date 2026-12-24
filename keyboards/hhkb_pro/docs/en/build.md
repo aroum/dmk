@@ -66,6 +66,22 @@ Download the matching official PFU update yourself and create the `.hfb` via [HT
 
 Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan Timing and Diagnostics](config.md#scan-timing-and-diagnostics) for overrides and measurements.
 
+## Optional key overrides
+
+Add `HHKB_KEY_OVERRIDES` to the model flags and load `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
+
+```bash
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
+```
+
+In **Key Overrides**, each of the 16 rules starts disabled. Select a layer, input and output, then choose the modifiers to enable it. For example, choose layer 0, B, Arrow Left and Ctrl. Either Ctrl works. Ctrl+Shift+B requires a separate rule. Set **Modifiers** to **Disabled** to turn a rule off.
+
+The first matching rule wins. The active layer and the resolved HID key are checked on press. For example, a transparent B on layer 2 uses layer 2 rules. The output is held without modifiers until release. Pressing an unrelated shortcut ends held overrides to restore the modifiers. Only ordinary keyboard usages are supported.
+
+The rules share the compressed settings snapshot with the keymap and calibration. They use 64 bytes of padding. If less than 64 bytes remain and any rule is enabled, the storage status reports **Full: not saved** and the last saved snapshot stays intact. With all rules disabled, the keyboard can save the other settings and omit the disabled rules’ selections. A settings reset clears all rules.
+
+On Classic, the optional build adds link-time optimization to the keyboard and USB report sources. Hybrid already uses these optimizations.
+
 ## Generating VIA/DIA and Vial Layouts
 
 `keyboards/hhkb_pro/via.json` is the single physical geometry source for ANSI and JIS key widths, offsets, and the stepped JIS Enter key. Edit that file when adjusting the layout while keeping matrix coordinates aligned with `config.h`.

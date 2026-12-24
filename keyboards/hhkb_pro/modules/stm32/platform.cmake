@@ -135,6 +135,16 @@ endif()
 
 # Post-build packaging into .bin and HHKB .hfb container
 function(platform_post_build TARGET_NAME)
+    if("HHKB_KEY_OVERRIDES" IN_LIST HHKB_BUILD_DEFINES)
+        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+            COMMAND python3 ${PLATFORM_DIR}/../../tools/generate_vial.py
+                ${PLATFORM_DIR}/../../via.json ${CMAKE_BINARY_DIR}/via-overrides.json --key-overrides
+            VERBATIM)
+    else()
+        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E rm -f ${CMAKE_BINARY_DIR}/via-overrides.json
+            VERBATIM)
+    endif()
     if(HHKB_BUILD_HYBRID)
         add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E rm -f ${CMAKE_BINARY_DIR}/${TARGET_NAME}.hfb

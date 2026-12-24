@@ -14,7 +14,7 @@ fi
 "$out/runtime"
 # Run the actual USB/HT/layer core harness in both transport modes.
 for mode in immediate batch; do
-    defines=()
+    defines=(-DDMK_KEY_OVERRIDE_COUNT=16)
     if [[ "$mode" == batch ]]; then defines+=(-DMATRIX_REPORT_BATCH); fi
     "${CC:-clang}" "${flags[@]}" ${defines[@]+"${defines[@]}"} \
         -I "$root/tests" -I "$root/tests/mocks" -I "$root/dmk_core/include" \
