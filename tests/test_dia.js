@@ -31,6 +31,8 @@ function loadDia(extraContext = {}) {
                     ...(child.querySelectorAll?.(selector) || []),
                 ]);
             },
+            contains(el) { return this === el || this.children.some(child => child.contains?.(el)); },
+            prepend(...nodes) { this.children.unshift(...nodes); },
             append(...nodes) {
                 this.children.push(...nodes);
                 if (this.tagName === "SELECT") this.options.push(...nodes);
@@ -147,7 +149,7 @@ test("DIA validates the real HHKB Pro definition and rejects an out-of-matrix ke
     assert.throws(() => run("validateDefinition(definition, false)"), /key must be inside the matrix/);
 });
 
-test("DIA writes and reloads the HHKB override controls", async () => {
+function hhkbOverrideDefinition() {
     const { execFileSync } = require("node:child_process");
     const { mkdtempSync, rmSync } = require("node:fs");
     const tmp = mkdtempSync(path.join(require("node:os").tmpdir(), "dmk-overrides-"));
@@ -160,7 +162,11 @@ test("DIA writes and reloads the HHKB override controls", async () => {
     } finally {
         rmSync(tmp, {recursive: true, force: true});
     }
-    const run = loadDia({definition: via});
+    return via;
+}
+
+test("DIA writes and reloads the HHKB override controls", async () => {
+    const run = loadDia({definition: hhkbOverrideDefinition()});
     const result = await run(`(async () => {
         validateDefinition(definition, false);
         const page = definition.menus[0].content.at(-1);
@@ -193,6 +199,70 @@ test("DIA writes and reloads the HHKB override controls", async () => {
     assert.deepEqual(checks.enabled, Array.from({length: 64}, (_, i) => 80 + i));
     assert.deepEqual(checks.firstDisabled, [80, ...checks.enabled.slice(4)]);
     assert.deepEqual(checks.restored, checks.enabled);
+});
+
+test("DIA edits HHKB overrides in rows and saves a new rule only when complete", async () => {
+    const run = loadDia({definition: hhkbOverrideDefinition()});
+    const result = await run(`(async () => {
+        const page = definition.menus[0].content.at(-1);
+        state.def = {menus: [{label: "HHKB Settings", content: [page]}]};
+        const data = new Uint8Array(144);
+        data.set([1, 0, 5, 80], 80);
+        const writes = [];
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
+            const reply = packet.slice();
+            if (packet[0] === 7) {
+                writes.push([packet[2], packet[3]]);
+                data[packet[2]] = packet[3];
+            }
+            if (packet[0] === 8) reply[3] = data[packet[2]];
+            return reply;
+        });
+        await refreshAllControls(true);
+        renderSettings();
+        const card = () => $("settingsGrid").children[0].children[1].children[0];
+        const footer = () => card().children.at(-1).children;
+        const select = (row, field) => card().children[row + 1].children[field].children[1];
+        const set = async (row, field, value) => {
+            const input = select(row, field);
+            input.value = value;
+            await input.onchange();
+        };
+        const initial = footer()[0].textContent;
+        const none = select(1, 3).options.some(o => Number(o.value) === 0);
+        footer()[2].onclick();
+        const locked = select(1, 3).disabled && footer()[2].disabled;
+        await set(2, 3, 9);
+        await set(2, 5, 79);
+        const pending = writes.length;
+        footer()[1].onclick();
+        const cancelled = writes.length;
+        footer()[2].onclick();
+        await set(2, 3, 9);
+        await set(2, 5, 79);
+        const saving = footer()[2].onclick();
+        renderSettings();
+        const busy = footer()[2].disabled && select(1, 2).disabled;
+        await saving;
+        const added = footer()[0].textContent;
+        await set(2, 2, 0);
+        const removed = footer()[0].textContent;
+        state.values.delete("id_hhkb_override_143");
+        renderSettings();
+        const blocked = card().children[1].textContent;
+        const oldGroups = Array.from({length: 16}, (_, i) => ({
+            label: "Rule " + (i+1), content: page.content.slice(i*4, i*4+4)
+        }));
+        state.def = {menus: [{label: "Key Overrides", content: oldGroups}]};
+        const legacy = controlPages().settings.length;
+        return JSON.stringify({initial, none, locked, pending, cancelled, busy, added, removed, blocked, writes, legacy});
+    })()`);
+    assert.deepEqual(JSON.parse(result), {
+        initial: "Enabled · 1 / 16", none: false, locked: true, pending: 0, cancelled: 0, busy: true,
+        added: "Enabled · 2 / 16", removed: "Enabled · 1 / 16",
+        blocked: "Could not read all rules. Reconnect the keyboard.",
+        writes: [[85, 0], [86, 9], [87, 79], [84, 1], [84, 0]], legacy: 1
+    });
 });
 
 test("DIA metadata gates analog features and decodes control scale", () => {

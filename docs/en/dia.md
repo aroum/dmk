@@ -43,6 +43,7 @@ confirmation stays next to the layer numbers for five seconds.
 
 - Renders custom `menus` from `via.json` and built-in VIA menus (`qmk_backlight`, `qmk_rgblight`, `qmk_rgb_matrix`).
 - Evaluates `showIf` expressions dynamically.
+- HHKB Pro **Key Overrides** shows active rules in priority order. Choose **Add rule**, select the layer, modifiers, input and output, then save. Changes to existing rules apply immediately. Choose **Disabled** under Modifiers to remove a rule from the list.
 - Applies `__dmk_meta` scaling and units (e.g., displaying raw `5..50` as `50..500 ms` numeric inputs).
 - Persists changes to EEPROM/Flash via `VIA_CUSTOM_SAVE` (`0x09`).
 
