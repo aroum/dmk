@@ -5,8 +5,15 @@
 #include <string.h>
 
 #include "FreeRTOS.h"
+#include "config.h"
+#include "key_overrides.h"
 #include "keys.h"
 #include "vial.h"
+
+#ifdef DMK_KEY_OVERRIDE_COUNT
+// The standalone Vial harness does not link the USB report engine.
+dmk_key_override_t key_overrides[DMK_KEY_OVERRIDE_COUNT];
+#endif
 
 TickType_t g_mock_ticks = 0;
 const uint32_t keymap[1][60] = {{0}};
@@ -81,6 +88,12 @@ static void test_mouse_keycodes(void) {
 }
 
 int main(void) {
+#ifdef DMK_KEY_OVERRIDE_COUNT
+    key_overrides[DMK_KEY_OVERRIDE_COUNT - 1] = (dmk_key_override_t){MOD_LCTRL, 2, K_B, K_LEFT};
+    vial_storage_init_default();
+    const dmk_key_override_t empty[DMK_KEY_OVERRIDE_COUNT] = {0};
+    assert(!memcmp(key_overrides, empty, sizeof(empty)));
+#endif
     test_keymap_buffer();
     test_mouse_keycodes();
 #ifdef TEST_WITH_GRAVE_ESCAPE
