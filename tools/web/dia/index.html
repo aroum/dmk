@@ -871,7 +871,6 @@
       <span id="calFirmwareStatus" role="status" hidden></span>
       <span id="calStatus">Calibration idle</span>
       <button id="btnCalStart" disabled>Start</button>
-      <button id="btnCalFinish" disabled>Finish & Save</button>
       <button id="btnSimCal">Simulate</button>
     </div>
     <div class="kbd-wrap"><div class="kbd" id="kbdCal"></div></div>
@@ -2289,10 +2288,13 @@ function renderSettings() {
     heading.textContent = title;
     if (title) card.append(heading);
     let count = 0;
+    const combinedCalibration = ["start", "finish"].every((action) =>
+      visible.some((control) => control.type === "button" && control.content?.[0] === `id_hhkb_cal_${action}`));
     for (const c of visible) {
       const item = binding(c);
       const ctrlId = item?.id || "";
       const meta = state.ctrlMeta.get(ctrlId);
+      if (combinedCalibration && c.type === "button" && ctrlId === "id_hhkb_cal_finish") continue;
       count++;
       const row = document.createElement("div");
       row.className = "ctrl-row";
@@ -2320,7 +2322,19 @@ function renderSettings() {
         }
       };
 
-      row.appendChild(buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal));
+      if (combinedCalibration && c.type === "button" && ctrlId === "id_hhkb_cal_start") {
+        caption.textContent = "Calibration";
+        const box = document.createElement("div");
+        box.className = "ctrl-input";
+        const button = document.createElement("button");
+        button.dataset.calibrationAction = "";
+        button.onclick = toggleCalibration;
+        renderCalibrationButton(button);
+        box.append(button);
+        row.append(box);
+      } else {
+        row.appendChild(buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal));
+      }
       card.appendChild(row);
     }
     if (count > 0) grid.appendChild(card);
@@ -2382,6 +2396,7 @@ function renderSettings() {
       button.onclick = () => {
         (state.controlPage ||= {})[kind] = key;
         renderSettings();
+        updateCalibrationStatus();
       };
       menuGroup.append(button);
       if (key === active) {
@@ -4098,9 +4113,9 @@ $("importBackup").onchange = async (event) => {
 function switchTab(name) {
   document.querySelectorAll("#tabBar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
+  if (name === "cal" || name === "settings") renderSettings();
   updateTester();
   if (name === "travel") $("tab-travel").focus();
-  if (name === "cal" || name === "settings") renderSettings();
   if (name === "console") refreshConsoleDevices().catch((error) => { $("consoleStatus").textContent = error.message; });
 }
 
@@ -4242,7 +4257,7 @@ navigator.hid?.addEventListener("disconnect", ({device}) => {
   }
   if (device === state.viaDev) {
     clearKeyboardSession();
-    for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart", "btnCalFinish"]) $(id).disabled = true;
+    for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart"]) $(id).disabled = true;
     renderAll();
   }
   if (device === state.conDev) {
@@ -4311,21 +4326,42 @@ async function runButtonCommand(item, value) {
   await writeControl(item, value, keyboard);
   simulateButtonCommand(item.id);
   if (finish && diagnostics) await writeControl(diagnostics, 0, keyboard);
-  if (start || finish) updateCalibrationStatus();
+  if ((start || finish) && keyboard === state.keyboard) {
+    calibrationRunning = start;
+    ++calibrationStatusRevision;
+    updateCalibrationStatus();
+  }
 }
-for (const [button, action] of [["btnCalStart", "start"], ["btnCalFinish", "finish"]]) {
-  $(button).onclick = async () => {
-    const command = calibrationCommand(action);
-    if (!command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
-    try {
-      await runButtonCommand(command.item, command.value);
-      delete $("calStatus").dataset.error;
-    } catch (error) {
-      $("calStatus").dataset.error = "";
-      $("calStatus").textContent = error.message;
-    }
-  };
+let calibrationRunning = false;
+let calibrationActionPending = false;
+function renderCalibrationButton(button) {
+  const action = calibrationRunning ? "finish" : "start";
+  button.textContent = calibrationRunning ? "Finish & Save" : "Start";
+  button.disabled = calibrationActionPending || state.board.sensing !== "analog" ||
+    (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand(action)?.item;
 }
+function renderCalibrationButtons() {
+  renderCalibrationButton($("btnCalStart"));
+  for (const button of $("settingsGrid").querySelectorAll("[data-calibration-action]")) renderCalibrationButton(button);
+}
+async function toggleCalibration() {
+  const command = calibrationCommand(calibrationRunning ? "finish" : "start");
+  if (calibrationActionPending || !command?.item || (!state.viaDev?.opened && !isDemoProfile())) return;
+  calibrationActionPending = true;
+  renderCalibrationButtons();
+  try {
+    await runButtonCommand(command.item, command.value);
+    delete $("calStatus").dataset.error;
+  } catch (error) {
+    $("calStatus").dataset.error = "";
+    $("calStatus").textContent = error.message;
+    if ($("tab-cal").hidden) alert(error.message);
+  } finally {
+    calibrationActionPending = false;
+    updateCalibrationStatus();
+  }
+}
+$("btnCalStart").onclick = toggleCalibration;
 
 let designSelected = "";
 function validateDefinition(def, v2) {
@@ -4502,35 +4538,44 @@ let calibrationStatusTimer;
 let calibrationStatusDevice;
 let calibrationStatusDefinition;
 let calibrationStatusPending = false;
+let calibrationStatusRevision = 0;
 function updateCalibrationStatus() {
   clearTimeout(calibrationStatusTimer);
   const output = $("calFirmwareStatus");
   const device = state.viaDev;
   const definition = state.def;
   const active = () => device === state.viaDev && definition === state.def &&
-    !$("tab-cal").hidden && !document.hidden && device?.opened;
+    (!$("tab-cal").hidden || (!$("tab-settings").hidden && $("settingsGrid").querySelectorAll("[data-calibration-action]").length)) &&
+    !document.hidden && device?.opened;
   const supportsStatus = state.board.sensing === "analog" && calibrationCommand("start")?.item.address.join(",") === "0,7";
   if (device !== calibrationStatusDevice || definition !== calibrationStatusDefinition) {
     calibrationStatusDevice = device;
     calibrationStatusDefinition = definition;
+    calibrationRunning = false;
     output.textContent = "";
   }
   if (!supportsStatus || (!active() && !isDemoProfile())) {
     output.hidden = true;
   } else if (isDemoProfile()) {
     const total = $("kbdCal").querySelectorAll(".keycap").length;
+    calibrationRunning = demoCalibrationActive;
     const status = demoCalibrationActive ? `In progress: ${state.calDone.size}/${total} keys` :
       demoSavedCalibrationKeys ? `${demoSavedCalibrationKeys}/${total} saved custom ranges` : "Using defaults";
     output.textContent = `Calibration status: ${status}`;
     output.hidden = false;
   } else if (!calibrationStatusPending) {
     calibrationStatusPending = true;
+    const revision = calibrationStatusRevision;
     viaCommand([VIA_CMD.GET_CUSTOM, 0, 26], 450, active).then((reply) => {
-      if (!active() || !reply) return;
+      if (!active() || !reply || revision !== calibrationStatusRevision) return;
       const end = reply.indexOf(0, 3);
       const status = reply[0] === VIA_CMD.GET_CUSTOM && reply[1] === 0 && reply[2] === 26 &&
         new TextDecoder().decode(reply.subarray(3, end < 0 ? reply.length : end));
       output.hidden = !status;
+      if (status && !calibrationActionPending) {
+        calibrationRunning = status.startsWith("In progress:");
+        renderCalibrationButtons();
+      }
       if (status && output.textContent !== `Calibration status: ${status}`)
         output.textContent = `Calibration status: ${status}`;
     }).catch(() => { if (active()) output.hidden = true; }).finally(() => {
@@ -4539,6 +4584,7 @@ function updateCalibrationStatus() {
       calibrationStatusTimer = setTimeout(updateCalibrationStatus, active() ? 1000 : 0);
     });
   }
+  renderCalibrationButtons();
 }
 function updateTester() {
   clearTimeout(testerTimer);
@@ -4548,8 +4594,6 @@ function updateTester() {
   $("travelInspector").hidden = !analog;
   $("testerTravelUnits").hidden = !analog;
   $("btnSimTravel").hidden = !isDemoProfile();
-  $("btnCalStart").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("start")?.item;
-  $("btnCalFinish").disabled = !analog || (!state.viaDev?.opened && !isDemoProfile()) || !calibrationCommand("finish")?.item;
   $("btnSimCal").hidden = !analog || !isDemoProfile();
   $("btnToggleEcDiag").hidden = !analog || (snapshotDevice === state.viaDev && snapshotSupported === true);
   const stream = analog && testerStreamControl();

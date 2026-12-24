@@ -82,6 +82,7 @@ Capacitance rise in Topre electro-capacitive switches can be non-linear. To accu
 #### Key Calibration Process
 
 - **In DIA:** open the **Calibration** tab — it provides built-in per-key progress visualization and Start/Finish buttons, so no HID Console is needed.
+- **In DIA:** the calibration button changes from **Start** to **Finish & Save** while calibration is active.
 - **In VIA:** use **Configure → HHKB Settings → Calibration**. Switching tabs does not reset calibration: open **Key Tester → Test Matrix** to see pressed keys (or use **Print status to HID Console**), then return to **Calibration** and click **Finish and save**. Text statuses (such as `Curve status`) do not auto-poll in VIA — switch submenus or refresh the page to read the latest value.
 
 1. In **VIA**, enable **Use custom calibration** (in **DIA** this toggle is enabled automatically when starting calibration) and ensure all keys are released.

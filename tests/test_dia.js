@@ -294,6 +294,7 @@ test("DIA keeps consistent tab width, centers Debug device label, and exposes Re
     assert.match(html, /<button id="consoleSave">Save<\/button>/);
     assert.match(html, /<button id="consoleCopy">Copy<\/button>/);
     assert.match(html, /<button id="btnCalStart" disabled>Start<\/button>/);
+    assert.doesNotMatch(html, /id="btnCalFinish"/);
     assert.match(html, /<button id="btnSimCal">Simulate<\/button>/);
     assert.match(html, /<button id="resetBackup">Reset<\/button>/);
     assert.match(html, /<button id="bootloaderBackup">Bootloader<\/button>/);
@@ -567,12 +568,13 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         const sent = [];
         connectMockKeyboard({ output: 3 }, (id, payload) => {
             sent.push([...payload.subarray(0, 3)]);
-            return [...payload.subarray(0, 3), ...new TextEncoder().encode("60/60 saved custom ranges"), 0];
+            return [...payload.subarray(0, 3), ...new TextEncoder().encode("In progress: 12/60 keys"), 0];
         });
         $("tab-cal").hidden = false;
         updateCalibrationStatus();
         await new Promise(resolve => setTimeout(resolve, 0));
         const deviceStatus = $("calFirmwareStatus").textContent;
+        const connectedAction = $("btnCalStart").textContent;
         $("tab-cal").hidden = true;
         updateCalibrationStatus();
         const hidden = $("calFirmwareStatus").hidden;
@@ -587,17 +589,24 @@ test("DIA Calibration reads HHKB status outside the VIA definition and shows dem
         $("kbdCal").querySelectorAll = () => [{dataset: {rc: "0,0"}}];
         updateCalibrationStatus();
         const initial = $("calFirmwareStatus").textContent;
-        demoCalibrationActive = true;
+        const initialAction = $("btnCalStart").textContent;
+        await $("btnCalStart").onclick();
+        const activeAction = $("btnCalStart").textContent;
         handleConsoleLine("[CAL] [KEY] 100% 1/1 R0 C0 peak=1420 base=410");
         const progress = $("calFirmwareStatus").textContent;
-        await runButtonCommand(calibrationCommand("finish").item, 1);
-        return JSON.stringify({sent, deviceStatus, hidden, initial, progress, saved: $("calFirmwareStatus").textContent});
+        await $("btnCalStart").onclick();
+        return JSON.stringify({sent, deviceStatus, connectedAction, hidden, initial, initialAction,
+            activeAction, progress, saved: $("calFirmwareStatus").textContent, savedAction: $("btnCalStart").textContent});
     })()`);
     assert.deepEqual(JSON.parse(result), {
         sent: [[8, 0, 26]],
-        deviceStatus: "Calibration status: 60/60 saved custom ranges",
+        deviceStatus: "Calibration status: In progress: 12/60 keys",
+        connectedAction: "Finish & Save",
         hidden: true,
         initial: "Calibration status: Using defaults",
+        initialAction: "Start",
+        activeAction: "Finish & Save",
+        savedAction: "Start",
         progress: "Calibration status: In progress: 1/1 keys",
         saved: "Calibration status: 1/1 saved custom ranges",
     });
