@@ -38,7 +38,7 @@ if(HHKB_BUILD_HYBRID)
         APPEND PROPERTY COMPILE_OPTIONS -Os -fno-lto)
 endif()
 # Keep the optional resolver and report handling within the 64 KiB bank.
-if(NOT HHKB_BUILD_HYBRID AND "HHKB_KEY_OVERRIDES" IN_LIST HHKB_BUILD_DEFINES)
+if(NOT HHKB_BUILD_HYBRID AND NOT "HHKB_KEY_OVERRIDES=0" IN_LIST HHKB_BUILD_DEFINES)
     set_property(SOURCE "${DMK_ROOT}/dmk_core/core/keyboard.c"
         "${DMK_ROOT}/dmk_core/drivers/usb.c"
         APPEND PROPERTY COMPILE_OPTIONS -flto)

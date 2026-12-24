@@ -82,6 +82,12 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         }
         return true;
     }
+#else
+    // A cached definition may expose overrides on a build without them.
+    if (id >= 80 && id < 144) {
+        response[0] = 0xFF;
+        return true;
+    }
 #endif
     if (id >= SOCD_VIA_FIRST)
         return socd_via(op, id, val, &response[3]);

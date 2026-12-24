@@ -44,21 +44,23 @@ def add_key_overrides(via):
     count = int(re.search(r"^#define DMK_KEY_OVERRIDE_COUNT (\d+)", config.read_text(), re.M).group(1))
     if not 1 <= count <= 44:
         raise ValueError("Key overrides must fit VIA IDs 80 through 255")
-    groups = []
+    controls = []
     for rule in range(count):
-        controls = []
+        first_id = 80 + 4 * rule
         for index, (label, options) in enumerate(fields):
-            address = 80 + 4 * rule + index
-            controls.append({"label": label, "type": "dropdown", "options": options,
-                             "content": [f"id_hhkb_override_{address}", 0, address]})
-        groups.append({"label": f"Rule {rule + 1}", "content": controls})
-    via["menus"].append({"label": "Key Overrides", "content": groups})
+            address = first_id + index
+            control = {"label": f"Rule {rule + 1} · {label}", "type": "dropdown", "options": options,
+                       "content": [f"id_hhkb_override_{address}", 0, address]}
+            if index:
+                control["showIf"] = f"{{id_hhkb_override_{first_id}}} > 0"
+            controls.append(control)
+    via["menus"][0]["content"].append({"label": "Key Overrides", "content": controls})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_file", type=Path, help="Curated HHKB via.json")
-    parser.add_argument("output_file", type=Path, help="Compact vial.json to generate")
+    parser.add_argument("output_file", type=Path, help="Output definition (vial.json for firmware or via.json for VIA/DIA)")
     parser.add_argument("--include-controls", action="store_true",
                         help="Keep VIA menus and custom keycodes for DIA")
     parser.add_argument("--key-overrides", action="store_true",

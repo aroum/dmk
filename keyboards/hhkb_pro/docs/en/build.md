@@ -66,27 +66,29 @@ Download the matching official PFU update yourself and create the `.hfb` via [HT
 
 Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan Timing and Diagnostics](config.md#scan-timing-and-diagnostics) for overrides and measurements.
 
-## Optional key overrides
+## Key overrides
 
-Add `HHKB_KEY_OVERRIDES` to the model flags and load `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
+All HHKB Pro builds include key overrides by default. Load the matching `build/hhkb-pro-script/via.json` in VIA or DIA. For example, for Hybrid ANSI:
 
 ```bash
-./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
 ```
 
-In **Key Overrides**, each of the 16 rules starts disabled. Select a layer, input and output, then choose the modifiers to enable it. For example, choose layer 0, B, Arrow Left and Ctrl. Either Ctrl works. Ctrl+Shift+B requires a separate rule. Set **Modifiers** to **Disabled** to turn a rule off.
+Open **HHKB Settings → Key Overrides**. All 16 rules start disabled. Choose the modifiers for a rule to reveal its layer, input and output fields. For example, choose layer 0, B, Arrow Left and Ctrl. Either Ctrl works. Ctrl+Shift+B requires a separate rule. Set **Modifiers** to **Disabled** to turn a rule off.
 
 The first matching rule wins. The active layer and the resolved HID key are checked on press. For example, a transparent B on layer 2 uses layer 2 rules. The output is held without modifiers until release. Pressing an unrelated shortcut ends held overrides to restore the modifiers. Only ordinary keyboard usages are supported.
 
 The rules share the compressed settings snapshot with the keymap and calibration. They use 64 bytes of padding. If less than 64 bytes remain and any rule is enabled, the storage status reports **Full: not saved** and the last saved snapshot stays intact. With all rules disabled, the keyboard can save the other settings and omit the disabled rules’ selections. A settings reset clears all rules.
 
-On Classic, the optional build adds link-time optimization to the keyboard and USB report sources. Hybrid already uses these optimizations.
+To omit the feature, add `HHKB_KEY_OVERRIDES=0` to the model flags. On Classic, key overrides enable link-time optimization for the keyboard and USB report sources. Hybrid already uses these optimizations.
 
 ## Generating VIA/DIA and Vial Layouts
 
 `keyboards/hhkb_pro/via.json` is the single physical geometry source for ANSI and JIS key widths, offsets, and the stepped JIS Enter key. Edit that file when adjusting the layout while keeping matrix coordinates aligned with `config.h`.
 
-During an HHKB build, `keyboards/hhkb_pro/tools/generate_vial.py` generates a compact `vial.json` in the build directory, which is then compressed into `vial_generated.h`. Geometry is preserved intact; VIA/DIA menus and custom keycodes are excluded as before. Editing the source JSON updates both outputs automatically. The generic `tools/vial/generate_json.py` script only generates a grid matrix from `config.h` and is not used for HHKB's physical layout.
+Each build places the matching VIA/DIA definition in `build/hhkb-pro-script/via.json`. The build adds the Key Overrides menu by default and copies the source definition when `HHKB_KEY_OVERRIDES=0`. Keep the file with its firmware when switching build flags.
+
+For the embedded layout, `keyboards/hhkb_pro/tools/generate_vial.py` generates a compact `vial.json` in the build directory, which is then compressed into `vial_generated.h`. Geometry is preserved intact; VIA/DIA menus and custom keycodes are excluded as before. Editing the source JSON updates both outputs automatically. The generic `tools/vial/generate_json.py` script only generates a grid matrix from `config.h` and is not used for HHKB's physical layout.
 
 To refresh the checked-in compact definition without building or flashing:
 
@@ -113,7 +115,7 @@ Pre-built firmware and binaries are published on [GitHub Releases](https://githu
 | `dmk-hhkb-hybrid-ansi-stm32`     | HHKB Pro HYBRID / Type-S (ANSI) | `AHUX01`  | `A0.50` (after patching) | `.bin`, HTML patcher, `via.json`  |
 | `dmk-hhkb-hybrid-jis-stm32`      | HHKB Pro HYBRID / Type-S JIS    | `AHJX01`  | `A2.50` (after patching) | `.bin`, HTML patcher, `via.json`  |
 
-Each archive also includes [via.json](../../via.json) for loading the custom menu in VIA/DIA.
+Each archive includes the generated `via.json` for the custom menus in VIA/DIA. All five release variants use the same definition.
 
 <a id="why-hybrid-patching-is-required"></a>
 <a id="hybrid-local-build"></a>

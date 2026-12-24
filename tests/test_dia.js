@@ -153,7 +153,7 @@ test("DIA writes and reloads the HHKB override controls", async () => {
     const tmp = mkdtempSync(path.join(require("node:os").tmpdir(), "dmk-overrides-"));
     let via;
     try {
-        const output = path.join(tmp, "via-overrides.json");
+        const output = path.join(tmp, "via.json");
         execFileSync("python3", [path.join(root, "keyboards/hhkb_pro/tools/generate_vial.py"),
             path.join(root, "keyboards/hhkb_pro/via.json"), output, "--key-overrides"]);
         via = JSON.parse(readFileSync(output, "utf8"));
@@ -163,8 +163,11 @@ test("DIA writes and reloads the HHKB override controls", async () => {
     const run = loadDia({definition: via});
     const result = await run(`(async () => {
         validateDefinition(definition, false);
-        state.def = {menus: [definition.menus.at(-1)]};
+        const page = definition.menus[0].content.at(-1);
+        state.def = {menus: [{label: "HHKB Settings", content: [page]}]};
         const fields = controls();
+        const visible = () => page.content.filter(isControlVisible).map(c => c.content[2]);
+        const disabled = visible();
         const data = new Uint8Array(144);
         connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
             const reply = packet.slice();
@@ -177,9 +180,19 @@ test("DIA writes and reloads the HHKB override controls", async () => {
         await saveControls();
         state.values.clear();
         await refreshAllControls(true);
-        return JSON.stringify(fields.map(field => state.values.get(field.id)));
+        const saved = fields.map(field => state.values.get(field.id));
+        const enabled = visible();
+        await writeControl(fields[0], 0);
+        const firstDisabled = visible();
+        await writeControl(fields[0], 1);
+        return JSON.stringify({disabled, saved, enabled, firstDisabled, restored: visible()});
     })()`);
-    assert.deepEqual(JSON.parse(result), Array.from({length: 16}, (_, i) => [1, i % 4, 4 + i, 80]).flat());
+    const checks = JSON.parse(result);
+    assert.deepEqual(checks.disabled, Array.from({length: 16}, (_, i) => 80 + 4 * i));
+    assert.deepEqual(checks.saved, Array.from({length: 16}, (_, i) => [1, i % 4, 4 + i, 80]).flat());
+    assert.deepEqual(checks.enabled, Array.from({length: 64}, (_, i) => 80 + i));
+    assert.deepEqual(checks.firstDisabled, [80, ...checks.enabled.slice(4)]);
+    assert.deepEqual(checks.restored, checks.enabled);
 });
 
 test("DIA metadata gates analog features and decodes control scale", () => {

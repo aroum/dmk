@@ -42,15 +42,21 @@ class HhkbGenerateVialTest(unittest.TestCase):
 
     def test_override_definition_preserves_via_and_exposes_sixteen_rules(self):
         with tempfile.TemporaryDirectory() as tmp:
-            output = Path(tmp) / "via-overrides.json"
+            output = Path(tmp) / "via.json"
             subprocess.run([sys.executable, str(GENERATOR), str(VIA), str(output), "--key-overrides"], check=True)
             via = json.loads(output.read_bytes())
-        menu = via["menus"].pop()
+        menu = via["menus"][0]["content"].pop()
         self.assertEqual(via, json.loads(VIA.read_bytes()))
         self.assertEqual(menu["label"], "Key Overrides")
-        controls = [control for group in menu["content"] for control in group["content"]]
+        controls = menu["content"]
         self.assertEqual([c["content"][1:] for c in controls], [[0, i] for i in range(80, 144)])
-        self.assertEqual([c["label"] for c in controls], ["Modifiers", "Layer", "Input", "Output"] * 16)
+        for rule in range(16):
+            fields = controls[rule * 4:rule * 4 + 4]
+            self.assertEqual([c["label"] for c in fields],
+                             [f"Rule {rule + 1} · {label}" for label in ("Modifiers", "Layer", "Input", "Output")])
+            self.assertNotIn("showIf", fields[0])
+            for field in fields[1:]:
+                self.assertEqual(field["showIf"], f"{{id_hhkb_override_{80 + 4 * rule}}} > 0")
         self.assertEqual(dict(controls[0]["options"])["Ctrl"], 1)
         self.assertEqual(dict(controls[0]["options"])["Disabled"], 0)
         self.assertEqual(dict(controls[1]["options"])["2"], 2)

@@ -81,6 +81,9 @@ uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
         return 0;
     uint32_t key = layers_lookup_key_by_index(index);
 #ifdef DMK_KEY_OVERRIDE_COUNT
+    // Resolve lazy One-Shot modifiers before matching the physical key.
+    if (key >= HID_KEY_A && key <= HID_KEY_EXSEL)
+        oneshot_send_lazy_mods();
     key = usb_resolve_override(key, layers_get_active());
 #endif
     s_active_keys[index] = key;
