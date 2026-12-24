@@ -11,4 +11,7 @@ bool hhkb_compact_reset(void);
 bool hhkb_storage_erase_early(void);
 uint16_t hhkb_storage_crc16(const uint8_t *data, size_t size);
 const char *hhkb_compact_status(void);
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+void hhkb_compact_override_changed(void);
+#endif
 #endif

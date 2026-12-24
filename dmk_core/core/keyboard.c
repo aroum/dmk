@@ -60,15 +60,6 @@ extern QueueHandle_t matrix_queue;
 // change while any number of keys are held, so releases must use that value.
 static uint32_t s_active_keys[NUM_KEYS];
 
-#ifdef DMK_KEY_OVERRIDE_COUNT
-void keyboard_cancel_overrides(void) {
-    // A later release must not release a new owner of the same output.
-    for (unsigned i = 0; i < NUM_KEYS; ++i)
-        if ((s_active_keys[i] & 0xFF000000u) == DMK_KEY_OVERRIDE)
-            s_active_keys[i] = DMK_KEY_OVERRIDE;
-}
-#endif
-
 void keyboard_record_pressed_key(uint8_t row, uint8_t col, uint32_t key) {
     int16_t index = keyboard_get_flat_key_index(row, col);
     if (index >= 0 && index < NUM_KEYS)
@@ -80,12 +71,6 @@ uint32_t keyboard_resolve_pressed_key(uint8_t row, uint8_t col) {
     if (index < 0 || index >= NUM_KEYS)
         return 0;
     uint32_t key = layers_lookup_key_by_index(index);
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    // Resolve lazy One-Shot modifiers before matching the physical key.
-    if (key >= HID_KEY_A && key <= HID_KEY_EXSEL)
-        oneshot_send_lazy_mods();
-    key = usb_resolve_override(key, layers_get_active());
-#endif
     s_active_keys[index] = key;
     return key;
 }
@@ -204,12 +189,6 @@ static bool process_system_key(uint32_t key, bool pressed) {
  * @param pressed True for press, false for release.
  */
 static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool pressed, bool batched) {
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    if ((key & 0xFF000000u) == DMK_KEY_OVERRIDE) {
-        usb_process_override((uint8_t)key, pressed);
-        return;
-    }
-#endif
 #ifdef MATRIX_REPORT_BATCH
     if (!batched || key >= 0xe0)
         usb_flush_batched_keys();

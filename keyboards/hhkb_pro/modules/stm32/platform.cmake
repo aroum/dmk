@@ -133,19 +133,21 @@ if(DEFINED DEFINE)
     endif()
 endif()
 
+set(HHKB_BUILD_KEY_OVERRIDES ON)
+if("HHKB_KEY_OVERRIDES=0" IN_LIST HHKB_BUILD_DEFINES)
+    set(HHKB_BUILD_KEY_OVERRIDES OFF)
+endif()
+
 # Post-build packaging into .bin and HHKB .hfb container
 function(platform_post_build TARGET_NAME)
-    # Package the VIA definition for this build alongside the firmware.
-    set(VIA_SOURCE "${PLATFORM_DIR}/../../via.json")
-    set(VIA_OUTPUT "${CMAKE_BINARY_DIR}/via.json")
-    if(NOT "HHKB_KEY_OVERRIDES=0" IN_LIST HHKB_BUILD_DEFINES)
+    if(HHKB_BUILD_KEY_OVERRIDES)
         add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
             COMMAND python3 "${PLATFORM_DIR}/../../tools/generate_vial.py"
-                "${VIA_SOURCE}" "${VIA_OUTPUT}" --key-overrides
+                "${PLATFORM_DIR}/../../via.json" "${CMAKE_BINARY_DIR}/via-overrides.json" --key-overrides
             VERBATIM)
     else()
         add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VIA_SOURCE}" "${VIA_OUTPUT}"
+            COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/via-overrides.json"
             VERBATIM)
     endif()
     if(HHKB_BUILD_HYBRID)

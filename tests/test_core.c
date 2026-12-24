@@ -403,68 +403,6 @@ bool USB_HID_SendConsumerReport(uint16_t usage) {
 #include "usb.h"
 #include "usb.c"
 
-#ifdef DMK_KEY_OVERRIDE_COUNT
-static unsigned cancellations;
-void keyboard_cancel_overrides(void) { ++cancellations; }
-
-static void test_key_overrides(void) {
-    usb_init();
-    const uint8_t inputs[] = {K_B, K_F, K_P, K_N, K_H};
-    const uint8_t outputs[] = {K_LEFT, K_RIGHT, K_UP, K_DOWN, K_BSPC};
-    usb_process_key(K_LCTL, true);
-    assert(usb_resolve_override(K_B, 0) == K_B);
-    for (unsigned i = 0; i < 5; ++i) {
-        key_overrides[i] = (dmk_key_override_t){MOD_LCTRL, 0, inputs[i], outputs[i]};
-        assert(usb_resolve_override(inputs[i], 2) == inputs[i]);
-        for (unsigned repeat = 0; repeat < 2; ++repeat) {
-            uint32_t action = usb_resolve_override(inputs[i], 0);
-            assert(action == (DMK_KEY_OVERRIDE | outputs[i]));
-            usb_process_override((uint8_t)action, true);
-            assert(s_last_sent_report.Modifier == 0 && s_last_sent_report.Keycodes[0] == outputs[i]);
-            usb_process_override((uint8_t)action, false);
-            assert(s_last_sent_report.Modifier == MOD_LCTRL && !s_last_sent_report.Keycodes[0]);
-        }
-    }
-
-    key_overrides[DMK_KEY_OVERRIDE_COUNT - 1] = (dmk_key_override_t){MOD_LCTRL, 2, K_A, K_X};
-    assert(usb_resolve_override(K_A, 2) == (DMK_KEY_OVERRIDE | K_X));
-    usb_process_key(K_LSFT, true);
-    assert(usb_resolve_override(K_B, 0) == K_B);
-    key_overrides[1] = (dmk_key_override_t){MOD_LCTRL | MOD_LSHIFT, 2, K_B, K_Z};
-    assert(usb_resolve_override(K_B, 2) == (DMK_KEY_OVERRIDE | K_Z));
-    usb_process_key(K_LSFT, false);
-    usb_process_key(K_LCTL, false);
-    usb_process_key(K_RCTL, true);
-    key_overrides[1] = (dmk_key_override_t){MOD_LCTRL, 0, K_B, K_Z};
-    assert(usb_resolve_override(K_B, 0) == (DMK_KEY_OVERRIDE | K_LEFT));
-    key_overrides[0].modifiers = 0;
-    assert(usb_resolve_override(K_B, 0) == (DMK_KEY_OVERRIDE | K_Z));
-    key_overrides[0].modifiers = MOD_LCTRL;
-
-    // An existing shortcut keeps its modifier. A new shortcut ends any held overrides.
-    usb_process_key(K_C, true);
-    assert(usb_resolve_override(K_B, 0) == K_B);
-    usb_process_key(K_C, false);
-    usb_process_override(K_LEFT, true);
-    usb_process_override(K_UP, true);
-    usb_process_override(K_LEFT, false);
-    assert(s_last_sent_report.Modifier == 0 && s_last_sent_report.Keycodes[1] == K_UP);
-#ifdef MATRIX_REPORT_BATCH
-    usb_process_batched_key(K_C, true);
-#else
-    usb_process_key(K_C, true);
-#endif
-    assert(cancellations == 1 && s_last_sent_report.Modifier == MOD_RCTRL);
-    assert(s_last_sent_report.Keycodes[0] == K_C && !s_last_sent_report.Keycodes[1]);
-    usb_process_key(K_C, false);
-    usb_process_override(K_LEFT, true);
-    usb_process_key(K_RCTL, false);
-    usb_process_override(K_LEFT, false);
-    assert(!s_last_sent_report.Modifier && !s_last_sent_report.Keycodes[0]);
-    memset(key_overrides, 0, sizeof(key_overrides));
-}
-#endif
-
 static void test_usb_hid_reports_and_zero_queue(void) {
     usb_init();
     s_send_report_count = 0;
@@ -601,9 +539,6 @@ int main(void) {
 
     printf("\n[3/3] Testing USB HID Zero-Queue subsystem...\n");
     test_usb_hid_reports_and_zero_queue();
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    test_key_overrides();
-#endif
     test_shared_key_owners();
     test_6kro_slot_ownership();
 #ifdef MATRIX_REPORT_BATCH

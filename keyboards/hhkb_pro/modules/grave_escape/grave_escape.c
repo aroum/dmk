@@ -4,6 +4,9 @@
 #define hhkb_gesc_overrides studio_gesc_overrides
 #else
 #include "ec_settings.h"
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+#include "hhkb_key_overrides.h"
+#endif
 #endif
 #include "hooks.h"
 #include "keyboard.h"
@@ -16,6 +19,10 @@
 #define HHKB_GESC 0x7c16u
 static uint16_t held;
 static uint16_t selected;
+
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+bool hhkb_grave_escape_active(void) { return held != 0; }
+#endif
 
 bool via_to_keycode_kb(uint32_t dmk_key, uint16_t *out) {
 #ifndef HHKB_STUDIO_GRAVE_ESCAPE
@@ -50,6 +57,9 @@ static bool grave_escape_process(uint32_t key, bool pressed) {
         return false;
     if (pressed) {
         if (held++ == 0) {
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+            hhkb_cancel_overrides();
+#endif
             // GESC defers One-Shot consumption until its output is released.
             oneshot_send_lazy_mods();
             uint8_t mods = usb_get_effective_modifiers();

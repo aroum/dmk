@@ -1,5 +1,4 @@
 #include "vial.h"
-#include "key_overrides.h"
 #ifdef DMK_VIAL_SETTINGS
 #include "hold_tap.h"
 #endif
@@ -405,9 +404,6 @@ static bool vial_settings_reset_command(const uint8_t *request, uint8_t *respons
 #endif
 
 void vial_storage_init_default(void) {
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    memset(key_overrides, 0, sizeof(key_overrides));
-#endif
     memset(&vial_storage, 0, sizeof(vial_storage));
     vial_storage.data.magic = VIAL_EEPROM_MAGIC;
     size_t layers = keymap_layers > DYNAMIC_KEYMAP_MAX_LAYERS ? DYNAMIC_KEYMAP_MAX_LAYERS : keymap_layers;

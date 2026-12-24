@@ -41,7 +41,7 @@ def add_key_overrides(via):
     layers = [[str(layer), layer] for layer in range(4)]
     fields = [("Modifiers", modifiers), ("Layer", layers), ("Input", usages), ("Output", usages)]
     config = Path(__file__).resolve().parents[1] / "config.h"
-    count = int(re.search(r"^#define DMK_KEY_OVERRIDE_COUNT (\d+)", config.read_text(), re.M).group(1))
+    count = int(re.search(r"^#define HHKB_KEY_OVERRIDE_COUNT (\d+)", config.read_text(), re.M).group(1))
     if not 1 <= count <= 44:
         raise ValueError("Key overrides must fit VIA IDs 80 through 255")
     controls = []

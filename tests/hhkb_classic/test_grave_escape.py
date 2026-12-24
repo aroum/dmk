@@ -132,16 +132,16 @@ int main(void){
                 exe = Path(tmp) / ('gesc-batch' if batch else 'gesc')
                 command = ['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
                            '-fsanitize=address,undefined', '-DHHKB_GRAVE_ESCAPE=1',
-                           '-DMATRIX_ROWS=4', '-DMATRIX_COLS=15']
+                           '-DMATRIX_ROWS=4', '-DMATRIX_COLS=15', '-DHHKB_KEY_OVERRIDE_COUNT=16', '-DQUICK_TAP_TERM=150']
                 if batch:
                     command += ['-DMATRIX_REPORT_BATCH']
                 for directory in ('tests/mocks', 'dmk_core/include', 'dmk_core/drivers',
                                   'dmk_core/features', 'dmk_core/config',
-                                  'keyboards/hhkb_pro/modules/ec'):
+                                  'keyboards/hhkb_pro/modules/ec', 'keyboards/hhkb_pro/modules/key_overrides'):
                     command += ['-I', str(ROOT / directory)]
                 command += [str(ROOT / path) for path in (
                     'tests/hhkb_classic/test_gesc_reports.c', 'dmk_core/drivers/usb.c',
-                    'dmk_core/features/oneshot.c')]
+                    'dmk_core/features/oneshot.c', 'dmk_core/features/hold_tap.c')]
                 subprocess.run(command + ['-o', str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)
 

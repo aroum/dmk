@@ -202,20 +202,27 @@ test("DIA writes and reloads the HHKB override controls", async () => {
 });
 
 test("DIA edits HHKB overrides in rows and saves a new rule only when complete", async () => {
-    const run = loadDia({definition: hhkbOverrideDefinition()});
+    const alerts = [];
+    const run = loadDia({definition: hhkbOverrideDefinition(), alert: message => alerts.push(message)});
     const result = await run(`(async () => {
         const page = definition.menus[0].content.at(-1);
         state.def = {menus: [{label: "HHKB Settings", content: [page]}]};
         const data = new Uint8Array(144);
         data.set([1, 0, 5, 80], 80);
         const writes = [];
+        const statuses = ["Pending", "Saving", "Saved (compressed)", "Full: not saved"];
+        const observed = [];
         connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
             const reply = packet.slice();
             if (packet[0] === 7) {
                 writes.push([packet[2], packet[3]]);
                 data[packet[2]] = packet[3];
             }
-            if (packet[0] === 8) reply[3] = data[packet[2]];
+            if (packet[0] === 8 && packet[1] === 0 && packet[2] === 12) {
+                const status = statuses.shift();
+                observed.push(status);
+                reply.set(new TextEncoder().encode(status), 3);
+            } else if (packet[0] === 8) reply[3] = data[packet[2]];
             return reply;
         });
         await refreshAllControls(true);
@@ -255,14 +262,33 @@ test("DIA edits HHKB overrides in rows and saves a new rule only when complete",
         }));
         state.def = {menus: [{label: "Key Overrides", content: oldGroups}]};
         const legacy = controlPages().settings.length;
-        return JSON.stringify({initial, none, locked, pending, cancelled, busy, added, removed, blocked, writes, legacy});
+        return JSON.stringify({initial, none, locked, pending, cancelled, busy, added, removed, blocked, writes, legacy, observed});
     })()`);
     assert.deepEqual(JSON.parse(result), {
         initial: "Enabled · 1 / 16", none: false, locked: true, pending: 0, cancelled: 0, busy: true,
         added: "Enabled · 2 / 16", removed: "Enabled · 1 / 16",
         blocked: "Could not read all rules. Reconnect the keyboard.",
-        writes: [[85, 0], [86, 9], [87, 79], [84, 1], [84, 0]], legacy: 1
+        writes: [[85, 0], [86, 9], [87, 79], [84, 1], [84, 0]], legacy: 1,
+        observed: ["Pending", "Saving", "Saved (compressed)", "Full: not saved"]
     });
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /Full: not saved/);
+});
+
+test("DIA never confirms an unfinished or unreadable HHKB save", async () => {
+    const run = loadDia();
+    await assert.rejects(run(`(async () => {
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
+            const reply = packet.slice();
+            reply.set(new TextEncoder().encode("Pending"), 3);
+            return reply;
+        });
+        await waitForOverrideStorage(state.keyboard, 0);
+    })()`), /Could not confirm/);
+    await assert.rejects(run(`(async () => {
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => packet.slice());
+        await waitForOverrideStorage(state.keyboard);
+    })()`), /Could not confirm/);
 });
 
 test("DIA metadata gates analog features and decodes control scale", () => {

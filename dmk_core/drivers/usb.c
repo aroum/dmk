@@ -13,7 +13,6 @@
 // Project includes
 #include "config.h"
 #include "hooks.h"
-#include "key_overrides.h"
 #include "keys.h"
 #include "task_internal.h"
 #include "usb.h"
@@ -25,29 +24,6 @@
 static USB_HID_KeyboardReport_TypeDef current_report;
 static uint8_t s_real_mods = 0;
 static uint8_t s_weak_mods = 0;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-dmk_key_override_t key_overrides[DMK_KEY_OVERRIDE_COUNT];
-static uint8_t s_active_overrides;
-
-uint32_t usb_resolve_override(uint32_t key, uint8_t layer) {
-    uint8_t mods = usb_get_effective_modifiers();
-    if (!mods || key < HID_KEY_A || key > HID_KEY_EXSEL)
-        return key;
-    mods = (mods | (mods >> 4)) & 15;
-    for (unsigned i = 0; i < DMK_KEY_OVERRIDE_COUNT; ++i) {
-        const dmk_key_override_t *rule = &key_overrides[i];
-        if (rule->modifiers != mods || rule->layer != layer || rule->input != key || !rule->output)
-            continue;
-        // An ordinary shortcut already in progress keeps its modifiers.
-        if (!s_active_overrides)
-            for (unsigned slot = 0; slot < KEY_REPORT_SIZE; ++slot)
-                if (current_report.Keycodes[slot])
-                    return key;
-        return DMK_KEY_OVERRIDE | rule->output;
-    }
-    return key;
-}
-#endif
 #ifdef HHKB_GRAVE_ESCAPE
 static uint8_t s_suppressed_mods;
 #endif
@@ -90,12 +66,6 @@ void usb_flush_batched_keys(void) {
 }
 
 void usb_process_batched_key(uint16_t keycode, bool pressed) {
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    if (s_active_overrides && pressed) {
-        usb_process_key(keycode, true);
-        return;
-    }
-#endif
     // Keep modifier ordering and non-keyboard reports on the immediate path.
     if (keycode == 0 || keycode >= 0xe0) {
         usb_process_key(keycode, pressed);
@@ -115,10 +85,6 @@ void usb_process_batched_key(uint16_t keycode, bool pressed) {
 
 static bool sync_report_modifiers(void) {
     uint8_t combined = s_real_mods | s_weak_mods;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    if (s_active_overrides)
-        combined = 0;
-#endif
 #ifdef HHKB_GRAVE_ESCAPE
     combined &= ~s_suppressed_mods;
 #endif
@@ -207,21 +173,6 @@ void usb_repeat_keys(const uint8_t *keys, unsigned count) {
 }
 #endif
 
-#ifdef DMK_KEY_OVERRIDE_COUNT
-static bool cancel_overrides(bool pressed) {
-    if (!pressed || !s_active_overrides)
-        return false;
-    // While overrides own the report no ordinary key can share its slots.
-    keyboard_cancel_overrides();
-    for (unsigned i = 0; i < KEY_REPORT_SIZE; ++i) {
-        current_report.Keycodes[i] = 0;
-        s_key_refs[i] = 0;
-    }
-    s_active_overrides = 0;
-    return true;
-}
-#endif
-
 /**
  * @brief Initialize USB HID stack and clear initial keyboard report buffers.
  */
@@ -232,9 +183,6 @@ void usb_init(void) {
         s_real_refs[i] = s_weak_refs[i] = 0;
     s_real_mods = 0;
     s_weak_mods = 0;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    s_active_overrides = 0;
-#endif
 #ifdef HHKB_GRAVE_ESCAPE
     s_suppressed_mods = 0;
 #endif
@@ -264,19 +212,16 @@ void usb_process_key(uint16_t keycode, bool pressed) {
     }
 
     bool report_changed = false;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    report_changed = cancel_overrides(pressed && keycode);
-#endif
 
     if (keycode >= 0xE0 && keycode <= 0xE7) {
         uint8_t mod_bit = (uint8_t)(1U << (keycode - 0xE0));
         update_mods(&s_real_mods, s_real_refs, mod_bit, pressed);
-        report_changed |= sync_report_modifiers();
+        report_changed = sync_report_modifiers();
     } else if (keycode != 0) {
-        report_changed |= pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
+        report_changed = pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
     }
 
-#if defined(HHKB_GRAVE_ESCAPE) || defined(DMK_KEY_OVERRIDE_COUNT)
+#ifdef HHKB_GRAVE_ESCAPE
     // Commit a newly selected suppression mask together with the key itself.
     report_changed |= sync_report_modifiers();
 #endif
@@ -285,20 +230,6 @@ void usb_process_key(uint16_t keycode, bool pressed) {
         USB_HID_SendReport(&current_report);
     }
 }
-
-#ifdef DMK_KEY_OVERRIDE_COUNT
-void usb_process_override(uint8_t output, bool pressed) {
-    if (!output || (!pressed && !s_active_overrides))
-        return;
-#ifdef MATRIX_REPORT_BATCH
-    usb_flush_batched_keys();
-#endif
-    s_active_overrides += pressed ? 1 : -1;
-    bool changed = pressed ? add_key_to_report(output) : del_key_from_report(output);
-    if (sync_report_modifiers() || changed)
-        USB_HID_SendReport(&current_report);
-}
-#endif
 
 /**
  * @brief Batch process modifier keys: atomically update modifier bitmask and transmit to host.
@@ -311,11 +242,7 @@ void usb_process_modifiers(uint8_t mod_mask, bool pressed) {
         return;
     }
     update_mods(&s_real_mods, s_real_refs, mod_mask, pressed);
-    bool changed = false;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    changed = cancel_overrides(pressed);
-#endif
-    if (sync_report_modifiers() || changed) {
+    if (sync_report_modifiers()) {
         USB_HID_SendReport(&current_report);
     }
 }
@@ -328,13 +255,10 @@ void usb_process_key_with_modifiers(uint8_t mod_mask, uint8_t keycode, bool pres
     usb_flush_batched_keys();
 #endif
     update_mods(&s_weak_mods, s_weak_refs, mod_mask, pressed);
-    bool key_changed = false;
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    key_changed = cancel_overrides(pressed && (keycode || mod_mask));
-#endif
     bool mod_changed = sync_report_modifiers();
+    bool key_changed = false;
     if (keycode != 0) {
-        key_changed |= pressed ? add_key_to_report(keycode) : del_key_from_report(keycode);
+        key_changed = pressed ? add_key_to_report(keycode) : del_key_from_report(keycode);
     }
 
     if (mod_changed || key_changed) {

@@ -63,12 +63,13 @@ int main(void) {
 #include <string.h>
 #include "socd.h"
 #ifndef TEST_WITHOUT_OVERRIDES
-#define DMK_KEY_OVERRIDE_COUNT 16
+#define HHKB_KEY_OVERRIDE_COUNT 16
 #define DYNAMIC_KEYMAP_MAX_LAYERS 4
-#include "key_overrides.h"
+#include "hhkb_key_overrides.h"
 #include "keys.h"
-dmk_key_override_t key_overrides[DMK_KEY_OVERRIDE_COUNT];
-static unsigned saves;
+hhkb_key_override_t hhkb_key_overrides[HHKB_KEY_OVERRIDE_COUNT];
+static unsigned saves, pending;
+void hhkb_compact_override_changed(void) { ++pending; }
 void vial_eeprom_save(void) { ++saves; }
 #endif
 
@@ -165,9 +166,9 @@ static bool call(uint8_t op, uint8_t id, uint8_t val, uint8_t *resp) {
 
 int main(void) {
     uint8_t resp[32] = {0};
-#ifdef DMK_KEY_OVERRIDE_COUNT
-    uint8_t values[sizeof(key_overrides)];
-    for (unsigned i = 0; i < DMK_KEY_OVERRIDE_COUNT; ++i) {
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    uint8_t values[sizeof(hhkb_key_overrides)];
+    for (unsigned i = 0; i < HHKB_KEY_OVERRIDE_COUNT; ++i) {
         values[4 * i] = 1 + i % 15;
         values[4 * i + 1] = i % 4;
         values[4 * i + 2] = HID_KEY_A + i;
@@ -177,14 +178,14 @@ int main(void) {
         assert(call(0x07, 80 + i, values[i], resp));
         assert(call(0x08, 80 + i, 0, resp) && resp[3] == values[i]);
     }
-    assert(saves == 60 && key_overrides[15].output == HID_KEY_ARROW_LEFT);
+    assert(saves == 60 && pending == saves && hhkb_key_overrides[15].output == HID_KEY_ARROW_LEFT);
     assert(call(0x07, 80, 16, resp) && resp[0] == 0xff);
     assert(call(0x07, 81, 4, resp) && resp[0] == 0xff);
     assert(call(0x07, 82, 3, resp) && resp[0] == 0xff);
     assert(call(0x07, 83, 0xe0, resp) && resp[0] == 0xff);
     assert(!call(0x07, 144, 1, resp) && saves == 60);
-    assert(!memcmp(values, key_overrides, sizeof(values)));
-    assert(call(0x07, 80, 0, resp) && !key_overrides[0].modifiers && saves == 61);
+    assert(!memcmp(values, hhkb_key_overrides, sizeof(values)) && pending == saves);
+    assert(call(0x07, 80, 0, resp) && !hhkb_key_overrides[0].modifiers && saves == 61);
 #else
     for (unsigned id = 80; id < 144; ++id) {
         resp[0] = 0x08;
@@ -256,6 +257,7 @@ int main(void) {
                                 '-DHHKB_HYBRID=1', '-DHHKB_COMPACT_STORAGE=1',
                                 '-fsanitize=address,undefined',
                                 '-I', str(socd), '-I', str(ROOT / 'tests/mocks'),
+                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/key_overrides'),
                                 '-I', str(ROOT / 'dmk_core/include'),
                                 str(src), str(socd / 'socd.c'), '-o', str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)

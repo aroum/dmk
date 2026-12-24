@@ -11,8 +11,8 @@
 #include "hybrid.h"
 #endif
 #include "usb_descriptors.h"
-#ifdef DMK_KEY_OVERRIDE_COUNT
-#include "key_overrides.h"
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+#include "hhkb_key_overrides.h"
 #include "keys.h"
 #include "vial.h"
 #endif
@@ -64,10 +64,10 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
     if (id >= HHKB_REPEAT_VIA_FIRST && id <= HHKB_REPEAT_VIA_LAST)
         return hhkb_repeat_via(op, id, val, &response[3]);
 
-#ifdef DMK_KEY_OVERRIDE_COUNT
+#ifdef HHKB_KEY_OVERRIDE_COUNT
     // Four consecutive VIA controls per rule: modifiers, layer, input, output.
-    if (id >= 80 && id < 80 + sizeof(key_overrides)) {
-        uint8_t *field = (uint8_t *)key_overrides + (id - 80);
+    if (id >= 80 && id < 80 + sizeof(hhkb_key_overrides)) {
+        uint8_t *field = (uint8_t *)hhkb_key_overrides + (id - 80);
         if (is_get) {
             response[3] = *field;
         } else {
@@ -77,6 +77,9 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
                 response[0] = 0xFF;
             } else if (*field != val) {
                 *field = val;
+#ifdef HHKB_COMPACT_STORAGE
+                hhkb_compact_override_changed();
+#endif
                 vial_eeprom_save();
             }
         }

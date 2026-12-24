@@ -1340,6 +1340,8 @@ const diaRu = {
   "Saving…": "Сохранение…",
   "Could not read all rules. Reconnect the keyboard.": "Не удалось прочитать все правила. Подключите клавиатуру заново.",
   "The keyboard did not retain the rule.": "Клавиатура не сохранила правило.",
+  "The rule was not saved. Changes will be lost after restart.": "Правило не сохранено. После перезапуска изменения будут потеряны.",
+  "Could not confirm that the rule was saved.": "Не удалось подтвердить сохранение правила.",
   "Choose input and output keys": "Выберите клавиши ввода и вывода",
   "Theme": "Тема",
   "Custom themes": "Пользовательские темы",
@@ -2330,6 +2332,24 @@ function buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal) {
   return box;
 }
 
+// VIA acknowledges the RAM update before the HHKB commits its EEPROM snapshot.
+async function waitForOverrideStorage(keyboard, timeout = 10000) {
+  const deadline = Date.now() + timeout;
+  const storage = {id: "id_hhkb_storage_status", address: [0, 12], text: true};
+  do {
+    assertCurrentKeyboard(keyboard);
+    await readControl(storage, keyboard);
+    const status = state.labels.get(storage.id);
+    if (status === "Saved (compressed)") return;
+    if (status.endsWith("not saved")) {
+      throw Error(diaText("The rule was not saved. Changes will be lost after restart.") + " " + status);
+    }
+    if (!["Pending", "Saving", "Write failed: retrying"].includes(status)) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  } while (Date.now() < deadline);
+  throw Error(diaText("Could not confirm that the rule was saved."));
+}
+
 let overrideSave = null;
 function renderOverrideTable(grid, rules) {
   const card = document.createElement("div");
@@ -2376,6 +2396,7 @@ function renderOverrideTable(grid, rules) {
       }
       if (keyboard) {
         await keyboard.via(VIA_CMD.SAVE_CUSTOM, [0]);
+        await waitForOverrideStorage(keyboard);
         for (const [i, value] of changes) {
           const item = binding(fields[i]);
           state.values.delete(item.id);
@@ -2385,6 +2406,8 @@ function renderOverrideTable(grid, rules) {
       }
       draft = null;
     } catch (err) {
+      // Once the keyboard has accepted the rule, show its current RAM values.
+      if (draft?.fields === fields && enabled(fields)) draft = null;
       error = err;
       logConsole(`[ERR] ${err.message}`);
     } finally {
