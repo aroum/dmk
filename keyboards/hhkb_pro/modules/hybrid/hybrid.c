@@ -65,7 +65,7 @@ static bool auto_select_needed = true;
 static bool previous_battery;
 static bool source_seen;
 static volatile uint32_t power_off_flash_until;
-enum { USB_OUTPUT_FLASH_MS = 200 };
+enum { USB_OUTPUT_FLASH_GAP_MS = 100, USB_OUTPUT_FLASH_MS = 300 };
 static bool usb_output_flash;
 static uint32_t usb_output_flash_started;
 static bool button_was_down;
@@ -703,7 +703,8 @@ bool hhkb_hybrid_led_override(uint8_t index, uint32_t now_ms, bool *on) {
         return true;
     }
     if (usb_output_flash && index < 2 && now_ms - usb_output_flash_started < pdMS_TO_TICKS(USB_OUTPUT_FLASH_MS)) {
-        *on = true;
+        // Blank both LEDs first so the orange pulse is visible even if orange was already on.
+        *on = index == 1 && now_ms - usb_output_flash_started >= pdMS_TO_TICKS(USB_OUTPUT_FLASH_GAP_MS);
         return true;
     }
     uint8_t flags = hhkb_bt_indicator_flags();

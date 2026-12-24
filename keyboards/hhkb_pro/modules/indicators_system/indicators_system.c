@@ -33,13 +33,18 @@ TickType_t keyboard_platform_timeout(void) {
 #endif
 }
 static TickType_t indicator_updated;
+static TickType_t indicator_interval;
 static bool indicator_valid;
 void keyboard_platform_tick(TickType_t now) {
     bool changed = indicator_inputs_changed();
-    if (indicator_valid && !changed && (TickType_t)(now - indicator_updated) < keyboard_platform_timeout())
+    TickType_t interval = keyboard_platform_timeout();
+    TickType_t elapsed = now - indicator_updated;
+    // Honor the previous refresh interval when a status ends and polling slows down.
+    if (indicator_valid && !changed && elapsed < interval && elapsed < indicator_interval)
         return;
     indicator_valid = true;
     indicator_updated = now;
+    indicator_interval = interval;
     bool heartbeat = ((now / pdMS_TO_TICKS(500)) & 1U) != 0;
     bool mounted = tud_mounted();
     bool suspended = tud_suspended();
