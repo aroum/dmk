@@ -24,7 +24,7 @@ def make_vial_definition(via, include_controls=False):
     return definition
 
 
-def add_key_overrides(via):
+def add_key_overrides(via, first_address=80, keyboard="hhkb_pro"):
     # Use the firmware's HID names for both selectors. VIA and DIA exchange one byte per field.
     keys = Path(__file__).resolve().parents[3] / "dmk_core/include/keys.h"
     usages = [["None", 0]]
@@ -40,13 +40,13 @@ def add_key_overrides(via):
         modifiers.append(["+".join(name for bit, name in enumerate(names) if mask & (1 << bit)), mask])
     layers = [[str(layer), layer] for layer in range(4)]
     fields = [("Modifiers", modifiers), ("Layer", layers), ("Input", usages), ("Output", usages)]
-    config = Path(__file__).resolve().parents[1] / "config.h"
+    config = Path(__file__).resolve().parents[2] / keyboard / "config.h"
     count = int(re.search(r"^#define HHKB_KEY_OVERRIDE_COUNT (\d+)", config.read_text(), re.M).group(1))
-    if not 1 <= count <= 44:
-        raise ValueError("Key overrides must fit VIA IDs 80 through 255")
+    if not 1 <= count <= (256 - first_address) // 4:
+        raise ValueError("Key override controls exceed the VIA address range")
     controls = []
     for rule in range(count):
-        first_id = 80 + 4 * rule
+        first_id = first_address + 4 * rule
         for index, (label, options) in enumerate(fields):
             address = first_id + index
             control = {"label": f"Rule {rule + 1} · {label}", "type": "dropdown", "options": options,
@@ -65,13 +65,17 @@ def main():
                         help="Keep VIA menus and custom keycodes for DIA")
     parser.add_argument("--key-overrides", action="store_true",
                         help="Generate the full VIA/DIA definition for HHKB_KEY_OVERRIDES")
+    parser.add_argument("--studio", action="store_true", help="Use Studio key override addresses")
     args = parser.parse_args()
     if args.input_file.resolve() == args.output_file.resolve():
         parser.error("Input and output must differ; preserve the full VIA definition")
 
     via = json.loads(args.input_file.read_text(encoding="utf-8"))
     if args.key_overrides:
-        add_key_overrides(via)
+        if args.studio:
+            add_key_overrides(via, first_address=144, keyboard="hhkb_studio")
+        else:
+            add_key_overrides(via)
     else:
         via = make_vial_definition(via, include_controls=args.include_controls)
     args.output_file.parent.mkdir(parents=True, exist_ok=True)

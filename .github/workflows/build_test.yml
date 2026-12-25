@@ -24,7 +24,7 @@ on:
         default: false
 
 env:
-  HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1
+  HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1,HHKB_KEY_OVERRIDES=1
 
 jobs:
   build-keyboards:
@@ -202,7 +202,7 @@ jobs:
           python3 -m json.tool keyboards/hhkb_pro/via.json > /dev/null
           mkdir -p build/hhkb-release
           cp build/hhkb-pro-script/*.hfb build/hhkb-release/dmk-hhkb-classic-${{ matrix.variant }}-via.hfb
-          cp keyboards/hhkb_pro/via.json build/hhkb-release/
+          cp build/hhkb-pro-script/via-overrides.json build/hhkb-release/via.json
 
       - name: Upload HFB
         uses: actions/upload-artifact@v7
@@ -305,7 +305,7 @@ jobs:
           # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
           cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
           cp keyboards/hhkb_pro/tools/hhkb_pro-flasher-patcher.html build/hhkb-hybrid-release/
-          cp keyboards/hhkb_pro/via.json build/hhkb-hybrid-release/
+          cp build/hhkb-pro-script/via-overrides.json build/hhkb-hybrid-release/via.json
 
       - name: Upload Hybrid STM32 binary
         uses: actions/upload-artifact@v7
@@ -407,6 +407,8 @@ jobs:
           image="build/hhkb-studio/dmk_hhkb_studio_stm32l433${STUDIO_TARGET_SUFFIX}.main.bin"
           python3 keyboards/hhkb_studio/tools/firmup.py inspect "$image"
           cp "$image" "build/hhkb-studio/dmk-hhkb-studio-${STUDIO_LAYOUT}.main.bin"
+          python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_studio/via.json \
+            build/hhkb-studio/hhkb-studio-via.json --key-overrides --studio
       - name: Include language model licenses
         if: ${{ matrix.language_model }}
         run: |
@@ -418,6 +420,7 @@ jobs:
           name: dmk-hhkb-studio-${{ matrix.layout }}
           path: |
             build/hhkb-studio/dmk-hhkb-studio-${{ matrix.layout }}.main.bin
+            build/hhkb-studio/hhkb-studio-via.json
             ${{ matrix.language_model && 'build/hhkb-studio/*-LICENSE.txt' || '' }}
           if-no-files-found: error
 

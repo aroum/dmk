@@ -72,3 +72,5 @@ Open [Build Firmware](https://github.com/aroum/dmk/actions/workflows/build_test.
 The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhkb-studio-jis** artifacts. Each contains a packaged `.main.bin` for its layout. The separate **dmk-hhkb-studio-ansi-80-language-model** and **dmk-hhkb-studio-jis-80-language-model** artifacts run at 80 MHz and include the model and its licenses. The build uses open-source dependencies and needs no stock PFU firmware image.
 
 Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published releases. For CI builds, download the firmware artifact matching your layout and the flasher artifact matching your OS separately.
+
+To omit Key Overrides, add `HHKB_KEY_OVERRIDES=0` to the build flags and use the base `keyboards/hhkb_studio/via.json` definition.

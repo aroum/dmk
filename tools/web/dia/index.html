@@ -2072,8 +2072,10 @@ function isControlVisible(control) {
 // Older HHKB definitions had a submenu per rule. Only group the known VIA bindings.
 function overrideRules(items) {
   if (!items?.length || items.length % 4 || items.length > 176) return null;
+  const first = binding(items[0])?.address[1];
+  if (first !== 80 && first !== 144) return null;
   if (!items.every((control, index) => {
-    const id = 80 + index;
+    const id = first + index;
     const item = binding(control);
     return control.type === "dropdown" && Array.isArray(control.options) && item && !item.wide &&
       item.id === `id_hhkb_override_${id}` && item.address.length === 2 &&
@@ -2333,14 +2335,14 @@ function buildControlWidget(c, item, ctrlId, meta, range, rawVal, sendVal) {
 }
 
 // VIA acknowledges the RAM update before the HHKB commits its EEPROM snapshot.
-async function waitForOverrideStorage(keyboard, timeout = 10000) {
+async function waitForOverrideStorage(keyboard, timeout = 10000, statusId = 12) {
   const deadline = Date.now() + timeout;
-  const storage = {id: "id_hhkb_storage_status", address: [0, 12], text: true};
+  const storage = {id: "id_hhkb_storage_status", address: [0, statusId], text: true};
   do {
     assertCurrentKeyboard(keyboard);
     await readControl(storage, keyboard);
     const status = state.labels.get(storage.id);
-    if (status === "Saved (compressed)") return;
+    if (status === (statusId === 208 ? "Saved" : "Saved (compressed)")) return;
     if (status.endsWith("not saved")) {
       throw Error(diaText("The rule was not saved. Changes will be lost after restart.") + " " + status);
     }
@@ -2396,7 +2398,8 @@ function renderOverrideTable(grid, rules) {
       }
       if (keyboard) {
         await keyboard.via(VIA_CMD.SAVE_CUSTOM, [0]);
-        await waitForOverrideStorage(keyboard);
+        const studio = binding(rules[0][0]).address[1] === 144;
+        await waitForOverrideStorage(keyboard, 10000, studio ? 208 : 12);
         for (const [i, value] of changes) {
           const item = binding(fields[i]);
           state.values.delete(item.id);

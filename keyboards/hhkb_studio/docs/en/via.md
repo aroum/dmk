@@ -65,3 +65,7 @@ See [Language Model](language-model.md) for the two **Studio → Language Model*
 ### Debug
 
 Use VIA **Key Tester** to check inputs over USB. See [Debug & Diagnostics](debug.md) for radio and sleep diagnostics and [Troubleshooting](install.md#troubleshooting) for connection and bootloader issues.
+
+## Key Overrides
+
+In **HHKB Settings → Key Overrides**, configure up to 16 layer-specific shortcuts. A rule matches the active layer, input key, and exact modifier combination. For example, map Ctrl+H to Backspace on layer 0 while keeping Ctrl+H on layer 2. All rules start disabled. Import the release’s `hhkb-studio-via.json` in VIA or DIA.

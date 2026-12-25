@@ -51,6 +51,10 @@ typedef struct {
 #endif
     uint16_t settings[DMK_VIAL_SETTINGS_COUNT];
 #endif
+#ifdef HHKB_STUDIO_KEY_OVERRIDES
+    uint32_t key_overrides_magic;
+    hhkb_key_override_t key_overrides[HHKB_KEY_OVERRIDE_COUNT];
+#endif
 } vial_storage_data_t;
 
 #ifdef VIA_FULL_SETTINGS_RESET

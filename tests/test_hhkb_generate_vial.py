@@ -64,6 +64,18 @@ class HhkbGenerateVialTest(unittest.TestCase):
         self.assertEqual(dict(controls[3]["options"])["Arrow Left"], 80)
         self.assertEqual(dict(controls[3]["options"])["Backspace"], 42)
 
+    def test_studio_overrides_preserve_existing_controls_and_addresses(self):
+        studio_via = ROOT / "keyboards/hhkb_studio/via.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "via.json"
+            subprocess.run([sys.executable, str(GENERATOR), str(studio_via), str(output),
+                            "--key-overrides", "--studio"], check=True)
+            via = json.loads(output.read_bytes())
+        controls = via["menus"][0]["content"].pop()["content"]
+        self.assertEqual(via, json.loads(studio_via.read_bytes()))
+        self.assertEqual([control["content"][1:] for control in controls],
+                         [[0, address] for address in range(144, 208)])
+
     def test_geometry_edits_propagate_without_changing_matrix_labels(self):
         via = json.loads(VIA.read_bytes())
         rows = via["layouts"]["keymap"]

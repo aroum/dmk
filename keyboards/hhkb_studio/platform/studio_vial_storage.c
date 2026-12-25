@@ -112,6 +112,14 @@ enum {
 // Mirrors VIAL_SETTINGS_MAGIC in dmk_core/features/vial.c (not exported).
 #define STUDIO_SETTINGS_MAGIC UINT32_C(0x51534D31)
 
+#ifdef HHKB_STUDIO_KEY_OVERRIDES
+#define STUDIO_OVERRIDE_MAGIC UINT32_C(0x4B4F5631)
+#define STUDIO_OVERRIDE_FIRST 144
+#define STUDIO_OVERRIDE_STATUS 208
+_Static_assert(STUDIO_OVERRIDE_FIRST + sizeof(hhkb_key_overrides) == STUDIO_OVERRIDE_STATUS,
+               "Studio override controls must end before the save status ID");
+#endif
+
 #define STUDIO_STORAGE_WORDS ((sizeof(vial_storage_data_t) + 3U) / 4U)
 #define STUDIO_STORAGE_PAGES ((sizeof(vial_storage_data_t) + STUDIO_FLASH_PAGE_SIZE - 1U) / STUDIO_FLASH_PAGE_SIZE)
 
@@ -445,6 +453,12 @@ static void migrate_front_pad_slots(void) {
 
 bool vial_platform_storage_load(void) {
     vial_load_stored_data((const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR);
+#ifdef HHKB_STUDIO_KEY_OVERRIDES
+    if (vial_storage.data.key_overrides_magic != STUDIO_OVERRIDE_MAGIC) {
+        vial_storage.data.key_overrides_magic = 0;
+        memset(hhkb_key_overrides, 0, sizeof(hhkb_key_overrides));
+    }
+#endif
 #ifdef DMK_VIAL_SETTINGS
     // Older builds wrote only slots 0–25. Erased words in the extension
     // must behave as unset and must not leak into pointer or behavior settings.
@@ -498,6 +512,33 @@ bool via_custom_value_command_kb(uint8_t const *request, uint8_t *response) {
         return false;
 
     const uint8_t id = request[2];
+#ifdef HHKB_STUDIO_KEY_OVERRIDES
+    if (id >= STUDIO_OVERRIDE_FIRST && id < STUDIO_OVERRIDE_STATUS) {
+        const unsigned index = id - STUDIO_OVERRIDE_FIRST;
+        const uint8_t value = request[3];
+        uint8_t *field = (uint8_t *)hhkb_key_overrides + index;
+        if (op == 0x08) {
+            response[3] = *field;
+        } else if ((index % 4 == 0 && value > 15) ||
+                   (index % 4 == 1 && value >= DYNAMIC_KEYMAP_MAX_LAYERS) ||
+                   (index % 4 >= 2 && value && (value < HID_KEY_A || value > HID_KEY_EXSEL))) {
+            response[0] = 0xFF;
+        } else if (*field != value) {
+            *field = value;
+            vial_storage.data.key_overrides_magic = STUDIO_OVERRIDE_MAGIC;
+            vial_eeprom_save();
+        }
+        return true;
+    }
+    if (id == STUDIO_OVERRIDE_STATUS && op == 0x08) {
+        const vial_storage_data_t *stored = (const vial_storage_data_t *)STUDIO_VIAL_STORAGE_ADDR;
+        const bool saved = stored->magic == vial_eeprom_magic() &&
+                           stored->key_overrides_magic == vial_storage.data.key_overrides_magic &&
+                           memcmp(stored->key_overrides, hhkb_key_overrides, sizeof(hhkb_key_overrides)) == 0;
+        strcpy((char *)&response[3], saved ? "Saved" : "Pending");
+        return true;
+    }
+#endif
     if (id == STUDIO_VIA_AUTOCOMPLETE || id == STUDIO_VIA_AUTOCORRECT) {
 #ifdef STUDIO_LANGUAGE_MODEL
         const bool autocorrect = id == STUDIO_VIA_AUTOCORRECT;

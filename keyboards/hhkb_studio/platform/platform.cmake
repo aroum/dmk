@@ -64,6 +64,13 @@ set(PLATFORM_SRC
     "${TINYUSB_DIR}/src/class/hid/hid_device.c"
     "${TINYUSB_DIR}/src/class/midi/midi_device.c"
     "${TINYUSB_DIR}/src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c")
+string(REPLACE "," ";" STUDIO_BUILD_DEFINES "${DEFINE}")
+if(NOT "HHKB_KEY_OVERRIDES=0" IN_LIST STUDIO_BUILD_DEFINES)
+    set(STUDIO_KEY_OVERRIDES_DIR "${DMK_ROOT}/keyboards/hhkb_pro/modules/key_overrides")
+    list(APPEND PLATFORM_INC "${STUDIO_KEY_OVERRIDES_DIR}")
+    list(APPEND PLATFORM_SRC "${STUDIO_KEY_OVERRIDES_DIR}/hhkb_key_overrides.c")
+endif()
+
 set(LINKER_SCRIPT "${PLATFORM_DIR}/studio.ld")
 set(PLATFORM_LIBS ${STUDIO_ARCH} --specs=nosys.specs --specs=nano.specs -T${LINKER_SCRIPT})
 

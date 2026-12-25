@@ -1,12 +1,13 @@
+#include "config.h"
 #ifdef HHKB_STUDIO_GRAVE_ESCAPE
 #include "studio_behavior.h"
 #define hhkb_gesc_ignore studio_gesc_ignore
 #define hhkb_gesc_overrides studio_gesc_overrides
 #else
 #include "ec_settings.h"
+#endif
 #ifdef HHKB_KEY_OVERRIDE_COUNT
 #include "hhkb_key_overrides.h"
-#endif
 #endif
 #include "hooks.h"
 #include "keyboard.h"

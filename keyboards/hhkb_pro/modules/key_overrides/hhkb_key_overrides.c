@@ -6,7 +6,11 @@
 #include "layers.h"
 #include "usb.h"
 
+#ifdef HHKB_STUDIO_KEY_OVERRIDES
+#include "vial.h"
+#else
 hhkb_key_override_t hhkb_key_overrides[HHKB_KEY_OVERRIDE_COUNT];
+#endif
 
 // The process_key hook receives the resolved usage, not a matrix position.
 // Keep the chosen output until release, even if the layer or rule changes.

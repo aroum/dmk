@@ -291,6 +291,25 @@ test("DIA never confirms an unfinished or unreadable HHKB save", async () => {
     })()`), /Could not confirm/);
 });
 
+test("DIA groups Studio overrides and checks the Studio flash status", async () => {
+    const run = loadDia();
+    assert.equal(run(`overrideRules(Array.from({length: 64}, (_, i) => ({
+        type: "dropdown", options: [], content: [\`id_hhkb_override_\${144 + i}\`, 0, 144 + i]
+    }))).length`), 16);
+    const address = await run(`(async () => {
+        let address;
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
+            address = packet[2];
+            const reply = packet.slice();
+            reply.set(new TextEncoder().encode("Saved"), 3);
+            return reply;
+        });
+        await waitForOverrideStorage(state.keyboard, 0, 208);
+        return address;
+    })()`);
+    assert.equal(address, 208);
+});
+
 test("DIA metadata gates analog features and decodes control scale", () => {
     const run = loadDia();
     run(`parseMetaFromDef({

@@ -2,6 +2,15 @@
 
 #include "pin_defs.h"
 
+#ifndef HHKB_KEY_OVERRIDES
+#define HHKB_KEY_OVERRIDES 1
+#endif
+#if HHKB_KEY_OVERRIDES
+#define HHKB_KEY_OVERRIDE_COUNT 16
+#define HHKB_STUDIO_KEY_OVERRIDES 1
+#include "../hhkb_pro/modules/key_overrides/hhkb_key_overrides.h"
+#endif
+
 #define DEFAULT_MCU stm32l433
 // The Studio drives its RGB LEDs through studio_led.c, not the core LED driver,
 // so LED_PINS stays undefined. Defining LED_PIN still links dmk_core led.c so
