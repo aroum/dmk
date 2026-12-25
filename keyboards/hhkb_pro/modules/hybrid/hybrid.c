@@ -65,6 +65,9 @@ static bool auto_select_needed = true;
 static bool previous_battery;
 static bool source_seen;
 static volatile uint32_t power_off_flash_until;
+enum { USB_OUTPUT_FLASH_GAP_MS = 100, USB_OUTPUT_FLASH_MS = 300 };
+static bool usb_output_flash;
+static uint32_t usb_output_flash_started;
 static bool button_was_down;
 static bool button_handled;
 static uint32_t button_down_since;
@@ -270,9 +273,13 @@ void hhkb_hybrid_toggle_output(void) {
             control_command = 0x04;
         }
         manual_bt_output = false;
+        usb_output_flash_started = xTaskGetTickCount();
+        usb_output_flash = true;
+        hhkb_hybrid_refresh_indicators();
     } else if (!hhkb_hybrid_on_battery()) {
         if (!hello_seen)
             return;
+        usb_output_flash = false;
         manual_bt_output = true;
         hhkb_hybrid_request_slot(hhkb_bt_last_slot(), false);
     } else {
@@ -663,12 +670,14 @@ void hhkb_hybrid_show_battery(void) {
         battery_display_until = xTaskGetTickCount() + pdMS_TO_TICKS(4000);
 }
 uint32_t hhkb_hybrid_indicator_wait_ms(uint32_t now_ms) {
+    if (usb_output_flash && now_ms - usb_output_flash_started >= pdMS_TO_TICKS(USB_OUTPUT_FLASH_MS))
+        usb_output_flash = false;
     if (!powered)
         return 50;
     if (matrix_sleeping)
         return 1000;
     uint8_t flags = hhkb_bt_indicator_flags();
-    if (((flags & 1) && (int32_t)(battery_display_until - now_ms) > 0) ||
+    if (usb_output_flash || ((flags & 1) && (int32_t)(battery_display_until - now_ms) > 0) ||
         ((flags & 8) && (int32_t)(profile_display_until - now_ms) > 0) || ((flags & 4) && pairing) ||
         ((flags & 2) && hhkb_hybrid_battery_level() <= 15))
         return 50;
@@ -691,6 +700,11 @@ bool hhkb_hybrid_led_override(uint8_t index, uint32_t now_ms, bool *on) {
     }
     if (matrix_sleeping) {
         *on = false;
+        return true;
+    }
+    if (usb_output_flash && index < 2 && now_ms - usb_output_flash_started < pdMS_TO_TICKS(USB_OUTPUT_FLASH_MS)) {
+        // Blank both LEDs first so the orange pulse is visible even if orange was already on.
+        *on = index == 1 && now_ms - usb_output_flash_started >= pdMS_TO_TICKS(USB_OUTPUT_FLASH_GAP_MS);
         return true;
     }
     uint8_t flags = hhkb_bt_indicator_flags();
@@ -754,6 +768,18 @@ void hhkb_hybrid_report(uint8_t modifiers, const uint8_t keys[6]) {
         report[1] = modifiers;
         memcpy(report + 2, keys, 6);
         enqueue_input(report);
+    }
+    taskEXIT_CRITICAL();
+}
+
+void hhkb_hybrid_repeat_report(uint8_t modifiers, const uint8_t released[6], const uint8_t pressed[6]) {
+    taskENTER_CRITICAL();
+    if (powered && !matrix_sleeping && !poweroff_pending && !control_command && active_slot < 4 && queue_count <= 4) {
+        uint8_t packet[8] = {1, modifiers};
+        memcpy(packet + 2, released, 6);
+        enqueue_input(packet);
+        memcpy(packet + 2, pressed, 6);
+        enqueue_input(packet);
     }
     taskEXIT_CRITICAL();
 }

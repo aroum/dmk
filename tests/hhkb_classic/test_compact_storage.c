@@ -27,10 +27,24 @@ static bool inject_write(volatile uint32_t *p,uint32_t v) {
 #define HHKB_EEPROM_BASE ((uintptr_t)memory)
 #define SLOT_ADDRESS ((uintptr_t)&memory[0x600/4])
 #include "../../keyboards/hhkb_pro/modules/via_settings/hhkb_keymap_storage.c"
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+hhkb_key_override_t hhkb_key_overrides[HHKB_KEY_OVERRIDE_COUNT];
+static const hhkb_key_override_t rules[] = {
+    {1, 0, K_B, K_LEFT}, {1, 0, K_F, K_RIGHT}, {1, 0, K_P, K_UP},
+    {1, 0, K_N, K_DOWN}, {1, 0, K_H, K_BSPC},
+    {2, 1, K_A, K_B}, {2, 1, K_B, K_C}, {2, 1, K_C, K_D},
+    {4, 2, K_D, K_E}, {4, 2, K_E, K_F}, {4, 2, K_F, K_G},
+    {8, 3, K_G, K_H}, {8, 3, K_H, K_I}, {8, 3, K_I, K_J},
+    {3, 0, K_J, K_K}, {3, 0, K_K, K_L},
+};
+#endif
 static hhkb_eeprom_cal_t cal;
 static unsigned reader_calls;
 static uint8_t counted_read(size_t i,void *ctx) { ++reader_calls; return ((uint8_t *)ctx)[i]; }
 static void defaults(void) {
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    memset(hhkb_key_overrides, 0, sizeof(hhkb_key_overrides));
+#endif
     memset(dynamic_keymap,0,sizeof(dynamic_keymap));
     memset(&vial_storage,0,sizeof(vial_storage));
     memset(&cal,0,sizeof(cal)); cal.magic=USER_EEPROM_MAGIC; cal.version=USER_EEPROM_VERSION;
@@ -61,6 +75,60 @@ static void legacy(unsigned n,unsigned gen,unsigned key) {
     memcpy(p+4+KEYMAP_WORDS+COMBO_WORDS,vial_storage.data.macro_buffer,sizeof(vial_storage.data.macro_buffer));
     p[2]=slot_hash(p);
 }
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+static void test_override_capacity(void) {
+    // Deterministic keymap prefixes produce an exact fit, one byte short and a full slot.
+    const unsigned sizes[] = {C_CAPACITY - sizeof(hhkb_key_overrides), C_CAPACITY - sizeof(hhkb_key_overrides) + 1, C_CAPACITY};
+#ifdef HHKB_JIS
+    const unsigned prefixes[] = {531, 532, 605};
+#else
+    const unsigned prefixes[] = {568, 570, 634};
+#endif
+    for (unsigned n = 0; n < 3; ++n) {
+        fresh();
+        hhkb_key_overrides[15] = rules[15];
+        poll();
+        reboot();
+        assert(hhkb_key_overrides[15].modifiers == rules[15].modifiers);
+        uint32_t rng = 8;
+        for (unsigned i = 0; i < prefixes[n]; ++i) {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            ((uint8_t *)dynamic_keymap)[i] = rng;
+        }
+#ifndef HHKB_JIS
+        if (n == 0) vial_storage.data.macro_buffer[0] = 1;
+#endif
+        cal.rt.act_pm = 650;
+        cal.crc16 = hhkb_storage_crc16((uint8_t *)&cal.baseline, sizeof(cal) - 8);
+        hhkb_compact_save_cal(&cal);
+        uint32_t expected[4][NUM_KEYS];
+        memcpy(expected, dynamic_keymap, sizeof(expected));
+        vial_keyboard_keymap_save();
+        poll();
+        assert(c_pack.o == sizes[n]);
+        if (n == 0) {
+            assert(!strcmp(c_status, "Saved (compressed)"));
+            reboot();
+            assert(!memcmp(&hhkb_key_overrides[15], &rules[15], sizeof(rules[15])));
+            assert(!memcmp(expected, dynamic_keymap, sizeof(expected)) && cal.rt.act_pm == 650);
+        } else {
+            assert(!strcmp(c_status, "Full: not saved"));
+            assert(*c_word(c_active, 2) < sizes[n]);
+        }
+        hhkb_key_overrides[15].modifiers = 0;
+        vial_keyboard_keymap_save();
+        poll();
+        assert(!strcmp(c_status, "Saved (compressed)"));
+        assert(*c_word(c_active, 2) == sizes[n]);
+        reboot();
+        assert(!hhkb_key_overrides[15].modifiers);
+        assert(!memcmp(expected, dynamic_keymap, sizeof(expected)) && cal.rt.act_pm == 650);
+    }
+}
+#endif
+
 int main(int argc, char **argv) {
     if(argc==2) {
         FILE *file=fopen(argv[1],"rb");assert(file);
@@ -71,6 +139,9 @@ int main(int argc, char **argv) {
         assert(!memcmp(original,memory,sizeof(memory)));
         puts("stock EEPROM backup preserved byte-for-byte");return 0;
     }
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    test_override_capacity();
+#endif
     assert(hhkb_storage_crc16((const uint8_t *)"123456789",9)==0x29b1);
     uint8_t input[2000],encoded[2100],decoded[2000];
     uint32_t seed=7;
@@ -124,15 +195,51 @@ int main(int argc, char **argv) {
     cal.rt.act_pm=725;hhkb_compact_save_cal(&cal);assert(!c_packing && c_pending);
     poll();reboot();assert(cal.rt.act_pm==725);
     cal.rt.act_pm=750;hhkb_compact_save_cal(&cal);poll();
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    for (unsigned i = 0; i < HHKB_KEY_OVERRIDE_COUNT; ++i)
+        assert(!hhkb_key_overrides[i].modifiers);
+    _Static_assert(sizeof(rules) == sizeof(hhkb_key_overrides), "test all override slots");
+    memcpy(hhkb_key_overrides, rules, sizeof(rules));
+    // VIA defers the snapshot. A previous successful save must not mask the new edit.
+    hhkb_compact_override_changed();
+    vial_keyboard_storage_changed();
+    assert(!strcmp(hhkb_compact_status(), "Pending"));
+    vial_keyboard_keymap_save();poll();reboot();
+    assert(!memcmp(hhkb_key_overrides, rules, sizeof(rules)));
+    // Finishing an older write must not report success for a newer rule.
+    hhkb_key_overrides[0].layer = 1;
+    vial_keyboard_keymap_save();
+    while (c_target < 0) vial_keyboard_keymap_poll();
+    hhkb_key_overrides[0] = rules[0];
+    hhkb_compact_override_changed();
+    vial_keyboard_storage_changed();
+    while (c_target >= 0) vial_keyboard_keymap_poll();
+    assert(!strcmp(hhkb_compact_status(), "Pending"));
+    poll();
+    reboot();
+    assert(!memcmp(hhkb_key_overrides, rules, sizeof(rules)));
+    assert(dynamic_keymap[0][0] == 4 && cal.rt.act_pm == 750);
+    for (unsigned i = 0; i < NUM_KEYS; ++i) {
+        unsigned row = c_positions[i][0], col = c_positions[i][1];
+        assert(cal.baseline[col][row] == 300 + i && cal.peak[col][row] == 2800 + i);
+    }
+#endif
     /* Every single write boundary of a replacement snapshot. */
     uint32_t saved[1536];memcpy(saved,memory,sizeof(saved));
     for(unsigned cut=0;cut<240;++cut) {
         memcpy(memory,saved,sizeof(saved));budget=-1;reboot();
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+        hhkb_key_overrides[0].layer = 2;
+#endif
         dynamic_keymap[0][0]=0xdeadbeef;cal.rt.act_pm=650;
         vial_storage.data.combos[0].output=42;
         for(unsigned i=0;i<DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE;++i) vial_storage.data.macro_buffer[i]=(i%7)+1;
         hhkb_compact_save_cal(&cal);vial_keyboard_keymap_save();budget=cut;poll();budget=-1;reboot();
         bool newer=dynamic_keymap[0][0]==0xdeadbeef;
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+        assert(hhkb_key_overrides[0].layer == (newer ? 2 : 0));
+        assert(!memcmp(hhkb_key_overrides + 1, rules + 1, sizeof(rules) - sizeof(rules[0])));
+#endif
         assert(newer || dynamic_keymap[0][0]==4);
         assert(cal.rt.act_pm==(newer?650:750));
         assert(vial_storage.data.combos[0].output==(newer?42:0));
@@ -148,6 +255,9 @@ int main(int argc, char **argv) {
     for(unsigned l=0;l<4;++l)for(unsigned k=0;k<NUM_KEYS;++k) {rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;dynamic_keymap[l][k]=rng;}
     vial_keyboard_keymap_save();poll();assert(!strcmp(c_status,"Full: not saved"));
     reboot();assert(dynamic_keymap[0][0]==88);
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    assert(!memcmp(hhkb_key_overrides, rules, sizeof(rules)));
+#endif
     /* CRC corruption falls back to the previous complete snapshot. */
     poll();int latest=c_active;*c_word(latest,9)^=1;reboot();assert(c_active==1-latest);
     /* Unknown factory bytes and a different layout marker are never overwritten. */
@@ -160,6 +270,16 @@ int main(int argc, char **argv) {
     assert(c_blocked && dynamic_keymap[0][0]==4 && cal.rt.act_pm==750 && !memcmp(saved,memory,sizeof(saved)));
     assert(hhkb_storage_erase_early());reboot();poll();assert(c_active>=0);
     memcpy(saved,memory,sizeof(saved));
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    memcpy(hhkb_key_overrides, rules, sizeof(rules));
+    vial_keyboard_keymap_save();
+    poll();
+    assert(hhkb_compact_reset());
+    const hhkb_key_override_t empty[HHKB_KEY_OVERRIDE_COUNT] = {0};
+    assert(!memcmp(hhkb_key_overrides, empty, sizeof(empty)));
+    reboot();
+    assert(!memcmp(hhkb_key_overrides, empty, sizeof(empty)));
+#endif
     /* Reset is tombstoned before either snapshot is invalidated. Prepare two
      * committed generations so an interrupted reset cannot resurrect slot 1. */
     memcpy(memory,saved,sizeof(saved));budget=-1;reboot();poll();

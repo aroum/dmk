@@ -132,23 +132,23 @@ int main(void){
                 exe = Path(tmp) / ('gesc-batch' if batch else 'gesc')
                 command = ['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
                            '-fsanitize=address,undefined', '-DHHKB_GRAVE_ESCAPE=1',
-                           '-DMATRIX_ROWS=4', '-DMATRIX_COLS=15']
+                           '-DMATRIX_ROWS=4', '-DMATRIX_COLS=15', '-DHHKB_KEY_OVERRIDE_COUNT=16', '-DQUICK_TAP_TERM=150']
                 if batch:
                     command += ['-DMATRIX_REPORT_BATCH']
                 for directory in ('tests/mocks', 'dmk_core/include', 'dmk_core/drivers',
                                   'dmk_core/features', 'dmk_core/config',
-                                  'keyboards/hhkb_pro/modules/ec'):
+                                  'keyboards/hhkb_pro/modules/ec', 'keyboards/hhkb_pro/modules/key_overrides'):
                     command += ['-I', str(ROOT / directory)]
                 command += [str(ROOT / path) for path in (
                     'tests/hhkb_classic/test_gesc_reports.c', 'dmk_core/drivers/usb.c',
-                    'dmk_core/features/oneshot.c')]
+                    'dmk_core/features/oneshot.c', 'dmk_core/features/hold_tap.c')]
                 subprocess.run(command + ['-o', str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)
 
     def test_via_menu_and_eeprom_nibble(self):
         definition=json.loads((ROOT/'keyboards/hhkb_pro/via.json').read_text())
         tab=next(x for x in definition['menus'][0]['content'] if x['label']=='Behavior')
-        controls=[x for x in tab['content'] if x['type']=='toggle' and x['content'][2]>=57]
+        controls=[x for x in tab['content'] if x['type']=='toggle' and x['content'][0].startswith('id_hhkb_gesc_')]
         self.assertEqual([x['content'][2] for x in controls],list(range(57,61)))
         ignore=next(x for x in tab['content'] if x['type']=='dropdown')
         self.assertEqual(ignore['options'],[['None',0],['Alt',1],['Ctrl',2],['GUI',3]])

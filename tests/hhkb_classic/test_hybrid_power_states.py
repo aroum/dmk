@@ -33,7 +33,12 @@ static bool hhkb_hybrid_led_override(unsigned i,uint32_t now,bool *on){
  (void)i;(void)now;if(!sleeping && powered)return false;*on=false;return true;
 }
 '''
-        code += 'static bool indicator_valid;\nstatic TickType_t indicator_updated;\nstatic bool indicator_inputs_changed(void){return true;}\nstatic TickType_t keyboard_platform_timeout(void){return 250;}\n'
+        code += r'''
+static bool indicator_valid,inputs_changed=true;
+static TickType_t indicator_updated,indicator_interval,timeout=250;
+static bool indicator_inputs_changed(void){return inputs_changed;}
+static TickType_t keyboard_platform_timeout(void){return timeout;}
+'''
         code += function(source, 'void keyboard_platform_tick(')
         code += r'''
 int main(void){
@@ -42,6 +47,12 @@ int main(void){
  battery=true;keyboard_platform_tick(0);assert(!output[8] && !output[9]);
  sleeping=false;powered=false;battery=false;
  keyboard_platform_tick(0);assert(!output[8] && !output[9]);
+ // Restore configured Caps Lock LEDs when the override ends and polling slows.
+ powered=true;sleeping=true;timeout=50;keyboard_platform_tick(50);
+ assert(!output[8] && !output[9]);
+ inputs_changed=false;sleeping=false;timeout=250;
+ keyboard_platform_tick(99);assert(!output[8] && !output[9]);
+ keyboard_platform_tick(100);assert(output[8] && output[9]);
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:

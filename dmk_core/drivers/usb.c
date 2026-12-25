@@ -149,6 +149,30 @@ static bool del_key_from_report(uint8_t keycode) {
     return false;
 }
 
+#ifdef HHKB_DEEP_REPEAT
+void usb_repeat_keys(const uint8_t *keys, unsigned count) {
+#ifdef MATRIX_REPORT_BATCH
+    usb_flush_batched_keys();
+#endif
+    USB_HID_KeyboardReport_TypeDef released = current_report;
+    bool changed = false;
+    for (unsigned slot = 0; slot < KEY_REPORT_SIZE; ++slot) {
+        // A duplicate mapping also owns this usage. Keep it held for that owner.
+        if (s_key_refs[slot] != 1)
+            continue;
+        for (unsigned i = 0; i < count; ++i) {
+            if (released.Keycodes[slot] == keys[i]) {
+                released.Keycodes[slot] = 0;
+                changed = true;
+                break;
+            }
+        }
+    }
+    if (changed)
+        USB_HID_SendRepeat(&released, &current_report);
+}
+#endif
+
 /**
  * @brief Initialize USB HID stack and clear initial keyboard report buffers.
  */

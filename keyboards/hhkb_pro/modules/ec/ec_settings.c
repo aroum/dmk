@@ -12,6 +12,7 @@
 #include "layers.h"
 #include "settings_storage_guard.h"
 #include "socd.h"
+#include "deep_repeat.h"
 #include "stm32l0xx.h"
 #include "task.h"
 #include "usb.h"
@@ -257,6 +258,11 @@ void hhkb_calibration_save_to_eeprom(void) {
     taskENTER_CRITICAL();
     cal.actuation_pct = (uint8_t)(s_rt_cfg.act_pm / 10);
     cal.rt = s_rt_cfg;
+    // Store repeat settings in spare threshold bits without changing the EEPROM layout.
+    uint16_t repeat = hhkb_repeat_save();
+    cal.rt.act_pm |= (repeat & 31U) << 11;
+    cal.rt.press_pm |= ((repeat >> 5) & 31U) << 11;
+    cal.rt.reset_pm |= (repeat >> 10) << 8;
     memcpy(cal.curve, ec_curve_settings, sizeof(cal.curve));
     cal.debug_flags = s_debug_flags;
 #ifdef HHKB_HYBRID
@@ -353,6 +359,7 @@ void hhkb_calibration_load(void) {
     s_gesc_overrides = 0;
     s_gesc_ignore = 0;
     socd_config = 0;
+    hhkb_repeat_load(0);
 
     if (cal->magic == USER_EEPROM_MAGIC && cal->version == USER_EEPROM_VERSION &&
         cal->crc16 ==
@@ -400,15 +407,19 @@ void hhkb_calibration_load(void) {
         s_gesc_overrides = cal->led_mode[1] >> 4;
         s_gesc_ignore = (cal->scan_rate >> 3) & 3;
 
-        if (cal->rt.act_pm >= 25 && cal->rt.act_pm <= 1125)
-            s_rt_cfg.act_pm = cal->rt.act_pm;
-        if (cal->rt.press_pm >= 25 && cal->rt.press_pm <= 1125)
-            s_rt_cfg.press_pm = cal->rt.press_pm;
+        hhkb_repeat_load((cal->rt.act_pm >> 11) | ((cal->rt.press_pm >> 11) << 5) | ((cal->rt.reset_pm >> 8) << 10));
+        uint16_t act_pm = cal->rt.act_pm & 0x7ff;
+        uint16_t press_pm = cal->rt.press_pm & 0x7ff;
+        if (act_pm >= 25 && act_pm <= 1125)
+            s_rt_cfg.act_pm = act_pm;
+        if (press_pm >= 25 && press_pm <= 1125)
+            s_rt_cfg.press_pm = press_pm;
         uint16_t rt_release_pm = cal->rt.release_pm & 0x7ff;
         if (rt_release_pm >= 25 && rt_release_pm <= 1125)
             s_rt_cfg.release_pm = rt_release_pm;
-        if (cal->rt.reset_pm <= 150)
-            s_rt_cfg.reset_pm = cal->rt.reset_pm;
+        uint16_t reset_pm = cal->rt.reset_pm & 255;
+        if (reset_pm <= 150)
+            s_rt_cfg.reset_pm = reset_pm;
         if (s_rt_cfg.act_pm <= s_rt_cfg.reset_pm)
             s_rt_cfg.act_pm = s_rt_cfg.reset_pm + 25;
         s_rt_cfg.rt_enabled = cal->rt.rt_enabled;

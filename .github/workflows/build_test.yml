@@ -212,6 +212,65 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  build-stm32-windows:
+    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
+    name: Build STM32 firmware on Windows
+    runs-on: windows-latest
+    env:
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install uv
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check uv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> $env:GITHUB_PATH
+
+      - name: Install Arm GNU Toolchain 15.2.Rel1
+        shell: pwsh
+        run: |
+          $version = '15.2.rel1'
+          $toolchain = "arm-gnu-toolchain-${version}-mingw-w64-x86_64-arm-none-eabi"
+          $archive = Join-Path $env:RUNNER_TEMP "$toolchain.zip"
+          $url = "https://armkeil.blob.core.windows.net/developer/files/downloads/gnu/$version/binrel/$toolchain.zip"
+          curl.exe --fail --location --retry 3 $url --output $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sha256 = '7936cac895611023ffb22a64b8e426098c7104cb689778c1894572ca840b9ece'
+          if ((Get-FileHash -Algorithm SHA256 -Path $archive).Hash -ne $sha256) {
+            throw 'Arm GNU Toolchain archive checksum mismatch'
+          }
+          $installDir = Join-Path $env:RUNNER_TEMP $toolchain
+          New-Item -ItemType Directory -Path $installDir | Out-Null
+          tar.exe -xf $archive -C $installDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $compiler = @(Get-ChildItem -LiteralPath $installDir -Recurse -File -Filter 'arm-none-eabi-gcc.exe')
+          if ($compiler.Count -ne 1) {
+            throw "Expected one Arm GCC executable in the archive, found $($compiler.Count)"
+          }
+          if ((& $compiler[0].FullName -dumpfullversion) -ne '15.2.1') {
+            throw 'Expected Arm GCC 15.2.1'
+          }
+          $compiler[0].DirectoryName >> $env:GITHUB_PATH
+
+      - name: Smoke test HHKB Hybrid firmware
+        shell: pwsh
+        run: |
+          ./build_all.ps1 -Keyboard hhkb_pro -Define HHKB_HYBRID -Clean
+          if (!(Test-Path 'build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin' -PathType Leaf)) {
+            throw 'HHKB Hybrid binary was not produced'
+          }
+
+      - name: Build Le Capybara firmware
+        shell: pwsh
+        run: |
+          cmake -S . -B build/le_capybara -DKEYBOARD=le_capybara
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/le_capybara
+
   build-hhkb-hybrid:
     if: ${{ inputs.hhkb_jis_phase_profile || !inputs.hhkb_scan_diagnostics }}
     name: Build HHKB Hybrid ${{ matrix.layout }}${{ inputs.hhkb_jis_phase_profile && ' (phase profile)' || '' }}

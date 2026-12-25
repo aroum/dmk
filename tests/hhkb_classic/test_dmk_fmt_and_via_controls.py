@@ -62,6 +62,16 @@ int main(void) {
 #include <stdint.h>
 #include <string.h>
 #include "socd.h"
+#ifndef TEST_WITHOUT_OVERRIDES
+#define HHKB_KEY_OVERRIDE_COUNT 16
+#define DYNAMIC_KEYMAP_MAX_LAYERS 4
+#include "hhkb_key_overrides.h"
+#include "keys.h"
+hhkb_key_override_t hhkb_key_overrides[HHKB_KEY_OVERRIDE_COUNT];
+static unsigned saves, pending;
+void hhkb_compact_override_changed(void) { ++pending; }
+void vial_eeprom_save(void) { ++saves; }
+#endif
 
 TickType_t g_mock_ticks;
 void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
@@ -75,6 +85,15 @@ void keyboard_send_key(uint16_t key, bool pressed) { (void)key; (void)pressed; }
 #define EC_CURVE_ENABLE  30
 #define EC_CURVE_STATUS  37
 #define DMK_FW_VERSION   "26.11.25-test"
+#define HHKB_REPEAT_VIA_FIRST 73
+#define HHKB_REPEAT_VIA_LAST 78
+
+bool hhkb_repeat_via(uint8_t op, uint8_t id, uint8_t value, uint8_t *reply) {
+    if (op != 8 || value != 0)
+        return false;
+    *reply = id;
+    return true;
+}
 
 bool analog_snapshot_via(const uint8_t *request, uint8_t *response) {
     (void)request; (void)response; return false;
@@ -147,6 +166,34 @@ static bool call(uint8_t op, uint8_t id, uint8_t val, uint8_t *resp) {
 
 int main(void) {
     uint8_t resp[32] = {0};
+#ifdef HHKB_KEY_OVERRIDE_COUNT
+    uint8_t values[sizeof(hhkb_key_overrides)];
+    for (unsigned i = 0; i < HHKB_KEY_OVERRIDE_COUNT; ++i) {
+        values[4 * i] = 1 + i % 15;
+        values[4 * i + 1] = i % 4;
+        values[4 * i + 2] = HID_KEY_A + i;
+        values[4 * i + 3] = HID_KEY_ARROW_LEFT;
+    }
+    for (unsigned i = 0; i < sizeof(values); ++i) {
+        assert(call(0x07, 80 + i, values[i], resp));
+        assert(call(0x08, 80 + i, 0, resp) && resp[3] == values[i]);
+    }
+    assert(saves == 60 && pending == saves && hhkb_key_overrides[15].output == HID_KEY_ARROW_LEFT);
+    assert(call(0x07, 80, 16, resp) && resp[0] == 0xff);
+    assert(call(0x07, 81, 4, resp) && resp[0] == 0xff);
+    assert(call(0x07, 82, 3, resp) && resp[0] == 0xff);
+    assert(call(0x07, 83, 0xe0, resp) && resp[0] == 0xff);
+    assert(!call(0x07, 144, 1, resp) && saves == 60);
+    assert(!memcmp(values, hhkb_key_overrides, sizeof(values)) && pending == saves);
+    assert(call(0x07, 80, 0, resp) && !hhkb_key_overrides[0].modifiers && saves == 61);
+#else
+    for (unsigned id = 80; id < 144; ++id) {
+        resp[0] = 0x08;
+        assert(call(0x08, id, 0, resp) && resp[0] == 0xff);
+        resp[0] = 0x07;
+        assert(call(0x07, id, 1, resp) && resp[0] == 0xff);
+    }
+#endif
     // Save command (0x09)
     assert(call(0x09, 0, 0, resp) && s_dirty == 1);
     // SOCD controls use channel 0 and the existing settings save command.
@@ -156,7 +203,9 @@ int main(void) {
         assert(call(0x07, 68 + i, socd_values[i], resp));
         assert(call(0x08, 68 + i, 0, resp) && resp[3] == socd_values[i]);
     }
-    assert(!call(0x07, 72, 32, resp) && !call(0x08, 73, 0, resp));
+    assert(!call(0x07, 72, 32, resp) && !call(0x08, 79, 0, resp));
+    for (uint8_t id = 73; id <= 78; ++id)
+        assert(call(0x08, id, 0, resp) && resp[3] == id);
     assert(call(0x09, 0, 0, resp) && s_dirty == 2);
     // Debug flags 19, 23, 24, 25, 62
     const uint8_t dbg_ids[] = {19, 23, 24, 25, 62};
@@ -203,13 +252,15 @@ int main(void) {
             src = Path(tmp) / 'via_test.c'
             exe = Path(tmp) / 'via_test'
             src.write_text(code)
-            subprocess.run(['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
-                            '-DHHKB_HYBRID=1', '-DHHKB_COMPACT_STORAGE=1',
-                            '-fsanitize=address,undefined',
-                            '-I', str(socd), '-I', str(ROOT / 'tests/mocks'),
-                            '-I', str(ROOT / 'dmk_core/include'),
-                            str(src), str(socd / 'socd.c'), '-o', str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for flags in ([], ['-DTEST_WITHOUT_OVERRIDES']):
+                subprocess.run(['clang', '-std=c11', '-Wall', '-Wextra', '-Werror', *flags,
+                                '-DHHKB_HYBRID=1', '-DHHKB_COMPACT_STORAGE=1',
+                                '-fsanitize=address,undefined',
+                                '-I', str(socd), '-I', str(ROOT / 'tests/mocks'),
+                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/key_overrides'),
+                                '-I', str(ROOT / 'dmk_core/include'),
+                                str(src), str(socd / 'socd.c'), '-o', str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     def test_uncalibrated_rt_clamp_and_via_showif(self):
         ec_src = (ROOT / 'keyboards/hhkb_pro/modules/ec/ec_settings.c').read_text()

@@ -18,7 +18,9 @@ class ScanPipelineTest(unittest.TestCase):
             'static inline ' + function(source, 'bool scan_acquire_matrix('),
             function(source, 'bool hhkb_matrix_scan_raw('),
         )).replace(' __attribute__((section(".RamFunc.scan_tables")))', '')
-        harness = r'''
+        repeat_header = (ROOT/'keyboards/hhkb_pro/modules/ec/deep_repeat.h').read_text()
+        repeat_constants = '\n'.join(line for line in repeat_header.splitlines() if line.startswith('#define HHKB_REPEAT_'))
+        harness = repeat_constants + r'''
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -66,6 +68,11 @@ volatile uint16_t hhkb_slot_pulse;
 static rt_key_t s_rt_keys[MATRIX_COLS][MATRIX_ROWS];
 static rt_key_t reference[MATRIX_COLS][MATRIX_ROWS];
 static hhkb_scan_cache_t s_scan_cache;
+static uint16_t repeat_press, repeat_release;
+static bool repeat_at_bottom;
+static uint16_t s_cal_peak[MATRIX_COLS][MATRIX_ROWS];
+static volatile uint16_t hhkb_repeat_config;
+static volatile uint8_t hhkb_repeat_depth[MATRIX_ROWS][MATRIX_COLS];
 static uint16_t s_cal_samples[MATRIX_COLS][MATRIX_ROWS];
 static uint16_t raw[KEYS];
 static uint8_t columns[KEYS],rows[KEYS];
@@ -162,6 +169,7 @@ int main(void){
   cfg=(rt_cfg_t){.rt_enabled=(pass/3)%2,.act_pm=750,.release_pm=100,.reset_pm=50,.press_pm=25};
   if(pass%9==0){
    for(unsigned col=0;col<MATRIX_COLS;++col)for(unsigned row=0;row<MATRIX_ROWS;++row){
+    s_cal_peak[col][row]=2300;
     rt_key_set_range(&s_rt_keys[col][row],300,2300);rt_key_reset(&s_rt_keys[col][row]);
     rt_key_set_range(&reference[col][row],300,2300);rt_key_reset(&reference[col][row]);
    }
@@ -170,11 +178,14 @@ int main(void){
    for(unsigned col=0;col<MATRIX_COLS;++col)for(unsigned row=0;row<MATRIX_ROWS;++row){rt_key_reset(&s_rt_keys[col][row]);rt_key_reset(&reference[col][row]);}}
   adc.CFGR1=(pass%2)?ADC_CFGR1_AUTOFF:0;
   debug=pass%4!=0;capture=pass%6==0;calibrating=capture || pass%6==1;
+  unsigned repeat_percent = pass%2 ? 85 : 100;
+  hhkb_repeat_config=((repeat_percent-HHKB_REPEAT_MIN_DEPTH)<<HHKB_REPEAT_DEPTH_SHIFT) |
+                     ((pass%3) ? HHKB_REPEAT_ENABLED : 0);
   fault=pass%12==0?(pass?0:KEYS-1):(pass%7==0?pass*17%KEYS:1000);
   bool changed=false;
   for(unsigned i=0;i<KEYS;++i){
    unsigned col=columns[i],row=rows[i];
-   raw[i]=(i*83+pass*307)%4096;
+   raw[i]=(repeat_percent==100 && i<2) ? 2300-i : (i*83+pass*307)%4096;
    bool down=i==fault?reference[col][row].down:rt_update_curve(&reference[col][row],&cfg,raw[i],ec_curve_lut);
    matrix_row_t previous=expected[row];
    if(down)expected[row]|=1u<<col;else expected[row]&=~(1u<<col);
@@ -205,6 +216,13 @@ int main(void){
    uint8_t value=analog_snapshot_data[row*MATRIX_COLS+col];
    assert(((value & 0x80)!=0) == ((matrix[row] & (1u<<col))!=0));
    assert((value & 0x7f)<=100);
+   rt_scan_cfg_t scan;
+   rt_prepare_scan(&scan,&cfg,ec_curve_lut);
+   uint16_t depth = rt_scan_normalize(&reference[col][row],raw[i],&scan);
+   uint8_t expected_depth = 0;
+   if ((hhkb_repeat_config & HHKB_REPEAT_ENABLED) && !calibrating && i!=fault && (matrix[row] & (1u<<col)))
+    expected_depth = (repeat_percent==100 ? raw[i]>=2300 : depth>=850) ? 2 : depth>=(repeat_percent-3)*10;
+   assert(hhkb_repeat_depth[row][col]==expected_depth);
   }
   assert(!analog_snapshot_begin()); // A read-only snapshot never schedules another scan.
  }
