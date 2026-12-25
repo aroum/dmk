@@ -68,4 +68,6 @@ Use VIA **Key Tester** to check inputs over USB. See [Debug & Diagnostics](debug
 
 ## Key Overrides
 
-In **HHKB Settings → Key Overrides**, configure up to 16 layer-specific shortcuts. A rule matches the active layer, input key, and exact modifier combination. For example, map Ctrl+H to Backspace on layer 0 while keeping Ctrl+H on layer 2. All rules start disabled. Import the release’s `hhkb-studio-via.json` in VIA or DIA.
+Official Studio builds include Key Overrides. Import `hhkb-studio-via.json` from the release in VIA or DIA and open **Studio → Key Overrides**. Local builds require `HHKB_KEY_OVERRIDES` and the extended definition. [Build instructions](build.md#key-overrides)
+
+The first enabled rule that matches the active layer, input key, and exact modifier combination wins. For example, map Ctrl+H to Backspace on layer 0 while keeping Ctrl+H on layer 2. All 16 rules start disabled.

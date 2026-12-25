@@ -74,7 +74,7 @@ Add `HHKB_KEY_OVERRIDES` to the model flags to enable Key Overrides. Load the ge
 ./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
 ```
 
-Builds without this flag use the base `keyboards/hhkb_pro/via.json` definition.
+Local builds omit Key Overrides by default and use the base `keyboards/hhkb_pro/via.json` definition. Official Pro builds pass `HHKB_KEY_OVERRIDES` and package the extended definition as `via.json`.
 
 Open **HHKB Settings → Key Overrides**. All 16 rules start disabled. In DIA, choose **Add rule** to edit a row. In VIA, choose the modifiers for a rule to reveal its layer, input and output fields. For example, choose layer 0, B, Arrow Left and Ctrl. Either Ctrl works. Ctrl+Shift+B requires a separate rule. Set **Modifiers** to **Disabled** to turn a rule off.
 

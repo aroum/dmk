@@ -57,6 +57,16 @@ python3 -m unittest discover -s tests/hhkb_studio
 
 Используйте один и тот же `keyboards/hhkb_studio/via.json` для ANSI и JIS в VIA/DIA. Каждая сборка генерирует `vial.json` из этого файла и встраивает его в прошивку, включая меню и кастомные кейкоды для DIA. Флаг `STUDIO_JIS` выбирает физическую матрицу и вариант раскладки JIS. Vial считывает встроенное определение с клавиатуры.
 
+## Key Overrides
+
+Локальные сборки по умолчанию не включают Key Overrides. Для включения добавьте флаг `HHKB_KEY_OVERRIDES`. В официальных сборках флаг уже включён, а расширенное определение поставляется в файле `hhkb-studio-via.json`. Чтобы создать его из своей копии исходников, выполните:
+
+```bash
+python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_studio/via.json hhkb-studio-via.json --key-overrides --studio
+```
+
+Импортируйте созданный файл в VIA или DIA. Для сборок без флага используйте [базовый via.json](../../via.json).
+
 ## Сборка настольного прошивальщика
 
 ```sh

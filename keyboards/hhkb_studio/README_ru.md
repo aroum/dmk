@@ -12,7 +12,7 @@
 
 ## Реализованные функции
 
-- ANSI и JIS используют общий `via.json` и USB ID `CAFE:4015`. Прошивка сообщает раскладку.
+- ANSI и JIS используют [общее базовое определение](via.json) и USB ID `CAFE:4015`. Для Key Overrides в VIA или DIA импортируйте расширенное определение. [Настройка Key Overrides](docs/ru/via.md#key-overrides)
 - Настройки Hold-Tap, Grave Escape, RGB-индикаторов, Bluetooth-профилей и SOCD доступны в VIA/DIA.
 
 - Раскладки ANSI и предварительная JIS, слой Fn и сканирование шести рядов матрицы с пробуждением по IRQ.

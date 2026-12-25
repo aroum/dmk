@@ -12,6 +12,8 @@ Vial uses `vial.json` and supports live keymap editing. Custom controls are not 
 
 ### Loading `via.json`
 
+For official builds, import the release’s `via.json` to access **HHKB Settings → Key Overrides**. For local builds with `HHKB_KEY_OVERRIDES`, import the generated `via-overrides.json`. Local builds without the flag use the base definition linked below. [Build instructions](build.md#key-overrides)
+
 #### DIA
 
 1. Open [DIA](https://aroum.github.io/dmk/dia/) and go to **Design → Load JSON**.

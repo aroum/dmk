@@ -73,4 +73,12 @@ The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhk
 
 Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published releases. For CI builds, download the firmware artifact matching your layout and the flasher artifact matching your OS separately.
 
-Add `HHKB_KEY_OVERRIDES` to the build flags to enable Key Overrides. Use the release’s `hhkb-studio-via.json` for builds with the flag and the base `keyboards/hhkb_studio/via.json` for builds without it.
+## Key Overrides
+
+Local builds omit Key Overrides by default. Add `HHKB_KEY_OVERRIDES` to the build flags to enable it. Official Studio builds already pass this flag and ship `hhkb-studio-via.json`. To generate the extended definition from your own checkout, run:
+
+```bash
+python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_studio/via.json hhkb-studio-via.json --key-overrides --studio
+```
+
+Import the generated file in VIA or DIA. Builds without the flag use the [base via.json](../../via.json).

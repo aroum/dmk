@@ -12,6 +12,8 @@ Vial использует `vial.json` и умеет изменять раскл�
 
 ### Загрузка файла `via.json`
 
+Для официальных сборок импортируйте `via.json` из релиза, чтобы открыть **HHKB Settings → Key Overrides**. Для локальных сборок с флагом `HHKB_KEY_OVERRIDES` импортируйте созданный `via-overrides.json`. Для сборок без флага используйте базовое определение по ссылке ниже. [Инструкция по сборке](build.md#key-overrides)
+
 #### DIA
 
 1. Откройте [DIA](https://aroum.github.io/dmk/dia/) и перейдите в **Design → Load JSON**.

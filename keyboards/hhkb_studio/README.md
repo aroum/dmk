@@ -22,7 +22,7 @@ See [Models](docs/en/models.md) for the full list of variants, colorways, and pa
 
 ## Features
 
-- [VIA](https://www.usevia.app/) / [DIA](https://aroum.github.io/dmk/dia/) and Vial share the [ANSI/JIS definition](via.json).
+- ANSI and JIS share the [base definition](via.json). For Key Overrides in [VIA](https://www.usevia.app/) or [DIA](https://aroum.github.io/dmk/dia/), import the extended definition. [Key Overrides setup](docs/en/via.md#key-overrides)
 - ANSI and provisional JIS keymaps, a Fn layer, and six-row mechanical scanning with IRQ wake.
 - Configurable Hold-Tap, Grave Escape, RGB indicators, Bluetooth profiles and SOCD in VIA/DIA.
 - USB HID keyboard, mouse, and media reports (`CAFE:4015` for both layouts).

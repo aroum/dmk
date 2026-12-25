@@ -66,6 +66,16 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 
 На Classic JIS и Hybrid JIS по умолчанию включён `HHKB_SCAN_JIS_PACKED`. На Hybrid JIS также включены `HHKB_SCAN_ROW_ORDER` и `HHKB_SCAN_USB_FAST`. Переопределения и результаты замеров описаны в разделе [Тайминги сканирования и диагностика](config.md#тайминги-сканирования-и-диагностика).
 
+## Key Overrides
+
+Локальные сборки по умолчанию не включают Key Overrides. Для включения добавьте флаг `HHKB_KEY_OVERRIDES`. Например, для Hybrid ANSI:
+
+```bash
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
+```
+
+Импортируйте созданный `build/hhkb-pro-script/via-overrides.json` в VIA или DIA. В официальных сборках флаг уже включён, а расширенное определение поставляется под именем `via.json`. Для сборок без флага используйте [базовый via.json](../../via.json).
+
 ## Генерация раскладок VIA/DIA и Vial
 
 `keyboards/hhkb_pro/via.json` — единый источник физической геометрии ANSI и JIS: ширины клавиш, отступов и формы JIS Enter. Изменяйте геометрию в этом файле, сохраняя соответствие координат матрицы с `config.h`.
