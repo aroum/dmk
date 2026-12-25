@@ -73,4 +73,4 @@ The same workflow builds and verifies the **dmk-hhkb-studio-ansi** and **dmk-hhk
 
 Check [GitHub Releases](https://github.com/aroum/dmk/releases) for published releases. For CI builds, download the firmware artifact matching your layout and the flasher artifact matching your OS separately.
 
-To omit Key Overrides, add `HHKB_KEY_OVERRIDES=0` to the build flags and use the base `keyboards/hhkb_studio/via.json` definition.
+Add `HHKB_KEY_OVERRIDES` to the build flags to enable Key Overrides. Use the release’s `hhkb-studio-via.json` for builds with the flag and the base `keyboards/hhkb_studio/via.json` for builds without it.

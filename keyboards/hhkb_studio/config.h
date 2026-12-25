@@ -2,10 +2,7 @@
 
 #include "pin_defs.h"
 
-#ifndef HHKB_KEY_OVERRIDES
-#define HHKB_KEY_OVERRIDES 1
-#endif
-#if HHKB_KEY_OVERRIDES
+#if defined(HHKB_KEY_OVERRIDES) && HHKB_KEY_OVERRIDES
 #define HHKB_KEY_OVERRIDE_COUNT 16
 #define HHKB_STUDIO_KEY_OVERRIDES 1
 #include "../hhkb_pro/modules/key_overrides/hhkb_key_overrides.h"

@@ -68,13 +68,13 @@ Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS 
 
 ## Key overrides
 
-HHKB Pro builds include Key Overrides by default. Load the generated `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
+Add `HHKB_KEY_OVERRIDES` to the model flags to enable Key Overrides. Load the generated `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
 
 ```bash
-./build_all.sh -b hhkb_pro -d HHKB_HYBRID -c
+./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
 ```
 
-To omit the feature, add `HHKB_KEY_OVERRIDES=0` to the model flags and use `keyboards/hhkb_pro/via.json`.
+Builds without this flag use the base `keyboards/hhkb_pro/via.json` definition.
 
 Open **HHKB Settings → Key Overrides**. All 16 rules start disabled. In DIA, choose **Add rule** to edit a row. In VIA, choose the modifiers for a rule to reveal its layer, input and output fields. For example, choose layer 0, B, Arrow Left and Ctrl. Either Ctrl works. Ctrl+Shift+B requires a separate rule. Set **Modifiers** to **Disabled** to turn a rule off.
 

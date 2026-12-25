@@ -24,7 +24,7 @@ on:
         default: false
 
 env:
-  HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1,HHKB_KEY_OVERRIDES=1
+  HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1,HHKB_KEY_OVERRIDES
 
 jobs:
   build-keyboards:
@@ -377,19 +377,19 @@ jobs:
       matrix:
         include:
           - layout: ansi
-            defines: ''
-            target_suffix: ''
+            defines: HHKB_KEY_OVERRIDES
+            target_suffix: _hhkb_key_overrides
           - layout: jis
-            defines: STUDIO_JIS
-            target_suffix: _studio_jis
+            defines: STUDIO_JIS,HHKB_KEY_OVERRIDES
+            target_suffix: _studio_jis-hhkb_key_overrides
           - layout: ansi-80-language-model
             language_model: true
-            defines: STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL
-            target_suffix: _studio_clock_80mhz-studio_language_model
+            defines: STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL,HHKB_KEY_OVERRIDES
+            target_suffix: _studio_clock_80mhz-studio_language_model-hhkb_key_overrides
           - layout: jis-80-language-model
             language_model: true
-            defines: STUDIO_JIS,STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL
-            target_suffix: _studio_jis-studio_clock_80mhz-studio_language_model
+            defines: STUDIO_JIS,STUDIO_CLOCK_80MHZ,STUDIO_LANGUAGE_MODEL,HHKB_KEY_OVERRIDES
+            target_suffix: _studio_jis-studio_clock_80mhz-studio_language_model-hhkb_key_overrides
     steps:
       - uses: actions/checkout@v7
       - name: Checkout TinyUSB dependencies
