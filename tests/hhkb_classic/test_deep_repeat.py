@@ -102,7 +102,8 @@ int main(void) {
             subprocess.run([
                 "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DHHKB_DEEP_REPEAT=1",
                 "-I", str(path), "-I", str(module), "-I", str(ROOT / "dmk_core/include"),
-                "-I", str(ROOT / "dmk_core/drivers"), str(module / "deep_repeat.c"), str(harness),
+                "-I", str(ROOT / "dmk_core/drivers"),
+                "-I", str(ROOT / "modules/analog/rapid_trigger"), str(module / "deep_repeat.c"), str(harness),
                 "-o", str(binary),
             ], check=True)
             subprocess.run([str(binary)], check=True)
