@@ -23,6 +23,15 @@ set(DMK_CORE_BASE_SRC
 )
 
 # Function to build keyboard firmware
+# A module registers the output of its own add_custom_command in this directory.
+function(dmk_register_module_via_json target path)
+    get_property(registered TARGET ${target} PROPERTY DMK_MODULE_VIA_JSON SET)
+    if(registered)
+        message(FATAL_ERROR "Multiple modules registered VIA definitions for ${target}")
+    endif()
+    set_property(TARGET ${target} PROPERTY DMK_MODULE_VIA_JSON "${path}")
+endfunction()
+
 function(build_keyboard KEYBOARD_NAME)
     # Resolve keyboard directory (supports in-tree names or custom external directories)
     if(KEYBOARD_DIR AND EXISTS "${KEYBOARD_DIR}")
@@ -102,98 +111,6 @@ function(build_keyboard KEYBOARD_NAME)
     set(VIAL_SRC "")
     if(VIAL_ENABLED)
         set(VIAL_SRC "${DMK_ROOT}/dmk_core/features/vial.c")
-
-        # Determine preferred layout format: VIA v3 (via.json) vs Vial (vial.json)
-        set(IS_VIA_V3 OFF)
-        if(CONFIG_CONTENT MATCHES "(^|[\r\n])[ \t]*#[ \t]*define[ \t]+VIA_V3([ \t\r\n]|$)" OR
-           (DEFINE AND DEFINE MATCHES "(^|[,;])VIA_V3([,;]|$)"))
-            set(IS_VIA_V3 ON)
-        endif()
-
-        set(VIAL_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/vial.json")
-        set(VIA_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/via.json")
-        set(VIAL_GEN_H_FILE "${CMAKE_CURRENT_BINARY_DIR}/vial_generated.h")
-        set(LAYOUT_JSON_GENERATED OFF)
-
-        # A keyboard can opt into generating its embedded Vial JSON from via.json.
-        set(DMK_VIA_GENERATOR "")
-        set(DMK_VIA_GENERATOR_ARGS "")
-        if(EXISTS "${ACTUAL_KEYBOARD_DIR}/via.cmake")
-            include("${ACTUAL_KEYBOARD_DIR}/via.cmake")
-        endif()
-
-        if(DMK_VIA_GENERATOR)
-            if(NOT EXISTS "${VIA_JSON_CANDIDATE}")
-                message(FATAL_ERROR "${KBD_BASE} requires its curated via.json layout definition")
-            endif()
-            set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/vial.json")
-            set(LAYOUT_JSON_NAME "vial.json")
-            set(LAYOUT_JSON_GENERATED ON)
-            add_custom_command(
-                OUTPUT "${CHOSEN_LAYOUT_JSON}"
-                COMMAND uv run python3 "${DMK_VIA_GENERATOR}"
-                    "${VIA_JSON_CANDIDATE}" "${CHOSEN_LAYOUT_JSON}" ${DMK_VIA_GENERATOR_ARGS}
-                DEPENDS "${VIA_JSON_CANDIDATE}" "${DMK_VIA_GENERATOR}"
-                COMMENT "Generating ${KBD_BASE} Vial definition from via.json"
-                VERBATIM
-            )
-        else()
-            if(IS_VIA_V3)
-                set(_PRIMARY_JSON "${VIA_JSON_CANDIDATE}")
-                set(_PRIMARY_NAME "via.json")
-                set(_FALLBACK_JSON "${VIAL_JSON_CANDIDATE}")
-                set(_FALLBACK_NAME "vial.json")
-                set(_MODE_LABEL "VIA v3")
-            else()
-                set(_PRIMARY_JSON "${VIAL_JSON_CANDIDATE}")
-                set(_PRIMARY_NAME "vial.json")
-                set(_FALLBACK_JSON "${VIA_JSON_CANDIDATE}")
-                set(_FALLBACK_NAME "via.json")
-                set(_MODE_LABEL "Vial")
-            endif()
-
-            if(EXISTS "${_PRIMARY_JSON}")
-                set(CHOSEN_LAYOUT_JSON "${_PRIMARY_JSON}")
-                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
-                message(STATUS "Using existing ${LAYOUT_JSON_NAME} for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
-            elseif(EXISTS "${_FALLBACK_JSON}")
-                set(CHOSEN_LAYOUT_JSON "${_FALLBACK_JSON}")
-                set(LAYOUT_JSON_NAME "${_FALLBACK_NAME}")
-                message(STATUS "Using existing ${LAYOUT_JSON_NAME} (fallback for ${_MODE_LABEL}) for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
-            else()
-                set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/${_PRIMARY_NAME}")
-                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
-                message(STATUS "Generating ${_PRIMARY_NAME} for ${KBD_BASE} in ${CMAKE_CURRENT_BINARY_DIR}...")
-                set(GEN_EXTRA_DEFS "")
-                if(DEFINE)
-                    string(REPLACE "," ";" DEFINE_LIST "${DEFINE}")
-                    foreach(DEF ${DEFINE_LIST})
-                        string(STRIP "${DEF}" STRIPPED_DEF)
-                        if(NOT STRIPPED_DEF STREQUAL "")
-                            list(APPEND GEN_EXTRA_DEFS "-D${STRIPPED_DEF}")
-                        endif()
-                    endforeach()
-                endif()
-                execute_process(
-                    COMMAND uv run python3 "${DMK_ROOT}/tools/vial/generate_json.py" "${ACTUAL_KEYBOARD_DIR}/config.h" "${CHOSEN_LAYOUT_JSON}" ${GEN_EXTRA_DEFS}
-                    RESULT_VARIABLE GEN_EXEC_RESULT
-                )
-                if(NOT GEN_EXEC_RESULT EQUAL 0)
-                    message(FATAL_ERROR "Failed to execute ${_PRIMARY_NAME} generator")
-                endif()
-            endif()
-        endif()
-
-        if(LAYOUT_JSON_GENERATED OR EXISTS "${CHOSEN_LAYOUT_JSON}")
-            add_custom_command(
-                OUTPUT "${VIAL_GEN_H_FILE}"
-                COMMAND uv run python3 "${DMK_ROOT}/tools/vial/compress.py" "${CHOSEN_LAYOUT_JSON}" "${VIAL_GEN_H_FILE}"
-                DEPENDS "${CHOSEN_LAYOUT_JSON}" "${DMK_ROOT}/tools/vial/compress.py"
-                COMMENT "Compressing ${LAYOUT_JSON_NAME} for ${KBD_BASE}"
-            )
-            set_source_files_properties("${VIAL_SRC}" PROPERTIES OBJECT_DEPENDS "${VIAL_GEN_H_FILE}")
-            target_include_directories(${TARGET_NAME} BEFORE PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-        endif()
     endif()
 
     # Platform packages are loaded before project() and provide their own source list.
@@ -443,6 +360,106 @@ function(build_keyboard KEYBOARD_NAME)
                 message(FATAL_ERROR "Module directory not found: ${ABS_MODULE_PATH}")
             endif()
         endforeach()
+    endif()
+
+    # Modules may register a generated VIA definition before compression.
+    if(VIAL_ENABLED)
+        get_property(DMK_MODULE_VIA_JSON TARGET ${TARGET_NAME} PROPERTY DMK_MODULE_VIA_JSON)
+        # Determine preferred layout format: VIA v3 (via.json) vs Vial (vial.json)
+        set(IS_VIA_V3 OFF)
+        if(CONFIG_CONTENT MATCHES "(^|[\r\n])[ \t]*#[ \t]*define[ \t]+VIA_V3([ \t\r\n]|$)" OR
+           (DEFINE AND DEFINE MATCHES "(^|[,;])VIA_V3([,;]|$)"))
+            set(IS_VIA_V3 ON)
+        endif()
+
+        set(VIAL_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/vial.json")
+        set(VIA_JSON_CANDIDATE "${ACTUAL_KEYBOARD_DIR}/via.json")
+        set(VIAL_GEN_H_FILE "${CMAKE_CURRENT_BINARY_DIR}/vial_generated.h")
+        set(LAYOUT_JSON_GENERATED OFF)
+
+        # A keyboard can opt into generating its embedded Vial JSON from via.json.
+        set(DMK_VIA_GENERATOR "")
+        set(DMK_VIA_GENERATOR_ARGS "")
+        if(EXISTS "${ACTUAL_KEYBOARD_DIR}/via.cmake")
+            include("${ACTUAL_KEYBOARD_DIR}/via.cmake")
+        endif()
+
+        if(DMK_MODULE_VIA_JSON)
+            set(CHOSEN_LAYOUT_JSON "${DMK_MODULE_VIA_JSON}")
+            get_filename_component(LAYOUT_JSON_NAME "${CHOSEN_LAYOUT_JSON}" NAME)
+            set(LAYOUT_JSON_GENERATED ON)
+        elseif(DMK_VIA_GENERATOR)
+            if(NOT EXISTS "${VIA_JSON_CANDIDATE}")
+                message(FATAL_ERROR "${KBD_BASE} requires its curated via.json layout definition")
+            endif()
+            set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/vial.json")
+            set(LAYOUT_JSON_NAME "vial.json")
+            set(LAYOUT_JSON_GENERATED ON)
+            add_custom_command(
+                OUTPUT "${CHOSEN_LAYOUT_JSON}"
+                COMMAND uv run python3 "${DMK_VIA_GENERATOR}"
+                    "${VIA_JSON_CANDIDATE}" "${CHOSEN_LAYOUT_JSON}" ${DMK_VIA_GENERATOR_ARGS}
+                DEPENDS "${VIA_JSON_CANDIDATE}" "${DMK_VIA_GENERATOR}"
+                COMMENT "Generating ${KBD_BASE} Vial definition from via.json"
+                VERBATIM
+            )
+        else()
+            if(IS_VIA_V3)
+                set(_PRIMARY_JSON "${VIA_JSON_CANDIDATE}")
+                set(_PRIMARY_NAME "via.json")
+                set(_FALLBACK_JSON "${VIAL_JSON_CANDIDATE}")
+                set(_FALLBACK_NAME "vial.json")
+                set(_MODE_LABEL "VIA v3")
+            else()
+                set(_PRIMARY_JSON "${VIAL_JSON_CANDIDATE}")
+                set(_PRIMARY_NAME "vial.json")
+                set(_FALLBACK_JSON "${VIA_JSON_CANDIDATE}")
+                set(_FALLBACK_NAME "via.json")
+                set(_MODE_LABEL "Vial")
+            endif()
+
+            if(EXISTS "${_PRIMARY_JSON}")
+                set(CHOSEN_LAYOUT_JSON "${_PRIMARY_JSON}")
+                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
+                message(STATUS "Using existing ${LAYOUT_JSON_NAME} for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
+            elseif(EXISTS "${_FALLBACK_JSON}")
+                set(CHOSEN_LAYOUT_JSON "${_FALLBACK_JSON}")
+                set(LAYOUT_JSON_NAME "${_FALLBACK_NAME}")
+                message(STATUS "Using existing ${LAYOUT_JSON_NAME} (fallback for ${_MODE_LABEL}) for ${KBD_BASE} in ${ACTUAL_KEYBOARD_DIR}")
+            else()
+                set(CHOSEN_LAYOUT_JSON "${CMAKE_CURRENT_BINARY_DIR}/${_PRIMARY_NAME}")
+                set(LAYOUT_JSON_NAME "${_PRIMARY_NAME}")
+                message(STATUS "Generating ${_PRIMARY_NAME} for ${KBD_BASE} in ${CMAKE_CURRENT_BINARY_DIR}...")
+                set(GEN_EXTRA_DEFS "")
+                if(DEFINE)
+                    string(REPLACE "," ";" DEFINE_LIST "${DEFINE}")
+                    foreach(DEF ${DEFINE_LIST})
+                        string(STRIP "${DEF}" STRIPPED_DEF)
+                        if(NOT STRIPPED_DEF STREQUAL "")
+                            list(APPEND GEN_EXTRA_DEFS "-D${STRIPPED_DEF}")
+                        endif()
+                    endforeach()
+                endif()
+                execute_process(
+                    COMMAND uv run python3 "${DMK_ROOT}/tools/vial/generate_json.py" "${ACTUAL_KEYBOARD_DIR}/config.h" "${CHOSEN_LAYOUT_JSON}" ${GEN_EXTRA_DEFS}
+                    RESULT_VARIABLE GEN_EXEC_RESULT
+                )
+                if(NOT GEN_EXEC_RESULT EQUAL 0)
+                    message(FATAL_ERROR "Failed to execute ${_PRIMARY_NAME} generator")
+                endif()
+            endif()
+        endif()
+
+        if(LAYOUT_JSON_GENERATED OR EXISTS "${CHOSEN_LAYOUT_JSON}")
+            add_custom_command(
+                OUTPUT "${VIAL_GEN_H_FILE}"
+                COMMAND uv run python3 "${DMK_ROOT}/tools/vial/compress.py" "${CHOSEN_LAYOUT_JSON}" "${VIAL_GEN_H_FILE}"
+                DEPENDS "${CHOSEN_LAYOUT_JSON}" "${DMK_ROOT}/tools/vial/compress.py"
+                COMMENT "Compressing ${LAYOUT_JSON_NAME} for ${KBD_BASE}"
+            )
+            set_source_files_properties("${VIAL_SRC}" PROPERTIES OBJECT_DEPENDS "${VIAL_GEN_H_FILE}")
+            target_include_directories(${TARGET_NAME} BEFORE PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
     endif()
 
     # Automatically compile any .pio assembly files found in keyboard directory
