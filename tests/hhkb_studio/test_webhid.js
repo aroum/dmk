@@ -102,6 +102,7 @@ test("a WebHID transfer completes beyond the first reply deadline", async () => 
 
 test("bootloader-only mode uses Studio boot channels without a firmware image", async () => {
   for (const [vendorId, productId, usagePage] of [
+    [0x04FE, 0x0015, 0xFF60],
     [0x04FE, 0x0016, 0xFF60],
     [0xCAFE, 0x4015, 0xFF63],
   ]) {

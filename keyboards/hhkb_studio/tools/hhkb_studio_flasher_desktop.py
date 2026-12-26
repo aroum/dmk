@@ -59,10 +59,10 @@ def detect_state(hidmod):
     boot = find_device(hidmod, BOOT_INTERFACES)
     if boot:
         return ("bootloader", boot[0])
-    stock = find_device(hidmod, APP_INTERFACES[:1])
+    stock = find_device(hidmod, firmup.STOCK_INTERFACES)
     if stock:
         return ("stock-app", stock[0])
-    dmk = find_device(hidmod, APP_INTERFACES[1:])
+    dmk = find_device(hidmod, firmup.DMK_INTERFACES)
     if dmk:
         return ("dmk-app", dmk[0])
     return (None, None)

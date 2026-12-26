@@ -54,13 +54,17 @@ class DetectStateTests(unittest.TestCase):
     def test_find_device_matches_identity(self):
         hid = make_hid([boot_dev(), stock_dev()])
         self.assertEqual(gui.find_device(hid, gui.BOOT_INTERFACES), ["boot"])
-        self.assertEqual(gui.find_device(hid, gui.APP_INTERFACES[:1]), ["stock"])
+        self.assertEqual(gui.find_device(hid, gui.APP_INTERFACES), ["stock"])
 
     def test_bootloader(self):
         self.assertEqual(gui.detect_state(make_hid([boot_dev()])), ("bootloader", "boot"))
 
     def test_stock_app(self):
         self.assertEqual(gui.detect_state(make_hid([stock_dev()])), ("stock-app", "stock"))
+
+    def test_stock_jis_app(self):
+        device = dict(stock_dev(), pid=0x0015)
+        self.assertEqual(gui.detect_state(make_hid([device])), ("stock-app", "stock"))
 
     def test_dmk_app(self):
         self.assertEqual(gui.detect_state(make_hid([dmk_dev()])), ("dmk-app", "dmk"))
