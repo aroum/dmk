@@ -1288,7 +1288,8 @@ function importLayout(source) {
             project = restored;
             mode = "layers";
         });
-    } else if (Array.isArray(data?.layers)) {
+    } else if (data?.format === M.FORMAT) installProject(M.normalizeProject(data));
+    else if (Array.isArray(data?.layers)) {
         const restored = M.fromDiaBackup(project, {format: "dia-backup", layers: data.layers});
         edit(() => {
             project = restored;
@@ -1304,7 +1305,7 @@ function importLayout(source) {
             showNotice(tr`Раскладка загружена. Аккорды без однозначной привязки к клавишам: ${incoming.unmatched}.`);
             return true;
         }
-    } else if (data?.format === M.FORMAT) installProject(M.normalizeProject(data));
+    }
     else if (Array.isArray(data)) installProject(M.fromKle(data));
     else if (Array.isArray(data?.layouts?.keymap)) installProject(M.fromKle(data.layouts.keymap, data));
     else if (data && typeof data.layouts === "object" && data.layouts) {
