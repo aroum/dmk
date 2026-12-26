@@ -434,6 +434,10 @@ void keyboard_check(void) {
             now = xTaskGetTickCount();
 
             if (pressed) {
+#ifdef NIZKOTENO_LANGUAGE_MODEL
+                // Resolve an already buffered layer/mod tap before looking up the next chord.
+                hold_tap_permissive_resolve(row, col);
+#endif
                 // Check combos / chords
                 if (combos_process_event(row, col, true, now)) {
                     continue;
