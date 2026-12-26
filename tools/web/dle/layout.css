@@ -525,7 +525,7 @@ dialog::backdrop { background: #15142870; }
     .sheet-header h1 { font-size: 17pt; }
     .sheet-header span { font-size: 10pt; align-self: end; }
     .sheet figure { display: grid; justify-items: center; margin: 0 auto 5mm; break-inside: avoid; }
-    .sheet .board { --u: min(var(--print-unit), calc(100cqw / var(--board-width))); }
+    .sheet .board { --u: var(--print-unit); }
     #print-sheet .keycap { --face-fill: #fff; --face-border: #484848; --face-shadow: #ddd; color: #151515; }
     #print-sheet.color-print .keycap[data-color] {
         --face-fill: var(--cap-color);
