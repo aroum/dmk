@@ -15,6 +15,10 @@ extern "C" {
  * @brief Initialize MIDI subsystem state and hardware interfaces.
  */
 void dmk_midi_init(void);
+uint8_t dmk_midi_channel(void);
+void dmk_midi_analog_cc(uint8_t channel, uint8_t cc, uint8_t value);
+void dmk_midi_analog_pitchbend(uint8_t channel, int16_t value);
+bool dmk_midi_process_keycode_velocity(uint32_t key, bool pressed, uint8_t velocity);
 
 /**
  * @brief Process a MIDI keycode.

@@ -58,3 +58,18 @@ if (analog_midi_update_modwheel(&mod_key, &cfg, mod_travel_pm, &cc_val)) {
     // Send MIDI CC 1 (ANALOG_MIDI_CC_MODWHEEL) with value `cc_val`
 }
 ```
+
+## Firmware runtime
+
+HHKB Classic also uses the optional runtime in `analog_midi_runtime.c`.
+After including the module manifest, call `dmk_analog_midi_enable_runtime()`
+for a target with MIDI enabled. The matrix task publishes calibrated
+travel in permille after each scan. The keyboard task consumes note events
+and sends continuous controls while their keys are held.
+
+The runtime measures velocity from the peak rising travel rate before the
+board's press event. It re-arms on a release movement, including Rapid
+Trigger retriggers above the rest position. Opposing pitch-bend keys subtract
+their travel before scaling to the signed bend range. Releasing both returns
+the bend to center. Other analog CC controls include modulation (CC1),
+sustain (CC64), and the momentary pedal and custom CC keycodes.
