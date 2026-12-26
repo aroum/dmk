@@ -28,10 +28,12 @@ add_compile_options(${STUDIO_ARCH} -fno-builtin)
 # A command-line define (not config.h) is used so the #ifdef STUDIO_DEEP_SLEEP
 # in studio_power.h is visible in every translation unit regardless of include
 # order.
-add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 CFG_TUSB_CONFIG_FILE="studio_tusb_config.h" STUDIO_DEEP_SLEEP DMK_SOCD HHKB_GRAVE_ESCAPE HHKB_STUDIO_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
+add_compile_definitions(STM32L433xx CFG_TUSB_MCU=OPT_MCU_STM32L4 CFG_TUSB_CONFIG_FILE="studio_tusb_config.h" STUDIO_DEEP_SLEEP DMK_SOCD DMK_GRAVE_ESCAPE DMK_MATRIX_SCAN_OBSERVER)
+add_compile_definitions(DMK_GESC_SETTINGS_HEADER="studio_behavior.h" DMK_GESC_IGNORE=studio_gesc_ignore DMK_GESC_OVERRIDES=studio_gesc_overrides)
 set(PLATFORM_INC
     "${PLATFORM_DIR}"
-    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd"
+    "${DMK_ROOT}/modules/common/socd"
+    "${DMK_ROOT}/modules/common/grave_escape"
     "${studio_cmsis_l4_SOURCE_DIR}/Include"
     "${DMK_ROOT}/keyboards/hhkb_pro/modules/stm32/dep/cmsis_core/Include"
     "${DMK_ROOT}/keyboards/modules/stm32_common/include"
@@ -44,8 +46,9 @@ set(PLATFORM_SRC
     "${PLATFORM_DIR}/platform.c"
     "${PLATFORM_DIR}/studio_pointer.c"
     "${PLATFORM_DIR}/studio_vial_storage.c"
-    "${DMK_ROOT}/keyboards/hhkb_pro/modules/socd/socd.c"
-    "${DMK_ROOT}/keyboards/hhkb_pro/modules/grave_escape/grave_escape.c"
+    "${DMK_ROOT}/modules/common/socd/socd.c"
+    # Grave Escape must consume its key before the Studio completion subscriber.
+    "${DMK_ROOT}/modules/common/grave_escape/grave_escape.c"
     "${PLATFORM_DIR}/studio_matrix_irq.c"
     "${PLATFORM_DIR}/studio_ps2.c"
     "${PLATFORM_DIR}/studio_pads.c"
@@ -67,6 +70,7 @@ set(PLATFORM_SRC
 string(REPLACE "," ";" STUDIO_BUILD_DEFINES "${DEFINE}")
 list(TRANSFORM STUDIO_BUILD_DEFINES STRIP)
 if("HHKB_KEY_OVERRIDES" IN_LIST STUDIO_BUILD_DEFINES OR "HHKB_KEY_OVERRIDES=1" IN_LIST STUDIO_BUILD_DEFINES)
+    add_compile_definitions(DMK_GESC_BEFORE_PRESS_HEADER="hhkb_key_overrides.h" DMK_GESC_BEFORE_PRESS=hhkb_cancel_overrides)
     set(STUDIO_KEY_OVERRIDES_DIR "${DMK_ROOT}/keyboards/hhkb_pro/modules/key_overrides")
     list(APPEND PLATFORM_INC "${STUDIO_KEY_OVERRIDES_DIR}")
     list(APPEND PLATFORM_SRC "${STUDIO_KEY_OVERRIDES_DIR}/hhkb_key_overrides.c")

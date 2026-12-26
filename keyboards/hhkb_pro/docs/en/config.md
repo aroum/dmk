@@ -86,7 +86,7 @@ Scan pulse timings are configured in [classic_matrix.c](../../modules/ec/classic
 | `VIAL`, `VIA_V3`                                                           | Enabled in `config.h`                                                                                                          |
 | `VIA_FULL_SETTINGS_RESET`                                                  | Enables full settings reset                                                                                                    |
 | `HHKB_COMPACT_STORAGE`                                                     | Selects [compressed EEPROM storage](#compressed-eeprom-storage)                                                                                              |
-| `DEBUG_CONSOLE_ENABLE`, `HHKB_USB_REPORT_DIAGNOSTICS`, `HHKB_GRAVE_ESCAPE` | Presence-checked and enabled by keyboard modules                                                                               |
+| `DEBUG_CONSOLE_ENABLE`, `HHKB_USB_REPORT_DIAGNOSTICS`, `DMK_GRAVE_ESCAPE` | Presence-checked and enabled by keyboard modules                                                                               |
 | `NO_GAMEPAD`, `NO_MIDI`, `NO_RGB`                                          | Omit their respective subsystems                                                                                               |
 
 ### Reducing Firmware Size

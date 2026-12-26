@@ -53,7 +53,7 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     def test_via_controls_dispatch_round_trip(self):
-        socd = ROOT / 'keyboards/hhkb_pro/modules/socd'
+        socd = ROOT / 'modules/common/socd'
         via_src = (ROOT / 'keyboards/hhkb_pro/modules/via_settings/hhkb_via_controls.c').read_text()
         body = via_src[via_src.index('static void copy_str28('):]
         code = r'''

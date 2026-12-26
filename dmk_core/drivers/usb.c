@@ -24,7 +24,7 @@
 static USB_HID_KeyboardReport_TypeDef current_report;
 static uint8_t s_real_mods = 0;
 static uint8_t s_weak_mods = 0;
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
 static uint8_t s_suppressed_mods;
 #endif
 // Only reported 6KRO slots need ownership counts.
@@ -85,7 +85,7 @@ void usb_process_batched_key(uint16_t keycode, bool pressed) {
 
 static bool sync_report_modifiers(void) {
     uint8_t combined = s_real_mods | s_weak_mods;
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
     combined &= ~s_suppressed_mods;
 #endif
     if (current_report.Modifier != combined) {
@@ -95,7 +95,7 @@ static bool sync_report_modifiers(void) {
     return false;
 }
 
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
 // Suppression changes reports, never the physical/One-Shot ownership counters.
 void usb_press_key_suppressed(uint8_t keycode, uint8_t mask) {
 #ifdef MATRIX_REPORT_BATCH
@@ -183,7 +183,7 @@ void usb_init(void) {
         s_real_refs[i] = s_weak_refs[i] = 0;
     s_real_mods = 0;
     s_weak_mods = 0;
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
     s_suppressed_mods = 0;
 #endif
     current_report.ReportID = 1;
@@ -221,7 +221,7 @@ void usb_process_key(uint16_t keycode, bool pressed) {
         report_changed = pressed ? add_key_to_report((uint8_t)keycode) : del_key_from_report((uint8_t)keycode);
     }
 
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
     // Commit a newly selected suppression mask together with the key itself.
     report_changed |= sync_report_modifiers();
 #endif

@@ -9,7 +9,7 @@ from .test_hybrid_button import ROOT, function
 
 class GraveEscapeTest(unittest.TestCase):
     def test_modifiers_overrides_and_release_order(self):
-        module=(ROOT/'keyboards/hhkb_pro/modules/grave_escape/grave_escape.c').read_text()
+        module=(ROOT/'modules/common/grave_escape/grave_escape.c').read_text()
         usb=(ROOT/'dmk_core/drivers/usb.c').read_text()
         code=r'''
 #include <assert.h>
@@ -20,7 +20,9 @@ class GraveEscapeTest(unittest.TestCase):
 #include "oneshot.h"
 #include "hold_tap.h"
 #define KEY_CONSUMER_FLAG 0x8000u
-#define HHKB_GESC 0x7c16u
+#define DMK_GESC 0x7c16u
+#define DMK_GESC_IGNORE hhkb_gesc_ignore
+#define DMK_GESC_OVERRIDES hhkb_gesc_overrides
 TickType_t g_mock_ticks;
 static uint8_t s_real_mods,s_weak_mods,overrides;
 static uint16_t held,selected,last_down,last_up;
@@ -50,8 +52,8 @@ void keyboard_send_key(uint16_t key,bool pressed){
  else{last_up=key;++ups;}
 }
 ''' + 'static void usb_press_key_suppressed(uint8_t key,uint8_t mask){(void)mask;keyboard_send_key(key,true);}' + function(module,'static bool grave_escape_process(') + r'''
-static void press(void){oneshot_on_key_press(HHKB_GESC);assert(grave_escape_process(HHKB_GESC,true));}
-static void release(void){assert(grave_escape_process(HHKB_GESC,false));oneshot_on_key_release();if(!held)assert(last_up==last_down);}
+static void press(void){oneshot_on_key_press(DMK_GESC);assert(grave_escape_process(DMK_GESC,true));}
+static void release(void){assert(grave_escape_process(DMK_GESC,false));oneshot_on_key_release();if(!held)assert(last_up==last_down);}
 static uint16_t expected(uint8_t mods,unsigned flags){
  unsigned groups[4]={0x44,0x11,0x88,0x22};
  for(unsigned i=0;i<4;i++)if((flags&(1u<<i)) && (mods&groups[i]))return K_ESC;
@@ -113,14 +115,14 @@ int main(void){
  unsigned before=ups;s_real_mods=0;press();s_real_mods=0x22;press();
  assert(selected==K_ESC);release();assert(ups==before);release();assert(ups==before+1);
  assert(!grave_escape_process(K_A,true));
- assert(grave_escape_process(HHKB_GESC,false));assert(ups==before+1);
+ assert(grave_escape_process(DMK_GESC,false));assert(ups==before+1);
  assert(downs==ups);
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'gesc.c';src.write_text(code);out=Path(tmp)/'gesc'
-            subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror','-DHHKB_GRAVE_ESCAPE=1',
-                '-I',str(ROOT/'tests/mocks'),'-I',str(ROOT/'dmk_core/include'),
+            subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror','-DDMK_GRAVE_ESCAPE=1',
+                '-I',str(ROOT/'modules/common/grave_escape'),'-I',str(ROOT/'tests/mocks'),'-I',str(ROOT/'dmk_core/include'),
                 '-I',str(ROOT/'dmk_core/features'),'-I',str(ROOT/'dmk_core/config'),
                 str(src),str(ROOT/'dmk_core/features/oneshot.c'),str(ROOT/'dmk_core/features/hold_tap.c'),
                 '-o',str(out)],check=True)
@@ -131,13 +133,14 @@ int main(void){
             for batch in (False, True):
                 exe = Path(tmp) / ('gesc-batch' if batch else 'gesc')
                 command = ['clang', '-std=c11', '-Wall', '-Wextra', '-Werror',
-                           '-fsanitize=address,undefined', '-DHHKB_GRAVE_ESCAPE=1',
+                           '-fsanitize=address,undefined', '-DDMK_GRAVE_ESCAPE=1',
                            '-DMATRIX_ROWS=4', '-DMATRIX_COLS=15', '-DHHKB_KEY_OVERRIDE_COUNT=16', '-DQUICK_TAP_TERM=150']
                 if batch:
                     command += ['-DMATRIX_REPORT_BATCH']
                 for directory in ('tests/mocks', 'dmk_core/include', 'dmk_core/drivers',
                                   'dmk_core/features', 'dmk_core/config',
-                                  'keyboards/hhkb_pro/modules/ec', 'keyboards/hhkb_pro/modules/key_overrides'):
+                                  'keyboards/hhkb_pro/modules/ec', 'modules/analog/rapid_trigger', 'modules/analog/calibration', 'keyboards/hhkb_pro/modules/key_overrides',
+                                  'modules/common/grave_escape'):
                     command += ['-I', str(ROOT / directory)]
                 command += [str(ROOT / path) for path in (
                     'tests/hhkb_classic/test_gesc_reports.c', 'dmk_core/drivers/usb.c',

@@ -86,7 +86,7 @@
 | `VIAL`, `VIA_V3`                                                           | Включены в `config.h`                                                                                                          |
 | `VIA_FULL_SETTINGS_RESET`                                                  | Включает полный сброс настроек                                                                                                 |
 | `HHKB_COMPACT_STORAGE`                                                     | Выбирает [сжатое хранение EEPROM](#сжатое-хранение-eeprom)                                                                                                |
-| `DEBUG_CONSOLE_ENABLE`, `HHKB_USB_REPORT_DIAGNOSTICS`, `HHKB_GRAVE_ESCAPE` | Проверяются по наличию и задаются модулями клавиатуры                                                                          |
+| `DEBUG_CONSOLE_ENABLE`, `HHKB_USB_REPORT_DIAGNOSTICS`, `DMK_GRAVE_ESCAPE` | Проверяются по наличию и задаются модулями клавиатуры                                                                          |
 | `NO_GAMEPAD`, `NO_MIDI`, `NO_RGB`                                          | Исключают соответствующие подсистемы                                                                                           |
 
 ### Уменьшение размера прошивки

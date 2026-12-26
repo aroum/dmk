@@ -101,7 +101,7 @@ int main(void) {
     assert(to_via_keycode(HT(MK(MOD_LCTRL|MOD_RSHIFT,K_NULL),K_A))==0);
     assert(to_via_keycode(OS_MOD(MOD_LCTRL|MOD_RSHIFT))==0);
 
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
     assert(from_via_keycode(0x7c16) == 0x7c16);
     assert(to_via_keycode(0x7c16) == 0x7c16);
 #endif

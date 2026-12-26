@@ -1,5 +1,6 @@
 #include "config.h"
 #include "hhkb_key_overrides.h"
+#include "grave_escape.h"
 #include "hooks.h"
 #include "hold_tap.h"
 #include "keys.h"
@@ -39,7 +40,7 @@ void hhkb_cancel_overrides(void) {
 
 static uint8_t resolve_output(uint8_t input) {
     uint8_t mods = usb_get_effective_modifiers();
-    if (!mods || ordinary || hold_tap_has_active() || hhkb_grave_escape_active())
+    if (!mods || ordinary || hold_tap_has_active() || grave_escape_active())
         return 0;
     mods = (mods | (mods >> 4)) & 15;
     const uint8_t layer = layers_get_active();

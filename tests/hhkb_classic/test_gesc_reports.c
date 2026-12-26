@@ -8,7 +8,12 @@
 #include "hold_tap.h"
 #undef DMK_HOOK_SUBSCRIBER
 #define DMK_HOOK_SUBSCRIBER(name, ...) static const dmk_hook_subscriber_t name __attribute__((used))={__VA_ARGS__}
-#include "../../keyboards/hhkb_pro/modules/grave_escape/grave_escape.c"
+#define DMK_GESC_SETTINGS_HEADER "ec_settings.h"
+#define DMK_GESC_IGNORE hhkb_gesc_ignore
+#define DMK_GESC_OVERRIDES hhkb_gesc_overrides
+#define DMK_GESC_BEFORE_PRESS_HEADER "hhkb_key_overrides.h"
+#define DMK_GESC_BEFORE_PRESS hhkb_cancel_overrides
+#include "../../modules/common/grave_escape/grave_escape.c"
 #ifdef HHKB_KEY_OVERRIDE_COUNT
 #include "../../keyboards/hhkb_pro/modules/key_overrides/hhkb_key_overrides.c"
 uint8_t layer;
@@ -48,8 +53,8 @@ void layers_off(uint8_t l){
 #endif
 }
 void layers_toggle(uint8_t l){(void)l;}
-static void press(void){oneshot_on_key_press(HHKB_GESC);assert(grave_escape_process(HHKB_GESC,true));}
-static void release(void){assert(grave_escape_process(HHKB_GESC,false));oneshot_on_tap_key();}
+static void press(void){oneshot_on_key_press(DMK_GESC);assert(grave_escape_process(DMK_GESC,true));}
+static void release(void){assert(grave_escape_process(DMK_GESC,false));oneshot_on_tap_key();}
 static bool report_contains(const USB_HID_KeyboardReport_TypeDef *r,uint8_t key){
  for(unsigned i=0;i<6;i++)if(r->Keycodes[i]==key)return true;
  return false;

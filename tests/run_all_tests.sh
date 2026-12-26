@@ -172,14 +172,15 @@ clang -Wall -Wextra -DVIAL -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
 "${SCRIPT_DIR}/tests/test_combos"
 rm -f "${SCRIPT_DIR}/tests/test_combos"
 
-clang -Wall -Wextra -Wno-unused-variable -DVIAL -DTEST_WITH_GRAVE_ESCAPE -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
+clang -Wall -Wextra -Wno-unused-variable -DVIAL -DTEST_WITH_GRAVE_ESCAPE -DDMK_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
     -I "${SCRIPT_DIR}/keyboards/hhkb_pro" -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/stm32" \
     -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" -I "${SCRIPT_DIR}/modules/analog/rapid_trigger" \
     -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
     -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/core" \
     "${SCRIPT_DIR}/tests/test_vial_keycodes.c" "${SCRIPT_DIR}/dmk_core/features/vial.c" \
-    "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/grave_escape/grave_escape.c" \
+    -I "${SCRIPT_DIR}/modules/common/grave_escape" \
+    "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/grave_escape/hhkb_grave_escape.c" \
     -o "${SCRIPT_DIR}/tests/test_vial_keycodes"
 "${SCRIPT_DIR}/tests/test_vial_keycodes"
 rm -f "${SCRIPT_DIR}/tests/test_vial_keycodes"

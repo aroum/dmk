@@ -18,5 +18,4 @@ typedef struct {
 extern hhkb_key_override_t hhkb_key_overrides[HHKB_KEY_OVERRIDE_COUNT];
 #endif
 void hhkb_cancel_overrides(void);
-bool hhkb_grave_escape_active(void);
 #endif
