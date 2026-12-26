@@ -53,11 +53,12 @@ static unsigned lower_bound_bigram(bigram_key_t key) {
 }
 
 static int bigram(unsigned previous, unsigned current) {
-    if (previous == WORD_COUNT)
+    unsigned bigram_count = BIGRAM_COUNT;
+    if (previous == WORD_COUNT || bigram_count == 0)
         return 0;
     bigram_key_t key = ((bigram_key_t)previous << BIGRAM_ID_BITS) | current;
     unsigned index = lower_bound_bigram(key);
-    return index < BIGRAM_COUNT && bigram_keys[index] == key ? bigram_weights[index] : 0;
+    return index < bigram_count && bigram_keys[index] == key ? bigram_weights[index] : 0;
 }
 
 static int completion_score(const uint8_t *candidate, unsigned len, int boost, bool neural) {
@@ -102,13 +103,14 @@ static void complete_two_letters(const uint8_t *text, unsigned start, unsigned p
     }
 #endif
 
-    if (previous < WORD_COUNT) {
+    unsigned bigram_count = BIGRAM_COUNT;
+    if (previous < WORD_COUNT && bigram_count > 0) {
         uint8_t next[] = {(prefix + 1) / 32 + 1, (prefix + 1) % 32 + 1};
         unsigned end = lower_bound(next, sizeof(next));
         bigram_key_t high = (bigram_key_t)previous << BIGRAM_ID_BITS;
         // Only candidates with a bigram for this context can improve the
         // unboosted scores already represented by the prefix index.
-        for (unsigned i = lower_bound_bigram(high | start); i < BIGRAM_COUNT && bigram_keys[i] < (high | end); ++i) {
+        for (unsigned i = lower_bound_bigram(high | start); i < bigram_count && bigram_keys[i] < (high | end); ++i) {
             unsigned id = (unsigned)(bigram_keys[i] & (((bigram_key_t)1 << BIGRAM_ID_BITS) - 1));
             rank_two_letters(id, bigram_weights[i], neural, &winner, &best);
         }
@@ -120,10 +122,13 @@ static void complete_two_letters(const uint8_t *text, unsigned start, unsigned p
 // A collision can only preserve the typed word. Full strings are needed only
 // for the words eligible as completion or correction candidates.
 static bool known_spelling(const uint8_t *text) {
+    unsigned known_hash_count = KNOWN_HASH_COUNT;
+    if (known_hash_count == 0)
+        return false;
     uint32_t hash = 2166136261u;
     for (unsigned i = 0; text[i]; ++i)
         hash = (hash ^ text[i]) * 16777619u;
-    unsigned lo = 0, hi = KNOWN_HASH_COUNT;
+    unsigned lo = 0, hi = known_hash_count;
     while (lo < hi) {
         unsigned mid = (lo + hi) / 2;
         if (known_hashes[mid] < hash)
@@ -131,7 +136,7 @@ static bool known_spelling(const uint8_t *text) {
         else
             hi = mid;
     }
-    return lo < KNOWN_HASH_COUNT && known_hashes[lo] == hash;
+    return lo < known_hash_count && known_hashes[lo] == hash;
 }
 
 // PNCATEHO base chord masks, indexed by HID usage.
@@ -253,7 +258,8 @@ static const uint8_t *next_completion(Completions *range, int *boost) {
         // Word IDs and bigram keys are sorted, so one search locates
         // the first context match for the entire prefix range.
         *boost = 0;
-        if (range->bigram_index < BIGRAM_COUNT && bigram_keys[range->bigram_index] == range->key)
+        unsigned bigram_count = BIGRAM_COUNT;
+        if (range->bigram_index < bigram_count && bigram_keys[range->bigram_index] == range->key)
             *boost = bigram_weights[range->bigram_index++];
         ++range->key;
         if (candidate[0] != range->len)
