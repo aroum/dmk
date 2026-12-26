@@ -147,6 +147,14 @@ clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
     "${SCRIPT_DIR}/tests/test_output_reports.c" "${SCRIPT_DIR}/dmk_core/features/gamepad.c" \
     "${SCRIPT_DIR}/dmk_core/features/midi.c" -o "$peripheral_tests/output_reports"
 "$peripheral_tests/output_reports"
+clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
+    -I "${SCRIPT_DIR}/modules/analog/analog_midi" "${SCRIPT_DIR}/tests/test_analog_midi_runtime.c" \
+    "${SCRIPT_DIR}/modules/analog/analog_midi/analog_midi_runtime.c" -o "$peripheral_tests/analog_midi"
+"$peripheral_tests/analog_midi"
+clang -Wall -Wextra -Werror "${peripheral_includes[@]}" \
+    -I "${SCRIPT_DIR}/modules/common/layer_leds" "${SCRIPT_DIR}/tests/test_layer_leds.c" \
+    -o "$peripheral_tests/layer_leds"
+"$peripheral_tests/layer_leds"
 clang -Wall -Wextra -Werror -Wno-sign-compare "${peripheral_includes[@]}" \
     '-DENCODER_PINS_A={0}' '-DENCODER_PINS_B={1}' -DconfigTICK_RATE_HZ=1000 \
     "${SCRIPT_DIR}/tests/test_encoder.c" "${SCRIPT_DIR}/dmk_core/drivers/encoder.c" -o "$peripheral_tests/encoder"

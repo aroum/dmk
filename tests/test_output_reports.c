@@ -56,4 +56,14 @@ int main(void) {
     assert(dmk_midi_process_keycode(UINT32_C(0x21000764), true));
     assert(midi_count == 3 && midi_message[0] == 0xB0 && midi_message[1] == 7 && midi_message[2] == 100);
     assert(dmk_midi_process_keycode(UINT32_C(0x21000764), false) && midi_message[2] == 0);
+
+    assert(dmk_midi_process_keycode(MIDI_CHANNEL_1 + 2, true));
+    assert(dmk_midi_process_keycode_velocity(MIDI_NOTE_C_0, true, 48));
+    assert(midi_message[0] == 0x92 && midi_message[1] == 36 && midi_message[2] == 48);
+    assert(dmk_midi_process_keycode(MIDI_CHANNEL_UP, true));
+    assert(dmk_midi_process_keycode(MIDI_TRANSPOSE_UP, true));
+    assert(dmk_midi_process_keycode_velocity(MIDI_NOTE_C_0, false, 0));
+    assert(midi_message[0] == 0x82 && midi_message[1] == 36 && midi_message[2] == 0);
+    assert(dmk_midi_process_keycode(MIDI_NOTE_C_0, true));
+    assert(midi_message[0] == 0x93 && midi_message[1] == 37 && midi_message[2] == 127);
 }

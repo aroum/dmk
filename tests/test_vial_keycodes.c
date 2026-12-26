@@ -80,9 +80,31 @@ static void test_mouse_keycodes(void) {
     assert(K_MS_UP == MS_UP && K_BTN5 == MS_BTN5 && K_ACL2 == MS_ACCEL2);
 }
 
+#ifndef NO_MIDI
+static void test_midi_keycodes(void) {
+    const uint16_t keys[] = {
+        MIDI_NOTE_C_SHARP_1, MIDI_SUSTAIN, MIDI_MODULATION, MIDI_PITCH_BEND_DOWN,
+        MIDI_PITCH_BEND_UP, MIDI_OCTAVE_UP, MIDI_TRANSPOSE_DOWN, MIDI_CC_VAL_127(1),
+    };
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
+        uint16_t key = keys[i];
+        uint8_t request[32] = {0x05, 0, 0, 0, key >> 8, key & 0xff};
+        uint8_t response[32];
+        vial_process_packet(request, response);
+        assert(dynamic_keymap[0][0] == key);
+        request[0] = 0x04;
+        vial_process_packet(request, response);
+        assert(response[4] == (key >> 8) && response[5] == (key & 0xff));
+    }
+}
+#endif
+
 int main(void) {
     test_keymap_buffer();
     test_mouse_keycodes();
+#ifndef NO_MIDI
+    test_midi_keycodes();
+#endif
 #ifdef TEST_WITH_GRAVE_ESCAPE
     assert(from_via_keycode(0x7e00) == K_NULL && to_via_keycode(0x7e01) == 0);
     assert(from_via_keycode(0x7c16u) == 0x7c16u && to_via_keycode(0x7c16u) == 0x7c16u);
