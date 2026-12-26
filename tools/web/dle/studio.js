@@ -1288,6 +1288,12 @@ function importLayout(source) {
             project = restored;
             mode = "layers";
         });
+    } else if (Array.isArray(data?.layers)) {
+        const restored = M.fromDiaBackup(project, {format: "dia-backup", layers: data.layers});
+        edit(() => {
+            project = restored;
+            mode = "layers";
+        });
     } else if (Array.isArray(data?.layout) && Object.hasOwn(data, "uid")) {
         const incoming = M.fromVialLayout(project, data, choices);
         edit(() => {
