@@ -257,7 +257,7 @@ int main(void) {
                                 '-DHHKB_HYBRID=1', '-DHHKB_COMPACT_STORAGE=1',
                                 '-fsanitize=address,undefined',
                                 '-I', str(socd), '-I', str(ROOT / 'tests/mocks'),
-                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/key_overrides'),
+                                '-I', str(ROOT / 'modules/common/key_overrides'),
                                 '-I', str(ROOT / 'dmk_core/include'),
                                 str(src), str(socd / 'socd.c'), '-o', str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)

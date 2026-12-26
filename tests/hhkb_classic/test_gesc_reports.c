@@ -15,7 +15,7 @@
 #define DMK_GESC_BEFORE_PRESS hhkb_cancel_overrides
 #include "../../modules/common/grave_escape/grave_escape.c"
 #ifdef HHKB_KEY_OVERRIDE_COUNT
-#include "../../keyboards/hhkb_pro/modules/key_overrides/hhkb_key_overrides.c"
+#include "../../modules/common/key_overrides/hhkb_key_overrides.c"
 uint8_t layer;
 uint8_t layers_get_active(void) { return layer; }
 #endif

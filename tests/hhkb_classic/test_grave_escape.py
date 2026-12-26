@@ -139,7 +139,7 @@ int main(void){
                     command += ['-DMATRIX_REPORT_BATCH']
                 for directory in ('tests/mocks', 'dmk_core/include', 'dmk_core/drivers',
                                   'dmk_core/features', 'dmk_core/config',
-                                  'keyboards/hhkb_pro/modules/ec', 'modules/analog/rapid_trigger', 'modules/analog/calibration', 'keyboards/hhkb_pro/modules/key_overrides',
+                                  'keyboards/hhkb_pro/modules/ec', 'modules/analog/rapid_trigger', 'modules/analog/calibration', 'modules/common/key_overrides',
                                   'modules/common/grave_escape'):
                     command += ['-I', str(ROOT / directory)]
                 command += [str(ROOT / path) for path in (

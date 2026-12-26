@@ -1,9 +1,9 @@
 include("${DMK_ROOT}/modules/analog/calibration/module.cmake")
+include("${DMK_ROOT}/modules/analog/deep_repeat/module.cmake")
 include("${DMK_ROOT}/modules/analog/rapid_trigger/module.cmake")
 target_sources(${TARGET_NAME} PRIVATE
     "${DMK_ROOT}/dmk_core/features/analog_snapshot.c"
     "${CMAKE_CURRENT_LIST_DIR}/classic_matrix.c"
-    "${CMAKE_CURRENT_LIST_DIR}/deep_repeat.c"
     "${CMAKE_CURRENT_LIST_DIR}/ec_settings.c"
     "${CMAKE_CURRENT_LIST_DIR}/matrix.c"
     "${CMAKE_CURRENT_LIST_DIR}/sof_lock.c"
@@ -12,7 +12,7 @@ target_sources(${TARGET_NAME} PRIVATE
 set_property(SOURCE
     "${DMK_ROOT}/dmk_core/features/vial.c"
     "${DMK_ROOT}/dmk_core/drivers/usb_descriptors.c"
-    "${CMAKE_CURRENT_LIST_DIR}/deep_repeat.c"
+    "${DMK_ROOT}/modules/analog/deep_repeat/deep_repeat.c"
     "${CMAKE_CURRENT_LIST_DIR}/ec_settings.c"
     "${CMAKE_CURRENT_LIST_DIR}/../via_settings/hhkb_keymap_storage.c"
     "${CMAKE_CURRENT_LIST_DIR}/../via_settings/hhkb_via_controls.c"
@@ -20,7 +20,7 @@ set_property(SOURCE
 # Keep VIA dispatch and resumable storage within the Hybrid flash budget.
 # Acquisition retains its explicit O2 setting and is compiled separately.
 set_property(SOURCE "${DMK_ROOT}/dmk_core/features/vial.c"
-    "${CMAKE_CURRENT_LIST_DIR}/deep_repeat.c"
+    "${DMK_ROOT}/modules/analog/deep_repeat/deep_repeat.c"
     "${CMAKE_CURRENT_LIST_DIR}/../via_settings/hhkb_keymap_storage.c"
     APPEND PROPERTY COMPILE_OPTIONS -Oz)
 if(HHKB_BUILD_HYBRID)

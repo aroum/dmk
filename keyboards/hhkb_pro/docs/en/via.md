@@ -80,7 +80,7 @@ In **HHKB Settings → Behavior → Deep Press Repeat**, enable the feature and 
 
 DIA also provides a number field next to each slider. The settings apply to the keycode selected when the key was pressed, including keys on Fn layers. Held modifiers stay active during the repeat. VIA and DIA save the settings to the keyboard.
 
-The firmware sets the delay before the first repeat. To change it, set `FIRST_REPEAT_DELAY_MS` to the desired number of milliseconds in [`modules/ec/deep_repeat.c`](../../modules/ec/deep_repeat.c), then rebuild and flash the firmware.
+The firmware sets the delay before the first repeat. To change it, set `FIRST_REPEAT_DELAY_MS` to the desired number of milliseconds in [`modules/analog/deep_repeat/deep_repeat.c`](../../../../modules/analog/deep_repeat/deep_repeat.c), then rebuild and flash the firmware.
 
 ### 3. Calibration
 

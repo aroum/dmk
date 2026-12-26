@@ -9,7 +9,7 @@ from .test_hybrid_button import ROOT, function
 
 class DeepRepeatTest(unittest.TestCase):
     def test_settings_depth_and_independent_repeat_timing(self):
-        module = ROOT / "keyboards/hhkb_pro/modules/ec"
+        module = ROOT / "modules/analog/deep_repeat"
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             (path / "config.h").write_text("#define MATRIX_ROWS 5\n#define MATRIX_COLS 15\n")
@@ -103,7 +103,7 @@ int main(void) {
                 "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DHHKB_DEEP_REPEAT=1",
                 "-I", str(path), "-I", str(module), "-I", str(ROOT / "dmk_core/include"),
                 "-I", str(ROOT / "dmk_core/drivers"),
-                "-I", str(ROOT / "modules/analog/rapid_trigger"), str(module / "deep_repeat.c"), str(harness),
+                "-I", str(ROOT / "modules/analog/rapid_trigger"), "-I", str(ROOT / "keyboards/hhkb_pro/modules/ec"), str(module / "deep_repeat.c"), str(harness),
                 "-o", str(binary),
             ], check=True)
             subprocess.run([str(binary)], check=True)

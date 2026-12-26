@@ -5,7 +5,7 @@
 #if defined(HHKB_KEY_OVERRIDES) && HHKB_KEY_OVERRIDES
 #define HHKB_KEY_OVERRIDE_COUNT 16
 #define HHKB_STUDIO_KEY_OVERRIDES 1
-#include "../hhkb_pro/modules/key_overrides/hhkb_key_overrides.h"
+#include "../../modules/common/key_overrides/hhkb_key_overrides.h"
 #endif
 
 #define DEFAULT_MCU stm32l433

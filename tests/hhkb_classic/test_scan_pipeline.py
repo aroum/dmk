@@ -18,7 +18,7 @@ class ScanPipelineTest(unittest.TestCase):
             'static inline ' + function(source, 'bool scan_acquire_matrix('),
             function(source, 'bool hhkb_matrix_scan_raw('),
         )).replace(' __attribute__((section(".RamFunc.scan_tables")))', '')
-        repeat_header = (ROOT/'keyboards/hhkb_pro/modules/ec/deep_repeat.h').read_text()
+        repeat_header = (ROOT/'modules/analog/deep_repeat/deep_repeat.h').read_text()
         repeat_constants = '\n'.join(line for line in repeat_header.splitlines() if line.startswith('#define HHKB_REPEAT_'))
         harness = repeat_constants + r'''
 #include <assert.h>
