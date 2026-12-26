@@ -66,6 +66,17 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 
 На Classic JIS и Hybrid JIS по умолчанию включён `HHKB_SCAN_JIS_PACKED`. На Hybrid JIS также включены `HHKB_SCAN_ROW_ORDER` и `HHKB_SCAN_USB_FAST`. Переопределения и результаты замеров описаны в разделе [Тайминги сканирования и диагностика](config.md#тайминги-сканирования-и-диагностика).
 
+## USB MIDI для Classic
+
+Флаг `HHKB_MIDI` включает USB MIDI на HHKB Professional Classic. Для JIS добавьте `HHKB_JIS`.
+
+```sh
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC,HHKB_MIDI -c
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
+```
+
+**Fn + пробел** переключает обычный и MIDI-режим. MIDI использует третий и четвёртый слои заводской раскладки. Если VIA уже сохранила раскладку, сбросьте её или назначьте `DF(2)` вручную. Для MIDI-прошивки подходит [обычный VIA JSON](../../via.json). В [проекте DIA](../../hhkb_professional_classic_midi.dmk.json) показаны MIDI-назначения ANSI и JIS.
+
 ## Key Overrides
 
 Локальные сборки по умолчанию не включают Key Overrides. Для включения добавьте флаг `HHKB_KEY_OVERRIDES`. Например, для Hybrid ANSI:

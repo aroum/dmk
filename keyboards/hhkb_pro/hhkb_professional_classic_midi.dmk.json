@@ -1,0 +1,9092 @@
+{
+  "format": "dmk-layout",
+  "version": 1,
+  "name": "HHKB Professional Classic MIDI",
+  "defaultTitle": false,
+  "keys": [
+    {
+      "id": "key-ed2ea4f9-1e9c-440d-8025-8ebc17e3b175",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        0
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-d3cfaa5f-e172-4269-8e99-440090c2e53e",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        3
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-01d02416-de8b-4c15-99de-2b782bead456",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        1
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-01637579-657a-4be7-9882-3f95dc56502c",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        2
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-a1186ca1-2665-4f6b-a684-bca67479c6a8",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        4
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-664c094c-0796-46a9-956c-7e1acfbc533d",
+      "x": 5,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        5
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-a62b5059-cbcc-4b32-aad1-207560904fc9",
+      "x": 6,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        6
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-a0a6acaf-14cb-4a70-870d-e25d94aed04c",
+      "x": 7,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        7
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-4041dd28-f9ce-4021-8a28-94b0e480e99c",
+      "x": 8,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        11
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-8cc5fdc3-beb8-4d58-8931-3d88fea193d0",
+      "x": 9,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        8
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-af4ddca8-bf66-4b3d-9a70-efb63fb68692",
+      "x": 10,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        9
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-acb5727b-3d4a-41f8-a2ab-4c18afb589a2",
+      "x": 11,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        10
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-d656980b-fdeb-49a3-84d5-dd1e9c0a8da2",
+      "x": 12,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        12
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-b6140d55-1e9f-42da-a771-3198f7b9805b",
+      "x": 13,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        14
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-ea58493a-ef4b-494c-8e77-b4727c5e14f9",
+      "x": 14,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        13
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-be24a2c0-7e43-4d88-9c2a-25878d5ba235",
+      "x": 0,
+      "y": 1,
+      "w": 1.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        0
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-d4eb4f4f-50c9-4f3a-8aef-3af80f268b0c",
+      "x": 1.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        3
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-b9210881-8268-4a06-be1b-af7349c80bb9",
+      "x": 2.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        1
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-e5e0a48b-3d27-4302-b61b-e7be7f966483",
+      "x": 3.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        2
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f174645c-814f-4dc5-8068-dd25f4c3e475",
+      "x": 4.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        4
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-eb0a5080-1b2b-4003-bcce-9e59a8232afa",
+      "x": 5.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        5
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9fca7bd8-b4b0-4163-ab84-c170136f951c",
+      "x": 6.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        7
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-08203955-07cf-461d-bac6-728f4a9501d1",
+      "x": 7.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        11
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f74720ff-9bba-4640-9809-4caa74443af5",
+      "x": 8.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        8
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-56387c59-fe9e-4fd1-879b-ad88529b22e3",
+      "x": 9.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        9
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-d4fc0641-b446-42c2-a758-4595073257cc",
+      "x": 10.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        10
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6226c7aa-9451-4259-ac07-1cf1df16165d",
+      "x": 11.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        12
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-479d240f-0752-4db8-82b3-9183c0de0136",
+      "x": 12.5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        14
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6b37664c-8a1b-40c7-bc92-acb63911de4c",
+      "x": 13.5,
+      "y": 1,
+      "w": 1.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        13
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-44cac231-bff2-46ec-b6c8-02bfa074879f",
+      "x": 0,
+      "y": 2,
+      "w": 1.75,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        0
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-626e330f-a6ba-4b97-9fb6-c6b6f3af9831",
+      "x": 1.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        3
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-da9b4224-d23e-4cbe-bf6e-bc2f4644acac",
+      "x": 2.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        1
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-a4ae206d-1a7e-402e-bda0-60f60dd7a69d",
+      "x": 3.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        2
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-7770ea32-00aa-4fa4-99e9-912e272295d0",
+      "x": 4.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        5
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-607945d6-b2d9-4bb1-977a-ce5a6f3637b6",
+      "x": 5.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        6
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-ae3d249b-d58b-4bf2-a2aa-261b9ca312b8",
+      "x": 6.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        7
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-bf31fe59-1982-4b54-8ddb-0ffdf45ace25",
+      "x": 7.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        11
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-eb31adc5-1627-4cf3-8a84-043ff07fc174",
+      "x": 8.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        8
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-d2d638bd-abdb-426a-82c7-d617da40d159",
+      "x": 9.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        9
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-58274cce-2463-4a35-9d1b-4dfe80c75eef",
+      "x": 10.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        10
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": true,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6d7c58a7-2ecb-42d7-9b73-d277016339de",
+      "x": 11.75,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        12
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6d22990f-fe50-4c30-b71a-a1d2637c4ba1",
+      "x": 12.75,
+      "y": 2,
+      "w": 2.25,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        14
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-1dbd7eac-7d0e-4edc-993b-7d8c78f2c0d6",
+      "x": 0,
+      "y": 3,
+      "w": 2.25,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        0
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c4a1dab1-662d-48a4-b9ab-140c3b623114",
+      "x": 2.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        1
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-90a66d9d-b491-4b6f-b558-44e62874f005",
+      "x": 3.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        2
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-376c74e7-9f63-4fcd-b8e3-5b396bde3b82",
+      "x": 4.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        4
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9d35a73f-0d66-4bd0-bccf-1a3924add236",
+      "x": 5.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        5
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6f4c3ed8-3257-41e2-85fc-9c338f3b4917",
+      "x": 6.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        6
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-62afcbb4-312b-4d2c-a030-e9ad2a993b1c",
+      "x": 7.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        7
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-763e6ded-54f4-4057-b9a3-0785f69e1011",
+      "x": 8.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        11
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-2f2e6a84-9ca8-4abf-a7cd-1a257e3e8d40",
+      "x": 9.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        8
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-b5a321f9-067d-438b-8ff0-fbeb35c138c7",
+      "x": 10.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        9
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f659c339-50a1-49bd-9190-cd58e6b2a79a",
+      "x": 11.25,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        12
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-7b11bf3f-7f61-401d-b9b5-dc1cc505c382",
+      "x": 12.25,
+      "y": 3,
+      "w": 1.75,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        14
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c05b7fbd-36b1-45eb-80c2-497dd597d2f6",
+      "x": 14,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        13
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-13e180ec-5d71-4382-a1de-b888a9863acc",
+      "x": 1.5,
+      "y": 4,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        3
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c104f1ac-2d36-4ec3-b538-c41cd1477bf3",
+      "x": 2.5,
+      "y": 4,
+      "w": 1.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        4
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-434f9376-c1eb-4c73-bd66-5d0389aa8773",
+      "x": 4,
+      "y": 4,
+      "w": 6,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        6
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f568443f-6d65-4cab-b26e-513d62ee7133",
+      "x": 10,
+      "y": 4,
+      "w": 1.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        10
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-2a4a2fe3-8db3-4a40-a0af-442c462b0afd",
+      "x": 11.5,
+      "y": 4,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        13
+      ],
+      "option": [
+        0,
+        0
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9351c532-53a7-417c-9b76-fbb9254047c6",
+      "x": 0,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        0
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-27a4a0ba-318a-4e37-8951-d53ff25137c3",
+      "x": 1,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        3
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-5a48b4e5-324d-4083-89a2-1252e426cac7",
+      "x": 2,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        2
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3b974418-7d52-4d7d-b71d-5e04b2ced4c5",
+      "x": 3,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        4
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-852aadf8-f892-444d-a1dc-9b0eac2c2672",
+      "x": 4,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        5
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-07c2294a-4a01-41bb-b2f7-6a9918565422",
+      "x": 5,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        6
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-b451409c-c614-4e73-b4ce-a2b8ea3026ca",
+      "x": 6,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        7
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-310b962a-29b2-46cd-81b0-6da999881bd9",
+      "x": 7,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        11
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3e12eed4-20f1-4198-9ee5-1735181ec7cb",
+      "x": 8,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        8
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-2d2c95ec-6bd9-4430-8436-b3d34e468218",
+      "x": 9,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        9
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-152ff790-74da-463b-9bf9-840f8c922323",
+      "x": 10,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        10
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-6179f3e9-fb79-443c-bf96-9182a7d1cb45",
+      "x": 11,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        12
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-5ad1a325-364c-4e53-9a61-ff83bbdfb891",
+      "x": 12,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        14
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f7c95107-1f38-4604-a9d6-2de3770535d6",
+      "x": 13,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        13
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-20319d1f-d2b8-4719-aac0-e0f3b970c5dd",
+      "x": 14,
+      "y": 6,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        13
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-611d0b7e-7932-496b-a114-d86189d7734f",
+      "x": 0,
+      "y": 7,
+      "w": 1.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        0
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-07baf851-cc19-493b-b764-e7dcf7c8f94c",
+      "x": 1.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        3
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9ba370ae-c416-44e6-bbb7-0fa7ccb6c803",
+      "x": 2.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        2
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-cab95613-c796-409a-be9c-1b1dddac89a1",
+      "x": 3.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        4
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c1f217a4-f5dc-4530-894c-fb7cbd73c3bb",
+      "x": 4.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        5
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-7bebc0d0-e494-48ef-8617-64ef076de9ac",
+      "x": 5.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        6
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3c6c1c84-6c51-4d85-a9f1-c05d63e4c958",
+      "x": 6.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        7
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c94d0339-5d3e-46b8-9885-cc178f8c625c",
+      "x": 7.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        11
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3ed07500-556f-4cf6-ba83-1e10ace5e733",
+      "x": 8.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        8
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-da2a4ae6-756a-4dfe-baf6-b9906619fe32",
+      "x": 9.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        9
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-5726c659-ce81-4428-9d2f-d56bbc926f5b",
+      "x": 10.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        10
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-4067fd87-3a5f-4df7-be29-022b57ff397d",
+      "x": 11.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        12
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-0c32239e-c258-4d01-88ce-a9c50b1690a2",
+      "x": 12.5,
+      "y": 7,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        2,
+        14
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-dbb5d370-ceb9-49b1-9723-618dc82641ef",
+      "x": 13.75,
+      "y": 7,
+      "w": 1.25,
+      "h": 2,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": {
+        "x": -0.25,
+        "y": 0,
+        "w": 1.5,
+        "h": 1
+      },
+      "matrix": [
+        0,
+        13
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-631f1121-1de6-4ef1-9aab-73950f3b750b",
+      "x": 0,
+      "y": 8,
+      "w": 1.75,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        0
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-2d719e59-1f25-4162-bf88-4650a45c3a89",
+      "x": 1.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        3
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-ca302e5d-7f99-4536-a55e-0f5ee2e20cc7",
+      "x": 2.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        2
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-0c72ee15-9cfd-48dd-9f45-13c690f7e98e",
+      "x": 3.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        4
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-263665f9-dbe7-47b8-b1e5-cc7dd6ebb553",
+      "x": 4.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        5
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-b6b917c7-d183-4e57-8f98-875fa0dc616e",
+      "x": 5.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        6
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-1398765b-99a5-4df2-a4d7-60c359520ce1",
+      "x": 6.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        7
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f60bb18e-537e-4366-9a85-6b87945b95f2",
+      "x": 7.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        11
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-5276c37a-7290-4e21-88b9-fbb79568039b",
+      "x": 8.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        8
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-22851b84-3853-420b-a2ef-795be2140ce1",
+      "x": 9.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        9
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c13d407f-778b-4415-b632-a7829733f1f5",
+      "x": 10.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        10
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-61877b9b-6240-4632-b231-380c7ff3e831",
+      "x": 11.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        12
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c153ff01-fc47-4128-a705-b084b9335309",
+      "x": 12.75,
+      "y": 8,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        14
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-17c7bf4f-561e-42ca-a6e2-0d2adac15ba7",
+      "x": 0,
+      "y": 9,
+      "w": 2,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        0
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-0768c83f-5045-47b1-af95-7a7d23984478",
+      "x": 2,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        3
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-161be1a5-40d9-43ad-aa12-22f4ec00977e",
+      "x": 3,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        2
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-467f4494-a00d-442c-80a7-5dceb76772de",
+      "x": 4,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        4
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-012de453-a15d-4279-b8ed-142735d36cae",
+      "x": 5,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        5
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9ab917bb-17ef-4dea-9ff2-3b5552b04c11",
+      "x": 6,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        6
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9d1bc10c-18a7-42a0-8e45-9dfc9c135119",
+      "x": 7,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        7
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3a019605-f1ba-4498-8c44-50cb52b5e273",
+      "x": 8,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        11
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-e98130f6-f41a-4cb5-bf05-6824ea94acc3",
+      "x": 9,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        8
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3295cc0a-9afc-49af-aef4-7a3db782fd2c",
+      "x": 10,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        9
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-f2a9b3dc-50d9-450c-b4ec-8ecf8e5731e8",
+      "x": 11,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        10
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-127162ed-71b6-4a96-9e8b-ba704b14e42c",
+      "x": 12,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        12
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-7c24c838-f378-4a29-a7b5-07239815b43f",
+      "x": 13,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        14
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-29604a1f-ab3a-45ec-a1b8-790d9d2ab4e5",
+      "x": 14,
+      "y": 9,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        13
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-805ac4b1-aa28-4e2a-9264-d66066cad24c",
+      "x": 0,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        4,
+        1
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-3e45d7de-90e8-4b66-9a97-7443c049ef6b",
+      "x": 1.25,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        1
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-9827133c-271f-47fc-9557-de2321c31621",
+      "x": 2.25,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        3
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-bd364689-41b4-465e-90b6-3d001574fee0",
+      "x": 3.25,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        0,
+        1
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-882a1df5-ecc6-4956-983d-0d6d1aac38ba",
+      "x": 4.25,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        3,
+        1
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-75f0c4f5-39cb-462b-b885-215727c7d7b0",
+      "x": 5.25,
+      "y": 10,
+      "w": 2.5,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        6
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-7511b5d9-c5b3-48c4-b0b8-60526fc4d526",
+      "x": 7.75,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        11
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-e519288b-e678-4979-834f-b06e21436109",
+      "x": 8.75,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        8
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-db8cd2ca-9839-4379-9d93-2ab0c6008a15",
+      "x": 9.75,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        9
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-769322c8-74dd-4917-b06b-2078bedfc002",
+      "x": 10.75,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        10
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-e26ce5fa-3b07-49eb-b9cc-af8af387158e",
+      "x": 12,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        12
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-c620ff82-3ffb-41ba-9e9a-f8c7ade2804f",
+      "x": 13,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        14
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "key-19fe6155-3ff7-4f7c-abba-646500faafba",
+      "x": 14,
+      "y": 10,
+      "w": 1,
+      "h": 1,
+      "r": 0,
+      "rx": 0,
+      "ry": 0,
+      "extra": null,
+      "matrix": [
+        1,
+        13
+      ],
+      "option": [
+        0,
+        1
+      ],
+      "encoder": null,
+      "color": "",
+      "decal": false,
+      "stepped": false,
+      "ghosted": false,
+      "homing": false,
+      "legends": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer-0",
+      "name": "MIDI",
+      "bindings": {
+        "key-ed2ea4f9-1e9c-440d-8025-8ebc17e3b175": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d3cfaa5f-e172-4269-8e99-440090c2e53e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-01d02416-de8b-4c15-99de-2b782bead456": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-01637579-657a-4be7-9882-3f95dc56502c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a1186ca1-2665-4f6b-a684-bca67479c6a8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-664c094c-0796-46a9-956c-7e1acfbc533d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a62b5059-cbcc-4b32-aad1-207560904fc9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a0a6acaf-14cb-4a70-870d-e25d94aed04c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-4041dd28-f9ce-4021-8a28-94b0e480e99c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-8cc5fdc3-beb8-4d58-8931-3d88fea193d0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-af4ddca8-bf66-4b3d-9a70-efb63fb68692": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-acb5727b-3d4a-41f8-a2ab-4c18afb589a2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d656980b-fdeb-49a3-84d5-dd1e9c0a8da2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b6140d55-1e9f-42da-a771-3198f7b9805b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ea58493a-ef4b-494c-8e77-b4727c5e14f9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "ALL OFF",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-be24a2c0-7e43-4d88-9c2a-25878d5ba235": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d4eb4f4f-50c9-4f3a-8aef-3af80f268b0c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b9210881-8268-4a06-be1b-af7349c80bb9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e5e0a48b-3d27-4302-b61b-e7be7f966483": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f174645c-814f-4dc5-8068-dd25f4c3e475": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-eb0a5080-1b2b-4003-bcce-9e59a8232afa": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9fca7bd8-b4b0-4163-ab84-c170136f951c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-08203955-07cf-461d-bac6-728f4a9501d1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f74720ff-9bba-4640-9809-4caa74443af5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-56387c59-fe9e-4fd1-879b-ad88529b22e3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d4fc0641-b446-42c2-a758-4595073257cc": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6226c7aa-9451-4259-ac07-1cf1df16165d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-479d240f-0752-4db8-82b3-9183c0de0136": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6b37664c-8a1b-40c7-bc92-acb63911de4c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-44cac231-bff2-46ec-b6c8-02bfa074879f": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "SUST",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-626e330f-a6ba-4b97-9fb6-c6b6f3af9831": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-da9b4224-d23e-4cbe-bf6e-bc2f4644acac": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a4ae206d-1a7e-402e-bda0-60f60dd7a69d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7770ea32-00aa-4fa4-99e9-912e272295d0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-607945d6-b2d9-4bb1-977a-ce5a6f3637b6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ae3d249b-d58b-4bf2-a2aa-261b9ca312b8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-bf31fe59-1982-4b54-8ddb-0ffdf45ace25": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-eb31adc5-1627-4cf3-8a84-043ff07fc174": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d2d638bd-abdb-426a-82c7-d617da40d159": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-58274cce-2463-4a35-9d1b-4dfe80c75eef": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6d7c58a7-2ecb-42d7-9b73-d277016339de": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6d22990f-fe50-4c30-b71a-a1d2637c4ba1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-1dbd7eac-7d0e-4edc-993b-7d8c78f2c0d6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c4a1dab1-662d-48a4-b9ab-140c3b623114": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-90a66d9d-b491-4b6f-b558-44e62874f005": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-376c74e7-9f63-4fcd-b8e3-5b396bde3b82": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9d35a73f-0d66-4bd0-bccf-1a3924add236": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6f4c3ed8-3257-41e2-85fc-9c338f3b4917": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-62afcbb4-312b-4d2c-a030-e9ad2a993b1c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-763e6ded-54f4-4057-b9a3-0785f69e1011": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2f2e6a84-9ca8-4abf-a7cd-1a257e3e8d40": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b5a321f9-067d-438b-8ff0-fbeb35c138c7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f659c339-50a1-49bd-9190-cd58e6b2a79a": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7b11bf3f-7f61-401d-b9b5-dc1cc505c382": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c05b7fbd-36b1-45eb-80c2-497dd597d2f6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "Fn",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-13e180ec-5d71-4382-a1de-b888a9863acc": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c104f1ac-2d36-4ec3-b538-c41cd1477bf3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-434f9376-c1eb-4c73-bd66-5d0389aa8773": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "MOD",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f568443f-6d65-4cab-b26e-513d62ee7133": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "PB-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2a4a2fe3-8db3-4a40-a0af-442c462b0afd": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "PB+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9351c532-53a7-417c-9b76-fbb9254047c6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-27a4a0ba-318a-4e37-8951-d53ff25137c3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3b974418-7d52-4d7d-b71d-5e04b2ced4c5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-852aadf8-f892-444d-a1dc-9b0eac2c2672": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-07c2294a-4a01-41bb-b2f7-6a9918565422": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3e12eed4-20f1-4198-9ee5-1735181ec7cb": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-152ff790-74da-463b-9bf9-840f8c922323": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6179f3e9-fb79-443c-bf96-9182a7d1cb45": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f7c95107-1f38-4604-a9d6-2de3770535d6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-20319d1f-d2b8-4719-aac0-e0f3b970c5dd": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "ALL OFF",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-611d0b7e-7932-496b-a114-d86189d7734f": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-07baf851-cc19-493b-b764-e7dcf7c8f94c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9ba370ae-c416-44e6-bbb7-0fa7ccb6c803": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-cab95613-c796-409a-be9c-1b1dddac89a1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c1f217a4-f5dc-4530-894c-fb7cbd73c3bb": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7bebc0d0-e494-48ef-8617-64ef076de9ac": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c94d0339-5d3e-46b8-9885-cc178f8c625c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3ed07500-556f-4cf6-ba83-1e10ace5e733": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-da2a4ae6-756a-4dfe-baf6-b9906619fe32": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5726c659-ce81-4428-9d2f-d56bbc926f5b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-4067fd87-3a5f-4df7-be29-022b57ff397d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-0c32239e-c258-4d01-88ce-a9c50b1690a2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-dbb5d370-ceb9-49b1-9723-618dc82641ef": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-631f1121-1de6-4ef1-9aab-73950f3b750b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "SUST",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2d719e59-1f25-4162-bf88-4650a45c3a89": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ca302e5d-7f99-4536-a55e-0f5ee2e20cc7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-263665f9-dbe7-47b8-b1e5-cc7dd6ebb553": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b6b917c7-d183-4e57-8f98-875fa0dc616e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-1398765b-99a5-4df2-a4d7-60c359520ce1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A#2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5276c37a-7290-4e21-88b9-fbb79568039b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-22851b84-3853-420b-a2ef-795be2140ce1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-61877b9b-6240-4632-b231-380c7ff3e831": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c153ff01-fc47-4128-a705-b084b9335309": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G#3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-17c7bf4f-561e-42ca-a6e2-0d2adac15ba7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-0768c83f-5045-47b1-af95-7a7d23984478": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-161be1a5-40d9-43ad-aa12-22f4ec00977e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-467f4494-a00d-442c-80a7-5dceb76772de": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-012de453-a15d-4279-b8ed-142735d36cae": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9ab917bb-17ef-4dea-9ff2-3b5552b04c11": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "A2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9d1bc10c-18a7-42a0-8e45-9dfc9c135119": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "B2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3a019605-f1ba-4498-8c44-50cb52b5e273": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "C3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e98130f6-f41a-4cb5-bf05-6824ea94acc3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "D3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3295cc0a-9afc-49af-aef4-7a3db782fd2c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "E3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f2a9b3dc-50d9-450c-b4ec-8ecf8e5731e8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "F3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-29604a1f-ab3a-45ec-a1b8-790d9d2ab4e5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "G3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-805ac4b1-aa28-4e2a-9264-d66066cad24c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "Fn",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9827133c-271f-47fc-9557-de2321c31621": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-bd364689-41b4-465e-90b6-3d001574fee0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-75f0c4f5-39cb-462b-b885-215727c7d7b0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "MOD",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-db8cd2ca-9839-4379-9d93-2ab0c6008a15": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "PB-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-769322c8-74dd-4917-b06b-2078bedfc002": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "Fn",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e26ce5fa-3b07-49eb-b9cc-af8af387158e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "PB+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "gestures": [],
+      "defaultName": "base"
+    },
+    {
+      "id": "layer-1",
+      "name": "MIDI Fn",
+      "bindings": {
+        "key-ed2ea4f9-1e9c-440d-8025-8ebc17e3b175": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d3cfaa5f-e172-4269-8e99-440090c2e53e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-01d02416-de8b-4c15-99de-2b782bead456": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-01637579-657a-4be7-9882-3f95dc56502c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a1186ca1-2665-4f6b-a684-bca67479c6a8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-664c094c-0796-46a9-956c-7e1acfbc533d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH5",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a62b5059-cbcc-4b32-aad1-207560904fc9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH6",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a0a6acaf-14cb-4a70-870d-e25d94aed04c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH7",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-4041dd28-f9ce-4021-8a28-94b0e480e99c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH8",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-8cc5fdc3-beb8-4d58-8931-3d88fea193d0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH9",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-af4ddca8-bf66-4b3d-9a70-efb63fb68692": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH10",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-acb5727b-3d4a-41f8-a2ab-4c18afb589a2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH11",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d656980b-fdeb-49a3-84d5-dd1e9c0a8da2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH12",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b6140d55-1e9f-42da-a771-3198f7b9805b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH13",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ea58493a-ef4b-494c-8e77-b4727c5e14f9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH14",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-be24a2c0-7e43-4d88-9c2a-25878d5ba235": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d4eb4f4f-50c9-4f3a-8aef-3af80f268b0c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b9210881-8268-4a06-be1b-af7349c80bb9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e5e0a48b-3d27-4302-b61b-e7be7f966483": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f174645c-814f-4dc5-8068-dd25f4c3e475": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-eb0a5080-1b2b-4003-bcce-9e59a8232afa": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9fca7bd8-b4b0-4163-ab84-c170136f951c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-08203955-07cf-461d-bac6-728f4a9501d1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f74720ff-9bba-4640-9809-4caa74443af5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-56387c59-fe9e-4fd1-879b-ad88529b22e3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d4fc0641-b446-42c2-a758-4595073257cc": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6226c7aa-9451-4259-ac07-1cf1df16165d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-479d240f-0752-4db8-82b3-9183c0de0136": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6b37664c-8a1b-40c7-bc92-acb63911de4c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-44cac231-bff2-46ec-b6c8-02bfa074879f": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-626e330f-a6ba-4b97-9fb6-c6b6f3af9831": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-da9b4224-d23e-4cbe-bf6e-bc2f4644acac": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-a4ae206d-1a7e-402e-bda0-60f60dd7a69d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7770ea32-00aa-4fa4-99e9-912e272295d0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-607945d6-b2d9-4bb1-977a-ce5a6f3637b6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ae3d249b-d58b-4bf2-a2aa-261b9ca312b8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-bf31fe59-1982-4b54-8ddb-0ffdf45ace25": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-eb31adc5-1627-4cf3-8a84-043ff07fc174": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-d2d638bd-abdb-426a-82c7-d617da40d159": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-58274cce-2463-4a35-9d1b-4dfe80c75eef": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6d7c58a7-2ecb-42d7-9b73-d277016339de": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6d22990f-fe50-4c30-b71a-a1d2637c4ba1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-1dbd7eac-7d0e-4edc-993b-7d8c78f2c0d6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c4a1dab1-662d-48a4-b9ab-140c3b623114": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-90a66d9d-b491-4b6f-b558-44e62874f005": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-376c74e7-9f63-4fcd-b8e3-5b396bde3b82": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9d35a73f-0d66-4bd0-bccf-1a3924add236": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6f4c3ed8-3257-41e2-85fc-9c338f3b4917": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-62afcbb4-312b-4d2c-a030-e9ad2a993b1c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-763e6ded-54f4-4057-b9a3-0785f69e1011": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2f2e6a84-9ca8-4abf-a7cd-1a257e3e8d40": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b5a321f9-067d-438b-8ff0-fbeb35c138c7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f659c339-50a1-49bd-9190-cd58e6b2a79a": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7b11bf3f-7f61-401d-b9b5-dc1cc505c382": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c05b7fbd-36b1-45eb-80c2-497dd597d2f6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-13e180ec-5d71-4382-a1de-b888a9863acc": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c104f1ac-2d36-4ec3-b538-c41cd1477bf3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-434f9376-c1eb-4c73-bd66-5d0389aa8773": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "NORM",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f568443f-6d65-4cab-b26e-513d62ee7133": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2a4a2fe3-8db3-4a40-a0af-442c462b0afd": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9351c532-53a7-417c-9b76-fbb9254047c6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-27a4a0ba-318a-4e37-8951-d53ff25137c3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5a48b4e5-324d-4083-89a2-1252e426cac7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3b974418-7d52-4d7d-b71d-5e04b2ced4c5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-852aadf8-f892-444d-a1dc-9b0eac2c2672": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH4",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-07c2294a-4a01-41bb-b2f7-6a9918565422": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH5",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b451409c-c614-4e73-b4ce-a2b8ea3026ca": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH6",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-310b962a-29b2-46cd-81b0-6da999881bd9": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH7",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3e12eed4-20f1-4198-9ee5-1735181ec7cb": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH8",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2d2c95ec-6bd9-4430-8436-b3d34e468218": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH9",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-152ff790-74da-463b-9bf9-840f8c922323": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH10",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-6179f3e9-fb79-443c-bf96-9182a7d1cb45": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH11",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5ad1a325-364c-4e53-9a61-ff83bbdfb891": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH12",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f7c95107-1f38-4604-a9d6-2de3770535d6": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH13",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-20319d1f-d2b8-4719-aac0-e0f3b970c5dd": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "CH14",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-611d0b7e-7932-496b-a114-d86189d7734f": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-07baf851-cc19-493b-b764-e7dcf7c8f94c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT-",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9ba370ae-c416-44e6-bbb7-0fa7ccb6c803": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT+",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-cab95613-c796-409a-be9c-1b1dddac89a1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TR0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c1f217a4-f5dc-4530-894c-fb7cbd73c3bb": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-7bebc0d0-e494-48ef-8617-64ef076de9ac": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3c6c1c84-6c51-4d85-a9f1-c05d63e4c958": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c94d0339-5d3e-46b8-9885-cc178f8c625c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3ed07500-556f-4cf6-ba83-1e10ace5e733": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-da2a4ae6-756a-4dfe-baf6-b9906619fe32": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5726c659-ce81-4428-9d2f-d56bbc926f5b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-4067fd87-3a5f-4df7-be29-022b57ff397d": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-0c32239e-c258-4d01-88ce-a9c50b1690a2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-dbb5d370-ceb9-49b1-9723-618dc82641ef": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-631f1121-1de6-4ef1-9aab-73950f3b750b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "OCT0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-2d719e59-1f25-4162-bf88-4650a45c3a89": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-ca302e5d-7f99-4536-a55e-0f5ee2e20cc7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-0c72ee15-9cfd-48dd-9f45-13c690f7e98e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-263665f9-dbe7-47b8-b1e5-cc7dd6ebb553": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-b6b917c7-d183-4e57-8f98-875fa0dc616e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-1398765b-99a5-4df2-a4d7-60c359520ce1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f60bb18e-537e-4366-9a85-6b87945b95f2": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-5276c37a-7290-4e21-88b9-fbb79568039b": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-22851b84-3853-420b-a2ef-795be2140ce1": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c13d407f-778b-4415-b632-a7829733f1f5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-61877b9b-6240-4632-b231-380c7ff3e831": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-c153ff01-fc47-4128-a705-b084b9335309": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-17c7bf4f-561e-42ca-a6e2-0d2adac15ba7": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-0768c83f-5045-47b1-af95-7a7d23984478": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-161be1a5-40d9-43ad-aa12-22f4ec00977e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-467f4494-a00d-442c-80a7-5dceb76772de": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-012de453-a15d-4279-b8ed-142735d36cae": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9ab917bb-17ef-4dea-9ff2-3b5552b04c11": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9d1bc10c-18a7-42a0-8e45-9dfc9c135119": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3a019605-f1ba-4498-8c44-50cb52b5e273": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e98130f6-f41a-4cb5-bf05-6824ea94acc3": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-3295cc0a-9afc-49af-aef4-7a3db782fd2c": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-f2a9b3dc-50d9-450c-b4ec-8ecf8e5731e8": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-29604a1f-ab3a-45ec-a1b8-790d9d2ab4e5": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-9827133c-271f-47fc-9557-de2321c31621": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-bd364689-41b4-465e-90b6-3d001574fee0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-75f0c4f5-39cb-462b-b885-215727c7d7b0": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "NORM",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-db8cd2ca-9839-4379-9d93-2ab0c6008a15": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "key-e26ce5fa-3b07-49eb-b9cc-af8af387158e": {
+          "kind": "label",
+          "legends": [
+            "",
+            "",
+            "",
+            "",
+            "TRNS",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "gestures": [],
+      "defaultName": null
+    }
+  ],
+  "device": {
+    "name": "HHKB Professional",
+    "vendorId": "0xCAFE",
+    "productId": "0x4014",
+    "matrix": {
+      "rows": 5,
+      "cols": 15
+    },
+    "labels": [
+      [
+        "Layout",
+        "ANSI",
+        "JIS"
+      ]
+    ],
+    "customKeycodes": [
+      {
+        "name": "Reserved 0",
+        "shortName": "Unused",
+        "title": "Unused; assign DF from Layers"
+      },
+      {
+        "name": "Reserved 1",
+        "shortName": "Unused",
+        "title": "Unused; assign DF from Layers"
+      },
+      {
+        "name": "BT Select 1",
+        "shortName": "Select 1",
+        "title": "Select Bluetooth profile 1 (Hybrid)"
+      },
+      {
+        "name": "BT Select 2",
+        "shortName": "Select 2",
+        "title": "Select Bluetooth profile 2 (Hybrid)"
+      },
+      {
+        "name": "BT Select 3",
+        "shortName": "Select 3",
+        "title": "Select Bluetooth profile 3 (Hybrid)"
+      },
+      {
+        "name": "BT Select 4",
+        "shortName": "Select 4",
+        "title": "Select Bluetooth profile 4 (Hybrid)"
+      },
+      {
+        "name": "BT Pair 1",
+        "shortName": "Pair 1",
+        "title": "Pair Bluetooth profile 1 (Hybrid)"
+      },
+      {
+        "name": "BT Pair 2",
+        "shortName": "Pair 2",
+        "title": "Pair Bluetooth profile 2 (Hybrid)"
+      },
+      {
+        "name": "BT Pair 3",
+        "shortName": "Pair 3",
+        "title": "Pair Bluetooth profile 3 (Hybrid)"
+      },
+      {
+        "name": "BT Pair 4",
+        "shortName": "Pair 4",
+        "title": "Pair Bluetooth profile 4 (Hybrid)"
+      },
+      {
+        "name": "BT Battery",
+        "shortName": "Battery",
+        "title": "Show battery level on the orange LED (Hybrid)"
+      },
+      {
+        "name": "BT Power",
+        "shortName": "Power",
+        "title": "Turn Hybrid off; hold PC5 to turn it on"
+      },
+      {
+        "name": "BT Sleep",
+        "shortName": "Sleep",
+        "title": "Enter Hybrid sleep mode"
+      },
+      {
+        "name": "BT Pair Last",
+        "shortName": "Pair Last",
+        "title": "Pair the last Bluetooth profile"
+      },
+      {
+        "name": "BT Profile",
+        "shortName": "Profile",
+        "title": "Flash the active Bluetooth profile number"
+      },
+      {
+        "name": "BT Next",
+        "shortName": "Next",
+        "title": "Select the next Bluetooth profile"
+      },
+      {
+        "name": "BT / USB",
+        "shortName": "BT / USB",
+        "title": "Switch between the last Bluetooth profile and USB"
+      }
+    ]
+  }
+}

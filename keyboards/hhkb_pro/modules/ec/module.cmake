@@ -1,6 +1,10 @@
 include("${DMK_ROOT}/modules/analog/calibration/module.cmake")
 include("${DMK_ROOT}/modules/analog/deep_repeat/module.cmake")
 include("${DMK_ROOT}/modules/analog/rapid_trigger/module.cmake")
+if(HHKB_BUILD_MIDI)
+    include("${DMK_ROOT}/modules/analog/analog_midi/module.cmake")
+    dmk_analog_midi_enable_runtime(${TARGET_NAME})
+endif()
 target_sources(${TARGET_NAME} PRIVATE
     "${DMK_ROOT}/dmk_core/features/analog_snapshot.c"
     "${CMAKE_CURRENT_LIST_DIR}/classic_matrix.c"

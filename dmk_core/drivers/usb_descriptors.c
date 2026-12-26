@@ -90,6 +90,10 @@ enum {
 #ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
     ITF_NUM_EXTRA_HID,
 #endif
+#ifdef MIDI_USB
+    ITF_NUM_MIDI_AC,
+    ITF_NUM_MIDI_MS,
+#endif
     ITF_TOTAL
 };
 
@@ -124,15 +128,16 @@ tusb_desc_device_t const desc_device = {
 };
 
 #ifdef MIDI_USB
-#ifdef VIAL
-#define ITF_NUM_MIDI_AC 2
-#define ITF_NUM_MIDI_MS 3
-#else
-#define ITF_NUM_MIDI_AC 1
-#define ITF_NUM_MIDI_MS 2
-#endif
+#ifndef EPNUM_MIDI_OUT
 #define EPNUM_MIDI_OUT 0x03
+#endif
+#ifndef EPNUM_MIDI_IN
+#ifdef DEBUG_CONSOLE_ENABLE
+#define EPNUM_MIDI_IN 0x85
+#else
 #define EPNUM_MIDI_IN 0x83
+#endif
+#endif
 #endif
 
 #if defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL) && defined(MIDI_USB)
@@ -142,6 +147,9 @@ tusb_desc_device_t const desc_device = {
 #elif defined(DEBUG_CONSOLE_ENABLE) && defined(VIAL)
 #define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN)
 #define BASE_INTERFACES 3
+#elif defined(DEBUG_CONSOLE_ENABLE) && defined(MIDI_USB)
+#define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + 2 * TUD_HID_DESC_LEN + TUD_MIDI_DESC_LEN)
+#define BASE_INTERFACES 4
 #elif defined(VIAL) && defined(MIDI_USB)
 #define BASE_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_MIDI_DESC_LEN)
 #define BASE_INTERFACES 4
@@ -232,11 +240,11 @@ uint8_t const desc_configuration[] = {
     TUD_HID_DESCRIPTOR(ITF_NUM_CONSOLE, 0, HID_ITF_PROTOCOL_NONE, sizeof(desc_console_report), EPNUM_CONSOLE_IN, 32, 1),
 #endif
 
+#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
+    DMK_USB_HID_EXTENSION_DESCRIPTOR(ITF_NUM_EXTRA_HID),
+#endif
 #ifdef MIDI_USB
     TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI_AC, 0, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64),
-#endif
-#ifdef DMK_USB_HID_EXTENSION_DESCRIPTOR
-    DMK_USB_HID_EXTENSION_DESCRIPTOR(BASE_INTERFACES),
 #endif
 };
 

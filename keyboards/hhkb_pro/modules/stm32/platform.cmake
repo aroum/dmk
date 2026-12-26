@@ -1,6 +1,7 @@
 # HHKB model selection uses the same DEFINE list as other build features.
 if(KEYBOARD STREQUAL "hhkb_pro")
     string(REPLACE "," ";" HHKB_MODELS "${DEFINE}")
+    list(TRANSFORM HHKB_MODELS STRIP)
     if("HHKB_CLASSIC" IN_LIST HHKB_MODELS AND
        ("HHKB_CLASSIC_TYPE_S" IN_LIST HHKB_MODELS OR "HHKB_HYBRID" IN_LIST HHKB_MODELS))
         message(FATAL_ERROR "Choose only one HHKB model selector")
@@ -10,6 +11,16 @@ if(KEYBOARD STREQUAL "hhkb_pro")
             message(FATAL_ERROR "Classic Type-S are not valid for Hybrid")
         endif()
         set(HHKB_BUILD_HYBRID ON)
+    endif()
+    if("HHKB_MIDI" IN_LIST HHKB_MODELS OR "HHKB_MIDI=1" IN_LIST HHKB_MODELS)
+        if(HHKB_BUILD_HYBRID OR DEFINE MATCHES "(^|[,;])[ \t]*HHKB_HYBRID=")
+            message(FATAL_ERROR "HHKB_MIDI is supported on HHKB Classic only")
+        endif()
+        set(HHKB_BUILD_MIDI ON)
+        set(MIDI ON)
+        add_compile_definitions(MIDI_USB EPNUM_MIDI_OUT=0x06 EPNUM_MIDI_IN=0x86)
+    else()
+        set(MIDI OFF)
     endif()
 endif()
 
@@ -113,6 +124,10 @@ set(PLATFORM_SRC
     "${TINYUSB_DIR}/src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c"
 )
 
+if(HHKB_BUILD_MIDI)
+    list(APPEND PLATFORM_SRC "${TINYUSB_DIR}/src/class/midi/midi_device.c")
+endif()
+
 set(PLATFORM_LIBS
     -mcpu=cortex-m0plus
     -mthumb
@@ -121,6 +136,11 @@ set(PLATFORM_LIBS
     --specs=nano.specs
     -T${LINKER_SCRIPT}
 )
+if(HHKB_BUILD_MIDI)
+    # The Classic MIDI profile keeps its FreeRTOS task stacks. Reserve 1 KiB
+    # on the separate main/interrupt stack, as on the STM32F072 target.
+    list(APPEND PLATFORM_LIBS -Wl,--defsym=__dmk_min_irq_stack_size=0x400)
+endif()
 
 # Option to compile for Classic Type-S (AHHS01, version A8.xx)
 option(HHKB_CLASSIC_TYPE_S "Build firmware container for HHKB Classic Type-S (AHHS01)" OFF)

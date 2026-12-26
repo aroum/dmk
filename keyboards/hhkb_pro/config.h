@@ -36,9 +36,6 @@
 #ifndef NO_GAMEPAD
 #define NO_GAMEPAD
 #endif
-#ifndef NO_MIDI
-#define NO_MIDI
-#endif
 #ifdef HHKB_JIS
 #define DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE 64
 #else
@@ -210,9 +207,30 @@ enum layers { BASE = 0, HHKB = 1, BASE_2 = 2, HHKB_2 = 3 };
 }
 const uint32_t keymap[][NUM_KEYS] = {
     [BASE] = HHKB_JIS_BASE(HHKB),
+#ifdef MIDI_USB
+    [HHKB] = {[0 ... 14] = K_TRNS, [15] = K_CAPS, [16 ... 60] = K_TRNS, [61] = DF(BASE_2), [62 ... NUM_KEYS - 1] = K_TRNS},
+#else
     [HHKB] = {[0 ... NUM_KEYS - 1] = K_TRNS, [15] = K_CAPS},
+#endif
+#if defined(HHKB_MIDI) && HHKB_MIDI
+    [BASE_2] = {
+        MIDI_NOTE_C_SHARP_1, MIDI_NOTE_D_SHARP_1, K_NO, MIDI_NOTE_F_SHARP_1, MIDI_NOTE_G_SHARP_1, MIDI_NOTE_A_SHARP_1, K_NO, K_NO, MIDI_NOTE_A_SHARP_3, K_NO, MIDI_NOTE_C_SHARP_4, MIDI_NOTE_D_SHARP_4, K_NO, MIDI_NOTE_G_4, MIDI_ALL_NOTES_OFF,
+        MIDI_NOTE_D_1, MIDI_NOTE_E_1, MIDI_NOTE_F_1, MIDI_NOTE_G_1, MIDI_NOTE_A_1, MIDI_NOTE_B_1, K_NO, MIDI_NOTE_A_3, MIDI_NOTE_B_3, MIDI_NOTE_C_4, MIDI_NOTE_D_4, MIDI_NOTE_E_4, MIDI_NOTE_F_4, MIDI_NOTE_F_SHARP_4,
+        MIDI_SUSTAIN, MIDI_NOTE_C_SHARP_2, MIDI_NOTE_D_SHARP_2, K_NO, MIDI_NOTE_F_SHARP_2, MIDI_NOTE_G_SHARP_2, MIDI_NOTE_A_SHARP_2, K_NO, MIDI_NOTE_C_SHARP_3, MIDI_NOTE_D_SHARP_3, K_NO, MIDI_NOTE_F_SHARP_3, MIDI_NOTE_G_SHARP_3,
+        MIDI_NOTE_C_2, MIDI_NOTE_D_2, MIDI_NOTE_E_2, MIDI_NOTE_F_2, MIDI_NOTE_G_2, MIDI_NOTE_A_2, MIDI_NOTE_B_2, MIDI_NOTE_C_3, MIDI_NOTE_D_3, MIDI_NOTE_E_3, MIDI_NOTE_F_3, K_NO, K_NO, MIDI_NOTE_G_3,
+        MO(HHKB_2), K_NO, MIDI_TRANSPOSE_DOWN, MIDI_TRANSPOSE_UP, K_NO, MIDI_MODULATION, K_NO, K_NO, MIDI_PITCH_BEND_DOWN, MO(HHKB_2), MIDI_PITCH_BEND_UP, K_NO, K_NO,
+    },
+    [HHKB_2] = {
+        ___, (MIDI_CHANNEL_1 + 0), (MIDI_CHANNEL_1 + 1), (MIDI_CHANNEL_1 + 2), (MIDI_CHANNEL_1 + 3), (MIDI_CHANNEL_1 + 4), (MIDI_CHANNEL_1 + 5), (MIDI_CHANNEL_1 + 6), (MIDI_CHANNEL_1 + 7), (MIDI_CHANNEL_1 + 8), (MIDI_CHANNEL_1 + 9), (MIDI_CHANNEL_1 + 10), (MIDI_CHANNEL_1 + 11), (MIDI_CHANNEL_1 + 12), (MIDI_CHANNEL_1 + 13),
+        ___, MIDI_OCTAVE_DOWN, MIDI_OCTAVE_UP, (MIDI_TRANSPOSE_N6 + 6), ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        MIDI_OCTAVE_0, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        ___, ___, ___, ___, ___, DF(BASE), ___, ___, ___, ___, ___, ___, ___,
+    },
+#else
     [BASE_2] = HHKB_JIS_BASE(HHKB_2),
     [HHKB_2] = {[0 ... NUM_KEYS - 1] = K_TRNS, [15] = K_CAPS},
+#endif
 };
 #else
 const uint32_t keymap[][NUM_KEYS] = {
@@ -235,8 +253,28 @@ const uint32_t keymap[][NUM_KEYS] = {
         K_CAPS, ___,    ___,    ___,    ___,    ___,    ___,    ___,    K_PSCR, K_SLCK, K_PAUS, K_UP,   ___,    K_BSPC,
         ___,    K_VOLD, K_VOLU, K_MUTE, ___,    ___,    K_PAST, K_PSLS, K_HOME, K_PGUP, K_LEFT, K_RGHT, K_PENT,
         ___,    ___,    ___,    ___,    ___,    ___,    K_PPLS, K_PMNS, K_END,  K_PGDN, K_DOWN, ___,    ___,
+#ifdef MIDI_USB
+                ___,    ___,                    DF(BASE_2),             ___,    ___
+#else
                 ___,    ___,                    ___,                    ___,    ___
+#endif
     },
+#if defined(HHKB_MIDI) && HHKB_MIDI
+    [BASE_2] = {
+        MIDI_NOTE_C_SHARP_1, MIDI_NOTE_D_SHARP_1, K_NO, MIDI_NOTE_F_SHARP_1, MIDI_NOTE_G_SHARP_1, MIDI_NOTE_A_SHARP_1, K_NO, K_NO, MIDI_NOTE_A_SHARP_3, K_NO, MIDI_NOTE_C_SHARP_4, MIDI_NOTE_D_SHARP_4, K_NO, MIDI_NOTE_G_4, MIDI_ALL_NOTES_OFF,
+        MIDI_NOTE_D_1, MIDI_NOTE_E_1, MIDI_NOTE_F_1, MIDI_NOTE_G_1, MIDI_NOTE_A_1, MIDI_NOTE_B_1, K_NO, MIDI_NOTE_A_3, MIDI_NOTE_B_3, MIDI_NOTE_C_4, MIDI_NOTE_D_4, MIDI_NOTE_E_4, MIDI_NOTE_F_4, MIDI_NOTE_F_SHARP_4,
+        MIDI_SUSTAIN, MIDI_NOTE_C_SHARP_2, MIDI_NOTE_D_SHARP_2, K_NO, MIDI_NOTE_F_SHARP_2, MIDI_NOTE_G_SHARP_2, MIDI_NOTE_A_SHARP_2, K_NO, MIDI_NOTE_C_SHARP_3, MIDI_NOTE_D_SHARP_3, K_NO, MIDI_NOTE_F_SHARP_3, MIDI_NOTE_G_SHARP_3,
+        MIDI_NOTE_C_2, MIDI_NOTE_D_2, MIDI_NOTE_E_2, MIDI_NOTE_F_2, MIDI_NOTE_G_2, MIDI_NOTE_A_2, MIDI_NOTE_B_2, MIDI_NOTE_C_3, MIDI_NOTE_D_3, MIDI_NOTE_E_3, MIDI_NOTE_F_3, MIDI_NOTE_G_3, MO(HHKB_2),
+        MIDI_TRANSPOSE_DOWN, MIDI_TRANSPOSE_UP, MIDI_MODULATION, MIDI_PITCH_BEND_DOWN, MIDI_PITCH_BEND_UP,
+    },
+    [HHKB_2] = {
+        ___, (MIDI_CHANNEL_1 + 0), (MIDI_CHANNEL_1 + 1), (MIDI_CHANNEL_1 + 2), (MIDI_CHANNEL_1 + 3), (MIDI_CHANNEL_1 + 4), (MIDI_CHANNEL_1 + 5), (MIDI_CHANNEL_1 + 6), (MIDI_CHANNEL_1 + 7), (MIDI_CHANNEL_1 + 8), (MIDI_CHANNEL_1 + 9), (MIDI_CHANNEL_1 + 10), (MIDI_CHANNEL_1 + 11), (MIDI_CHANNEL_1 + 12), (MIDI_CHANNEL_1 + 13),
+        ___, MIDI_OCTAVE_DOWN, MIDI_OCTAVE_UP, (MIDI_TRANSPOSE_N6 + 6), ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        MIDI_OCTAVE_0, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___, ___,
+        ___, ___, DF(BASE), ___, ___,
+    },
+#else
     [BASE_2] = {
         K_ESC,  K_1,    K_2,    K_3,    K_4,    K_5,    K_6,    K_7,    K_8,    K_9,    K_0,    K_MINS, K_EQL,  K_BKSL, K_GRAV,
         K_TAB,  K_Q,    K_W,    K_E,    K_R,    K_T,    K_Y,    K_U,    K_I,    K_O,    K_P,    K_LBRC, K_RBRC, K_BSPC,
@@ -255,6 +293,7 @@ const uint32_t keymap[][NUM_KEYS] = {
         ___,    ___,    ___,    ___,    ___,    ___,    K_PPLS, K_PMNS, K_END,  K_PGDN, K_DOWN, ___,    ___,
                 ___,    ___,                    ___,                    ___,    ___
     }
+#endif
 };
 // clang-format on
 

@@ -66,6 +66,17 @@ Download the matching official PFU update yourself and create the `.hfb` via [HT
 
 Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan Timing and Diagnostics](config.md#scan-timing-and-diagnostics) for overrides and measurements.
 
+## Classic USB MIDI
+
+Enable `HHKB_MIDI` on HHKB Professional Classic. For JIS, also pass `HHKB_JIS`.
+
+```sh
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC,HHKB_MIDI -c
+./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
+```
+
+Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. If VIA has a saved keymap, reset its keymap to load the new defaults or assign `DF(2)` manually. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DIA project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
+
 ## Key overrides
 
 Add `HHKB_KEY_OVERRIDES` to the model flags to enable Key Overrides. Load the generated `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
