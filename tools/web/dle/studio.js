@@ -403,7 +403,7 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         return child;
     })));
     if (marks.length) node.append(element("span", "key-markers", marks.map((mark) => element("span", "marker", mark.marker))));
-    setPosition(node, item, metrics, printing);
+    setPosition(node, item, metrics, printing && !metrics.unit);
     return node;
 }
 
@@ -514,7 +514,7 @@ function render() {
     $("add-key-options").open = false;
     renderAddKeyMenu();
     renderSnap();
-    $("print-button").disabled = !count;
+    $("print-button").disabled = $("snapshot-button").disabled = !count;
     renderVariants();
     renderLayers();
     renderBoard();
@@ -1338,7 +1338,11 @@ function openImport() {
 }
 
 function download(data, fileName) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}));
+    downloadBlob(new Blob([JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}), fileName);
+}
+
+function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
     const link = element("a");
     link.href = url;
     link.download = fileName;
@@ -1376,6 +1380,57 @@ function openExport() {
             download(M.exportKleLayers(project, choices, caption), base + ".kle.json");
         } else download(M.exportVia(project, vendor.value.trim(), product.value.trim()), base + ".via.json");
     }, t("Скачать JSON"));
+}
+
+async function saveLayerSnapshot() {
+    const items = visibleKeys();
+    if (!items.length) return;
+    const layer = activeLayer();
+    const variants = M.variants(project).map((label, index) =>
+        Array.isArray(label) ? label[1 + (choices[index] ?? 0)] : choices[index] ? label : "");
+    const name = [M.projectName(project), M.layerName(layer), ...variants].filter(Boolean).join("-");
+    const bounds = M.bounds(items);
+    const unit = Math.min(80, 2400 / Math.max(bounds.width, bounds.height));
+    const inset = 16;
+    const width = Math.ceil(bounds.width * unit + 2 * inset);
+    const height = Math.ceil(bounds.height * unit + 2 * inset);
+    const metrics = {...bounds, unit, inset};
+    const board = element("div", "board");
+    Object.assign(board.style, {width: width + "px", height: height + "px", background: "var(--stage)"});
+    board.style.setProperty("--u", unit + "px");
+    const markers = markerInfo(layer, items);
+    const entries = layerEntryKeys(layer);
+    if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
+    board.append(...items.map((item) =>
+        makeKey(item, layer, markers.filter((mark) => mark.keys.includes(item.id)), metrics, true, entries.has(item.id))));
+
+    const serializer = new XMLSerializer();
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", height);
+    const theme = document.documentElement;
+    svg.setAttribute("data-theme", theme.dataset.theme || "midnight");
+    for (const property of theme.style) {
+        if (property.startsWith("--")) svg.style.setProperty(property, theme.style.getPropertyValue(property));
+    }
+    const style = document.createElementNS(svg.namespaceURI, "style");
+    style.textContent = Array.from($("layout-styles").sheet.cssRules, (rule) => rule.cssText).join("\n");
+    const content = document.createElementNS(svg.namespaceURI, "foreignObject");
+    content.setAttribute("width", "100%");
+    content.setAttribute("height", "100%");
+    content.append(board);
+    svg.append(style, content);
+
+    const image = new Image();
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(serializer.serializeToString(svg));
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw Error("PNG encoding failed");
+    downloadBlob(blob, name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".png");
 }
 
 let printAppearance = {colors: true, highlight: true};
@@ -1751,6 +1806,7 @@ $("export-button").onclick = openExport;
 DmkTheme.preferences();
 $("themeToggle").onclick = DmkTheme.toggle;
 $("print-button").onclick = openPrint;
+$("snapshot-button").onclick = () => saveLayerSnapshot().catch(() => showNotice(t("Не удалось сохранить снимок слоя.")));
 
 function renderLanguage() {
     applyLocale(language, document);

@@ -472,8 +472,8 @@ dialog::backdrop { background: #15142870; }
     #import-button, #export-button { width: var(--site-control-height); padding: 0; }
 }
 @media (max-width: 1120px) {
-    #new-project span, #print-button span { display: none; }
-    #new-project, #print-button { width: var(--site-control-height); padding: 0; }
+    #new-project span, #print-button span, #snapshot-button span { display: none; }
+    #new-project, #print-button, #snapshot-button { width: var(--site-control-height); padding: 0; }
 }
 @media (max-width: 790px) {
     .topbar.site-header {
