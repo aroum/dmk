@@ -66,6 +66,12 @@ cmake -B build -DKEYBOARD=magneteno -DDMK_MODULES="tests/modules/hall_calibratio
 
 Both relative paths (resolved relative to repository root) and absolute paths (e.g. `/home/user/my_modules/my_module`) are supported.
 
+### Shared modules (`modules/`)
+
+The repository groups reusable features under `modules/common/` and `modules/analog/`. Select a shared module via `DMK_MODULES` or include its `module.cmake` from a board adapter. For example, `-DDMK_MODULES="modules/common/socd;modules/common/grave_escape"` enables the two key behaviors. A board that needs persistent settings supplies the corresponding VIA adapter.
+
+Board adapters also supply hardware details. The layer LED module receives GPIO pins, polarity, and power policy from the board. The rapid-trigger module receives normalized travel data from the board's analog scanner.
+
 ### Keyboard-Internal Modules (`keyboards/<keyboard>/modules/`)
 
 When a module belongs specifically to a given keyboard (such as `keyboards/omsk/modules/midi_jack` or custom matrix driver `keyboards/magneteno/modules/matrix_magneteno`):
