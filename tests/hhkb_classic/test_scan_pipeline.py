@@ -248,7 +248,7 @@ int main(void){
                 if packed:args+=['-DHHKB_SCAN_JIS_PACKED=1']
                 if jis:args+=['-DHHKB_JIS']
                 if profile:args+=['-DHHKB_SCAN_PHASE_PROFILE=1']
-                args+=['-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
-                       str(ROOT/'keyboards/hhkb_pro/modules/ec/rapid_trigger.c'),str(src),'-o',str(out)]
+                args+=['-I',str(ROOT/'modules/analog/rapid_trigger'),'-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),'-I',str(ROOT/'dmk_core/include'),
+                       str(ROOT/'modules/analog/rapid_trigger/rapid_trigger.c'),str(src),'-o',str(out)]
                 subprocess.run(args,check=True)
                 subprocess.run([str(out)],check=True)

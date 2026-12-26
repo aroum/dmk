@@ -1,11 +1,11 @@
+include("${DMK_ROOT}/modules/analog/calibration/module.cmake")
+include("${DMK_ROOT}/modules/analog/rapid_trigger/module.cmake")
 target_sources(${TARGET_NAME} PRIVATE
     "${DMK_ROOT}/dmk_core/features/analog_snapshot.c"
-    "${DMK_ROOT}/dmk_core/features/ec_curve.c"
     "${CMAKE_CURRENT_LIST_DIR}/classic_matrix.c"
     "${CMAKE_CURRENT_LIST_DIR}/deep_repeat.c"
     "${CMAKE_CURRENT_LIST_DIR}/ec_settings.c"
     "${CMAKE_CURRENT_LIST_DIR}/matrix.c"
-    "${CMAKE_CURRENT_LIST_DIR}/rapid_trigger.c"
     "${CMAKE_CURRENT_LIST_DIR}/sof_lock.c"
 )
 # Optimize cold configuration/storage together without changing scan/ISR codegen.

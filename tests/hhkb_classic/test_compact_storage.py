@@ -17,7 +17,7 @@ class CompactStorageTest(unittest.TestCase):
                 if jis:
                     command += ['-DHHKB_JIS']
                 for include in ['tests/hhkb_classic/mocks', 'keyboards/hhkb_pro',
-                                'keyboards/hhkb_pro/modules/stm32', 'keyboards/hhkb_pro/modules/ec',
+                                'keyboards/hhkb_pro/modules/stm32', 'keyboards/hhkb_pro/modules/ec', 'modules/analog/rapid_trigger', 'modules/analog/calibration',
                                 'keyboards/hhkb_pro/modules/via_settings', 'keyboards/hhkb_pro/modules/key_overrides',
                                 'dmk_core/features', 'dmk_core/include']:
                     command += ['-I', str(ROOT / include)]

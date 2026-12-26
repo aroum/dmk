@@ -165,7 +165,7 @@ int main(void){
                 binary = Path(tmp) / f'settings-{rows}'
                 subprocess.run(['cc', '-std=c11', '-DHHKB_HYBRID=1', f'-DMATRIX_ROWS={rows}',
                                 *(['-DHHKB_JIS=1'] if rows == 5 else []),
-                                '-I', str(ROOT / 'keyboards/hhkb_pro/modules/ec'),
+                                '-I', str(ROOT / 'modules/analog/rapid_trigger'), '-I', str(ROOT / 'keyboards/hhkb_pro/modules/ec'),
                                 '-I', str(ROOT / 'dmk_core/include'),
                                 '-I', str(ROOT / 'keyboards/hhkb_pro/modules/via_settings'), str(c), '-o', str(binary)], check=True)
                 subprocess.run([str(binary)], check=True)

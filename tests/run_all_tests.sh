@@ -174,7 +174,7 @@ rm -f "${SCRIPT_DIR}/tests/test_combos"
 
 clang -Wall -Wextra -Wno-unused-variable -DVIAL -DTEST_WITH_GRAVE_ESCAPE -DHHKB_GRAVE_ESCAPE=1 -DMCU_stm32l072 -DconfigTICK_RATE_HZ=1000 \
     -I "${SCRIPT_DIR}/keyboards/hhkb_pro" -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/stm32" \
-    -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" \
+    -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" -I "${SCRIPT_DIR}/modules/analog/rapid_trigger" \
     -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/dmk_core/include" \
     -I "${SCRIPT_DIR}/dmk_core/config" -I "${SCRIPT_DIR}/dmk_core/features" \
     -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/core" \
@@ -203,17 +203,17 @@ clang -Wall -Wextra -Wno-unused-variable -DVIAL -DVIAL_SETTINGS -DconfigTICK_RAT
 "${SCRIPT_DIR}/tests/test_vial_settings"
 rm -f "${SCRIPT_DIR}/tests/test_vial_settings"
 
-if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/rapid_trigger.c" ]]; then
+if [[ -f "${SCRIPT_DIR}/modules/analog/rapid_trigger/rapid_trigger.c" ]]; then
     # HHKB Classic host-only algorithm and EEPROM guard tests
     HHKB_TEST_DIR="${SCRIPT_DIR}/tests/hhkb_classic"
     HHKB_MODULES_DIR="${SCRIPT_DIR}/keyboards/hhkb_pro/modules"
-    clang -std=c11 -Wall -Wextra -Werror -O2 -I "${HHKB_MODULES_DIR}/ec" -I "${SCRIPT_DIR}/dmk_core/include" \
-        "${HHKB_MODULES_DIR}/ec/rapid_trigger.c" "${HHKB_TEST_DIR}/test_rapid_trigger.c" \
+    clang -std=c11 -Wall -Wextra -Werror -O2 -I "${HHKB_MODULES_DIR}/ec" -I "${SCRIPT_DIR}/modules/analog/rapid_trigger" -I "${SCRIPT_DIR}/dmk_core/include" \
+        "${SCRIPT_DIR}/modules/analog/rapid_trigger/rapid_trigger.c" "${HHKB_TEST_DIR}/test_rapid_trigger.c" \
         -o "${HHKB_TEST_DIR}/test_rapid_trigger"
     "${HHKB_TEST_DIR}/test_rapid_trigger"
     rm -f "${HHKB_TEST_DIR}/test_rapid_trigger"
-    clang -std=c11 -Wall -Wextra -Werror -O2 -I "${HHKB_MODULES_DIR}/ec" -I "${SCRIPT_DIR}/dmk_core/include" \
-        "${HHKB_MODULES_DIR}/ec/rapid_trigger.c" "${HHKB_TEST_DIR}/rapid_trigger_reference.c" \
+    clang -std=c11 -Wall -Wextra -Werror -O2 -I "${HHKB_MODULES_DIR}/ec" -I "${SCRIPT_DIR}/modules/analog/rapid_trigger" -I "${SCRIPT_DIR}/dmk_core/include" \
+        "${SCRIPT_DIR}/modules/analog/rapid_trigger/rapid_trigger.c" "${HHKB_TEST_DIR}/rapid_trigger_reference.c" \
         "${HHKB_TEST_DIR}/test_scan_processing.c" -o /tmp/dmk-scan-processing-test
     /tmp/dmk-scan-processing-test
     clang -std=c11 -Wall -Wextra -Werror -O2 -I "${SCRIPT_DIR}/tests/split_mocks" \
@@ -225,7 +225,7 @@ if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/rapid_trigger.c" ]]; then
         "${HHKB_TEST_DIR}/test_settings_storage_guard.c" -o "${HHKB_TEST_DIR}/test_settings_storage_guard"
     "${HHKB_TEST_DIR}/test_settings_storage_guard"
     rm -f "${HHKB_TEST_DIR}/test_settings_storage_guard"
-    clang -std=c11 -Wall -Wextra -Werror -I "${HHKB_MODULES_DIR}/ec" \
+    clang -std=c11 -Wall -Wextra -Werror -I "${SCRIPT_DIR}/modules/analog/calibration" \
         "${HHKB_TEST_DIR}/test_cal_request.c" -o "${HHKB_TEST_DIR}/test_cal_request"
     "${HHKB_TEST_DIR}/test_cal_request"
     rm -f "${HHKB_TEST_DIR}/test_cal_request"
@@ -244,10 +244,10 @@ else
     echo "HHKB Classic sources absent; skipping HHKB firmware tests."
 fi
 
-if [[ -f "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec/cal_request.h" ]]; then
+if [[ -f "${SCRIPT_DIR}/modules/analog/calibration/cal_request.h" ]]; then
     # le_capybara cross-task calibration request slot
     CAPYBARA_TEST_DIR="${SCRIPT_DIR}/tests/le_capybara"
-    clang -std=c11 -Wall -Wextra -Werror -I "${SCRIPT_DIR}/keyboards/hhkb_pro/modules/ec" \
+    clang -std=c11 -Wall -Wextra -Werror -I "${SCRIPT_DIR}/modules/analog/calibration" \
         "${CAPYBARA_TEST_DIR}/test_cal_request.c" -o "${CAPYBARA_TEST_DIR}/test_cal_request"
     "${CAPYBARA_TEST_DIR}/test_cal_request"
     rm -f "${CAPYBARA_TEST_DIR}/test_cal_request"
