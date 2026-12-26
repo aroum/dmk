@@ -86,6 +86,11 @@ static bool rgb_test_command(const uint8_t *request, uint8_t *response) {
 }
 
 bool via_custom_value_command_kb(const uint8_t *request, uint8_t *response) {
+#ifdef NIZKOTENO_LANGUAGE_MODEL
+    extern bool nizkoteno_model_via(const uint8_t *, uint8_t *);
+    if (nizkoteno_model_via(request, response))
+        return true;
+#endif
     if (request[1] == RGB_TEST_CHANNEL)
         return rgb_test_command(request, response);
     if (request[1] != LIGHTING_CHANNEL)

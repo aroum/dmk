@@ -47,6 +47,28 @@ endif()
 
 set(MCU "${DEFAULT_MCU_VALUE}" CACHE STRING "Target MCU identifier (built-in or external platform)")
 
+get_filename_component(nizkoteno_keyboard "${ACTUAL_KBD_DIR}" NAME)
+if(nizkoteno_keyboard STREQUAL "nizkoteno" AND NOT MCU STREQUAL "rp2040")
+    message(FATAL_ERROR "Nizkoteno requires MCU=rp2040")
+endif()
+
+string(REPLACE "," ";" nizkoteno_defines "${DEFINE}")
+list(TRANSFORM nizkoteno_defines STRIP)
+set(nizkoteno_layout_count 0)
+foreach(layout NIZKOTENO_DEFAULT NIZKOTENO_T8 NIZKOTENO_PNCATEHO NIZKOTENO_LANGUAGE_MODEL)
+    if(layout IN_LIST nizkoteno_defines OR "${layout}=1" IN_LIST nizkoteno_defines)
+        math(EXPR nizkoteno_layout_count "${nizkoteno_layout_count} + 1")
+    endif()
+    list(REMOVE_ITEM nizkoteno_defines "${layout}=0")
+endforeach()
+if(nizkoteno_layout_count GREATER 1)
+    message(FATAL_ERROR "Select only one Nizkoteno layout")
+endif()
+set(DEFINE "${nizkoteno_defines}")
+if(nizkoteno_layout_count EQUAL 1 AND NOT nizkoteno_keyboard STREQUAL "nizkoteno")
+    message(FATAL_ERROR "Nizkoteno profiles require KEYBOARD=nizkoteno")
+endif()
+
 # Add global compile definitions from DEFINE variable
 if(DEFINE)
     string(REPLACE "," ";" DEFINE_LIST "${DEFINE}")

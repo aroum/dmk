@@ -44,7 +44,11 @@
 }
 // clang-format on
 
-#ifdef DEFINE_KEYMAP
+#if defined(NIZKOTENO_T8)
+#include "modules/t8/keymap.h"
+#elif defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_PNCATEHO)
+#include "modules/language_model/pncateho.h"
+#elif defined(DEFINE_KEYMAP)
 #define DEF 0
 #define FN1 1
 
