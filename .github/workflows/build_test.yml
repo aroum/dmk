@@ -404,7 +404,7 @@ jobs:
           STUDIO_TARGET_SUFFIX: ${{ matrix.target_suffix }}
         run: |
           ./build_all.sh -b hhkb_studio -d "$STUDIO_DEFINES" --build-dir build/hhkb-studio
-          image="build/hhkb-studio/dmk_hhkb_studio_stm32l433${STUDIO_TARGET_SUFFIX}.main.bin"
+          image=$(ls build/hhkb-studio/dmk_hhkb_studio_stm32l433*.main.bin | head -n 1)
           python3 keyboards/hhkb_studio/tools/firmup.py inspect "$image"
           cp "$image" "build/hhkb-studio/dmk-hhkb-studio-${STUDIO_LAYOUT}.main.bin"
           python3 keyboards/hhkb_pro/tools/generate_vial.py keyboards/hhkb_studio/via.json \
