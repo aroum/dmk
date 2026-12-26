@@ -33,6 +33,35 @@ Example build command for `omsk` (MIDI Jack module is auto-discovered):
 
 If neither `MIDI_USB` nor a MIDI module is enabled, all MIDI features and descriptors are omitted, keeping the core binary size as small as possible.
 
+### HHKB Professional Classic MIDI Layout
+
+Enable USB MIDI on HHKB Professional Classic and Classic Type-S (ANSI and JIS) with `HHKB_MIDI`. Build examples and keymap reset instructions are in the [HHKB build guide](../../keyboards/hhkb_pro/docs/en/build.md#classic-usb-midi).
+
+Press **Fn + Space** to switch between typing and MIDI. Hold **Fn** on the MIDI layer to access additional controls.
+
+- **Notes** send Note On with velocity measured from press speed. Faster presses produce higher velocity. Releasing the key sends Note Off.
+- **MOD** and **SUST** send continuous values from key travel on CC1 (modulation) and CC64 (sustain), respectively. The instrument determines whether CC64 supports half-pedaling.
+- **PB−** and **PB+** bend down and up in proportion to travel. If both keys are held, their depths subtract. Equal depths or releasing both returns the bend to center.
+- **TR−/TR+**, octave and MIDI channel controls, resets, and **ALL OFF** are digital actions. Press depth has no effect on them.
+
+**ANSI MIDI**
+
+![HHKB Classic ANSI MIDI](../assets/midi/hhkb-ansi-midi.png)
+
+**ANSI MIDI Fn**
+
+![HHKB Classic ANSI MIDI Fn](../assets/midi/hhkb-ansi-midi-fn.png)
+
+**JIS MIDI**
+
+![HHKB Classic JIS MIDI](../assets/midi/hhkb-jis-midi.png)
+
+**JIS MIDI Fn**
+
+![HHKB Classic JIS MIDI Fn](../assets/midi/hhkb-jis-midi-fn.png)
+
+Load the [DLE layout project](../../keyboards/hhkb_pro/hhkb_professional_classic_midi.dmk.json) to inspect either variant.
+
 ### Mapping Fixed MIDI CC Values to Keys
 
 In your static keymap in `config.h`, you can map a key to send a specific MIDI CC value on press and `0` on release using the `MIDI_CC(cc, value)` macro:

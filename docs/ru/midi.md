@@ -33,6 +33,35 @@
 
 Если ни `MIDI_USB`, ни модуль MIDI не подключены, вся поддержка MIDI полностью вырезается из прошивки для экономии флеш-памяти ядра.
 
+### MIDI-раскладка HHKB Professional Classic
+
+Флаг `HHKB_MIDI` включает USB MIDI на HHKB Professional Classic и Classic Type-S (ANSI и JIS). Примеры команд и инструкции по сбросу раскладки доступны в [руководстве по сборке HHKB](../../keyboards/hhkb_pro/docs/ru/build.md#usb-midi-для-classic).
+
+**Fn + пробел** переключает набор текста и MIDI. Удерживайте **Fn** на MIDI-слое для доступа к дополнительным командам.
+
+- **Ноты** отправляют Note On с velocity, рассчитанной по скорости нажатия. Чем быстрее нажатие, тем выше velocity. Отпускание отправляет Note Off.
+- **MOD** и **SUST** передают глубину нажатия через CC1 (модуляция) и CC64 (сустейн). Поддержка полупедали по CC64 зависит от инструмента.
+- **PB−** и **PB+** понижают и повышают высоту пропорционально глубине. При удержании обеих клавиш их значения вычитаются. При равной глубине или отпускании обеих клавиш pitch bend возвращается в центр.
+- **TR−/TR+**, управление октавой и MIDI-каналом, сбросы и **ALL OFF** работают как цифровые кнопки. Глубина нажатия на них не влияет.
+
+**ANSI MIDI**
+
+![HHKB Classic ANSI MIDI](../assets/midi/hhkb-ansi-midi.png)
+
+**ANSI MIDI Fn**
+
+![HHKB Classic ANSI MIDI Fn](../assets/midi/hhkb-ansi-midi-fn.png)
+
+**JIS MIDI**
+
+![HHKB Classic JIS MIDI](../assets/midi/hhkb-jis-midi.png)
+
+**JIS MIDI Fn**
+
+![HHKB Classic JIS MIDI Fn](../assets/midi/hhkb-jis-midi-fn.png)
+
+Обе раскладки можно открыть в [проекте DLE](../../keyboards/hhkb_pro/hhkb_professional_classic_midi.dmk.json).
+
 ### Назначение фиксированных значений MIDI CC на клавиши
 
 В статической раскладке в `config.h` вы можете назначить клавише отправку конкретного значения MIDI CC при нажатии с помощью макроса `MIDI_CC(cc, value)`:

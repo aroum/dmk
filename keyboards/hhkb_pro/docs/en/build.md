@@ -68,14 +68,14 @@ Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS 
 
 ## Classic USB MIDI
 
-Enable `HHKB_MIDI` on HHKB Professional Classic. For JIS, also pass `HHKB_JIS`.
+Enable USB MIDI with `HHKB_MIDI` on Classic and Classic Type-S. Add `HHKB_JIS` for JIS. The default Hybrid firmware has insufficient free flash in its 64 KiB Bank 2, so `HHKB_MIDI` is enabled only for Classic models.
 
 ```sh
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC,HHKB_MIDI -c
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
 ```
 
-Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. If VIA has a saved keymap, reset its keymap to load the new defaults or assign `DF(2)` manually. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DIA project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
+Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. If VIA has a saved keymap, reset its keymap to load the new defaults or assign `DF(2)` manually. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DLE project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
 
 ## Key overrides
 

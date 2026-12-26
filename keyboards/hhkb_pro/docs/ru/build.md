@@ -68,14 +68,14 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 
 ## USB MIDI для Classic
 
-Флаг `HHKB_MIDI` включает USB MIDI на HHKB Professional Classic. Для JIS добавьте `HHKB_JIS`.
+Флаг `HHKB_MIDI` включает USB MIDI на Classic и Classic Type-S. Для JIS добавьте `HHKB_JIS`. В стандартной сборке Hybrid не хватает свободной флеш-памяти в Bank 2 объёмом 64 КиБ, поэтому флаг доступен только для Classic.
 
 ```sh
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC,HHKB_MIDI -c
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
 ```
 
-**Fn + пробел** переключает обычный и MIDI-режим. MIDI использует третий и четвёртый слои заводской раскладки. Если VIA уже сохранила раскладку, сбросьте её или назначьте `DF(2)` вручную. Для MIDI-прошивки подходит [обычный VIA JSON](../../via.json). В [проекте DIA](../../hhkb_professional_classic_midi.dmk.json) показаны MIDI-назначения ANSI и JIS.
+**Fn + пробел** переключает обычный и MIDI-режим. MIDI использует третий и четвёртый слои заводской раскладки. Если VIA уже сохранила раскладку, сбросьте её или назначьте `DF(2)` вручную. Для MIDI-прошивки подходит [обычный VIA JSON](../../via.json). В [проекте DLE](../../hhkb_professional_classic_midi.dmk.json) показаны MIDI-назначения ANSI и JIS.
 
 ## Key Overrides
 
