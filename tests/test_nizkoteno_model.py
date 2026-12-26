@@ -49,7 +49,6 @@ def compile_model(work, dictionary, count):
         [os.environ.get("CC", "cc"), "-shared", "-fPIC", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", work,
          MODULE / "model.c", "-o", library],
         check=True,
-        capture_output=True,
     )
     model = ctypes.CDLL(str(library))
     model.nizkoteno_predict.argtypes = [ctypes.POINTER(Input), ctypes.POINTER(Output)]
