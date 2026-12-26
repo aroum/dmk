@@ -25,6 +25,7 @@ on:
 
 env:
   HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1,HHKB_KEY_OVERRIDES
+  HHKB_MIDI_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1
 
 jobs:
   build-keyboards:
@@ -133,7 +134,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.hhkb_scan_diagnostics && '[{"variant":"classic","defines":"HHKB_CLASSIC"}]' || '[{"variant":"classic","defines":"HHKB_CLASSIC"},{"variant":"type-s","defines":"HHKB_CLASSIC_TYPE_S"},{"variant":"type-s-jis","defines":"HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1"}]') }}
+        include: ${{ fromJSON(inputs.hhkb_scan_diagnostics && '[{"variant":"classic","defines":"HHKB_CLASSIC"}]' || '[{"variant":"classic","defines":"HHKB_CLASSIC"},{"variant":"type-s","defines":"HHKB_CLASSIC_TYPE_S"},{"variant":"type-s-jis","defines":"HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1"},{"variant":"classic-midi","defines":"HHKB_CLASSIC,HHKB_MIDI","midi":true},{"variant":"type-s-jis-midi","defines":"HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_SCAN_JIS_PACKED=1,HHKB_MIDI","midi":true}]') }}
 
     steps:
       - name: Checkout Code
@@ -153,9 +154,12 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.3
 
       - name: Build HFB
+        env:
+          HHKB_DEFINES: ${{ matrix.defines }}
+          HHKB_PROFILE_DEFINES: ${{ matrix.midi && env.HHKB_MIDI_COMMON_DEFINES || env.HHKB_COMMON_DEFINES }}
         run: |
           chmod +x build_all.sh
-          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "${{ matrix.defines }},$HHKB_COMMON_DEFINES" -c
+          ./build_all.sh -b hhkb_pro --mcu stm32l072 -d "$HHKB_DEFINES,$HHKB_PROFILE_DEFINES" -c
 
       - name: Compare scan code against baseline
         if: ${{ inputs.hhkb_scan_compare && inputs.hhkb_scan_diagnostics }}
@@ -198,11 +202,13 @@ jobs:
           retention-days: 3
 
       - name: Package HFB and VIA layout
+        env:
+          HHKB_VIA_LAYOUT: ${{ matrix.midi && 'keyboards/hhkb_pro/via.json' || 'build/hhkb-pro-script/via-overrides.json' }}
         run: |
-          python3 -m json.tool keyboards/hhkb_pro/via.json > /dev/null
+          python3 -m json.tool "$HHKB_VIA_LAYOUT" > /dev/null
           mkdir -p build/hhkb-release
           cp build/hhkb-pro-script/*.hfb build/hhkb-release/dmk-hhkb-classic-${{ matrix.variant }}-via.hfb
-          cp build/hhkb-pro-script/via-overrides.json build/hhkb-release/via.json
+          cp "$HHKB_VIA_LAYOUT" build/hhkb-release/via.json
 
       - name: Upload HFB
         uses: actions/upload-artifact@v7
