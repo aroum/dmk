@@ -4,6 +4,9 @@
 #include "led.h"
 #include "rgb.h"
 #include "usb.h"
+#ifdef DMK_USB_REPORT_TRACKING
+#include "hooks.h"
+#endif
 
 #include "FreeRTOS.h"
 #include "device/dcd.h"
@@ -45,7 +48,20 @@ typedef struct {
     uint8_t report_id;
     USB_HID_KeyboardReport_TypeDef keyboard;
     uint16_t consumer;
+#ifdef DMK_USB_REPORT_TRACKING
+    dmk_usb_report_tracking_t tracking;
+#endif
 } queued_key_report_t;
+#ifdef DMK_USB_REPORT_TRACKING
+static dmk_usb_report_tracking_t s_inflight_tracking;
+
+void usb_keyboard_report_complete(bool sent) {
+    dmk_usb_report_tracking_t tracking = s_inflight_tracking;
+    s_inflight_tracking = (dmk_usb_report_tracking_t){0};
+    if (tracking.done)
+        tracking.done(tracking.token, sent);
+}
+#endif
 static StaticQueue_t s_keyboard_queue_control;
 static uint8_t s_keyboard_queue_storage[KEYBOARD_REPORT_QUEUE_LENGTH * sizeof(queued_key_report_t)];
 static QueueHandle_t s_keyboard_queue;
@@ -83,6 +99,10 @@ void USB_HID_ResyncKeyboard(void) {
     if (!s_keyboard_queue)
         return;
     taskENTER_CRITICAL();
+#ifdef DMK_USB_REPORT_TRACKING
+    s_inflight_tracking = (dmk_usb_report_tracking_t){0};
+    hooks_dispatch_usb_keyboard_reset();
+#endif
     queued_key_report_t keyboard = {.report_id = 1, .keyboard = s_latest_keyboard_report};
     queued_key_report_t consumer = {.report_id = 2, .consumer = s_latest_consumer};
     // Keep reset and both nonblocking sends atomic with queue producers.
@@ -116,6 +136,9 @@ static void usb_keyboard_flush(void) {
     }
 #endif
     if (sent) {
+#ifdef DMK_USB_REPORT_TRACKING
+        s_inflight_tracking = report.tracking;
+#endif
         if (report.report_id == 1)
             usb_keyboard_report_armed();
         xQueueReceive(s_keyboard_queue, &report, 0);
@@ -136,6 +159,10 @@ static bool usb_enqueue_key_report(const queued_key_report_t *report) {
             return true;
         }
     }
+#ifdef DMK_USB_REPORT_TRACKING
+    if (report->tracking.done)
+        report->tracking.done(report->tracking.token, false);
+#endif
     if (tud_mounted() && !tud_suspended()) {
         // Host stopped polling: drop and resend the latest full state later.
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
@@ -247,6 +274,9 @@ static void usb_device_task(void *param) {
             extern void vial_diag_task(void);
             vial_diag_task();
             extern void debug_console_flush(void);
+#ifdef DMK_USB_REPORT_TRACKING
+            hooks_dispatch_usb_console_poll();
+#endif
             debug_console_flush();
 #endif
         }
@@ -339,6 +369,9 @@ bool USB_HID_SendReport(const USB_HID_KeyboardReport_TypeDef *report) {
         return true;
 #endif
     queued_key_report_t queued = {.report_id = 1, .keyboard = *report};
+#ifdef DMK_USB_REPORT_TRACKING
+    queued.tracking = hooks_dispatch_usb_keyboard_track();
+#endif
     return usb_enqueue_key_report(&queued);
 }
 

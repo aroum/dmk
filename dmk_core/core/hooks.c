@@ -210,3 +210,30 @@ void hooks_dispatch_midi_receive(const uint8_t *packet) {
             h->midi_receive(packet);
     }
 }
+
+#ifdef DMK_USB_REPORT_TRACKING
+dmk_usb_report_tracking_t hooks_dispatch_usb_keyboard_track(void) {
+    for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
+        if (h->usb_keyboard_track && h->usb_keyboard_done) {
+            uint32_t token = h->usb_keyboard_track();
+            if (token)
+                return (dmk_usb_report_tracking_t){.token = token, .done = h->usb_keyboard_done};
+        }
+    }
+    return (dmk_usb_report_tracking_t){0};
+}
+
+void hooks_dispatch_usb_keyboard_reset(void) {
+    for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
+        if (h->usb_keyboard_reset)
+            h->usb_keyboard_reset();
+    }
+}
+
+void hooks_dispatch_usb_console_poll(void) {
+    for (const dmk_hook_subscriber_t *h = __start_dmk_hooks; h < __stop_dmk_hooks; ++h) {
+        if (h->usb_console_poll)
+            h->usb_console_poll();
+    }
+}
+#endif

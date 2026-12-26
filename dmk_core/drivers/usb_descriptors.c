@@ -416,7 +416,22 @@ void vial_flush_pending_report(void) {
     }
 }
 
+#ifdef DMK_USB_REPORT_TRACKING
+void usb_keyboard_report_complete(bool sent);
+
+void tud_hid_report_failed_cb(uint8_t instance, hid_report_type_t report_type, uint8_t const *report, uint16_t len) {
+    (void)report;
+    (void)len;
+    if (instance == ITF_NUM_KEYBOARD && report_type == HID_REPORT_TYPE_INPUT)
+        usb_keyboard_report_complete(false);
+}
+#endif
+
 void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_t len) {
+#ifdef DMK_USB_REPORT_TRACKING
+    if (instance == ITF_NUM_KEYBOARD)
+        usb_keyboard_report_complete(true);
+#endif
 #ifdef HHKB_USB_REPORT_DIAGNOSTICS
     usb_report_diag_complete(instance, report, len);
 #endif
