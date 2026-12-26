@@ -1,11 +1,29 @@
-name: Build Firmware
+name: Build HHKB Firmware
 
 on:
   push:
     branches: [ main, master, dev ]
     tags: [ "20*" ]
+    paths:
+      - 'dmk_core/**'
+      - 'platforms/**'
+      - 'CMakeLists.txt'
+      - 'build_all.sh'
+      - 'keyboards/hhkb_pro/**'
+      - 'keyboards/hhkb_studio/**'
+      - 'keyboards/le_capybara/**'
+      - '.github/workflows/build_test.yml'
   pull_request:
     branches: [ main, master, dev ]
+    paths:
+      - 'dmk_core/**'
+      - 'platforms/**'
+      - 'CMakeLists.txt'
+      - 'build_all.sh'
+      - 'keyboards/hhkb_pro/**'
+      - 'keyboards/hhkb_studio/**'
+      - 'keyboards/le_capybara/**'
+      - '.github/workflows/build_test.yml'
   workflow_dispatch:
     inputs:
       hhkb_scan_diagnostics:
@@ -27,105 +45,6 @@ env:
   HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1,HHKB_KEY_OVERRIDES
 
 jobs:
-  build-keyboards:
-    if: ${{ !inputs.hhkb_scan_diagnostics && !inputs.hhkb_jis_phase_profile }}
-    name: Build ${{ matrix.keyboard }} (${{ matrix.mcu }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - keyboard: corne
-            mcu: milandr
-            args: "-c"
-          - keyboard: corne
-            mcu: rp2040
-            args: "-c --uf2"
-          - keyboard: jianovka
-            mcu: milandr
-            args: "-c"
-          - keyboard: kabarga
-            mcu: baikal
-            args: "-c --uf2 -d CE,VIA_V3,POWER_SAVING_ENABLED=1"
-          # - keyboard: magneteno
-          #   mcu: rp2350
-          #   args: "-c --uf2"
-          - keyboard: nizkoteno
-            mcu: rp2040
-            args: "-c --uf2"
-          - keyboard: omsk
-            mcu: rp2350
-            args: "-c --uf2"
-          - keyboard: pncateho
-            mcu: nrf52840
-            args: "-c --uf2"
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          submodules: recursive
-
-      - name: Install Toolchain and Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
-
-      - name: Install Baikal Toolchain
-        if: matrix.mcu == 'baikal'
-        run: |
-          curl -fL https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v14.2.0-3/xpack-riscv-none-elf-gcc-14.2.0-3-linux-x64.tar.gz -o "$RUNNER_TEMP/riscv-gcc.tar.gz"
-          tar -xzf "$RUNNER_TEMP/riscv-gcc.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xpack-riscv-none-elf-gcc-14.2.0-3/bin" >> "$GITHUB_PATH"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
-
-      - name: Build Firmware (${{ matrix.keyboard }} / ${{ matrix.mcu }})
-        run: |
-          chmod +x build_all.sh
-          ./build_all.sh -b ${{ matrix.keyboard }} --mcu ${{ matrix.mcu }} ${{ matrix.args }}
-
-      - name: Build firmware with IRQ matrix scanning
-        if: contains(fromJSON('["rp2040", "rp2350", "nrf52840", "baikal"]'), matrix.mcu)
-        run: |
-          ./build_all.sh -b "${{ matrix.keyboard }}" --mcu "${{ matrix.mcu }}" \
-            -d MATRIX_SCAN_IRQ --build-dir "$RUNNER_TEMP/dmk-irq"
-
-      - name: Test Rust FFI and build the RP2040 example
-        if: matrix.keyboard == 'nizkoteno' && matrix.mcu == 'rp2040'
-        run: |
-          rustup target add thumbv6m-none-eabi
-          rustc_path="$(rustup which rustc)"
-          "$rustc_path" --edition=2024 --crate-type=staticlib -C panic=abort -C opt-level=s \
-            -o "$RUNNER_TEMP/libdmk_rust_ffi.a" tests/modules/rust_ffi/lib.rs
-          cc -Wall -Wextra -Werror tests/test_rust_ffi.c "$RUNNER_TEMP/libdmk_rust_ffi.a" \
-            -o "$RUNNER_TEMP/test-rust-ffi"
-          "$RUNNER_TEMP/test-rust-ffi"
-          cmake -B "$RUNNER_TEMP/dmk-rust-ffi" -DKEYBOARD=nizkoteno -DMCU=rp2040 \
-            -DDMK_MODULES=tests/modules/rust_ffi "-DDMK_RUSTC=$rustc_path"
-          cmake --build "$RUNNER_TEMP/dmk-rust-ffi"
-          arm-none-eabi-nm "$RUNNER_TEMP/dmk-rust-ffi/dmk_nizkoteno_rp2040.elf" |
-            awk '$2 == "T" && $3 == "hook_process_key" { key = 1 }
-                 $2 == "T" && $3 == "keyboard_platform_init" { init = 1 }
-                 END { exit !(key && init) }'
-
-      - name: Package Kabarga VIA definition
-        if: matrix.keyboard == 'kabarga'
-        run: |
-          python3 -m json.tool keyboards/kabarga/via.json > /dev/null
-          cp keyboards/kabarga/via.json build/via.json
-
-      - name: Upload Firmware Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: firmware-${{ matrix.keyboard }}-${{ matrix.mcu }}
-          path: |
-            build/dmk_*
-            build/via.json
-          retention-days: 3
-          if-no-files-found: error
-
   build-hhkb-classic:
     if: ${{ !inputs.hhkb_jis_phase_profile }}
     name: Build HHKB Classic ${{ matrix.variant }}${{ inputs.hhkb_scan_diagnostics && ' (scan debug)' || '' }}
