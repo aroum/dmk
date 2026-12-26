@@ -105,6 +105,7 @@ function classify(device) {
 let selectedFirmware = null;
 let busy = false;
 const appFilters = [
+  {vendorId: 0x04FE, productId: 0x0015, usagePage: 0xFF60, usage: 0x61},
   {vendorId: 0x04FE, productId: 0x0016, usagePage: 0xFF60, usage: 0x61},
   {vendorId: 0xCAFE, productId: 0x4015, usagePage: 0xFF63, usage: 0x61},
 ];

@@ -22,13 +22,18 @@ BOOT_INTERFACES = (
     (0x04FE, 0x0015, 0xFF00, 1),
     (0x04FE, 0x0016, 0xFF00, 1),
 )
-APP_INTERFACES = (
+STOCK_INTERFACES = (
     # Stock vendor channel (also 0xFF60/0x61, but stock has no VIAL).
+    (0x04FE, 0x0015, 0xFF60, 0x61),
     (0x04FE, 0x0016, 0xFF60, 0x61),
+)
+DMK_INTERFACES = (
     # DMK vendor/boot channel now uses 0xFF63 so it does not collide with the
     # VIAL/VIA Raw HID interface at 0xFF60/0x61.
     (0xCAFE, 0x4015, 0xFF63, 0x61),
 )
+
+APP_INTERFACES = STOCK_INTERFACES + DMK_INTERFACES
 
 # USB DFU suffix header, followed by an inverted CRC-32 and Studio build fields.
 SUFFIX_HEADER = struct.pack("<4H3sB", 0xFFFF, 0xDF11, 0x0483, 0x0100, b"UFD", 16)
