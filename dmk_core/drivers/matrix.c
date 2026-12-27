@@ -136,6 +136,12 @@ static const pin_t rows_gpios[] = ROW_PINS;
 #define CUR_NUM_COLS (sizeof(columns_gpios) / sizeof(columns_gpios[0]))
 #define CUR_NUM_ROWS (sizeof(rows_gpios) / sizeof(rows_gpios[0]))
 
+#if (MATRIX_TYPE == MH3SS2)
+#ifndef MH3SS2_COLS_PER_ROW_BANK
+#define MH3SS2_COLS_PER_ROW_BANK CUR_NUM_COLS
+#endif
+#endif
+
 // Unified drive and sense pin abstractions to deduplicate ROW2COL and COL2ROW logic
 #if (MATRIX_TYPE == ROW2COL)
 #define MATRIX_DRV_PINS rows_gpios
@@ -422,29 +428,33 @@ void matrix_scan(void) {
         hal_gpio_put(MATRIX_DRV_PINS[d], MATRIX_DRV_IDL);
     }
 #elif (MATRIX_TYPE == MH3SS2)
-    for (uint32_t i = 0; i < CUR_NUM_COLS; ++i) {
-        hal_gpio_put(columns_gpios[i], 1);
+    for (uint32_t step = 0; step < MH3SS2_COLS_PER_ROW_BANK; ++step) {
+        // Each bank has its own row inputs, so one column per bank can share a snapshot.
+        for (uint32_t col = step; col < CUR_NUM_COLS; col += MH3SS2_COLS_PER_ROW_BANK) {
+            hal_gpio_put(columns_gpios[col], 1);
+        }
         matrix_settle_delay();
         hal_gpio_snapshot_t snapshot = hal_gpio_snapshot();
 
-        uint32_t row_bank_offset = 0;
-#ifdef MH3SS2_COLS_PER_ROW_BANK
-        row_bank_offset = (i / MH3SS2_COLS_PER_ROW_BANK) * NUM_ROWS * MH3SS2_ROW_PINS_PER_KEY;
-#endif
-        for (uint32_t j = 0; j < NUM_ROWS; ++j) {
-            bool raw_state = false;
-            uint32_t base_pin = row_bank_offset + j * MH3SS2_ROW_PINS_PER_KEY;
-            for (uint32_t p = 0; p < MH3SS2_ROW_PINS_PER_KEY; ++p) {
-                uint32_t pin_idx = base_pin + p;
-                if (pin_idx < CUR_NUM_ROWS && hal_gpio_snapshot_get(snapshot, rows_gpios[pin_idx])) {
-                    raw_state = true;
-                    break;
-                }
-            }
-            matrix_update_key((uint8_t)i, (uint8_t)j, raw_state);
+        for (uint32_t col = step; col < CUR_NUM_COLS; col += MH3SS2_COLS_PER_ROW_BANK) {
+            hal_gpio_put(columns_gpios[col], 0);
         }
 
-        hal_gpio_put(columns_gpios[i], 0);
+        for (uint32_t col = step; col < CUR_NUM_COLS; col += MH3SS2_COLS_PER_ROW_BANK) {
+            uint32_t row_bank_offset = (col / MH3SS2_COLS_PER_ROW_BANK) * NUM_ROWS * MH3SS2_ROW_PINS_PER_KEY;
+            for (uint32_t row = 0; row < NUM_ROWS; ++row) {
+                bool raw_state = false;
+                uint32_t base_pin = row_bank_offset + row * MH3SS2_ROW_PINS_PER_KEY;
+                for (uint32_t pin = 0; pin < MH3SS2_ROW_PINS_PER_KEY; ++pin) {
+                    uint32_t pin_idx = base_pin + pin;
+                    if (pin_idx < CUR_NUM_ROWS && hal_gpio_snapshot_get(snapshot, rows_gpios[pin_idx])) {
+                        raw_state = true;
+                        break;
+                    }
+                }
+                matrix_update_key((uint8_t)col, (uint8_t)row, raw_state);
+            }
+        }
     }
 #elif (MATRIX_TYPE == DIRECT)
     hal_gpio_snapshot_t snapshot = hal_gpio_snapshot();
