@@ -11,14 +11,15 @@
 // Connection type: MATRIX_MH3SS2
 #define MATRIX_MH3SS2
 #define MH3SS2_ROW_PINS_PER_KEY 1
+#define MH3SS2_COLS_PER_ROW_BANK 7
+#define MATRIX_IO_DELAY_US 30
 
-// PB10 - power for sensor strip, B9, PB8, A7 - output from sensors
-
-// Pins for columns (14 cols) and rows (6 pins, paired 1a/1b, 2a/2b, 3a/3b)
+// Column outputs switch sensor power. Row inputs are grouped by half, left first.
 #if defined(MCU_milandr)
-#define COL_PINS {PA0, PB10, PA1, PA2, PA3, PA4, PA5, PA6, PB2, PA8, PA9, PB3, PB1, PB0}
-#define ROW_PINS {PB9, PB8, PA7, PB4, PB5, PB6}
+#define COL_PINS {PA0, PB10, PA1, PA2, PA3, PA4, PA5, PA6, PB2, PC0, PC1, PB3, PB1, PB0}
+#define ROW_PINS {PB9, PB8, PA7, PB4, PB5, PC2}
 #define LED_ACTIVITY_PIN PB7
+#define LAYER_LED_PINS {PD2, PD5, PD4, PD6}
 #else
 #define COL_PINS {GPIO0, GPIO1, GPIO2, GPIO3, GPIO4, GPIO5, GPIO6, GPIO7, GPIO8, GPIO9, GPIO10, GPIO11, GPIO12, GPIO13}
 #define ROW_PINS {GPIO14, GPIO15, GPIO16, GPIO17, GPIO18, GPIO19}

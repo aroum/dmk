@@ -427,9 +427,13 @@ void matrix_scan(void) {
         matrix_settle_delay();
         hal_gpio_snapshot_t snapshot = hal_gpio_snapshot();
 
+        uint32_t row_bank_offset = 0;
+#ifdef MH3SS2_COLS_PER_ROW_BANK
+        row_bank_offset = (i / MH3SS2_COLS_PER_ROW_BANK) * NUM_ROWS * MH3SS2_ROW_PINS_PER_KEY;
+#endif
         for (uint32_t j = 0; j < NUM_ROWS; ++j) {
             bool raw_state = false;
-            uint32_t base_pin = j * MH3SS2_ROW_PINS_PER_KEY;
+            uint32_t base_pin = row_bank_offset + j * MH3SS2_ROW_PINS_PER_KEY;
             for (uint32_t p = 0; p < MH3SS2_ROW_PINS_PER_KEY; ++p) {
                 uint32_t pin_idx = base_pin + p;
                 if (pin_idx < CUR_NUM_ROWS && hal_gpio_snapshot_get(snapshot, rows_gpios[pin_idx])) {
