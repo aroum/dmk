@@ -46,6 +46,7 @@ class StandaloneTests(unittest.TestCase):
             self.assertLess(dia.index("const DmkTheme ="), dia.index("DmkTheme.connect("))
 
             dle = (Path(output) / "dle.html").read_text(encoding="utf-8")
+            self.assertIn('<style id="layout-styles">', dle)
             self.assertIn("--zoom-control-size: 32px", dle)
             for filename in ("i18n.js", "model.js", "templates.js", "studio.js"):
                 script = (ROOT / "tools/web/dle" / filename).read_text(encoding="utf-8")

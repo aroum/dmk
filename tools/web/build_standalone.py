@@ -7,7 +7,7 @@ import re
 
 WEB = Path(__file__).resolve().parent
 ASSET = re.compile(
-    r'<link rel="stylesheet" href="(?P<css>\.{1,2}/[^"]+)">'
+    r'<link(?P<style_id> id="[^"]+")? rel="stylesheet" href="(?P<css>\.{1,2}/[^"]+)">'
     r'|<script (?P<defer>defer )?src="(?P<js>\.{1,2}/[^"]+)"></script>'
 )
 
@@ -23,7 +23,8 @@ def bundle(tool):
         tag = "style" if stylesheet else "script"
         if re.search(rf"</{tag}\b", text, re.IGNORECASE):
             raise ValueError(f"{path} contains an HTML closing {tag} tag")
-        inline = f"<{tag}>\n{text}\n</{tag}>"
+        attributes = match["style_id"] or ""
+        inline = f"<{tag}{attributes}>\n{text}\n</{tag}>"
         if match["defer"]:
             deferred.append(inline)
             return ""
