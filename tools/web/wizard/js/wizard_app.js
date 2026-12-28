@@ -1622,16 +1622,20 @@
                 row.innerHTML = `
                     <div class="form-group" style="margin: 0;">
                         <label>${t.encPinA || 'Encoder'} #${i+1} — ${t.encPinALabel || 'Pin A'}:</label>
-                        <input type="text" id="enc_${i}_pinA" autocomplete="off" value="${pinAVal}" oninput="saveCurrentMcuPinState()">
+                        <input type="text" id="enc_${i}_pinA" autocomplete="off" oninput="saveCurrentMcuPinState()">
                     </div>
                     <div class="form-group" style="margin: 0;">
                         <label>${t.encPinB || 'Encoder'} #${i+1} — ${t.encPinBLabel || 'Pin B'}:</label>
-                        <input type="text" id="enc_${i}_pinB" autocomplete="off" value="${pinBVal}" oninput="saveCurrentMcuPinState()">
+                        <input type="text" id="enc_${i}_pinB" autocomplete="off" oninput="saveCurrentMcuPinState()">
                     </div>
                 `;
                 container.appendChild(row);
-                attachSmartPinAutocomplete(document.getElementById(`enc_${i}_pinA`), false);
-                attachSmartPinAutocomplete(document.getElementById(`enc_${i}_pinB`), false);
+                const pinAInput = document.getElementById(`enc_${i}_pinA`);
+                const pinBInput = document.getElementById(`enc_${i}_pinB`);
+                pinAInput.value = pinAVal;
+                pinBInput.value = pinBVal;
+                attachSmartPinAutocomplete(pinAInput, false);
+                attachSmartPinAutocomplete(pinBInput, false);
             }
             checkPinConflicts();
             renderLayerEncodersUI();

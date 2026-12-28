@@ -44,6 +44,9 @@ on:
 env:
   HHKB_COMMON_DEFINES: VIAL=1,VIA_V3=1,HHKB_PFU_CHANNEL=1,HHKB_SOF_LOCK=1,HHKB_SCAN_DIAGNOSTICS=1
 
+permissions:
+  contents: read
+
 jobs:
   build-hhkb-classic:
     if: ${{ !inputs.hhkb_jis_phase_profile }}

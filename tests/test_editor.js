@@ -1485,3 +1485,19 @@ test('Codegen: Hold-Tap Keycodes in Keymap', () => {
 
 
 
+
+test('Encoder pin values stay out of the row markup', () => {
+    const sandbox = createSandbox();
+    const document = sandbox.document;
+    const pinA = document.getElementById('enc_0_pinA');
+    const pinB = document.getElementById('enc_0_pinB');
+    pinA.value = 'GPIO2"';
+    pinB.value = 'GPIO3';
+
+    sandbox.updateEncoderInputs();
+
+    const [row] = document.getElementById('encoderPinList').children;
+    assert.doesNotMatch(row.innerHTML, /\bvalue=/);
+    assert.equal(pinA.value, 'GPIO2"');
+    assert.equal(pinB.value, 'GPIO3');
+});

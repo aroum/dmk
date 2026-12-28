@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const html = readFileSync(path.join(root, "tools/web/dia/index.html"), "utf8");
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const script = html.match(/<script>([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
 const themeScript = readFileSync(path.join(root, "tools/web/common/theme.js"), "utf8");
 const keycodeScript = readFileSync(path.join(root, "tools/web/common/via-keycodes.js"), "utf8");
 const definition = JSON.parse(readFileSync(path.join(root, "keyboards/hhkb_pro/via.json"), "utf8"));
@@ -138,7 +138,7 @@ function loadDia(extraContext = {}) {
 }
 
 test("DIA offline demo matches the current HHKB Pro VIA definition", () => {
-    const snapshot = html.match(/<script type="application\/json" id="hhkbDemoDefinition">([\s\S]*?)<\/script>/)[1];
+    const snapshot = html.match(/<script type="application\/json" id="hhkbDemoDefinition">([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
     assert.deepEqual(JSON.parse(snapshot), definition);
 });
 
@@ -364,7 +364,7 @@ test("DIA reads a VIA text label without treating it as a writable setting", asy
 });
 
 test("DIA bundles the Kabarga Vial definition for first connection", () => {
-    const snapshot = html.match(/<script type="application\/json" id="kabargaVialDefinition">([\s\S]*?)<\/script>/)[1];
+    const snapshot = html.match(/<script type="application\/json" id="kabargaVialDefinition">([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
     assert.deepEqual(JSON.parse(snapshot), JSON.parse(readFileSync(path.join(root, "keyboards/kabarga/vial.json"), "utf8")));
 });
 
@@ -846,8 +846,8 @@ test("DIA persists layout dropdown options and display layout in localStorage ac
 });
 
 function loadDiaWithDecoders() {
-    const lzmaScript = html.match(/<script id="lzmaDecoderScript">([\s\S]*?)<\/script>/)[1];
-    const xzScript = html.match(/<script id="xzDecoderScript">([\s\S]*?)<\/script>/)[1];
+    const lzmaScript = html.match(/<script id="lzmaDecoderScript">([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
+    const xzScript = html.match(/<script id="xzDecoderScript">([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
     const extra = {
         WebAssembly, Response: globalThis.Response, Request: globalThis.Request, URL: globalThis.URL, atob,
         ReadableStream: globalThis.ReadableStream, TransformStream: globalThis.TransformStream,
@@ -1354,7 +1354,7 @@ test("DIA readVialDefinition fetches paged LZMA bytes, decompresses, and checks 
 });
 
 {
-    const socdDemo = JSON.parse(html.match(/id="hhkbDemoDefinition">([^<]+)<\/script>/)[1]);
+    const socdDemo = JSON.parse(html.match(/id="hhkbDemoDefinition">([^<]+)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1]);
     const socdCases = [
         ...["hhkb_pro", "le_capybara"].map((board) => [
             board, JSON.parse(readFileSync(path.join(root, "keyboards", board, "via.json"), "utf8")),

@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const flasher = fs.readFileSync(path.join(__dirname,
   "../../keyboards/hhkb_studio/tools/hhkb_studio_flasher.html"), "utf8");
-const script = flasher.match(/<script>([\s\S]*?)<\/script>/)[1];
+const script = flasher.match(/<script>([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/i)[1];
 
 test("a WebHID transfer completes beyond the first reply deadline", async () => {
   const image = new Uint8Array(92000);
