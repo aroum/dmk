@@ -1,0 +1,39 @@
+name: Build DMK Firmware (GCK_Keyboard)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Firmware for gck_keyboard (rp2040)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Toolchain and Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build Firmware
+        run: |
+          chmod +x build_all.sh
+          ./build_all.sh -b gck_keyboard --mcu rp2040 -c --uf2
+
+      - name: Upload Firmware Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-gck_keyboard-rp2040
+          path: |
+            build/dmk_*
+          if-no-files-found: error
