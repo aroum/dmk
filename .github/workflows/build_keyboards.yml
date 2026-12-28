@@ -31,6 +31,9 @@ on:
       - '.github/workflows/build_keyboards.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-keyboards:
     name: Build ${{ matrix.keyboard }} (${{ matrix.mcu }})
