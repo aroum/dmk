@@ -146,6 +146,10 @@ peripheral_includes=(-I "${SCRIPT_DIR}/tests/split_mocks" -I "${SCRIPT_DIR}/test
 clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
     "${SCRIPT_DIR}/tests/test_output_reports.c" "${SCRIPT_DIR}/dmk_core/features/gamepad.c" \
     "${SCRIPT_DIR}/dmk_core/features/midi.c" -o "$peripheral_tests/output_reports"
+clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE -DDMK_MIDI_MATRIX_NOTE_HOLDS \
+    "${SCRIPT_DIR}/tests/test_output_reports.c" "${SCRIPT_DIR}/dmk_core/features/gamepad.c" \
+    "${SCRIPT_DIR}/dmk_core/features/midi.c" -o "$peripheral_tests/output_reports_matrix_midi"
+"$peripheral_tests/output_reports_matrix_midi"
 "$peripheral_tests/output_reports"
 clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
     -I "${SCRIPT_DIR}/modules/analog/analog_midi" "${SCRIPT_DIR}/tests/test_analog_midi_runtime.c" \

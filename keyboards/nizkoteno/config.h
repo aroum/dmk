@@ -44,7 +44,19 @@
 }
 // clang-format on
 
-#if defined(NIZKOTENO_T8)
+#ifdef PIEZO
+#ifndef RGB_MAP
+#define RGB_MAP {9, 8, 7, 6, 0, 1, 2, 3, 4, 5}
+#endif
+#ifndef PIEZO_PIN
+#define PIEZO_PIN GPIO29
+#endif
+#ifndef PIEZO_OCTAVE_SHIFT
+// Raise the acoustic pitch toward the PKM11-4A0's 4 kHz resonance.
+#define PIEZO_OCTAVE_SHIFT 3
+#endif
+#include "modules/piezo/keymap.h"
+#elif defined(NIZKOTENO_T8)
 #include "modules/t8/keymap.h"
 #elif defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_PNCATEHO)
 #include "modules/language_model/pncateho.h"

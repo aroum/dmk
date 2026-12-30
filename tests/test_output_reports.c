@@ -66,4 +66,16 @@ int main(void) {
     assert(midi_message[0] == 0x82 && midi_message[1] == 36 && midi_message[2] == 0);
     assert(dmk_midi_process_keycode(MIDI_NOTE_C_0, true));
     assert(midi_message[0] == 0x93 && midi_message[1] == 37 && midi_message[2] == 127);
+
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+    // Two physical keys can resolve to the same C when switching octave layers.
+    sent = midi_count;
+    assert(dmk_midi_process_matrix_keycode(MIDI_NOTE_C_3, true));
+    assert(midi_count == sent + 1 && midi_message[0] == 0x93 && midi_message[1] == 73);
+    assert(dmk_midi_process_matrix_keycode(MIDI_NOTE_C_3, true));
+    assert(dmk_midi_process_matrix_keycode(MIDI_NOTE_C_3, false));
+    assert(midi_count == sent + 1);
+    assert(dmk_midi_process_matrix_keycode(MIDI_NOTE_C_3, false));
+    assert(midi_count == sent + 2 && midi_message[0] == 0x83 && midi_message[1] == 73);
+#endif
 }

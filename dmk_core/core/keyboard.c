@@ -218,7 +218,7 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
         return;
 #endif
     // 1. Process MIDI keycodes (notes, CC, pitch bend, octave changes)
-    if (dmk_midi_process_keycode(key, pressed)) {
+    if (dmk_midi_process_matrix_keycode(key, pressed)) {
         return;
     }
 

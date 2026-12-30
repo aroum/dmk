@@ -18,6 +18,10 @@ typedef struct {
 
 static dmk_midi_config_t midi_config = {.octave = 2, .transpose = 0, .velocity = 127, .channel = 0};
 
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+static uint16_t matrix_tone_holds[72];
+#endif
+
 // Tracks active notes sent per tone position (0xFF = inactive)
 static uint8_t tone_status[72];
 static uint8_t tone_channel[72];
@@ -82,6 +86,9 @@ static void send_midi_pitchbend(uint8_t chan, int16_t val) {
 void dmk_midi_init(void) {
     for (int i = 0; i < 72; i++) {
         tone_status[i] = 0xFF;
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+        matrix_tone_holds[i] = 0;
+#endif
     }
     for (unsigned i = 0; i < sizeof(midi_cc_values); i++) {
         midi_cc_values[i] = 64;
@@ -266,6 +273,23 @@ bool dmk_midi_process_keycode(uint32_t key, bool pressed) {
 
     return false;
 }
+
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+bool dmk_midi_process_matrix_keycode(uint32_t key, bool pressed) {
+    if (key >= MIDI_NOTE_C_0 && key <= MIDI_NOTE_B_5) {
+        if (!midi_initialized)
+            dmk_midi_init();
+        uint16_t *holds = &matrix_tone_holds[key - MIDI_NOTE_C_0];
+        if (pressed) {
+            if ((*holds)++ != 0)
+                return true;
+        } else if (*holds && --(*holds) != 0) {
+            return true;
+        }
+    }
+    return dmk_midi_process_keycode(key, pressed);
+}
+#endif
 
 uint8_t dmk_midi_channel(void) { return midi_config.channel; }
 void dmk_midi_analog_cc(uint8_t channel, uint8_t cc, uint8_t value) { send_midi_cc(channel, cc, value); }
