@@ -52,8 +52,8 @@
 #define PIEZO_PIN GPIO29
 #endif
 #ifndef PIEZO_OCTAVE_SHIFT
-// Raise the acoustic pitch toward the PKM11-4A0's 4 kHz resonance.
-#define PIEZO_OCTAVE_SHIFT 3
+// Match the acoustic pitch to the MIDI note by default.
+#define PIEZO_OCTAVE_SHIFT 0
 #endif
 #include "modules/piezo/keymap.h"
 #elif defined(NIZKOTENO_T8)

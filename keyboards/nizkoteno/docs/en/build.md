@@ -41,8 +41,8 @@ The T8 and language-model modules select their own VIA/Vial journal banks throug
 
 Build the piezo profile with `./build_all.sh -b nizkoteno -d PIEZO`. Connect a passive piezo between J2 pin 2 (GPIO29) and J2 pin 10 (GND), with a series resistor on GPIO29. [Murata direct-drive guidance](https://www.murata.com/support/faqs/sound/sounder/char/sch0001) Override `PIEZO_PIN` in the build definitions to use a different PWM-capable pin. The default maximum PWM duty is 50%, configurable with `PIEZO_DUTY_PERCENT`.
 
-Keys 1–8 play C4, D4, E4, F4, G4, A4, B4, and C5. Hold key 9 for one octave down or key 10 for one octave up. If both are held, the upper layer takes precedence. USB MIDI sends Note On and Note Off for key presses and releases. Incoming USB MIDI notes also play on the piezo. The piezo plays one note at a time and returns to the most recently held note on release. RGB shows the sounding note when it matches a key on the current layer and indicates the active octave shift.
+Keys 1–8 send C3, D3, E3, F3, G3, A3, B3, and C4 over MIDI. Hold key 9 for one octave down or key 10 for one octave up. If both are held, the upper layer takes precedence. USB MIDI sends Note On and Note Off for key presses and releases. Incoming USB MIDI notes also play on the piezo. The piezo plays one note at a time and returns to the most recently held note on release. RGB shows the sounding note when it matches a key on the current layer and indicates the active octave shift.
 
-The PKM11-4A0 is rated near 4 kHz. The default `PIEZO_OCTAVE_SHIFT=3` raises the PWM pitch toward resonance and leaves USB MIDI note numbers unchanged. RGB uses the measured strip order in `RGB_MAP`.
+The PKM11-4A0 is rated near 4 kHz. The default `PIEZO_OCTAVE_SHIFT=0` gives the piezo the same pitch as the MIDI note. A higher shift raises the piezo pitch while preserving USB MIDI note numbers. RGB uses the measured strip order in `RGB_MAP`.
 
 The piezo profile uses its own VIA/Vial journal at sector offsets 16 and 18.

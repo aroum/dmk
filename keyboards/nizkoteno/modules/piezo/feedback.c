@@ -6,7 +6,7 @@
 
 void dmk_piezo_note_feedback(uint8_t note, uint8_t velocity) {
     unsigned layer = layers_get_active();
-    unsigned root = layer == PIEZO_LOWER ? 48 : layer == PIEZO_UPPER ? 72 : 60;
+    unsigned root = layer == PIEZO_LOWER ? 36 : layer == PIEZO_UPPER ? 60 : 48;
     static const uint8_t offsets[] = {0, 2, 4, 5, 7, 9, 11, 12};
 
     for (unsigned i = 0; i < sizeof(offsets); ++i)

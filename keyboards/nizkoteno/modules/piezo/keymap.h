@@ -9,9 +9,9 @@ enum { PIEZO_BASE, PIEZO_LOWER, PIEZO_UPPER };
     MIDI_NOTE_G_##N, MIDI_NOTE_A_##N, MIDI_NOTE_B_##N, MIDI_NOTE_C_##U
 
 const uint32_t keymap[][NUM_KEYS] = {
-    [PIEZO_BASE] = {PIEZO_SCALE(3, 4), MO(PIEZO_LOWER), MO(PIEZO_UPPER)},
-    [PIEZO_LOWER] = {PIEZO_SCALE(2, 3), K_TRNS, K_TRNS},
-    [PIEZO_UPPER] = {PIEZO_SCALE(4, 5), K_TRNS, K_TRNS},
+    [PIEZO_BASE] = {PIEZO_SCALE(2, 3), MO(PIEZO_LOWER), MO(PIEZO_UPPER)},
+    [PIEZO_LOWER] = {PIEZO_SCALE(1, 2), K_TRNS, K_TRNS},
+    [PIEZO_UPPER] = {PIEZO_SCALE(3, 4), K_TRNS, K_TRNS},
 };
 
 const size_t keymap_layers = sizeof(keymap) / sizeof(keymap[0]);
