@@ -2,7 +2,11 @@
 #include "piezo_pwm.h"
 #include <assert.h>
 
+#ifdef __APPLE__
+extern const dmk_hook_subscriber_t __start_dmk_hooks[] __asm("section$start$__DATA$dmk_hooks");
+#else
 extern const dmk_hook_subscriber_t __start_dmk_hooks[];
+#endif
 
 static uint64_t frequency;
 static uint8_t velocity;
