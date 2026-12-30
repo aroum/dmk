@@ -72,7 +72,7 @@ See the [HHKB Classic USB MIDI guide](midi.md) for build commands, layout diagra
 
 ## Key overrides
 
-Add `HHKB_KEY_OVERRIDES` to the model flags to enable Key Overrides. Load the generated `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. For example, for Hybrid ANSI:
+Add `HHKB_KEY_OVERRIDES` to the model flags to enable Key Overrides. Load the generated `build/hhkb-pro-script/via-overrides.json` in VIA or DIA. The standard firmware packages include this definition as `hhkb-pro-via.json`. For example, for Hybrid ANSI:
 
 ```bash
 ./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c

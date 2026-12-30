@@ -18,6 +18,8 @@ Hybrid and Hybrid Type-S have two constraints.
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
 ```
 
+Prebuilt firmware for Classic ANSI, Classic Type-S ANSI, and Classic Type-S JIS ends in `-MIDI.hfb`. For VIA or DIA, use `hhkb-pro-via-MIDI.json` from the same archive.
+
 ## Layout and controls
 
 Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. A saved typing layout on layers 2 and 3 falls back to the factory MIDI bindings while MIDI mode is active. VIA settings stay saved. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DLE project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.

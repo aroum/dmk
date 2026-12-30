@@ -18,6 +18,8 @@
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
 ```
 
+Готовые прошивки для Classic ANSI, Classic Type-S ANSI и Classic Type-S JIS имеют суффикс `-MIDI.hfb`. Для VIA или DIA используйте `hhkb-pro-via-MIDI.json` из того же архива.
+
 ## Раскладка и управление
 
 **Fn + пробел** переключает обычный и MIDI-режим. MIDI использует третий и четвёртый слои заводской раскладки. Если в VIA на слоях 2 и 3 сохранена обычная раскладка, в MIDI-режиме действуют заводские MIDI-назначения. Настройки VIA при этом остаются в памяти. Для MIDI-прошивки подходит [обычный VIA JSON](../../via.json). В [проекте DLE](../../hhkb_professional_classic_midi.dmk.json) показаны MIDI-назначения ANSI и JIS.
