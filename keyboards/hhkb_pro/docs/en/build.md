@@ -77,7 +77,22 @@ Enable USB MIDI with `HHKB_MIDI` on Classic and Classic Type-S. Add `HHKB_JIS` f
 
 Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. A saved typing layout on layers 2 and 3 falls back to the factory MIDI bindings while MIDI mode is active. VIA settings stay saved. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DLE project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
 
-The MIDI build also drives a passive piezo on STM32 `PB4` using hardware PWM. If the empty Bluetooth footprint is wired on your Classic, verify continuity from pad 26 to PB4 before soldering. Connect the piezo to PB4 through a series resistor and connect its other lead to GND. The piezo plays local and incoming USB MIDI notes. Pitch Bend shifts the sounding note by up to two semitones in either direction. The piezo tracks one bend channel per source and keeps the local and USB values independent.
+### Installing a piezo sounder
+
+Almost any passive piezo sounder that fits inside the case will work with the MIDI build. Unplug USB before soldering.
+
+- Connect the **red lead** to STM32 `PB4` (`TIM3_CH1`, the PWM output). The photo shows the solder point to the left of the empty `MD1` Bluetooth footprint. Before soldering, check continuity to `MD1` pad 26 and `PB4`.
+- Connect the **black lead** to ground (`GND`). The photo shows the center pad of `MD1`. Check continuity to board ground before soldering.
+
+A **0.5–1.2 kΩ** resistor in series with the red lead is recommended. A passive piezo usually works without it.
+
+![PB4 red lead and GND black lead solder points on the Classic board](../images/classic-piezo-wiring.jpg)
+
+Place the sounder in the open recess beside the board edge, as shown. Route the wires along the edge so the case does not pinch them. After testing the sound, secure the wires near the solder joints with hot glue.
+
+![Piezo sounder in the Classic case recess with wires routed along the board](../images/classic-piezo-placement.jpg)
+
+The piezo plays local and incoming USB MIDI notes. Pitch Bend shifts the sounding note by up to two semitones in either direction. The piezo tracks one bend channel per source and keeps the local and USB values independent.
 
 ## Key overrides
 
