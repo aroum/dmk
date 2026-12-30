@@ -171,12 +171,14 @@ test("DIA writes and reloads the HHKB override controls", async () => {
         validateDefinition(definition, false);
         const page = definition.menus[0].content.at(-1);
         state.def = {menus: [{label: "HHKB Settings", content: [page]}]};
+        state.values.set("id_firmware_version", 6);
         const fields = controls();
         const visible = () => page.content.filter(isControlVisible).map(c => c.content[2]);
         const disabled = visible();
         const data = new Uint8Array(144);
         connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
             const reply = packet.slice();
+            if (packet[0] === 2 && packet[1] === 4) reply[5] = 6;
             if (packet[0] === 7) data[packet[2]] = packet[3];
             if (packet[0] === 8) reply[3] = data[packet[2]];
             return reply;
@@ -214,6 +216,7 @@ test("DIA edits HHKB overrides in rows and saves a new rule only when complete",
         const observed = [];
         connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
             const reply = packet.slice();
+            if (packet[0] === 2 && packet[1] === 4) reply[5] = 6;
             if (packet[0] === 7) {
                 writes.push([packet[2], packet[3]]);
                 data[packet[2]] = packet[3];
@@ -273,6 +276,32 @@ test("DIA edits HHKB overrides in rows and saves a new rule only when complete",
     });
     assert.equal(alerts.length, 1);
     assert.match(alerts[0], /Full: not saved/);
+});
+
+test("DIA skips Key Overrides on HHKB firmware without support", async () => {
+    const run = loadDia({definition: hhkbOverrideDefinition()});
+    const result = await run(`(async () => {
+        const page = definition.menus[0].content.at(-1);
+        state.def = {menus: [{label: "HHKB Settings", content: [page]}]};
+        let version = 6;
+        let reads = 0;
+        connectMockKeyboard({input: 1, output: 1}, (_, packet) => {
+            const reply = packet.slice();
+            if (packet[0] === 2 && packet[1] === 4) reply[5] = version;
+            if (packet[0] === 8) {
+                reads++;
+                if (version === 2) throw Error("Unsupported override read");
+            }
+            return reply;
+        });
+        await refreshAllControls(true);
+        const before = [reads, controlPages().settings.length];
+        version = 2;
+        await refreshAllControls(true);
+        return JSON.stringify([before, [reads, controlPages().settings.length, controls().length,
+            state.values.has("id_hhkb_override_80")]]);
+    })()`);
+    assert.deepEqual(JSON.parse(result), [[64, 1], [64, 0, 0, false]]);
 });
 
 test("DIA never confirms an unfinished or unreadable HHKB save", async () => {

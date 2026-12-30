@@ -18,7 +18,7 @@
 ./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
 ```
 
-Готовые прошивки для Classic ANSI, Classic Type-S ANSI и Classic Type-S JIS имеют суффикс `-MIDI.hfb`. Для VIA или DIA используйте `hhkb-pro-via-MIDI.json` из того же архива.
+Готовые прошивки для Classic ANSI, Classic Type-S ANSI и Classic Type-S JIS имеют суффикс `-MIDI.hfb`. Для VIA или DIA используйте `hhkb-pro-via.json` из того же архива.
 
 ## Раскладка и управление
 

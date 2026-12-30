@@ -54,7 +54,10 @@ def add_key_overrides(via, first_address=80, keyboard="hhkb_pro"):
             if index:
                 control["showIf"] = f"{{id_hhkb_override_{first_id}}} > 0"
             controls.append(control)
-    via["menus"][0]["content"].append({"label": "Key Overrides", "content": controls})
+    menu = {"label": "Key Overrides", "content": controls}
+    if keyboard == "hhkb_pro":
+        menu["showIf"] = "{id_firmware_version} == 6 || {id_firmware_version} == 8"
+    via["menus"][0]["content"].append(menu)
 
 
 def main():

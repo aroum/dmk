@@ -48,6 +48,7 @@ class HhkbGenerateVialTest(unittest.TestCase):
         menu = via["menus"][0]["content"].pop()
         self.assertEqual(via, json.loads(VIA.read_bytes()))
         self.assertEqual(menu["label"], "Key Overrides")
+        self.assertEqual(menu["showIf"], "{id_firmware_version} == 6 || {id_firmware_version} == 8")
         controls = menu["content"]
         self.assertEqual([c["content"][1:] for c in controls], [[0, i] for i in range(80, 144)])
         for rule in range(16):

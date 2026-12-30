@@ -12,7 +12,7 @@ Vial uses `vial.json` and supports live keymap editing. Custom controls are not 
 
 ### Loading `via.json`
 
-For official builds, import the release’s `via.json` to access **HHKB Settings → Key Overrides**. For local builds with `HHKB_KEY_OVERRIDES`, import the generated `via-overrides.json`. Local builds without the flag use the base definition linked below. [Build instructions](build.md#key-overrides)
+Import `hhkb-pro-via.json` from the firmware package or the local build directory. VIA and DIA use the same file for standard and MIDI builds and check the connected firmware before offering Key Overrides. [Build instructions](build.md#key-overrides)
 
 #### DIA
 

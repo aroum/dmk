@@ -124,13 +124,11 @@ jobs:
           retention-days: 3
 
       - name: Package HFB and VIA layout
-        env:
-          HHKB_VIA_LAYOUT: ${{ matrix.midi && 'keyboards/hhkb_pro/via.json' || 'build/hhkb-pro-script/via-overrides.json' }}
         run: |
-          python3 -m json.tool "$HHKB_VIA_LAYOUT" > /dev/null
+          python3 -m json.tool build/hhkb-pro-script/hhkb-pro-via.json > /dev/null
           mkdir -p build/hhkb-release
           cp build/hhkb-pro-script/*.hfb build/hhkb-release/dmk-hhkb-classic-${{ matrix.variant }}-via${{ matrix.midi && '-MIDI' || '' }}.hfb
-          cp "$HHKB_VIA_LAYOUT" build/hhkb-release/hhkb-pro-via${{ matrix.midi && '-MIDI' || '' }}.json
+          cp build/hhkb-pro-script/hhkb-pro-via.json build/hhkb-release/
 
       - name: Upload HFB
         uses: actions/upload-artifact@v7
@@ -174,7 +172,7 @@ jobs:
           # python3 keyboards/hhkb_pro/tools/patch_hybrid_hfb.py --stm32-only --layout "$HHKB_LAYOUT" ...
           cp build/hhkb-pro-script/dmk_hhkb_pro_stm32l072.bin "build/hhkb-hybrid-release/dmk-hhkb-hybrid-${HHKB_LAYOUT}.bin"
           cp keyboards/hhkb_pro/tools/hhkb_pro-flasher-patcher.html build/hhkb-hybrid-release/
-          cp build/hhkb-pro-script/via-overrides.json build/hhkb-hybrid-release/hhkb-pro-via.json
+          cp build/hhkb-pro-script/hhkb-pro-via.json build/hhkb-hybrid-release/
 
       - name: Upload Hybrid STM32 binary
         uses: actions/upload-artifact@v7

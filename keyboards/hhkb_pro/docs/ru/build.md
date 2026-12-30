@@ -78,7 +78,7 @@ STM32L072 выбирается через `DEFAULT_MCU` в конфигурац�
 ./build_all.sh -b hhkb_pro -d HHKB_HYBRID,HHKB_KEY_OVERRIDES -c
 ```
 
-Импортируйте созданный `build/hhkb-pro-script/via-overrides.json` в VIA или DIA. В официальных сборках флаг уже включён, а расширенное определение поставляется под именем `hhkb-pro-via.json`. Для сборок без флага используйте [базовый via.json](../../via.json).
+Импортируйте созданный `build/hhkb-pro-script/hhkb-pro-via.json` в VIA или DIA. В архивах прошивок используется тот же файл. Пункт Key Overrides отображается, когда подключённая прошивка сообщает о поддержке этой функции.
 
 ## Генерация раскладок VIA/DIA и Vial
 
