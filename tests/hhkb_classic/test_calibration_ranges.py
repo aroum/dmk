@@ -76,5 +76,5 @@ int main(void){
             for rows in (4,5):
                 out=Path(tmp)/f'ranges-{rows}'
                 subprocess.run(['clang','-std=c11','-Wall','-Wextra','-Werror',f'-DROWS={rows}',
-                    '-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),str(c),'-o',str(out)],check=True)
+                    '-I',str(ROOT/'modules/analog/rapid_trigger'),'-I',str(ROOT/'keyboards/hhkb_pro/modules/ec'),str(c),'-o',str(out)],check=True)
                 subprocess.run([str(out)],check=True)

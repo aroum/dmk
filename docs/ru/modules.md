@@ -66,6 +66,12 @@ cmake -B build -DKEYBOARD=magneteno -DDMK_MODULES="tests/modules/hall_calibratio
 
 Поддерживаются как относительные пути (от корня репозитория DMK), так и абсолютные пути на диске (например, `/home/user/my_modules/display_driver`).
 
+### Общие модули (`modules/`)
+
+Переиспользуемые функции находятся в `modules/common/`, аналоговые — в `modules/analog/`. Общий модуль подключается через `DMK_MODULES` или через `include()` его `module.cmake` в адаптере клавиатуры. Например, `-DDMK_MODULES="modules/common/socd;modules/common/grave_escape"` подключает обе функции.
+
+GPIO, полярность индикации, режим питания, аналоговое сканирование и сохранение настроек задаются адаптером клавиатуры.
+
 ### Модули внутри папки клавиатуры (`keyboards/<клавиатура>/modules/`)
 
 Если модуль относится к конкретной клавиатуре (например, `keyboards/omsk/modules/midi_jack` или кастомная матрица `keyboards/magneteno/modules/matrix_magneteno`):

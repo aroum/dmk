@@ -6,6 +6,8 @@
 
 ## Установка зависимостей
 
+Флаг `HHKB_MIDI` включает USB MIDI на Classic и Classic Type-S. В стандартной сборке Hybrid не хватает флеш-памяти. См. [команды сборки HHKB](../../keyboards/hhkb_pro/docs/ru/midi.md) и [схемы MIDI-слоёв](../../keyboards/hhkb_pro/docs/ru/midi.md#раскладка-и-управление).
+
 Для сборки прошивки понадобятся компилятор `ARM GCC` и инструмент `uv`.
 
 ### Linux (Ubuntu/Debian)

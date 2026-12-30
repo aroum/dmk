@@ -8,7 +8,7 @@ Custom HHKB Classic & Hybrid Firmware — Stock Controller, No Hardware Mods.
 
 Alternative firmware for HHKB Professional Classic and Hybrid keyboards. It runs natively on the stock STM32L072: no controller swap, soldering, or disassembly required. You can return to stock firmware in a couple of clicks.
 
-**Documentation:** [Install](docs/en/install.md) • [Models](docs/en/models.md) • [Hardware](docs/en/hw.md) • [Build](docs/en/build.md) • [Config](docs/en/config.md) • [VIA/DIA](docs/en/via.md) • [Debug](docs/en/debug.md) • [Backup & restore](docs/en/backup-restore.md)
+**Documentation:** [Install](docs/en/install.md) • [Models](docs/en/models.md) • [Hardware](docs/en/hw.md) • [Build](docs/en/build.md) • [MIDI](docs/en/midi.md) • [Config](docs/en/config.md) • [VIA/DIA](docs/en/via.md) • [Debug](docs/en/debug.md) • [Backup & restore](docs/en/backup-restore.md)
 
 > [!TIP]
 > The documentation is very comprehensive — it is strongly recommended to read it in full before getting started.

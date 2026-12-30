@@ -1,6 +1,6 @@
 **Language:** [English](build.md) | [Русский](../ru/build.md)
 
-**Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
+**Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [MIDI](midi.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
 
 # Build
 
@@ -65,6 +65,10 @@ Alternatively, [GitHub Actions](#github-actions-and-releases) publishes `dmk-hhk
 Download the matching official PFU update yourself and create the `.hfb` via [HTML patching and browser install](#hybrid-local-patching). Local packaging is required even for CI binaries. Neither building nor patching writes to the keyboard.
 
 Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS also enables `HHKB_SCAN_ROW_ORDER` and `HHKB_SCAN_USB_FAST`. See [Scan Timing and Diagnostics](config.md#scan-timing-and-diagnostics) for overrides and measurements.
+
+## Classic USB MIDI
+
+See the [HHKB Classic USB MIDI guide](midi.md) for build commands, layout diagrams, and piezo installation.
 
 ## Key overrides
 

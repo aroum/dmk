@@ -1,5 +1,8 @@
 #include "classic_matrix.h"
 #include "analog_snapshot.h"
+#ifdef DMK_ANALOG_MIDI
+#include "analog_midi_runtime.h"
+#endif
 #include "ec_curve.h"
 #include "deep_repeat.h"
 #include "ec_settings.h"
@@ -293,6 +296,24 @@ __attribute__((noinline)) static void scan_adc_idle(void) {
 #endif
 }
 
+#ifdef DMK_ANALOG_MIDI
+// Process depth after acquisition, with interrupts enabled.
+static void publish_midi_depth(const rt_scan_cfg_t *scan) {
+    uint32_t tick = xTaskGetTickCount();
+    for (uint8_t col = 0; col < MATRIX_COLS; ++col) {
+        for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+            int16_t index = keyboard_get_flat_key_index(row, col);
+            uint16_t raw = s_cal_samples[col][row];
+            if (index < 0 || raw == UINT16_MAX)
+                continue;
+            uint16_t depth = rt_scan_normalize(&s_rt_keys[col][row], raw, scan);
+            analog_midi_sample((uint8_t)index, depth, tick);
+        }
+    }
+    analog_midi_end_scan();
+}
+#endif
+
 // Only a requested diagnostic snapshot uses this Flash-resident conversion pass.
 __attribute__((noinline)) static void publish_scan_snapshot(const rt_scan_cfg_t *prepared) {
     for (uint8_t col = 0; col < MATRIX_COLS; ++col) {
@@ -522,7 +543,11 @@ hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
     bool capture_failed = false;
     bool is_calibrating = hhkb_is_calibrating();
     bool snapshot = analog_snapshot_begin();
+#ifdef DMK_ANALOG_MIDI
+    bool buffer_samples = true;
+#else
     bool buffer_samples = is_calibrating || snapshot;
+#endif
     rt_cfg_t scan_cfg = hhkb_get_scan_cfg();
     const uint16_t *curve = ec_curve_lut;
     static uint32_t curve_revision;
@@ -596,6 +621,9 @@ hhkb_matrix_scan_raw(matrix_row_t current_matrix[], bool adc_autoff) {
     scan_adc_idle();
     if (snapshot)
         publish_scan_snapshot(&prepared);
+#ifdef DMK_ANALOG_MIDI
+    publish_midi_depth(&prepared);
+#endif
     // Calibration bookkeeping must not change the interval between key samples.
     if (is_calibrating) {
         for (uint8_t col = 0; col < MATRIX_COLS; ++col) {

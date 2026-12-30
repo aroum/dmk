@@ -186,7 +186,14 @@ int16_t keyboard_get_flat_key_index(uint8_t row, uint8_t col) {
  */
 static uint32_t lookup_index(uint8_t layer_idx, unsigned ki) {
 #ifdef VIAL
-    return layer_idx < DYNAMIC_KEYMAP_MAX_LAYERS ? dynamic_keymap[layer_idx][ki] : 0;
+    if (layer_idx >= DYNAMIC_KEYMAP_MAX_LAYERS)
+        return 0;
+#ifdef DMK_KEYMAP_LOOKUP_OVERRIDE
+    extern uint32_t keyboard_keymap_lookup(uint8_t layer, unsigned index);
+    return keyboard_keymap_lookup(layer_idx, ki);
+#else
+    return dynamic_keymap[layer_idx][ki];
+#endif
 #else
     return layer_idx < keymap_layers ? keymap[layer_idx][ki] : 0;
 #endif

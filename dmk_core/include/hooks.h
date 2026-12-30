@@ -129,6 +129,11 @@ typedef struct {
                            uint32_t *buttons);
     void (*midi_send)(const uint8_t *msg, uint8_t len);
     void (*midi_receive)(const uint8_t *packet);
+    // TinyUSB keyboard report tracking. A nonzero token claims a report.
+    uint32_t (*usb_keyboard_track)(void);
+    void (*usb_keyboard_done)(uint32_t token, bool sent);
+    void (*usb_keyboard_reset)(void);
+    void (*usb_console_poll)(void);
 } dmk_hook_subscriber_t;
 #ifdef __APPLE__
 #define DMK_HOOKS_SECTION "__DATA,dmk_hooks"
@@ -152,6 +157,15 @@ bool hooks_dispatch_gamepad_report(int8_t *x, int8_t *y, int8_t *z, int8_t *rz, 
                                    uint32_t *buttons);
 void hooks_dispatch_midi_send(const uint8_t *msg, uint8_t len);
 void hooks_dispatch_midi_receive(const uint8_t *packet);
+
+typedef struct {
+    uint32_t token;
+    void (*done)(uint32_t token, bool sent);
+} dmk_usb_report_tracking_t;
+
+dmk_usb_report_tracking_t hooks_dispatch_usb_keyboard_track(void);
+void hooks_dispatch_usb_keyboard_reset(void);
+void hooks_dispatch_usb_console_poll(void);
 
 #ifdef __cplusplus
 }

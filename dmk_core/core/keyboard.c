@@ -30,6 +30,10 @@
 #include "task_internal.h"
 #include "usb.h"
 
+#ifdef DMK_ANALOG_MIDI
+#include "analog_midi_runtime.h"
+#endif
+
 #ifdef HHKB_DEEP_REPEAT
 #include "deep_repeat.h"
 #endif
@@ -208,8 +212,13 @@ static void process_matrix_action(uint8_t row, uint8_t col, uint32_t key, bool p
     if (key < 0xC0 || (key >= 0xE0 && key <= 0xE7))
         goto send_hid;
 
+#ifdef DMK_ANALOG_MIDI
+    int16_t analog_index = keyboard_get_flat_key_index(row, col);
+    if (analog_index >= 0 && analog_index < NUM_KEYS && analog_midi_process_key((uint8_t)analog_index, key, pressed))
+        return;
+#endif
     // 1. Process MIDI keycodes (notes, CC, pitch bend, octave changes)
-    if (dmk_midi_process_keycode(key, pressed)) {
+    if (dmk_midi_process_matrix_keycode(key, pressed)) {
         return;
     }
 
@@ -370,6 +379,15 @@ void keyboard_check(void) {
 #ifdef DMK_SOCD
     next_deadline = socd_check_timeouts(now);
 #endif
+#ifdef DMK_ANALOG_MIDI
+    if (analog_midi_poll()) {
+        TickType_t interval = pdMS_TO_TICKS(4);
+        if (!interval)
+            interval = 1;
+        if (interval < next_deadline)
+            next_deadline = interval;
+    }
+#endif
 #ifdef HHKB_DEEP_REPEAT
     if ((r = hhkb_repeat_tick(now)) < next_deadline)
         next_deadline = r;
@@ -434,6 +452,10 @@ void keyboard_check(void) {
             now = xTaskGetTickCount();
 
             if (pressed) {
+#ifdef NIZKOTENO_LANGUAGE_MODEL
+                // Resolve an already buffered layer/mod tap before looking up the next chord.
+                hold_tap_permissive_resolve(row, col);
+#endif
                 // Check combos / chords
                 if (combos_process_event(row, col, true, now)) {
                     continue;

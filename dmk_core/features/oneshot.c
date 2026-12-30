@@ -1,3 +1,7 @@
+#ifdef DMK_GRAVE_ESCAPE
+#include "grave_escape.h"
+#endif
+
 #include "oneshot.h"
 #include "config.h"
 #include "keys.h"
@@ -27,9 +31,9 @@ void oneshot_init(void) {
 }
 
 bool oneshot_should_consume(uint32_t key) {
-#ifdef HHKB_GRAVE_ESCAPE
+#ifdef DMK_GRAVE_ESCAPE
     // The HHKB module sends lazy mods and consumes them after releasing output.
-    if (key == 0x7c16u)
+    if (key == DMK_GESC)
         return false;
 #endif
     if (key == 0 || (key >= L_0 && key <= L_15) || (key >= 0xE0 && key <= 0xE7))

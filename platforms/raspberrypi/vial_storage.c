@@ -52,7 +52,7 @@ static dmk_journal_t vial_journal(void) {
 bool vial_platform_storage_load(void) {
     dmk_journal_t journal = vial_journal();
     dmk_journal_record_t record = dmk_journal_latest(&journal, sizeof(vial_storage_data_t));
-#ifdef DMK_VIAL_SETTINGS
+#if defined(DMK_VIAL_SETTINGS) && !defined(DMK_VIAL_SKIP_LEGACY_STORAGE)
     if (!record.data) {
         const size_t legacy_size = offsetof(vial_storage_data_t, settings_magic);
         record = dmk_journal_latest(&journal, legacy_size);
@@ -62,6 +62,12 @@ bool vial_platform_storage_load(void) {
             rgb_set_config(vial_storage.data.rgb_cfg);
             return true;
         }
+    }
+#endif
+#ifdef DMK_VIAL_SKIP_LEGACY_STORAGE
+    if (!record.data) {
+        vial_storage_init_default();
+        return true;
     }
 #endif
     const vial_storage_data_t *stored =

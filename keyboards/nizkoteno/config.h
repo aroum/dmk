@@ -44,7 +44,23 @@
 }
 // clang-format on
 
-#ifdef DEFINE_KEYMAP
+#ifdef PIEZO
+#ifndef RGB_MAP
+#define RGB_MAP {9, 8, 7, 6, 0, 1, 2, 3, 4, 5}
+#endif
+#ifndef PIEZO_PIN
+#define PIEZO_PIN GPIO29
+#endif
+#ifndef PIEZO_OCTAVE_SHIFT
+// Match the acoustic pitch to the MIDI note by default.
+#define PIEZO_OCTAVE_SHIFT 0
+#endif
+#include "modules/piezo/keymap.h"
+#elif defined(NIZKOTENO_T8)
+#include "modules/t8/keymap.h"
+#elif defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_PNCATEHO)
+#include "modules/language_model/pncateho.h"
+#elif defined(DEFINE_KEYMAP)
 #define DEF 0
 #define FN1 1
 

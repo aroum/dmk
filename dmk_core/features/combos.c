@@ -27,6 +27,9 @@ typedef struct {
 
 static combo_key_t s_keys[MAX_BUFFERED_KEYS];
 static uint8_t s_keys_count = 0;
+#if defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_T8)
+static uint16_t s_static_chord_held;
+#endif
 static TickType_t s_last_press_time = 0;
 
 #ifdef VIAL
@@ -63,6 +66,9 @@ extern void oneshot_on_key_press(uint32_t key);
 
 void combos_init(void) {
     s_keys_count = 0;
+#if defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_T8)
+    s_static_chord_held = 0;
+#endif
     s_last_press_time = 0;
 #ifdef VIAL
     s_active_count = 0;
@@ -220,6 +226,13 @@ static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint16_t *via_kc) {
 
 bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now) {
     if (!pressed) {
+#if defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_T8)
+        uint16_t bit = 1u << col;
+        if (s_static_chord_held & bit) {
+            s_static_chord_held &= (uint16_t)~bit;
+            return true;
+        }
+#endif
 #ifdef VIAL
         // 1. Process active combo releases first
         if (process_vial_release(row, col)) {
@@ -292,6 +305,10 @@ bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now
                             match = false;
                     }
                     if (match) {
+#if defined(NIZKOTENO_LANGUAGE_MODEL) || defined(NIZKOTENO_T8)
+                        for (uint8_t i = 0; i < s_keys_count; ++i)
+                            s_static_chord_held |= 1u << s_keys[i].col;
+#endif
                         if (chord->action)
                             chord->action();
                         s_keys_count = 0;

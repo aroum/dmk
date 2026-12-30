@@ -1,9 +1,5 @@
-target_sources(${TARGET_NAME} PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}/layer_leds.c"
-)
-target_include_directories(${TARGET_NAME} PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}"
-)
+include("${DMK_ROOT}/modules/common/layer_leds/module.cmake")
+target_sources(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/layer_leds.c")
 
 if(MCU STREQUAL "nrf52840")
     # D10 and D16 are the NFC pins on nRF52840.

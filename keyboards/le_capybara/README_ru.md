@@ -100,7 +100,7 @@ cmake --build build/le_capybara --target flash
 - `modules/ec/` — сканирование аналогового мультиплексора (`capybara_matrix.c`), калибровка и хранение настроек во Flash (`ec_settings.c`).
 - `modules/via_settings/` — обработка интерактивных команд и меню VIA (`hhkb_via_controls.c`).
 - `modules/indicators/` — режимы фронтальных индикаторов (`indicators.c`).
-- `modules/socd/` — обработка WASD SOCD (`socd.c`).
+- `modules/socd/` — подключение [общего модуля WASD SOCD](../../modules/common/socd).
 - `modules/stm32/` — интеграция платформы STM32F072, пины и линкер-скрипты.
 - `via.json` — определение клавиатуры и меню настроек для VIA v3.
 - `vial.json` — определение клавиатуры для Vial.

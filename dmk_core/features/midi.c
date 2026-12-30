@@ -18,9 +18,14 @@ typedef struct {
 
 static dmk_midi_config_t midi_config = {.octave = 2, .transpose = 0, .velocity = 127, .channel = 0};
 
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+static uint16_t matrix_tone_holds[72];
+#endif
+
 // Tracks active notes sent per tone position (0xFF = inactive)
 static uint8_t tone_status[72];
-static uint8_t midi_cc_values[128];
+static uint8_t tone_channel[72];
+static uint8_t midi_cc_values[16];
 static bool midi_initialized = false;
 
 #ifdef MIDI_USB
@@ -81,8 +86,11 @@ static void send_midi_pitchbend(uint8_t chan, int16_t val) {
 void dmk_midi_init(void) {
     for (int i = 0; i < 72; i++) {
         tone_status[i] = 0xFF;
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+        matrix_tone_holds[i] = 0;
+#endif
     }
-    for (int i = 0; i < 128; i++) {
+    for (unsigned i = 0; i < sizeof(midi_cc_values); i++) {
         midi_cc_values[i] = 64;
     }
     midi_initialized = true;
@@ -159,12 +167,13 @@ bool dmk_midi_process_keycode(uint32_t key, bool pressed) {
                     if (note_val > 127)
                         note_val = 127;
                     tone_status[tone] = (uint8_t)note_val;
+                    tone_channel[tone] = midi_config.channel;
                     send_midi_noteon(midi_config.channel, (uint8_t)note_val, midi_config.velocity);
                 }
             } else {
                 uint8_t note_val = tone_status[tone];
                 if (note_val != 0xFF) {
-                    send_midi_noteoff(midi_config.channel, note_val, 0);
+                    send_midi_noteoff(tone_channel[tone], note_val, 0);
                     tone_status[tone] = 0xFF;
                 }
             }
@@ -263,6 +272,34 @@ bool dmk_midi_process_keycode(uint32_t key, bool pressed) {
     }
 
     return false;
+}
+
+#ifdef DMK_MIDI_MATRIX_NOTE_HOLDS
+bool dmk_midi_process_matrix_keycode(uint32_t key, bool pressed) {
+    if (key >= MIDI_NOTE_C_0 && key <= MIDI_NOTE_B_5) {
+        if (!midi_initialized)
+            dmk_midi_init();
+        uint16_t *holds = &matrix_tone_holds[key - MIDI_NOTE_C_0];
+        if (pressed) {
+            if ((*holds)++ != 0)
+                return true;
+        } else if (*holds && --(*holds) != 0) {
+            return true;
+        }
+    }
+    return dmk_midi_process_keycode(key, pressed);
+}
+#endif
+
+uint8_t dmk_midi_channel(void) { return midi_config.channel; }
+void dmk_midi_analog_cc(uint8_t channel, uint8_t cc, uint8_t value) { send_midi_cc(channel, cc, value); }
+void dmk_midi_analog_pitchbend(uint8_t channel, int16_t value) { send_midi_pitchbend(channel, value); }
+bool dmk_midi_process_keycode_velocity(uint32_t key, bool pressed, uint8_t velocity) {
+    uint8_t saved = midi_config.velocity;
+    midi_config.velocity = velocity ? velocity : 1;
+    bool handled = dmk_midi_process_keycode(key, pressed);
+    midi_config.velocity = saved;
+    return handled;
 }
 
 #endif // defined(MIDI_USB) || defined(MIDI_JACK)

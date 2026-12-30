@@ -6,6 +6,8 @@
 
 ## Prerequisites
 
+Use `HHKB_MIDI` for USB MIDI on Classic and Classic Type-S. The default Hybrid firmware has insufficient free flash. See the [HHKB build commands](../../keyboards/hhkb_pro/docs/en/midi.md) and [MIDI layer diagrams](../../keyboards/hhkb_pro/docs/en/midi.md#layout-and-controls).
+
 Building the firmware requires the `ARM GCC` toolchain and `uv`.
 
 ### Linux (Ubuntu/Debian)

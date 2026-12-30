@@ -100,7 +100,7 @@ For detailed installation instructions, see [Install Guide](docs/en/install.md).
 - `modules/ec/` — Analog multiplexer scanning (`capybara_matrix.c`), calibration, and Flash EEPROM settings (`ec_settings.c`).
 - `modules/via_settings/` — VIA custom UI controls handler (`hhkb_via_controls.c`).
 - `modules/indicators/` — Front status LED modes (`indicators.c`).
-- `modules/socd/` — WASD SOCD resolution module (`socd.c`).
+- `modules/socd/` — board manifest for the [shared WASD SOCD module](../../modules/common/socd).
 - `modules/stm32/` — STM32F072 platform integration, pin definitions, and linker scripts.
 - `via.json` — VIA v3 definition with layout choices and custom menus.
 - `vial.json` — Vial GUI definition.

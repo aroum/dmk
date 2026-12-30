@@ -33,6 +33,10 @@ Example build command for `omsk` (MIDI Jack module is auto-discovered):
 
 If neither `MIDI_USB` nor a MIDI module is enabled, all MIDI features and descriptors are omitted, keeping the core binary size as small as possible.
 
+### HHKB Professional Classic MIDI Layout
+
+See [USB MIDI for HHKB Professional Classic](../../keyboards/hhkb_pro/docs/en/midi.md) for build commands, ANSI and JIS layout diagrams, and optional piezo sound.
+
 ### Mapping Fixed MIDI CC Values to Keys
 
 In your static keymap in `config.h`, you can map a key to send a specific MIDI CC value on press and `0` on release using the `MIDI_CC(cc, value)` macro:

@@ -1,3 +1,7 @@
+#ifdef DMK_GRAVE_ESCAPE
+#include "grave_escape.h"
+#endif
+
 #include "vial.h"
 #ifdef DMK_VIAL_SETTINGS
 #include "hold_tap.h"
@@ -183,6 +187,10 @@ uint16_t to_via_keycode(uint32_t dmk_key) {
     uint16_t kb_via = 0;
     if (via_to_keycode_kb(dmk_key, &kb_via))
         return kb_via;
+#ifdef DMK_GRAVE_ESCAPE
+    if (dmk_key == DMK_GESC)
+        return DMK_GESC;
+#endif
     if ((dmk_key & 0xFF000000u) == DMK_OS || (dmk_key & 0xFF000000u) == DMK_MK) {
         if (to_via_mod_mask((dmk_key >> 8) & 255) == 0xff)
             return 0;
@@ -266,6 +274,10 @@ uint32_t from_via_keycode(uint16_t via_key) {
     uint32_t kb_dmk = K_NULL;
     if (via_from_keycode_kb(via_key, &kb_dmk))
         return kb_dmk;
+#ifdef DMK_GRAVE_ESCAPE
+    if (via_key == DMK_GESC)
+        return DMK_GESC;
+#endif
     if (via_key == 0x0000)
         return K_NULL;
     if (via_key == 0x0001)
