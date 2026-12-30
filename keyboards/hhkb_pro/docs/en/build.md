@@ -1,6 +1,6 @@
 **Language:** [English](build.md) | [Русский](../ru/build.md)
 
-**Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
+**Documentation:** [Install](install.md) • [Models](models.md) • [Hardware](hw.md) • [Build](build.md) • [MIDI](midi.md) • [Config](config.md) • [VIA/DIA](via.md) • [Debug](debug.md) • [Backup & restore](backup-restore.md)
 
 # Build
 
@@ -68,31 +68,7 @@ Classic JIS and Hybrid JIS enable `HHKB_SCAN_JIS_PACKED` by default. Hybrid JIS 
 
 ## Classic USB MIDI
 
-Enable USB MIDI with `HHKB_MIDI` on Classic and Classic Type-S. Add `HHKB_JIS` for JIS. The default Hybrid firmware has insufficient free flash in its 64 KiB Bank 2, so `HHKB_MIDI` is enabled only for Classic models.
-
-```sh
-./build_all.sh -b hhkb_pro -d HHKB_CLASSIC,HHKB_MIDI -c
-./build_all.sh -b hhkb_pro -d HHKB_CLASSIC_TYPE_S,HHKB_JIS,HHKB_MIDI -c
-```
-
-Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. A saved typing layout on layers 2 and 3 falls back to the factory MIDI bindings while MIDI mode is active. VIA settings stay saved. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DLE project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
-
-### Installing a piezo sounder
-
-Almost any passive piezo sounder that fits inside the case will work with the MIDI build. Unplug USB before soldering.
-
-- Connect the **red lead** to STM32 `PB4` (`TIM3_CH1`, the PWM output). The photo shows the solder point to the left of the empty `MD1` Bluetooth footprint. Before soldering, check continuity to `MD1` pad 26 and `PB4`.
-- Connect the **black lead** to ground (`GND`). The photo shows the center pad of `MD1`. Check continuity to board ground before soldering.
-
-A **0.5–1.2 kΩ** resistor in series with the red lead is recommended. A passive piezo usually works without it.
-
-![PB4 red lead and GND black lead solder points on the Classic board](../images/classic-piezo-wiring.jpg)
-
-Place the sounder in the open recess beside the board edge, as shown. Route the wires along the edge so the case does not pinch them. After testing the sound, secure the wires near the solder joints with hot glue.
-
-![Piezo sounder in the Classic case recess with wires routed along the board](../images/classic-piezo-placement.jpg)
-
-The piezo plays local and incoming USB MIDI notes. Pitch Bend shifts the sounding note by up to two semitones in either direction. The piezo tracks one bend channel per source and keeps the local and USB values independent.
+See the [HHKB Classic USB MIDI guide](midi.md) for build commands, layout diagrams, and piezo installation.
 
 ## Key overrides
 

@@ -8,7 +8,7 @@
 
 Альтернативная прошивка для клавиатур HHKB Professional Classic и Hybrid. Она работает на штатном STM32L072: не нужны замена контроллера, пайка или разборка клавиатуры. Можно вернуть к стоковой прошивке за пару кликов.
 
-**Документация:** [Установка](docs/ru/install.md) • [Модели](docs/ru/models.md) • [Железо](docs/ru/hw.md) • [Сборка](docs/ru/build.md) • [Конфигурация](docs/ru/config.md) • [VIA/DIA](docs/ru/via.md) • [Отладка](docs/ru/debug.md) • [Бэкап и восстановление](docs/ru/backup-restore.md)
+**Документация:** [Установка](docs/ru/install.md) • [Модели](docs/ru/models.md) • [Железо](docs/ru/hw.md) • [Сборка](docs/ru/build.md) • [MIDI](docs/ru/midi.md) • [Конфигурация](docs/ru/config.md) • [VIA/DIA](docs/ru/via.md) • [Отладка](docs/ru/debug.md) • [Бэкап и восстановление](docs/ru/backup-restore.md)
 
 > [!TIP]
 > Документация очень комплексная — перед началом работы крайне рекомендуется прочитать её целиком.

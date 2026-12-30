@@ -1,6 +1,6 @@
 **Язык:** [English](../en/via.md) | [Русский](via.md)
 
-**Документация:** [Установка](install.md) • [Модели](models.md) • [Железо](hw.md) • [Сборка](build.md) • [Конфигурация](config.md) • [VIA/DIA](via.md) • [Отладка](debug.md) • [Бэкап и восстановление](backup-restore.md)
+**Документация:** [Установка](install.md) • [Модели](models.md) • [Железо](hw.md) • [Сборка](build.md) • [MIDI](midi.md) • [Конфигурация](config.md) • [VIA/DIA](via.md) • [Отладка](debug.md) • [Бэкап и восстановление](backup-restore.md)
 
 # Настройка в VIA/DIA и Vial
 
