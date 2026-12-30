@@ -157,6 +157,10 @@ for velocity_flag in "" -DANALOG_MIDI_FULL_VELOCITY_PM_PER_MS=100u; do
         "${SCRIPT_DIR}/modules/analog/analog_midi/analog_midi_runtime.c" -o "$peripheral_tests/analog_midi"
     "$peripheral_tests/analog_midi"
 done
+clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DconfigUSE_MUTEXES=1 -DPIEZO_PITCH_BEND \
+    -I "${SCRIPT_DIR}/modules/common/piezo" "${SCRIPT_DIR}/tests/test_piezo_pitch_bend.c" \
+    "${SCRIPT_DIR}/modules/common/piezo/piezo.c" -o "$peripheral_tests/piezo_pitch_bend"
+"$peripheral_tests/piezo_pitch_bend"
 clang -Wall -Wextra -Werror "${peripheral_includes[@]}" \
     -I "${SCRIPT_DIR}/modules/common/layer_leds" "${SCRIPT_DIR}/tests/test_layer_leds.c" \
     -o "$peripheral_tests/layer_leds"

@@ -22,8 +22,8 @@ void piezo_pwm_init(void) {
 }
 
 void piezo_pwm_set(uint64_t frequency_microhz, uint8_t velocity) {
-    TIM3->CR1 &= ~TIM_CR1_CEN;
     if (!frequency_microhz) {
+        TIM3->CR1 &= ~TIM_CR1_CEN;
         TIM3->CCR1 = 0;
         TIM3->EGR = TIM_EGR_UG;
         return;
@@ -33,9 +33,15 @@ void piezo_pwm_set(uint64_t frequency_microhz, uint8_t velocity) {
     uint32_t cycles = (SystemCoreClock * UINT64_C(1000000) + frequency_microhz / 2) / frequency_microhz;
     uint32_t divider = (cycles + 65535u) / 65536u;
     uint32_t period = (cycles + divider / 2) / divider;
+    // Latch all three parameters at the next period boundary when bending a held note.
+    uint32_t control = TIM3->CR1;
+    TIM3->CR1 = control | TIM_CR1_UDIS;
     TIM3->PSC = divider - 1;
     TIM3->ARR = period - 1;
     TIM3->CCR1 = piezo_pwm_level(period, velocity);
-    TIM3->EGR = TIM_EGR_UG;
-    TIM3->CR1 |= TIM_CR1_CEN;
+    TIM3->CR1 = control;
+    if (!(control & TIM_CR1_CEN)) {
+        TIM3->EGR = TIM_EGR_UG;
+        TIM3->CR1 = control | TIM_CR1_CEN;
+    }
 }

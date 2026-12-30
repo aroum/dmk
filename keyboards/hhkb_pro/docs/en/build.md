@@ -77,7 +77,7 @@ Enable USB MIDI with `HHKB_MIDI` on Classic and Classic Type-S. Add `HHKB_JIS` f
 
 Press **Fn + Space** to switch between the normal and MIDI base layers. MIDI replaces the third and fourth factory layers. A saved typing layout on layers 2 and 3 falls back to the factory MIDI bindings while MIDI mode is active. VIA settings stay saved. Use the [standard VIA definition](../../via.json) with the MIDI firmware. The [DLE project](../../hhkb_professional_classic_midi.dmk.json) shows the ANSI and JIS MIDI bindings.
 
-The MIDI build also drives a passive piezo on STM32 `PB4` using hardware PWM. If the empty Bluetooth footprint is wired on your Classic, verify continuity from pad 26 to PB4 before soldering. Connect the piezo to PB4 through a series resistor and connect its other lead to GND. The piezo plays local and incoming USB MIDI notes.
+The MIDI build also drives a passive piezo on STM32 `PB4` using hardware PWM. If the empty Bluetooth footprint is wired on your Classic, verify continuity from pad 26 to PB4 before soldering. Connect the piezo to PB4 through a series resistor and connect its other lead to GND. The piezo plays local and incoming USB MIDI notes. Pitch Bend shifts the sounding note by up to two semitones in either direction. The piezo tracks one bend channel per source and keeps the local and USB values independent.
 
 ## Key overrides
 
