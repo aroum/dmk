@@ -131,4 +131,23 @@ int main(void) {
     assert(!analog_midi_process_key(0, MIDI_CC_TOGGLE(1), true));
     assert(!analog_midi_process_key(0, MIDI_OCTAVE_UP, true));
     assert(!analog_midi_process_key(0, MIDI_TRANSPOSE_UP, true));
+
+#if defined(ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS) && ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS == 100u
+    // At the HHKB scale, presses that previously clipped at 127 stay distinct.
+    analog_midi_sample(0, 0, 100);
+    analog_midi_end_scan();
+    analog_midi_sample(0, 100, 104);
+    analog_midi_end_scan();
+    assert(analog_midi_process_key(0, MIDI_NOTE_C_0, true) && velocity == 31);
+
+    analog_midi_sample(0, 0, 110);
+    analog_midi_end_scan();
+    analog_midi_sample(0, 300, 114);
+    analog_midi_end_scan();
+    assert(analog_midi_process_key(0, MIDI_NOTE_C_0, true) && velocity == 95);
+
+    analog_midi_sample(0, 800, 118);
+    analog_midi_end_scan();
+    assert(analog_midi_process_key(0, MIDI_NOTE_C_0, true) && velocity == 127);
+#endif
 }

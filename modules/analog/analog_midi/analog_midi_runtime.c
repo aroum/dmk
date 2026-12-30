@@ -6,6 +6,11 @@
 #include "task.h"
 #include <string.h>
 
+#ifndef ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS
+#define ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS 20u
+#endif
+_Static_assert(ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS > 0, "MIDI velocity scale must be positive");
+
 _Static_assert(NUM_KEYS <= UINT8_MAX, "Analog MIDI uses 8-bit physical key indices");
 
 static uint16_t scan_depth[NUM_KEYS], published_depth[NUM_KEYS];
@@ -29,7 +34,8 @@ void analog_midi_sample(uint8_t index, uint16_t depth, uint32_t now) {
     if (!depth || depth + VELOCITY_RELEASE_MARGIN < previous) {
         scan_velocity[index] = 0;
     } else if (depth > previous && elapsed && elapsed <= 1000) {
-        uint32_t speed = ((uint32_t)(depth - previous) * 127u) / (elapsed * 20u);
+        uint32_t speed = ((uint32_t)(depth - previous) * 127u) /
+                         (elapsed * ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS);
         if (speed > 127) speed = 127;
         if (speed > scan_velocity[index]) scan_velocity[index] = (uint8_t)speed;
     }

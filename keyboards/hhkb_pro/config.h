@@ -44,6 +44,10 @@
 
 #include "pin_defs.h"
 
+#if defined(HHKB_MIDI) && HHKB_MIDI && !defined(ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS)
+#define ANALOG_MIDI_FULL_VELOCITY_PM_PER_MS 100u
+#endif
+
 #define DEFAULT_MCU stm32l072
 #define DMK_PLATFORM_DIR "modules/stm32"
 #define TAPPING_TERM_DEFAULT 220
@@ -180,11 +184,16 @@
 #define LED_PINS {A8, A9}
 // HHKB module owns both LED outputs.
 
-#ifdef DEFINE_KEYMAP
-#include "keys.h"
-
 // Layer identifiers
 enum layers { BASE = 0, HHKB = 1, BASE_2 = 2, HHKB_2 = 3 };
+#ifdef HHKB_JIS
+#define HHKB_SPACE_INDEX 61
+#else
+#define HHKB_SPACE_INDEX 57
+#endif
+
+#ifdef DEFINE_KEYMAP
+#include "keys.h"
 
 #define ___ K_TRNS
 
@@ -208,7 +217,7 @@ enum layers { BASE = 0, HHKB = 1, BASE_2 = 2, HHKB_2 = 3 };
 const uint32_t keymap[][NUM_KEYS] = {
     [BASE] = HHKB_JIS_BASE(HHKB),
 #ifdef MIDI_USB
-    [HHKB] = {[0 ... 14] = K_TRNS, [15] = K_CAPS, [16 ... 60] = K_TRNS, [61] = DF(BASE_2), [62 ... NUM_KEYS - 1] = K_TRNS},
+    [HHKB] = {[0 ... 14] = K_TRNS, [15] = K_CAPS, [16 ... HHKB_SPACE_INDEX - 1] = K_TRNS, [HHKB_SPACE_INDEX] = DF(BASE_2), [HHKB_SPACE_INDEX + 1 ... NUM_KEYS - 1] = K_TRNS},
 #else
     [HHKB] = {[0 ... NUM_KEYS - 1] = K_TRNS, [15] = K_CAPS},
 #endif

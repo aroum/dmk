@@ -151,10 +151,12 @@ clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE -DDMK_MIDI
     "${SCRIPT_DIR}/dmk_core/features/midi.c" -o "$peripheral_tests/output_reports_matrix_midi"
 "$peripheral_tests/output_reports_matrix_midi"
 "$peripheral_tests/output_reports"
-clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE \
-    -I "${SCRIPT_DIR}/modules/analog/analog_midi" "${SCRIPT_DIR}/tests/test_analog_midi_runtime.c" \
-    "${SCRIPT_DIR}/modules/analog/analog_midi/analog_midi_runtime.c" -o "$peripheral_tests/analog_midi"
-"$peripheral_tests/analog_midi"
+for velocity_flag in "" -DANALOG_MIDI_FULL_VELOCITY_PM_PER_MS=100u; do
+    clang -Wall -Wextra -Werror "${peripheral_includes[@]}" -DMIDI_ENABLE ${velocity_flag:+"$velocity_flag"} \
+        -I "${SCRIPT_DIR}/modules/analog/analog_midi" "${SCRIPT_DIR}/tests/test_analog_midi_runtime.c" \
+        "${SCRIPT_DIR}/modules/analog/analog_midi/analog_midi_runtime.c" -o "$peripheral_tests/analog_midi"
+    "$peripheral_tests/analog_midi"
+done
 clang -Wall -Wextra -Werror "${peripheral_includes[@]}" \
     -I "${SCRIPT_DIR}/modules/common/layer_leds" "${SCRIPT_DIR}/tests/test_layer_leds.c" \
     -o "$peripheral_tests/layer_leds"

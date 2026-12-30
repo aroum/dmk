@@ -1,25 +1,22 @@
 #include "config.h"
 #include "hooks.h"
 #include "piezo.h"
+#include "piezo_pwm.h"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
 
-#include "hardware/clocks.h"
-#include "hardware/gpio.h"
-#include "hardware/pwm.h"
 #include <string.h>
-
-#ifndef PIEZO_DUTY_PERCENT
-#define PIEZO_DUTY_PERCENT 50
-#endif
 
 #ifndef PIEZO_OCTAVE_SHIFT
 #define PIEZO_OCTAVE_SHIFT 0
 #endif
 
+#ifndef PIEZO_VOICE_CAPACITY
+#define PIEZO_VOICE_CAPACITY 32
+#endif
+
 _Static_assert(PIEZO_OCTAVE_SHIFT >= 0 && PIEZO_OCTAVE_SHIFT <= 5, "Piezo octave shift must be 0–5");
-_Static_assert(PIEZO_DUTY_PERCENT > 0 && PIEZO_DUTY_PERCENT <= 50, "Piezo duty must be 1–50 percent");
 
 typedef struct {
     uint8_t source_channel;
@@ -29,11 +26,9 @@ typedef struct {
 
 static StaticSemaphore_t lock_storage;
 static SemaphoreHandle_t lock;
-// shortcut: retain the 32 most recent held notes, increase capacity if larger MIDI chords need fallback.
-static Voice voices[32];
+// shortcut: retain the most recent held notes, increase capacity if larger MIDI chords need fallback.
+static Voice voices[PIEZO_VOICE_CAPACITY];
 static unsigned voice_count;
-static unsigned slice;
-static unsigned channel;
 
 __attribute__((weak)) void dmk_piezo_note_feedback(uint8_t note, uint8_t velocity) {
     (void)note;
@@ -45,10 +40,8 @@ static Voice current_voice(void) {
 }
 
 static void play(Voice voice) {
-    pwm_config config = pwm_get_default_config();
-    if (!voice.velocity) {
-        pwm_init(slice, &config, false);
-    } else {
+    uint64_t frequency = 0;
+    if (voice.velocity) {
         // Octave -1 base frequencies in microhertz, with A4 = 440 Hz.
         static const uint32_t base[] = {
             8175799, 8661957, 9177024, 9722718, 10301072, 10913382,
@@ -59,23 +52,9 @@ static void play(Voice voice) {
         // Keep high incoming pitches in the MIDI range without changing their pitch class.
         while (12 * octave + semitone > 127)
             --octave;
-        uint64_t frequency = (uint64_t)base[semitone] << octave;
-        uint32_t cycles = (clock_get_hz(clk_sys) * UINT64_C(1000000) + frequency / 2) / frequency;
-        // Up/down counting doubles the available period for low notes at higher clock speeds.
-        bool phase_correct = cycles > 255u * 65535u;
-        if (phase_correct)
-            cycles = (cycles + 1) / 2;
-        uint32_t divider = (cycles + 65534) / 65535;
-        uint32_t period = (cycles + divider / 2) / divider;
-        uint32_t level = (period * PIEZO_DUTY_PERCENT * voice.velocity + 6350) / 12700;
-
-        pwm_config_set_clkdiv_int(&config, divider);
-        pwm_config_set_phase_correct(&config, phase_correct);
-        pwm_config_set_wrap(&config, period - !phase_correct);
-        pwm_init(slice, &config, false);
-        pwm_set_chan_level(slice, channel, level ? level : 1);
-        pwm_set_enabled(slice, true);
+        frequency = (uint64_t)base[semitone] << octave;
     }
+    piezo_pwm_set(frequency, voice.velocity);
     dmk_piezo_note_feedback(voice.note, voice.velocity);
 }
 
@@ -122,12 +101,13 @@ static void midi_receive(const uint8_t *packet) {
 }
 
 static void init(void) {
+#if configUSE_MUTEXES
     lock = xSemaphoreCreateMutexStatic(&lock_storage);
-    slice = pwm_gpio_to_slice_num(PIEZO_PIN);
-    channel = pwm_gpio_to_channel(PIEZO_PIN);
-    pwm_config config = pwm_get_default_config();
-    pwm_init(slice, &config, false);
-    gpio_set_function(PIEZO_PIN, GPIO_FUNC_PWM);
+#else
+    lock = xSemaphoreCreateBinaryStatic(&lock_storage);
+    xSemaphoreGive(lock);
+#endif
+    piezo_pwm_init();
 }
 
 void dmk_piezo_refresh_feedback(void) {
