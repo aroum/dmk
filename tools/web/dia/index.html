@@ -555,6 +555,10 @@
   #tab-keymap > .via-bottom { block-size: 375px; grid-template-rows: minmax(0, 1fr); }
   #tab-keymap .via-cats, #tab-keymap .via-keys-pane { overflow-y: auto; min-height: 0; }
   #macroEditor, #comboEditor { margin-top: 12px; }
+  #comboFields .combo-trigger:not(:nth-child(4)) { border-bottom: 0; }
+  #comboFields .combo-actions { display: flex; gap: 8px; }
+  #kbdKeymap .combo-trigger-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #comboPickTriggers[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
   #keycodeSearch {
     width: min(245px, 100%); background: var(--panel-2); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font: inherit;
@@ -813,7 +817,10 @@
     <div class="card" id="comboEditor" hidden>
       <div class="toolbar">
         <label>Combo <select id="comboSlot" disabled></select></label>
+        <label id="comboLayerField" hidden><span>Layer scope</span> <select id="comboLayer"></select></label>
         <button id="comboRead">Read from keyboard</button>
+        <button type="button" id="comboUseMatrix" hidden>Use matrix positions</button>
+        <button type="button" id="comboPickTriggers" aria-pressed="false" disabled>Pick triggers</button>
         <button id="comboSave" class="primary" disabled>Save combo</button>
         <button id="comboClear" disabled>Clear combo</button>
       </div>
@@ -1248,6 +1255,10 @@ const VIA_CMD = {
 const VIAL_CMD = {PREFIX: 0xFE, VERSION: 0x00, DEFINITION_SIZE: 0x01,
   DEFINITION_PAGE: 0x02, GET_ENCODER: 0x03, SET_ENCODER: 0x04, DYNAMIC_ENTRY: 0x0D};
 const COMBO = {prefix: VIAL_CMD.PREFIX, command: VIAL_CMD.DYNAMIC_ENTRY, count: 0, read: 3, write: 4};
+const comboScopeTag = [0x44, 0x4D, 0x4B, 0x43];
+const comboMatrixFlag = 0x80;
+const comboLayerMask = 0x7F;
+const comboScopeSupported = (reply) => comboScopeTag.every((byte, index) => reply[12 + index] === byte);
 let vialDecoderPromise = null;
 
 const BUILTIN_MENUS = {
@@ -1400,6 +1411,8 @@ const diaRu = {
   "Disable Analog Stream": "Выключить поток аналоговых данных",
   "Travel curve": "Кривая хода",
   "Read from Keyboard": "Считать с клавиатуры",
+  "Chord {0} → {1}": "Аккорд {0} → {1}",
+  "Choose an output for this chord.": "Укажите действие аккорда.",
   "Tap Dance {0}: the action depends on how you press the key.": "Tap Dance {0}: действие зависит от способа нажатия.",
   "The keyboard does not provide the individual actions.": "Клавиатура не передаёт список действий.",
   "Macro {0}": "Макрос {0}",
@@ -1413,6 +1426,19 @@ const diaRu = {
   "Toggle layer {0} on or off.": "Включить или выключить слой {0}.",
   "Activate layer {0} for the next keypress.": "Активировать слой {0} для следующего нажатия.",
   "Transparent: use the assignment from the layer below.": "Прозрачная клавиша: используется назначение с нижнего слоя.",
+  "Layer scope": "Область действия",
+  "All layers": "Все слои",
+  "Layer {0}": "Слой {0}",
+  "Switch to layer {0} to pick trigger keys.": "Перейдите на слой {0}, чтобы выбрать клавиши.",
+  "The keyboard did not confirm the combo layer.": "Клавиатура не подтвердила слой комбо.",
+  "Use matrix positions": "Привязать к позициям матрицы",
+  "Choose a physical key on the keyboard above.": "Выберите физическую клавишу на схеме сверху.",
+  "Pick triggers": "Выбрать триггеры",
+  "Done picking triggers": "Завершить выбор",
+  "Click keys on the keyboard above. Click again to remove a trigger.": "Нажимайте клавиши на схеме сверху. Повторное нажатие удаляет триггер.",
+  "Choose a key with an assigned keycode.": "Выберите клавишу с назначенным кейкодом.",
+  "A combo can have up to four triggers.": "У комбо может быть до четырёх триггеров.",
+  "Choose at least two distinct triggers and an output.": "Выберите как минимум два разных триггера и действие.",
   "Read from keyboard": "Считать с клавиатуры",
   "Save Macros": "Сохранить макросы",
   "Macro #": "Макрос №",
@@ -1650,7 +1676,8 @@ class KeyboardSession {
     return actual;
   }
   async combo(operation, args = [], timeout) {
-    const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [operation, ...args], timeout);
+    const readProbe = operation === COMBO.read ? [...Array(10).fill(0), ...comboScopeTag, 0, comboMatrixFlag] : [];
+    const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [operation, ...args, ...readProbe], timeout);
     return checkedReply(reply, 0, operation === COMBO.read ? 11 : operation === COMBO.count ? 2 : 1,
       "This firmware does not support the requested combo operation.");
   }
@@ -1659,7 +1686,7 @@ class KeyboardSession {
       const reply = await this.vial(VIAL_CMD.DYNAMIC_ENTRY, [COMBO.count], 450);
       this.capabilities.combos = reply[0] === 0 && reply.length >= 2 ? reply[1] : 0;
     }
-    catch (_) { this.capabilities.combos = null; }
+    catch (_) { this.capabilities.combos = 0; }
     return this.capabilities.combos;
   }
   async readMatrix({rows, cols}, active) {
@@ -1802,6 +1829,16 @@ async function syncDeviceState({ includeLayerCount = false, includeCombos = true
     const count = await keyboard.probeCombos();
     assertCurrentKeyboard(keyboard);
     state.comboCount = count;
+    keycapCombos.clear();
+    comboLayerScopes.clear();
+    for (let slot = 0; slot < count; slot++) {
+      try {
+        const reply = await keyboard.combo(COMBO.read, [slot]);
+        assertCurrentKeyboard(keyboard);
+        rememberKeycapCombo(slot, reply);
+      } catch { break; }
+    }
+    assertCurrentKeyboard(keyboard);
   }
   renderAll();
 }
@@ -2818,7 +2855,7 @@ function keycapIndication(code, legend, secondary) {
     shifted: pair && !modifiers.length ? pair[1] : ""};
 }
 
-function decorateKeycap(cap, indication, held) {
+function decorateKeycap(cap, indication, held, chords) {
   cap.classList.add("keycap-visual");
   if (held || indication.role) cap.dataset.role = held ? "layer" : indication.role;
   if (held) cap.dataset.held = "";
@@ -2829,7 +2866,7 @@ function decorateKeycap(cap, indication, held) {
     cap.children[1].classList.add("key-legend-with-hold");
     cap.children[1].append(hold);
   }
-  const badges = [held ? "↓" : indication.badge].filter(Boolean);
+  const badges = [held ? "↓" : indication.badge, ...chords].filter(Boolean);
   if (!indication.modifiers?.length && !badges.length) return;
   const top = document.createElement("span");
   top.className = "keycap-top";
@@ -2847,6 +2884,10 @@ function decorateKeycap(cap, indication, held) {
   cap.append(top);
 }
 
+const keycapCombos = new Map();
+const comboLayerScopes = new Map();
+const demoComboSlots = 8;
+
 function renderKeyboard(containerId, definition = state.def) {
   if (containerId === "kbdKeymap" || containerId === "kbdTravel") hideKeyTooltip();
   if (containerId === "kbdTravel") {
@@ -2858,6 +2899,21 @@ function renderKeyboard(containerId, definition = state.def) {
   const semantic = containerId === "kbdKeymap" || (containerId === "kbdTravel" && !$("testerMatrix").checked);
   if (semantic) DmkKeycaps.applyView(el);
   const rows = definition?.layouts?.keymap || [];
+  const comboPreview = containerId === "kbdKeymap" && state.activeCat === "COMBOS" && comboSlotLoaded >= 0;
+  const draftScope = comboPreview ? Number($("comboLayer").value) || 0 : 0;
+  const showDraft = comboPreview && (!draftScope || draftScope === state.activeLayer + 1);
+  const comboDraftKeys = showDraft ? comboTriggerButtons().map((button) => Number(button.dataset.comboKeycode)) : [];
+  const output = comboPreview ? Number($("comboFields").querySelectorAll("[data-combo-keycode]")[4]?.dataset.comboKeycode) : 0;
+  const markerCombos = new Map([...keycapCombos].filter(([slot]) => {
+    const scope = (comboLayerScopes.get(slot) || 0) & comboLayerMask;
+    return !scope || scope === state.activeLayer + 1;
+  }));
+  const markerScopes = new Map(comboLayerScopes);
+  if (comboPreview) {
+    markerScopes.set(comboSlotLoaded, comboSlotMatrix ? comboMatrixFlag | draftScope : draftScope);
+    markerCombos.delete(comboSlotLoaded);
+    if (showDraft) markerCombos.set(comboSlotLoaded, [...comboDraftKeys, output]);
+  }
   const U = 50, G = 4;
   let y = 0, rotation = 0, resetX = 0, resetY = 0;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -2932,6 +2988,7 @@ function renderKeyboard(containerId, definition = state.def) {
         cap.style.transform = `rotate(${rotation}deg)`;
         cap.style.transformOrigin = "center";
       }
+      const position = encoder ? 0 : comboMatrixCode(r, c);
       let legend = lines[1] || rc, secondary = "", legendCode;
       const group = modifierKeyLegend(lines[1] || "");
       const modifierIndex = modifierCounts.get(group) || 0;
@@ -2965,7 +3022,13 @@ function renderKeyboard(containerId, definition = state.def) {
         } else if (!encoder && state.selectedKey && state.selectedKey.r === r && state.selectedKey.c === c) {
           cap.classList.add("selected");
         }
+        const trigger = comboSlotMatrix ? position : legendCode;
+        if (trigger && comboDraftKeys.includes(trigger)) cap.classList.add("combo-trigger-selected");
         cap.onclick = () => {
+          if (comboPickingTriggers) {
+            toggleComboTrigger(comboSlotMatrix ? position : code);
+            return;
+          }
           if (encoder) {
             state.selectedKey = null;
             state.selectedEncoder = encoder;
@@ -2992,7 +3055,10 @@ function renderKeyboard(containerId, definition = state.def) {
       const indication = semantic ? keycapIndication(legendCode, legend, secondary) : null;
       if (indication) ({legend, secondary} = indication);
       cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
-      if (legendCode != null) cap.dataset.keyTooltip = describeKeycode(legendCode);
+      if (semantic) {
+        const tooltip = keycapTooltip(legendCode, markerCombos, position, markerScopes);
+        if (tooltip) cap.dataset.keyTooltip = tooltip;
+      }
       renderKeyLabel(cap.children[1].children[0], legend, indication?.code ?? legendCode);
       if (indication) {
         if (indication.shifted) DmkKeycaps.applyShiftedLegend(cap.children[1].children[0], indication.shifted);
@@ -3004,8 +3070,10 @@ function renderKeyboard(containerId, definition = state.def) {
             (demo && !encoder && layer === 0 && lines[1]?.trim().toUpperCase() === "FN" ? LAYER_CODES.MO + 1 : null);
           return DmkKeycaps.layerTarget(source) === state.activeLayer;
         });
+        const chords = comboMembership(legendCode, markerCombos, position, markerScopes)
+          .map(([slot]) => `C${slot + 1}`);
         if (held && !indication.hold) indication.hold = `L${state.activeLayer}`;
-        decorateKeycap(cap, indication, held);
+        decorateKeycap(cap, indication, held, chords);
       }
       const secondaryLabel = cap.children[1].children[1];
       const tapCode = legendCode >= 0x2000 && legendCode <= 0x4FFF ? legendCode & 0xFF : undefined;
@@ -3143,6 +3211,48 @@ function modifierLabel(mask, style = "short") {
   const side = right ? "R" : "L";
   return side + (style === "hold" && modifiers.length === 1 ? modifiers[0][1] :
     modifiers.map((mod) => mod[0]).join(""));
+}
+
+function comboMatrixCode(row, col) {
+  return Number.isInteger(row) && row >= 0 && row < 256 &&
+    Number.isInteger(col) && col >= 0 && col < 256 ? ((row << 8) | col) + 1 : 0;
+}
+
+function matrixTriggerLabel(trigger, layer) {
+  const row = (trigger - 1) >> 8;
+  const col = (trigger - 1) & 255;
+  const position = `${row},${col}`;
+  const assigned = state.keymap.get(`${layer}:${position}`);
+  if (assigned > 1) return fmtKeycode(assigned);
+  for (const item of (state.def?.layouts?.keymap || []).flat()) {
+    if (typeof item !== "string" || encoderMeta(item)) continue;
+    const [address, legend, secondary, option] = item.split("\n");
+    const variant = /^0,(\d+)$/.exec(option)?.[1];
+    if (address === position && (variant == null || Number(variant) === state.layoutOpt)) {
+      return (secondary?.trim() || legend?.trim()) || `R${row} C${col}`;
+    }
+  }
+  return `R${row} C${col}`;
+}
+
+function comboMembership(code, combos, position = 0, scopes = new Map()) {
+  return [...combos].filter(([slot, codes]) => {
+    const matrix = ((scopes.get(slot) || 0) & comboMatrixFlag) !== 0;
+    const trigger = matrix ? position : code > 1 ? code : 0;
+    return trigger && codes.slice(0, 4).includes(trigger);
+  });
+}
+
+function keycapTooltip(code, combos, position, scopes = new Map()) {
+  const chords = comboMembership(code, combos, position, scopes).map(([slot, codes]) => {
+    const flags = scopes.get(slot) || 0;
+    const layer = (flags & comboLayerMask) - 1;
+    const triggers = codes.slice(0, 4).filter(Boolean)
+      .map((input) => flags & comboMatrixFlag ? matrixTriggerLabel(input, layer) : fmtKeycode(input)).join(" + ");
+    const output = codes[4] ? fmtKeycode(codes[4]) : diaText("Choose an output for this chord.");
+    return diaText("Chord {0} → {1}", triggers, output);
+  });
+  return [code == null ? "" : describeKeycode(code), ...chords].filter(Boolean).join("\n");
 }
 
 const layerTooltips = {
@@ -3845,7 +3955,7 @@ function renderKeymapPalette() {
         (palettePick || ["CUSTOM", "MOUSE", "GAMEPAD", "LIGHTING", "MIDI"].includes(category))) delete categories[category];
   }
   if (!state.macroCount) delete categories.MACRO;
-  if (state.viaDev?.opened && state.comboCount === 0) delete categories.COMBOS;
+  if (!isDemoProfile() && !(state.viaDev?.opened && state.comboCount > 0)) delete categories.COMBOS;
   if (!(state.activeCat in categories)) state.activeCat = "BASIC";
   const catsEl = $("viaCats");
   const search = $("keycodeSearch");
@@ -3857,7 +3967,10 @@ function renderKeymapPalette() {
     button.textContent = category;
     button.onclick = () => {
       search.value = "";
+      const showComboPreview = category === "COMBOS" || state.activeCat === "COMBOS";
       state.activeCat = category;
+      if (comboPickingTriggers && category !== "COMBOS") setComboPicking(false);
+      else if (showComboPreview) renderKeyboard("kbdKeymap");
       renderKeymapPalette();
     };
     catsEl.append(button);
@@ -3868,6 +3981,11 @@ function renderKeymapPalette() {
   $("macroEditor").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "MACRO";
   $("holdTap").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "HOLD / TAP";
   $("comboEditor").hidden = Boolean(palettePick) || Boolean(query) || state.activeCat !== "COMBOS";
+  const demoCombos = isDemoProfile();
+  $("comboRead").hidden = demoCombos;
+  if (demoCombos && !$("comboEditor").hidden && $("comboSlot").disabled) {
+    comboAction(loadComboSlots);
+  }
   const codeEntry = (code, category) => {
     const hex = `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
     const custom = state.def?.customKeycodes?.[code - 0x7E00];
@@ -3956,7 +4074,10 @@ for (const [enter, leave] of [["pointerover", "pointerout"], ["focusin", "focuso
 document.addEventListener("scroll", hideKeyTooltip, true);
 document.addEventListener("pointerdown", hideKeyTooltip);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") hideKeyTooltip();
+  if (event.key === "Escape") {
+    hideKeyTooltip();
+    if (comboPickingTriggers) setComboPicking(false);
+  }
 });
 $("keycodeSearch").onkeydown = (event) => {
   const search = $("keycodeSearch");
@@ -3968,6 +4089,7 @@ $("keycodeSearch").onkeydown = (event) => {
     }
   } else if (event.key === "Escape") {
     if (!search.value) stopPalettePick();
+    if (comboPickingTriggers) setComboPicking(false);
     search.value = "";
     renderKeymapPalette();
   }
@@ -3976,7 +4098,77 @@ $("keycodeSearch").onkeydown = (event) => {
 // Vial dynamic entries over the same Raw HID interface used by VIA.
 let comboDevice;
 let comboSlotLoaded = -1;
+let comboPickingTriggers = false;
+let comboSlotMatrix = false;
+
+function comboTriggerButtons() {
+  return [...$("comboFields").querySelectorAll("[data-combo-keycode]")].slice(0, 4);
+}
+
+function setComboPicking(active) {
+  const scope = Number($("comboLayer").value);
+  if (active && scope && scope !== state.activeLayer + 1) {
+    $("comboStatus").textContent = diaText("Switch to layer {0} to pick trigger keys.", scope - 1);
+    return;
+  }
+  comboPickingTriggers = active;
+  const button = $("comboPickTriggers");
+  button.setAttribute("aria-pressed", String(active));
+  button.textContent = diaText(active ? "Done picking triggers" : "Pick triggers");
+  $("comboStatus").textContent = active
+    ? diaText("Click keys on the keyboard above. Click again to remove a trigger.") : "";
+  renderKeyboard("kbdKeymap");
+}
+
+function setComboField(button, index, value) {
+  button.dataset.comboKeycode = String(value);
+  button.textContent = value ? (comboSlotMatrix && index < 4
+    ? matrixTriggerLabel(value, Number($("comboLayer").value) - 1) : fmtKeycode(value))
+    : index === 4 ? "Disabled" : "Unused";
+}
+
+function toggleComboTrigger(code) {
+  const status = $("comboStatus");
+  const scope = Number($("comboLayer").value);
+  if (scope && scope !== state.activeLayer + 1) {
+    status.textContent = diaText("Switch to layer {0} to pick trigger keys.", scope - 1);
+    return;
+  }
+  if (!Number.isInteger(code) || code < (comboSlotMatrix ? 1 : 2)) {
+    status.textContent = comboSlotMatrix ? diaText("Choose a physical key on the keyboard above.")
+      : diaText("Choose a key with an assigned keycode.");
+    return;
+  }
+  const buttons = comboTriggerButtons();
+  const values = buttons.map((button) => Number(button.dataset.comboKeycode));
+  const index = values.indexOf(code);
+  const target = index < 0 ? values.indexOf(0) : index;
+  if (target < 0) {
+    status.textContent = diaText("A combo can have up to four triggers.");
+    return;
+  }
+  setComboField(buttons[target], target, index < 0 ? code : 0);
+  setComboPicking(true);
+}
+
+$("comboPickTriggers").onclick = () => setComboPicking(!comboPickingTriggers);
+$("comboLayer").onchange = () => {
+  comboTriggerButtons().forEach((button, index) => setComboField(button, index, Number(button.dataset.comboKeycode)));
+  setComboPicking(false);
+};
+$("comboUseMatrix").onclick = () => {
+  comboSlotMatrix = true;
+  $("comboUseMatrix").hidden = true;
+  const selector = $("comboLayer");
+  const scope = Number(selector.value) || state.activeLayer + 1;
+  [...selector.options].find((option) => option.value === "0")?.remove?.();
+  selector.value = String(scope);
+  comboTriggerButtons().forEach((button, index) => setComboField(button, index, 0));
+  setComboPicking(true);
+};
+
 function comboButtons(enabled) {
+  $("comboPickTriggers").disabled = !enabled;
   $("comboSave").disabled = !enabled;
   $("comboClear").disabled = !enabled;
 }
@@ -3994,39 +4186,77 @@ async function comboRequest(device, operation, ...args) {
   assertCurrentKeyboard(keyboard);
   return reply;
 }
+function rememberKeycapCombo(slot, reply) {
+  const codes = Array.from({length: 5}, (_, index) => reply[index * 2 + 1] | (reply[index * 2 + 2] << 8));
+  if (state.keyboard) {
+    state.keyboard.capabilities.comboScope = comboScopeSupported(reply);
+    state.keyboard.capabilities.comboMatrix = comboScopeSupported(reply) && (reply[16] & comboMatrixFlag) !== 0;
+  }
+  if (codes[4] && codes.slice(0, 4).filter(Boolean).length >= 2) {
+    keycapCombos.set(slot, codes);
+    if (comboScopeSupported(reply)) comboLayerScopes.set(slot, reply[11]);
+  } else {
+    keycapCombos.delete(slot);
+    comboLayerScopes.delete(slot);
+  }
+  return codes;
+}
 async function readComboSlot() {
   const slot = Number($("comboSlot").value);
   comboSlotLoaded = -1;
+  if (comboPickingTriggers) setComboPicking(false);
   comboButtons(false);
-  const reply = await comboRequest(comboDevice, COMBO.read, slot);
+  const codes = isDemoProfile() ? keycapCombos.get(slot) || Array(5).fill(0)
+    : rememberKeycapCombo(slot, await comboRequest(comboDevice, COMBO.read, slot));
   if (slot !== Number($("comboSlot").value)) return;
+  const canScope = isDemoProfile() || state.keyboard?.capabilities.comboScope;
+  const canMatrix = isDemoProfile() || state.keyboard?.capabilities.comboMatrix;
+  const storedScope = comboLayerScopes.get(slot);
+  comboSlotMatrix = Boolean((storedScope & comboMatrixFlag) || (canMatrix && !codes[4]));
+  $("comboUseMatrix").hidden = !canMatrix || comboSlotMatrix;
+  const layerSelect = $("comboLayer");
+  $("comboLayerField").hidden = !canScope;
+  layerSelect.replaceChildren();
+  if (canScope) {
+    if (!comboSlotMatrix) addComboOption(layerSelect, 0, diaText("All layers"));
+    for (let layer = 0; layer < state.layerCount; layer++) {
+      addComboOption(layerSelect, layer + 1, diaText("Layer {0}", layer));
+    }
+    layerSelect.value = String(storedScope == null ? (codes[4] ? 0 : state.activeLayer + 1) : storedScope & comboLayerMask);
+  } else layerSelect.value = "0";
   const fields = $("comboFields");
   fields.replaceChildren();
-  for (let index = 0; index < 5; index++) {
-    const code = reply[index * 2 + 1] | (reply[index * 2 + 2] << 8);
+  for (const [index, code] of codes.entries()) {
     const row = document.createElement("div");
-    row.className = "ctrl-row";
+    row.className = index === 4 ? "ctrl-row" : "ctrl-row combo-trigger";
     row.textContent = index === 4 ? "Output" : `Trigger ${index + 1}`;
     const button = document.createElement("button");
     button.type = "button";
     const setCode = (value) => {
-      button.dataset.comboKeycode = String(value);
-      button.textContent = value ? fmtKeycode(value) : index === 4 ? "Disabled" : "Unused";
+      setComboField(button, index, value);
+      $("comboStatus").textContent = "";
+      renderKeyboard("kbdKeymap");
     };
-    setCode(code);
-    button.onclick = () => startPalettePick(`Choose combo ${index === 4 ? "output" : `trigger ${index + 1}`}`,
-      (value) => value === 0 || value > 1, setCode);
+    setComboField(button, index, code);
+    button.onclick = () => {
+      if (comboSlotMatrix && index < 4) return setComboPicking(true);
+      if (comboPickingTriggers) setComboPicking(false);
+      startPalettePick(`Choose combo ${index === 4 ? "output" : `trigger ${index + 1}`}`,
+        (value) => value === 0 || value > 1, setCode);
+    };
     const clear = document.createElement("button");
     clear.type = "button";
     clear.textContent = "Clear";
     clear.setAttribute("aria-label", `Clear ${row.textContent.toLowerCase()}`);
     clear.onclick = () => setCode(0);
     const actions = document.createElement("span");
+    actions.className = "combo-actions";
     actions.append(button, clear);
     row.append(actions);
     fields.append(row);
   }
   comboSlotLoaded = slot;
+  renderKeyboard("kbdKeymap");
   comboButtons(true);
   $("comboStatus").textContent = "";
 }
@@ -4034,22 +4264,36 @@ async function comboAction(action) {
   try { await action(); }
   catch (error) { $("comboStatus").textContent = error.message; }
 }
-$("comboRead").onclick = () => comboAction(async () => {
-  comboDevice = state.viaDev;
+function resetComboEditor() {
+  comboDevice = null;
   comboSlotLoaded = -1;
+  if (comboPickingTriggers) setComboPicking(false);
   comboButtons(false);
   $("comboFields").replaceChildren();
   const slot = $("comboSlot");
   slot.replaceChildren();
+  $("comboLayerField").hidden = true;
+  $("comboUseMatrix").hidden = true;
+  $("comboLayer").value = "0";
   slot.disabled = true;
-  const reply = await comboRequest(comboDevice, COMBO.count);
-  state.comboCount = reply[1];
-  requireKeyboard().capabilities.combos = reply[1];
-  if (!reply[1]) { renderKeymapPalette(); throw Error("This firmware reports no editable combo slots."); }
-  for (let index = 0; index < reply[1]; index++) addComboOption(slot, index, `Combo ${index + 1}`);
+  $("comboStatus").textContent = "";
+}
+
+async function loadComboSlots() {
+  resetComboEditor();
+  comboDevice = state.viaDev;
+  const demo = isDemoProfile();
+  const count = demo ? demoComboSlots : (await comboRequest(comboDevice, COMBO.count))[1];
+  state.comboCount = count;
+  if (!demo) requireKeyboard().capabilities.combos = count;
+  if (!count) { renderKeymapPalette(); throw Error("This firmware reports no editable combo slots."); }
+  const slot = $("comboSlot");
+  for (let index = 0; index < count; index++) addComboOption(slot, index, `Combo ${index + 1}`);
+  slot.value = "0";
   slot.disabled = false;
   await readComboSlot();
-});
+}
+$("comboRead").onclick = () => comboAction(loadComboSlots);
 $("comboSlot").onchange = () => comboAction(readComboSlot);
 async function saveCombo(clear) {
   const slot = comboSlotLoaded;
@@ -4058,10 +4302,27 @@ async function saveCombo(clear) {
     [...$("comboFields").querySelectorAll("[data-combo-keycode]")].map((button) => Number(button.dataset.comboKeycode));
   const triggers = values.slice(0, 4).filter(Boolean);
   if (!clear && (triggers.length < 2 || new Set(triggers).size !== triggers.length || !values[4])) {
-    throw Error("Choose at least two distinct triggers and an output.");
+    throw Error(diaText("Choose at least two distinct triggers and an output."));
   }
-  const payload = values.flatMap((code) => [code & 255, code >> 8]);
-  await comboRequest(comboDevice, COMBO.write, slot, ...payload);
+  const layer = Number($("comboLayer").value) || 0;
+  const scope = clear ? 0 : layer | (comboSlotMatrix ? comboMatrixFlag : 0);
+  if (isDemoProfile()) {
+    if (clear) {
+      keycapCombos.delete(slot);
+      comboLayerScopes.delete(slot);
+    } else {
+      keycapCombos.set(slot, values);
+      comboLayerScopes.set(slot, scope);
+    }
+  } else {
+    const payload = values.flatMap((code) => [code & 255, code >> 8]);
+    const scoped = requireKeyboard().capabilities.comboScope;
+    const extra = scoped ? [...comboScopeTag, scope, comboMatrixFlag] : [];
+    const reply = await comboRequest(comboDevice, COMBO.write, slot, ...payload, ...extra);
+    if (scoped && (!comboScopeSupported(reply) || reply[11] !== scope)) {
+      throw Error(diaText("The keyboard did not confirm the combo layer."));
+    }
+  }
   await readComboSlot();
   $("comboStatus").textContent = clear ? "Combo cleared." : "Combo saved.";
 }
@@ -4256,6 +4517,9 @@ function resetEditorState() {
   state.labels.clear();
   state.keymap.clear();
   state.encoderMap.clear();
+  keycapCombos.clear();
+  comboLayerScopes.clear();
+  resetComboEditor();
   state.selectedKey = null;
   state.selectedEncoder = null;
   state.activeLayer = 0;
@@ -4421,6 +4685,7 @@ $("importBackup").onchange = async (event) => {
 };
 
 function switchTab(name) {
+  if (name !== "keymap" && comboPickingTriggers) setComboPicking(false);
   document.querySelectorAll("#tabBar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
   if (name === "cal" || name === "settings") renderSettings();
@@ -4558,13 +4823,7 @@ $("btnClearConsole").onclick = () => {
 };
 navigator.hid?.addEventListener("disconnect", ({device}) => {
   consoleDevices.delete(device);
-  if (device === comboDevice) {
-    comboDevice = null;
-    comboSlotLoaded = -1;
-    comboButtons(false);
-    $("comboSlot").disabled = true;
-    $("comboFields").replaceChildren();
-  }
+  if (device === comboDevice) resetComboEditor();
   if (device === state.viaDev) {
     clearKeyboardSession();
     for (const id of ["btnReadMacros", "btnWriteMacros", "btnCalStart"]) $(id).disabled = true;
@@ -5116,6 +5375,7 @@ function loadDemo(profile) {
   state.macroCount = 16;
   state.layerCount = 4;
   state.comboCount = null;
+  keycapCombos.clear();
   state.macros = Array(16).fill("");
   $("btnSimTravel").textContent = diaText(state.board.sensing === "analog" ? "Simulate Travel" : "Simulate Keys");
   testerSeen.clear();

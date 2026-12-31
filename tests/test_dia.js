@@ -1567,6 +1567,129 @@ test("DIA translates its controls when switching languages", () => {
     assert.equal(run('diaText("Try demo")'), "Try demo");
 });
 
+test("DIA demo opens, saves and clears combo slots without a device", async () => {
+    const run = loadDia();
+    const result = await run(`(async () => {
+        $("hhkbDemoDefinition").textContent = JSON.stringify(definition);
+        startDemo("analog");
+        state.activeCat = "COMBOS";
+        renderKeymapPalette();
+        const select = $("comboSlot");
+        const capFor = (code) => $("kbdKeymap").children.find((cap) => Number(cap.dataset.demoKeycode) === code);
+        const clickKey = (code) => capFor(code).onclick();
+        const positions = [4, 5].map((code) => comboMatrixCode(...capFor(code).dataset.rc.split(",").map(Number)));
+        const hasMarker = () => $("kbdKeymap").children
+            .find((cap) => Number(cap.dataset.demoKeycode) === 4)
+            .children.some((part) => part.className === "keycap-top" &&
+                part.children.some((group) => group.children.some((mark) => mark.textContent === "C1")));
+        $("comboPickTriggers").onclick();
+        clickKey(4);
+        clickKey(6);
+        clickKey(6);
+        clickKey(5);
+        const draftMarker = hasMarker();
+        $("comboPickTriggers").onclick();
+        const output = $("comboFields").querySelectorAll("[data-combo-keycode]")[4];
+        output.onclick();
+        submitKeycode(6);
+        await saveCombo(false);
+        const saved = keycapCombos.get(0);
+        const savedMarker = hasMarker();
+        select.value = "1";
+        await select.onchange();
+        const empty = $("comboFields").querySelectorAll("[data-combo-keycode]")[0].dataset.comboKeycode;
+        select.value = "0";
+        await select.onchange();
+        const reopened = $("comboFields").querySelectorAll("[data-combo-keycode]")[0].dataset.comboKeycode;
+        await saveCombo(true);
+        return JSON.stringify({slots: select.options.length, saved, empty, reopened, draftMarker, savedMarker, positions,
+            cleared: !keycapCombos.has(0), hiddenRead: $("comboRead").hidden});
+    })()`);
+    const {positions, ...out} = JSON.parse(result);
+    assert.deepEqual(out, {slots: 8, saved: [...positions, 0, 0, 6], empty: "0",
+        reopened: String(positions[0]), draftMarker: true, savedMarker: true, cleared: true, hiddenRead: true});
+});
+
+test("DIA keycap hints explain chords, one-shot modifiers and unavailable tap dance details", () => {
+    const run = loadDia();
+    const hints = JSON.parse(run(`JSON.stringify([
+        keycapTooltip(4, new Map([[0, [4, 5, 0, 0, 6]]])),
+        describeKeycode(0x52A1), describeKeycode(0x5701)
+    ])`));
+    assert.match(hints[0], /Chord A \+ B → C/);
+    assert.match(hints[1], /OSM: Left Ctrl applies to the next keypress/);
+    assert.match(hints[2], /Tap Dance 2:.+\nThe keyboard does not provide the individual actions/);
+});
+
+test("DIA reads and writes DMK combo layer scopes after VIA and Vial negotiation", async () => {
+    const run = loadDia();
+    const result = await run(`(async () => {
+        const results = [];
+        for (const version of [9, 11, 12]) {
+            const writes = [];
+            let scope = 2;
+            const device = {opened: true, vendorId: 0xCAFE};
+            const keyboard = new KeyboardSession({device, assertOpen() {}, async request(bytes) {
+                const [command, subcommand, operation] = bytes;
+                if (command === VIA_CMD.PROTO) return Uint8Array.of(command, 0, version);
+                if (subcommand === VIAL_CMD.VERSION) return Uint8Array.of(6, 0, 0, 0);
+                if (operation === COMBO.count) return Uint8Array.of(0, 1);
+                if (operation === COMBO.write) { writes.push(bytes.slice(14)); scope = bytes[18]; }
+                const reply = new Uint8Array(32);
+                if (operation === COMBO.read) reply.set([4, 0, 5, 0, 0, 0, 0, 0, 6, 0], 1);
+                if (bytes.slice(14, 18).join() === comboScopeTag.join()) {
+                    reply[11] = scope;
+                    reply.set(comboScopeTag, 12);
+                    reply[16] = 0x80;
+                }
+                return reply;
+            }});
+            useDefinition(definition);
+            state.keyboard = keyboard;
+            state.viaDev = device;
+            await keyboard.negotiate();
+            await $("comboRead").onclick();
+            const readScope = $("comboLayer").value;
+            $("comboUseMatrix").onclick();
+            $("comboLayer").value = "3";
+            $("comboLayer").onchange();
+            state.activeLayer = 2;
+            $("comboPickTriggers").onclick();
+            toggleComboTrigger(1);
+            toggleComboTrigger(2);
+            await saveCombo(false);
+            results.push({readScope, savedScope: comboLayerScopes.get(0), writes});
+        }
+        return JSON.stringify(results);
+    })()`);
+    assert.deepEqual(JSON.parse(result), Array(3).fill({
+        readScope: "2", savedScope: 0x83, writes: [[0x44, 0x4D, 0x4B, 0x43, 0x83, 0x80]],
+    }));
+});
+
+
+test("DIA hides Combos on VIA devices without a supported slot count", async () => {
+    const run = loadDia();
+    const counts = JSON.parse(await run(`(async () => {
+        useDefinition(definition);
+        const device = {opened: true};
+        state.viaDev = device;
+        const results = [];
+        for (const response of [null, [0, 0], [0, 2]]) {
+            const keyboard = new KeyboardSession({device, async request() {
+                if (!response) throw Error("VIA timeout");
+                return response;
+            }});
+            keyboard.protocol.via = 12;
+            state.comboCount = await keyboard.probeCombos();
+            renderKeymapPalette();
+            results.push($("viaCats").children.some((button) => button.textContent === "COMBOS"));
+        }
+        return JSON.stringify(results);
+    })()`));
+    assert.deepEqual(counts, [false, false, true]);
+});
+
 test("DIA uses the shared preference to reveal shifted legends on the board", () => {
     const values = new Map();
     const run = loadDia({localStorage: {
