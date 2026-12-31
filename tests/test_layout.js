@@ -440,6 +440,61 @@ test("keys pasted into an active variant do not appear in another variant", () =
     assert.ok(!model.visibleKeys(board, {}).includes(inserted));
 });
 
+test("DIA layout import decodes wire modifiers and hold actions across their full mask range", () => {
+    const options = {name: "Modifiers", layouts: {keymap: [["0,0", "0,1", "0,2"]]}};
+    for (let mask = 1; mask < 32; mask++) {
+        if (mask === 16) continue;
+        const side = mask & 16 ? "R" : "L";
+        const names = ["CTL", "SFT", "ALT", "GUI"].filter((_, bit) => mask & (1 << bit)).map((name) => side + name);
+        const {project} = model.fromDiaLayout({version: 1, definition: options, layers: 2, layoutOption: 0,
+            keymap: {"0:0,0": (mask << 8) | 0x17, "0:0,1": 0x2004 | (mask << 8), "0:0,2": 0x412C}});
+        const [shortcut, modTap, layerTap] = project.keys.map(({id}) => project.layers[0].bindings[id]);
+        assert.equal(shortcut.value, model.numericCode((mask << 8) | 0x17));
+        const split = model.splitModifiedKeycode(shortcut.value);
+        assert.equal(split.code, "0x0017");
+        assert.deepEqual([...split.modifiers], names);
+        assert.equal(model.keyRole(shortcut).role, "modifier");
+        assert.equal(modTap.kind, "mt");
+        assert.equal(modTap.modifier, names.join("+"));
+        assert.equal(modTap.tap, "0x0004");
+        assert.equal(layerTap.kind, "lt");
+        assert.equal(layerTap.target, project.layers[1].id);
+        assert.equal(model.normalizeProject(project).layers[0].bindings[project.keys[1].id].modifier, names.join("+"));
+    }
+});
+
+test("DIA layout import retains actions and matrix chords across layers and variants", () => {
+    const definition = {name: "Transfer", layouts: {labels: [["Layout", "ANSI", "JIS"]], keymap: [[
+        "0,0\n\n\n0,0", "0,1\n\n\n0,0", "0,0\n\n\n0,1", "0,1\n\n\n0,1", "0,0\n\n\n\n\n\n\n\n\ne",
+        "0,2", "0,3", "0,4", "0,5", "0,6", "0,7", "0,8", "0,9", "0,10",
+    ]]}, customKeycodes: [{name: "Profile", shortName: "Prf"}]};
+    const wireCodes = [0x5201, 0x5221, 0x5241, 0x5261, 0x5281, 0x52B4, 0x5701, 0x7134, 0x7E00];
+    const {project, choices, unmatched} = model.fromDiaLayout({version: 1, definition, layers: 2, layoutOption: 1,
+        keymap: {"0:0,0": 4, "0:0,1": 5, "1:0,0": 1, "1:0,1": 0,
+            ...Object.fromEntries(wireCodes.map((code, index) => [`0:0,${index + 2}`, code]))},
+        encoders: {"0:0:0": 0x7703}, macros: ["", "", "", "Hello"],
+        combos: [{slot: 0, codes: [1, 2, 0, 0, 0x2B], scope: 0x82},
+            {slot: 1, codes: [4, 5, 0, 0, 0x28], scope: 0},
+            {slot: 2, codes: [4, 99, 0, 0, 0x28], scope: 0}]});
+    assert.deepEqual(choices, {0: 1});
+    assert.equal(unmatched, 1);
+    assert.equal(project.macros[3], "Hello");
+    assert.equal(project.device.customKeycodes[0].shortName, "Prf");
+    const roles = [{role: "layer", badge: "TO"}, {role: "layer", badge: "MO"}, {role: "layer", badge: "DF"},
+        {role: "layer", badge: "TG"}, {role: "layer", badge: "1×"}, {role: "modifier", badge: "1×", glyph: "RA"},
+        {role: "dance", glyph: "T2"}, {role: "midi", glyph: "C♯4"}, {}];
+    for (const variant of [0, 1]) {
+        const visible = model.visibleKeys(project, {0: variant});
+        const [first, second, encoder, ...actionKeys] = visible;
+        assert.equal(model.macroSlot(project.layers[0].bindings[encoder.id]), 3);
+        assert.deepEqual(actionKeys.map(({id}) => model.keyRole(project.layers[0].bindings[id])), roles);
+        const chordOn = (layer) => layer.gestures.find(({keys}) => keys.includes(first.id));
+        assert.deepEqual(chordOn(project.layers[0]).keys, [first.id, second.id]);
+        assert.equal(chordOn(project.layers[0]).steps[0].action, "0x0028");
+        assert.equal(chordOn(project.layers[1]).steps[0].action, "0x002B");
+    }
+});
+
 test("shared shifted legends accept the wire codes and expressions used by DLE", () => {
     const {shiftedPair} = require("../tools/web/common/keycaps.js");
     for (const [wire, symbolic, base, shifted] of [

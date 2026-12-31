@@ -215,7 +215,8 @@ const LayoutModel = (() => {
             labels: Array.isArray(source.labels) ? source.labels.slice(0, 32).map((label) =>
                 Array.isArray(label) ? label.slice(0, 256).map((part) => text(part)) : text(label)) : [],
             customKeycodes: Array.isArray(source.customKeycodes) ? source.customKeycodes.slice(0, 256)
-                .filter(object).map(({name, shortName, title}) => ({name: text(name), shortName: text(shortName), title: text(title)})) : [],
+                .map((entry) => object(entry) ?
+                    {name: text(entry.name), shortName: text(entry.shortName), title: text(entry.title)} : null) : [],
         };
         return result;
     }
@@ -299,6 +300,68 @@ const LayoutModel = (() => {
         board.device = deviceInfo({name: board.name, vendorId: data.usb?.vid, productId: data.usb?.pid});
         board.keys = entries.map((entry) => key({...entry, legends: [entry.label]}));
         return board;
+    }
+
+    function fromDiaLayout(data) {
+        const definition = data.definition;
+        if (data.version !== 1 || !uint(data.layers, MAX_LAYERS) || !data.layers ||
+            !object(data.keymap) || !Array.isArray(definition?.layouts?.keymap)) {
+            throw Error(t("Некорректная раскладка DIA."));
+        }
+        const board = fromKle(definition.layouts.keymap, definition);
+        if (Array.isArray(data.macros)) board.macros = Object.fromEntries(data.macros.slice(0, 32).entries());
+        const first = variants(board)[0];
+        const maxOption = Array.isArray(first) ? first.length - 2 : first ? 1 : 0;
+        const choices = uint(data.layoutOption, maxOption) ? {0: data.layoutOption} : {};
+        const demoDefaults = Array.isArray(data.demoDefaults) ? data.demoDefaults : [];
+        const codeAt = (item, index) => {
+            if (item.matrix) {
+                const address = item.matrix.join(",");
+                const variant = item.option?.[0] === 0 ? item.option[1] : choices[0] ?? 0;
+                return data.keymap[`${index}:${address}`] ?? (index === 0 ? demoDefaults[variant]?.[address] : null);
+            }
+            if (item.encoder && object(data.encoders)) return data.encoders[`${index}:${item.encoder.join(":")}`];
+            return null;
+        };
+        const result = importBindings(board, data.layers, codeAt);
+        const unmatched = importDiaCombos(result, data.combos, maxOption, codeAt);
+        return {project: result, choices, unmatched};
+    }
+
+    function importDiaCombos(board, combos, maxOption, codeAt) {
+        if (!Array.isArray(combos)) return 0;
+        let unmatched = 0;
+        const layouts = Array.from({length: maxOption + 1}, (_, variant) => visibleKeys(board, {0: variant}));
+        for (const combo of combos.slice(0, 100)) {
+            if (!object(combo) || !uint(combo.slot) || !Array.isArray(combo.codes) || !uint(combo.scope) ||
+                !uint(combo.codes[4], 65535) || !combo.codes[4]) continue;
+            const triggers = combo.codes.slice(0, 4).filter(Boolean);
+            if (triggers.length < 2 || new Set(triggers).size !== triggers.length ||
+                !triggers.every((code) => uint(code, 65535))) continue;
+            const matrix = Boolean(combo.scope & 0x80);
+            const scope = combo.scope & 0x7F;
+            let mapped = false;
+            for (const [index, current] of board.layers.entries()) {
+                if (scope && scope !== index + 1) continue;
+                const seen = new Set();
+                for (const items of layouts) {
+                    if (current.gestures.length >= 100) break;
+                    const matches = triggers.map((trigger) => items.filter((item) => {
+                        if (!matrix) return codeAt(item, index) === trigger;
+                        return item.matrix && ((item.matrix[0] << 8) | item.matrix[1]) + 1 === trigger;
+                    }));
+                    if (!matches.every((keys) => keys.length === 1)) continue;
+                    const keys = matches.map(([item]) => item.id);
+                    if (seen.has(keys.join(","))) continue;
+                    seen.add(keys.join(","));
+                    current.gestures.push({id: id("dia-combo"), kind: "chord", name: tr`Аккорд ${combo.slot + 1}`, keys,
+                        steps: [{trigger: "", action: numericCode(combo.codes[4])}]});
+                    mapped = true;
+                }
+            }
+            if (!mapped) unmatched++;
+        }
+        return unmatched;
     }
 
     function fromDiaBackup(board, data) {
@@ -816,7 +879,7 @@ const LayoutModel = (() => {
 
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, holdModifierLabel, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
-        fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, setVariantGroup, visibleKeys, variantOption, exportKle, exportKleLayers, exportVia, resolvedLegends,
+        fromKle, fromQmk, fromDiaLayout, fromDiaBackup, fromVialLayout, variants, setVariantGroup, visibleKeys, variantOption, exportKle, exportKleLayers, exportVia, resolvedLegends,
         removeKeys, assignGesture, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, macroSlot, tapCount, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode, keyRole};
 })();
 

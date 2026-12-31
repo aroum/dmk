@@ -165,6 +165,7 @@
     align-items: center;
     gap: 8px;
   }
+  #dleExportStatus:not(:empty) { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
   .via-select:focus { outline: 2px solid var(--accent); }
   .kbd-stage .kbd-wrap {
     display: flex;
@@ -786,8 +787,10 @@
           </select>
           <select id="selBoardProfile" class="via-select" title="Active keyboard / demo profile"></select>
           <span id="layoutOptionsBar"></span>
+          <button type="button" id="exportDle">Export to DLE</button>
         </div>
       </div>
+      <output id="dleExportStatus" role="status"></output>
       <div class="kbd-wrap"><div class="kbd" id="kbdKeymap"></div></div>
     </div>
 
@@ -1387,6 +1390,11 @@ const diaRu = {
   "Clear combo": "Очистить аккорд",
   "Cancel selection": "Отменить выделение",
   "Click any key to edit": "Выберите клавишу для редактирования",
+  "Exporting layout…": "Экспорт раскладки…",
+  "Export to DLE": "Экспорт в DLE",
+  "Layout opened in DLE.": "Раскладка открыта в DLE.",
+  "Layout saved. Import the JSON file in DLE.": "Раскладка сохранена. Импортируйте файл JSON в DLE.",
+  "Load a keyboard definition with a layout first.": "Сначала загрузите описание клавиатуры с геометрией.",
   "Save keymap, controls and macros": "Сохранить раскладку, настройки и макросы",
   "Load keymap, controls and macros": "Загрузить раскладку, настройки и макросы",
   "Reset all keyboard settings": "Сбросить настройки клавиатуры",
@@ -4569,6 +4577,78 @@ function matrixKeys() {
   return [...new Set((state.def?.layouts?.keymap || []).flat().filter((item) => typeof item === "string" && !encoderMeta(item))
     .map((item) => item.split("\n")[0]).filter((item) => /^\d+,\d+$/.test(item)))];
 }
+function demoLayoutCodes(definition, layoutOption) {
+  const codes = {};
+  const counts = new Map();
+  const variantName = /HHKB/i.test(definition.name || "") ? definition.layouts.labels?.[0]?.[layoutOption + 1] : "";
+  for (const item of definition.layouts.keymap.flat()) {
+    if (typeof item !== "string" || encoderMeta(item)) continue;
+    const lines = item.split("\n");
+    const variant = /^0,(\d+)$/.exec(lines[3])?.[1];
+    if (variant != null && Number(variant) !== layoutOption) continue;
+    const group = modifierKeyLegend(lines[1] || "");
+    const index = counts.get(group) || 0;
+    counts.set(group, index + 1);
+    codes[lines[0]] = lines[1]?.trim().toUpperCase() === "FN" ? LAYER_CODES.MO + 1 :
+      testerLegendKeycode(lines, index, variantName);
+  }
+  return codes;
+}
+
+async function exportDle(tab, destination) {
+  try {
+    const definition = state.def;
+    if (!definition?.layouts?.keymap?.length) throw Error(diaText("Load a keyboard definition with a layout first."));
+    const keyboard = state.keyboard;
+    const backend = keymapBackend();
+    const layerCount = state.layerCount;
+    const demo = isDemoProfile();
+    const demoDefaults = demo ? Array.from({length: layoutOptionCount(definition) || 1},
+      (_, index) => demoLayoutCodes(definition, index)) : undefined;
+    const payload = {format: "dia-layout", version: 1,
+      definition: {name: definition.name, vendorId: definition.vendorId, productId: definition.productId,
+        matrix: definition.matrix, layouts: definition.layouts, customKeycodes: definition.customKeycodes},
+      layers: layerCount, layoutOption: state.layoutOpt, keymap: {}, encoders: {}, macros: [...state.macros],
+      demoDefaults, combos: [...keycapCombos].map(([slot, codes]) =>
+        ({slot, codes, scope: comboLayerScopes.get(slot) || 0}))};
+    const bindings = layerBindings(definition);
+    for (let layer = 0; layer < layerCount; layer++) {
+      for (const {key, args, encoder} of bindings) {
+        const code = encoder ? await backend.getEncoder(layer, ...args)
+          : keyboard ? await backend.getKeycode(layer, ...args)
+          : state.keymap.get(`${layer}:${key}`) ?? (demo && layer ? 1 : null);
+        assertCurrentKeyboard(keyboard);
+        if (state.def !== definition || state.layerCount !== layerCount) throw Error("Keyboard layout changed.");
+        if (Number.isInteger(code)) (encoder ? payload.encoders : payload.keymap)[`${layer}:${key}`] = code;
+      }
+    }
+    const source = JSON.stringify(payload);
+    if (tab && !tab.closed) {
+      try {
+        tab.sessionStorage.setItem("dmk.dia-layout", source);
+        tab.location.replace(destination);
+        return diaText("Layout opened in DLE.");
+      } catch {
+        tab.close();
+      }
+    }
+    downloadBackup(source, "dia-layout.json");
+    return diaText("Layout saved. Import the JSON file in DLE.");
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
+function downloadBackup(source, filename) {
+  const url = URL.createObjectURL(new Blob([source], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function exportBackup() {
   const device = backupIdentity();
   const keyboard = state.keyboard;
@@ -4591,12 +4671,7 @@ async function exportBackup() {
   const payload = {format: "dia-backup", version: 1, device, layers: state.layerCount,
     keymap: Object.fromEntries(state.keymap), controls: Object.fromEntries(state.values),
     macros: state.macros, macroBytes};
-  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "dia-backup.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBackup(JSON.stringify(payload, null, 2), "dia-backup.json");
 }
 async function importBackup(data) {
   if (data?.format !== "dia-backup" || data.version !== 1 ||
@@ -4675,6 +4750,20 @@ async function bootloaderBackup() {
   catch (error) { if (error.message !== "VIA timeout") throw error; }
   return "Entering bootloader…";
 }
+$("exportDle").onclick = async () => {
+  // Open while the click still grants permission. Reading the device is asynchronous.
+  const destination = /^https?:$/.test(location.protocol) && /\/dia(?:\/index\.html|\/?)$/.test(location.pathname)
+    ? location.href.replace(/\/dia(?:\/index\.html|\/?)?(?:[?#].*)?$/, "/dle/") : null;
+  const tab = destination ? window.open("about:blank", "_blank") : null;
+  if (tab) tab.opener = null;
+  const button = $("exportDle");
+  const status = $("dleExportStatus");
+  button.disabled = true;
+  status.textContent = diaText("Exporting layout…");
+  try { status.textContent = await exportDle(tab, destination); }
+  catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 $("exportBackup").onclick = () => backupAction(exportBackup);
 $("resetBackup").onclick = () => backupAction(resetBackup);
 $("bootloaderBackup").onclick = () => backupAction(bootloaderBackup);

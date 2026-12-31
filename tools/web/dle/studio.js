@@ -1536,10 +1536,10 @@ function readJson(source) {
     }
 }
 
-function installProject(next, layerMode = false) {
+function installProject(next, layerMode = false, nextChoices = {}) {
     edit(() => {
         project = next;
-        choices = {};
+        choices = nextChoices;
         mode = layerMode ? "layers" : "geometry";
         activeId = project.layers[0].id;
         zoom = 1;
@@ -1547,9 +1547,19 @@ function installProject(next, layerMode = false) {
     });
 }
 
+function importDiaLayout(data) {
+    const incoming = M.fromDiaLayout(data);
+    installProject(incoming.project, true, incoming.choices);
+    showNotice(incoming.unmatched
+        ? tr`Раскладка загружена. Аккорды без однозначной привязки к клавишам: ${incoming.unmatched}.`
+        : t("Раскладка из DIA загружена."));
+    return true;
+}
+
 function importLayout(source) {
     const data = readJson(source);
-    if (data?.format === "dia-backup") {
+    if (data?.format === "dia-layout") return importDiaLayout(data);
+    else if (data?.format === "dia-backup") {
         const restored = M.fromDiaBackup(project, data);
         edit(() => {
             project = restored;
@@ -2120,3 +2130,13 @@ render();
 new ResizeObserver(() => {
     if (!drag?.started) renderBoard();
 }).observe(viewport);
+
+try {
+    const incoming = sessionStorage.getItem("dmk.dia-layout");
+    if (incoming) {
+        sessionStorage.removeItem("dmk.dia-layout");
+        importDiaLayout(readJson(incoming));
+    }
+} catch (error) {
+    showNotice(error.message);
+}

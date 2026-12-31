@@ -2,6 +2,8 @@
 
 const LayoutI18n = (() => {
     const english = {
+        "Некорректная раскладка DIA.": "Invalid DIA layout.",
+        "Раскладка из DIA загружена.": "Layout imported from DIA.",
         "DLE · Редактор раскладок": "DLE · Layout Editor",
         "Инструменты DMK": "DMK tools",
         "Этап редактирования": "Editing step",

@@ -1567,6 +1567,39 @@ test("DIA translates its controls when switching languages", () => {
     assert.equal(run('diaText("Try demo")'), "Try demo");
 });
 
+test("DIA hands off layers, geometry and custom keycodes to DLE", async () => {
+    const run = loadDia();
+    const result = JSON.parse(await run(`(async () => {
+        useDefinition({name: "Custom", vendorId: 1, productId: 2, matrix: {rows: 1, cols: 2},
+            layouts: {labels: [["Layout", "ANSI", "ISO"]],
+                keymap: [["0,0\\nA\\n\\n0,0", "0,1\\nB\\n\\n0,1"]]},
+            customKeycodes: [null, {name: "Profile select", shortName: "Profile", title: "Select a profile"}]});
+        state.layerCount = 2;
+        state.layoutOpt = 1;
+        state.keymap.set("0:0,1", 0x7E01);
+        state.keymap.set("1:0,1", 0x7E02);
+        state.macros = ["Hello"];
+        const result = {};
+        const tab = {sessionStorage: {setItem(key, source) { result.key = key; result.payload = JSON.parse(source); }},
+            location: {replace(url) { result.url = url; }}};
+        await exportDle(tab, "https://example.test/dmk/dle/");
+        return JSON.stringify(result);
+    })()`));
+    assert.equal(result.key, "dmk.dia-layout");
+    assert.equal(result.url, "https://example.test/dmk/dle/");
+    const model = require("../tools/web/dle/model.js");
+    const {project, choices} = model.fromDiaLayout(result.payload);
+    assert.deepEqual(choices, {0: 1});
+    assert.equal(project.layers.length, 2);
+    const [key] = model.visibleKeys(project, choices);
+    assert.deepEqual(key.matrix, [0, 1]);
+    assert.equal(project.layers[0].bindings[key.id].value, "0x7E01");
+    assert.equal(project.layers[1].bindings[key.id].value, "0x7E02");
+    assert.equal(project.device.customKeycodes[0], null);
+    assert.equal(project.device.customKeycodes[1].shortName, "Profile");
+    assert.equal(project.macros[0], "Hello");
+});
+
 test("DIA demo opens, saves and clears combo slots without a device", async () => {
     const run = loadDia();
     const result = await run(`(async () => {
@@ -1690,6 +1723,33 @@ test("DIA hides Combos on VIA devices without a supported slot count", async () 
     assert.deepEqual(counts, [false, false, true]);
 });
 
+test("DIA demo exports independent ANSI and JIS defaults and keeps explicit key assignments", async () => {
+    const run = loadDia();
+    const transfer = JSON.parse(await run(`(async () => {
+        $("hhkbDemoDefinition").textContent = JSON.stringify(definition);
+        startDemo("analog");
+        state.layoutOpt = 1;
+        state.keymap.set("0:1,0", 0x0417);
+        const tab = {sessionStorage: {setItem(key, source) { this.source = source; }},
+            location: {replace() {}}};
+        await exportDle(tab, "https://example.test/dle/");
+        return tab.sessionStorage.source;
+    })()`));
+    const model = require("../tools/web/dle/model.js");
+    const {project, choices} = model.fromDiaLayout(transfer);
+    assert.deepEqual(choices, {0: 1});
+    const ansi = model.visibleKeys(project, {0: 0});
+    const jis = model.visibleKeys(project, choices);
+    assert.equal(ansi.length, 60);
+    assert.equal(jis.length, 69);
+    const bindingAt = (keys, address) => project.layers[0].bindings[keys.find(({matrix}) => matrix?.join(",") === address).id];
+    assert.equal(bindingAt(ansi, "0,0").value, "0x00E1");
+    assert.equal(bindingAt(jis, "0,0").value, "0x00E0");
+    const shortcut = model.splitModifiedKeycode(bindingAt(ansi, "1,0").value);
+    assert.equal(shortcut.code, "0x0017");
+    assert.deepEqual([...shortcut.modifiers], ["LALT"]);
+});
+
 test("DIA uses the shared preference to reveal shifted legends on the board", () => {
     const values = new Map();
     const run = loadDia({localStorage: {
@@ -1713,4 +1773,22 @@ test("DIA uses the shared preference to reveal shifted legends on the board", ()
             glyph: label.textContent, shifted: label.dataset.shifted});
     })()`));
     assert.deepEqual(result, {initial: "false", enabled: "true", disabled: "false", glyph: "/", shifted: "?"});
+});
+
+test("DIA offers an importable JSON file when no DLE tab opens", async () => {
+    let exported = "";
+    const run = loadDia({
+        Blob: class { constructor(parts) { exported = parts.join(""); } },
+        URL: { createObjectURL: () => "blob:dle", revokeObjectURL() {} },
+    });
+    const status = await run(`(async () => {
+        useDefinition(definition);
+        state.layerCount = 2;
+        state.keymap.set("0:1,0", 0x0417);
+        return exportDle(null);
+    })()`);
+    assert.match(status, /Import the JSON file in DLE/);
+    const incoming = require("../tools/web/dle/model.js").fromDiaLayout(JSON.parse(exported));
+    const first = incoming.project.keys.find(({matrix}) => matrix?.join(",") === "1,0");
+    assert.equal(incoming.project.layers[0].bindings[first.id].value, "0x0417");
 });
