@@ -88,7 +88,7 @@ small { color: var(--muted); }
 .top-navigation { grid-area: navigation; }
 .top-actions { grid-area: actions; justify-self: end; }
 .top-actions button { height: var(--site-control-height); min-height: 0; padding: 0 9px; font-size: var(--control-font-size); white-space: nowrap; flex-shrink: 0; }
-#new-project, #print-button { width: var(--site-control-height); padding: 0; }
+#new-project, #print-button, #snapshot-button { width: var(--site-control-height); padding: 0; }
 .top-actions .site-actions { gap: inherit; }
 .modes { display: flex; align-items: center; gap: var(--dle-button-gap); }
 .modes button {
@@ -444,10 +444,6 @@ dialog::backdrop { background: #15142870; }
 @media (max-width: 1300px) {
     #import-button span, #export-button span { display: none; }
     #import-button, #export-button { width: var(--site-control-height); padding: 0; }
-}
-@media (max-width: 1120px) {
-    #snapshot-button span { display: none; }
-    #snapshot-button { width: var(--site-control-height); padding: 0; }
 }
 @media (max-width: 790px) {
     .topbar.site-header {
