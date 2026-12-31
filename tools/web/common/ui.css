@@ -102,7 +102,7 @@ dialog.site-preferences {
   justify-content: space-between;
   gap: 8px;
 }
-.site-preference-row + .site-preference-row { margin-top: 10px; }
+.site-preferences > .site-preference-row ~ .site-preference-row { margin-top: 10px; }
 .site-preference-row select, .site-preference-row button {
   min-height: var(--site-control-height);
   border: 1px solid var(--border);
@@ -110,7 +110,57 @@ dialog.site-preferences {
   background: var(--panel-2);
   color: var(--text);
 }
-.site-preference-row select { width: 55%; padding: 4px 8px; }
+.site-preference-row select {
+  box-sizing: border-box;
+  flex: 0 0 55%;
+  width: 55%;
+  min-width: 0;
+  padding: 4px 10px;
+}
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%237887a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+}
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select:not([multiple]):not([size]) {
+    align-items: center;
+    background-image: none;
+    padding-inline-end: 11px;
+  }
+  select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: -3px 1px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    flex: none;
+  }
+  select::picker(select) {
+    inline-size: anchor-size(width);
+    min-inline-size: min(9rem, calc(100vw - 20px));
+    max-inline-size: calc(100vw - 20px);
+    max-height: min(300px, 70dvh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+  }
+  select:not([multiple]):not([size]) option { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; }
+  select:not([multiple]):not([size]) option:is(:hover, :checked) { background: var(--panel-2); }
+}
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]) { appearance: auto; background-image: none; padding-inline-end: 11px; }
+}
 .site-preference-row button { cursor: pointer; }
 .site-preference-row button:hover { border-color: var(--accent); }
 .site-preference-row button svg { width: 18px; height: 18px; }

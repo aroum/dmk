@@ -628,18 +628,6 @@
   .ctrl-input input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
   .ctrl-input input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 4px; }
   .ctrl-input input[type="color"]::-moz-color-swatch { border: 0; border-radius: 4px; }
-  @supports (appearance: base-select) {
-    select, select::picker(select) { appearance: base-select; }
-    .ctrl-input select, .via-select { appearance: base-select; }
-    select::picker(select) {
-      margin-block: 4px; max-height: 300px; padding: 4px;
-      background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
-      box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 14%, transparent);
-    }
-    select option { padding: 6px 10px; border-radius: 5px; }
-    select option:checked, select option:hover { background: var(--panel-2); }
-    select::picker-icon { color: var(--muted); }
-  }
   pre.console { overflow: auto; scrollbar-gutter: stable; }
   #anyKeycodeDialog input { width: 220px; max-width: 55vw; padding: 7px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
   .tester-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }

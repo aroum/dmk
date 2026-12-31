@@ -318,23 +318,6 @@
             transition: all 0.15s ease;
         }
 
-        select:not([multiple]):not([size]) {
-            appearance: none;
-            line-height: 1.35;
-            padding-block: 8px;
-            padding-inline-end: 32px;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%237887a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 11px center;
-        }
-
-        @media (forced-colors: active) {
-            select:not([multiple]):not([size]) {
-                appearance: auto;
-                background-image: none;
-            }
-        }
-
         input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 2px var(--accent-glow);
