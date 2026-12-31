@@ -32,6 +32,7 @@ let noticeTimer;
 let submitDialog;
 let receiveFile;
 let boardMetrics;
+let chordDraft;
 
 const displayCodes = window.DISPLAY_MAP;
 const dmkViaCodes = new Map(VIA_KEY_CATALOG.filter(([code]) =>
@@ -112,6 +113,7 @@ function field(label, control, wide = false) {
 function input(value = "", options = {}) {
     const node = element("input");
     Object.assign(node, {type: "text", maxLength: 160, spellcheck: false, ...options});
+    if (node.type === "number") node.lang = "en-US";
     node.value = value;
     return node;
 }
@@ -149,7 +151,7 @@ function showNotice(message) {
 function persist() {
     const status = $("save-status");
     try {
-        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode, snap, snapStep}));
+        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode, snap, snapStep, keycapStyle}));
         status.textContent = t("Сохранено в браузере");
         delete status.dataset.error;
     } catch {
@@ -227,6 +229,12 @@ function keyTitle(item, layer = activeLayer()) {
     return legendTitle(item, keyLegendsForDisplay(item, cells, boardMetrics)) || (item.matrix ? item.matrix.join(", ") : tr`Клавиша ${project.keys.indexOf(item) + 1}`);
 }
 
+function actionCaption(value) {
+    const slot = M.macroSlot({kind: "code", value});
+    if (slot >= 0) return tr`Макрос ${slot}`;
+    return M.keyRole({kind: "code", value}).glyph || caption(value);
+}
+
 function keyLegendsForDisplay(item, cells, metrics) {
     const side = metrics && /HHKB/i.test(project.device?.name || "") ?
         (item.x + item.w / 2 < metrics.left + metrics.width / 2 ? "L" : "R") : "";
@@ -241,8 +249,16 @@ function legendTitle(item, cells) {
 function markerInfo(layer, items) {
     const visible = new Set(items.map((item) => item.id));
     const numbers = {chord: 0, dance: 0, other: 0};
-    return layer.gestures.filter((gesture) => gesture.keys.every((id) => visible.has(id))).map((gesture) =>
-        ({...gesture, marker: ({chord: "C", dance: "T", other: "A"})[gesture.kind] + ++numbers[gesture.kind]}));
+    return layer.gestures.map((gesture) =>
+        ({...gesture, keys: gesture.kind === "dance" ? gesture.keys.filter((id) => visible.has(id)) : gesture.keys,
+            marker: ({chord: "C", dance: "T", other: "A"})[gesture.kind] + ++numbers[gesture.kind]}))
+        .filter((gesture) => gesture.keys.length >= (gesture.kind === "chord" ? 2 : 1) &&
+            gesture.keys.every((id) => visible.has(id)));
+}
+
+function gestureCondition(step) {
+    const taps = M.tapCount(step);
+    return taps ? tr`Нажатий: ${taps}` : step.trigger;
 }
 
 function setPosition(node, item, metrics, printing) {
@@ -324,19 +340,28 @@ function layerEntryKeys(layer) {
 
 function makeKey(item, layer, marks, metrics, printing, layerEntry) {
     const geometry = !printing && mode === "geometry";
-    const node = element(printing ? "div" : "button", "keycap");
-    const ownLegends = geometry && item.legends.some(Boolean);
-    const cells = keyLegendsForDisplay(item, ownLegends ? item.legends : M.resolvedLegends(project, layer, item, caption), metrics);
-    const binding = ownLegends ? null : layer.bindings[item.id];
+    const node = element(printing ? "div" : "button", "keycap keycap-visual");
+    const cells = geometry ? item.legends : keyLegendsForDisplay(item, M.resolvedLegends(project, layer, item, caption), metrics);
+    const binding = geometry ? null : layer.bindings[item.id];
+    const appearance = M.keyRole(binding, marks);
+    if (!binding?.legends?.[4] && appearance.glyph) cells[4] = appearance.glyph;
+    if (appearance.role || layerEntry) node.dataset.role = layerEntry ? "layer" : appearance.role;
     const wideCenter = !cells[3] && !cells[5];
     if (!printing) {
         node.type = "button";
         node.dataset.key = item.id;
-        const label = ownLegends ? legendTitle(item, cells) : keyTitle(item, layer);
+        const label = geometry ? legendTitle(item, cells) || tr`Клавиша ${project.keys.indexOf(item) + 1}` : keyTitle(item, layer);
         node.setAttribute("aria-label", label);
-        node.setAttribute("aria-pressed", selected.has(item.id));
+        node.setAttribute("aria-pressed", (chordDraft?.keys || selected).has(item.id));
         node.title = [label, binding?.value || binding?.tap, item.matrix && tr`Матрица ${item.matrix.join(",")}`]
             .filter(Boolean).join(" · ");
+        for (const mark of marks) {
+            const actions = mark.steps.map((step) => [gestureCondition(step), actionCaption(step.action)].filter(Boolean).join(" — "));
+            const summary = [mark.description, ...actions].filter(Boolean).join(" / ");
+            if (summary) node.title += "\n" + mark.marker + " · " + summary;
+        }
+        const macro = project.macros[M.macroSlot(binding)];
+        if (macro) node.title += "\n" + macro;
         if (mode === "geometry") node.dataset.drag = "";
         else if (layerEntry) {
             const label = t("Переход на этот слой");
@@ -344,7 +369,8 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
             node.setAttribute("aria-description", label);
         }
     }
-    if (layerEntry) node.dataset.held = "";
+    const held = layerEntry && (!printing || metrics.unit || $("print-sheet").classList.contains("highlight-print"));
+    if (held) node.dataset.held = "";
     if (item.color) {
         node.dataset.color = "";
         node.style.setProperty("--cap-color", item.color);
@@ -356,10 +382,11 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
     if (item.ghosted) node.dataset.ghosted = "";
     if (item.homing && !item.decal) node.append(element("span", "key-homing"));
     drawKeyFace(node, item);
-    if (!cells.some(Boolean) && !printing && mode === "geometry" && item.matrix) cells[4] = item.matrix.join(",");
     const labels = element("span", "key-labels");
-    const automaticHold = binding && ["lt", "mt"].includes(binding.kind) && !binding.legends?.[7] &&
-        cells[7] && !cells[6] && !cells[8];
+    const heldLegend = layerEntry && !cells.slice(6, 9).some(Boolean);
+    if (heldLegend) cells[7] = M.layerName(layer);
+    const automaticHold = heldLegend || (binding && ["lt", "mt"].includes(binding.kind) && !binding.legends?.[7] &&
+        cells[7] && !cells[6] && !cells[8]);
     const pairedLegends = automaticHold && wideCenter && cells[4];
     const shortcut = M.splitModifiedKeycode(binding?.value || binding?.tap || "");
     if (pairedLegends) labels.classList.add("tap-hold-labels");
@@ -367,20 +394,12 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         if (!value) return;
         const main = index === 4 && wideCenter;
         const modified = index === 4 && !binding?.legends?.[4] && shortcut.modifiers.size > 0;
-        const parts = value.split(/\s+|(?<=[/\-])/u).filter(Boolean);
+        const display = modified ? caption(shortcut.code) : value;
+        const parts = display.split(/\s+|(?<=[/\-])/u).filter(Boolean);
         const classes = main ? " main-legend" :
-            index === 7 && automaticHold ? " hold-legend" : "";
-        const label = modified ? element("span", "key-legend shortcut-legend", [
-            element("span", "shortcut-modifiers", [...shortcut.modifiers].map((modifier) => {
-                const full = M.keycodeModifiers[modifier].replace(" ", "");
-                return element("span", "shortcut-modifier", [
-                    element("span", "shortcut-full", full),
-                    element("span", "shortcut-short", full.slice(0, 2)),
-                ]);
-            })),
-            keyLegend(caption(shortcut.code), " shortcut-key"),
-        ]) : keyLegend(value, classes);
-        if (!modified && (main || (pairedLegends && index === 7)) && legendMeasure) {
+            index === 7 && automaticHold ? " hold-legend keycap-hold" : "";
+        const label = keyLegend(display, classes);
+        if (main && legendMeasure) {
             const width = Math.max(1, ...parts.map((part) => legendMeasure.measureText(part).width)) / 100;
             label.style.setProperty("--legend-fit", 76 / width + "cqi");
         }
@@ -388,7 +407,7 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const onlyInRow = cells.slice(row * 3, row * 3 + 3).filter(Boolean).length === 1;
         label.style.gridColumn = onlyInRow ? "1 / -1" : String(index % 3 + 1);
         label.style.gridRow = String(row + 1);
-        if (main && (modified || (parts.length > 1 && !pairedLegends))) {
+        if (main && parts.length > 1 && !pairedLegends) {
             const hasTop = cells.slice(0, 3).some(Boolean);
             const hasBottom = cells.slice(6, 9).some(Boolean);
             label.style.gridRow = `${hasTop ? 2 : 1} / ${hasBottom ? 3 : 4}`;
@@ -397,12 +416,19 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         labels.append(label);
     });
     node.append(labels);
-    if (cells.slice(9).some(Boolean)) node.append(element("span", "key-front", cells.slice(9).map((value, index) => {
+    const front = cells.slice(9);
+    if (front.some((value) => value.trim())) node.append(element("span", "key-front", front.map((value, index) => {
         const child = keyLegend(value);
         child.style.textAlign = ["left", "center", "right"][index];
         return child;
     })));
-    if (marks.length) node.append(element("span", "key-markers", marks.map((mark) => element("span", "marker", mark.marker))));
+    const badges = [held ? "↓" : appearance.badge, ...marks.map((mark) => mark.marker)].filter(Boolean);
+    const markers = badges.length ? element("span", "key-markers", badges.map((badge) => element("span", "marker", badge))) : null;
+    if (shortcut.modifiers.size) {
+        const modifiers = element("span", "keycap-modifiers", [...shortcut.modifiers].map((modifier) =>
+            element("span", "", M.keycodeModifiers[modifier].replace(" ", "").slice(0, 2))));
+        node.append(element("span", "keycap-top", markers ? [modifiers, markers] : [modifiers]));
+    } else if (markers) node.append(markers);
     setPosition(node, item, metrics, printing && !metrics.unit);
     return node;
 }
@@ -417,6 +443,7 @@ function metricsFor(items, printing) {
 }
 
 function renderBoard(target = boardElement, layer = mode === "geometry" ? project.layers[0] : activeLayer(), printing = false, compact = false) {
+    target.dataset.keycapStyle = printing && !$("print-sheet").classList.contains("color-print") ? "mono" : keycapStyle;
     const items = visibleKeys();
     if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
     const metrics = metricsFor(items, printing);
@@ -548,6 +575,7 @@ function render() {
     const count = visible.size;
     setSelection([...selected].filter((id) => visible.has(id)), visible.has(selectionAnchor) ? selectionAnchor : null);
     activeId = activeLayer().id;
+    if (geometry || chordDraft?.layer !== activeLayer()) chordDraft = null;
     $("project-name").value = M.projectName(project);
     $(geometry ? "layer-mode" : "geometry-mode").removeAttribute("aria-current");
     $(geometry ? "geometry-mode" : "layer-mode").setAttribute("aria-current", "step");
@@ -609,7 +637,6 @@ function updateSelection() {
 
 function numberControl(value, minimum, maximum, change, step = "any") {
     const control = input(value, {type: "number", min: minimum, max: maximum, step});
-    control.lang = "en";
     control.defaultValue = String(value);
     control.onchange = () => {
         if (control.value === "" || !control.checkValidity()) {
@@ -736,13 +763,11 @@ function renderBindingControls(body, item) {
         });
     };
     type.id = "binding-type";
-    const fields = element("div", "fields", [field(t("Тип назначения"), type)]);
+    const fields = element("div", "fields binding-controls", [field(t("Тип назначения"), type)]);
     if (["code", "lt", "mt"].includes(kind)) {
         const property = kind === "code" ? "value" : "tap";
         const current = M.splitModifiedKeycode(binding[property]);
-        const code = input(current.code, {type: "search", placeholder: "KC_A, K_A, MO(1)…", autocomplete: "off"});
         const updateCode = (value) => {
-            code.value = value;
             const next = M.modifiedKeycode(value, current.modifiers);
             if (next !== binding[property]) {
                 edit(() => {
@@ -751,49 +776,15 @@ function renderBindingControls(body, item) {
                 }, renderBoardAndGestures);
             }
         };
-        const picker = keycodePicker((value) => {
-            updateCode(value);
-            code.focus();
-            picker.results.hidden = true;
-        }, code);
-        picker.contents.prepend(field(kind === "code" ? t("Кейкод или выражение") : t("Tap · короткое нажатие"), code));
-        picker.results.hidden = true;
-        code.onfocus = code.oninput = () => {
-            picker.filter();
-            picker.results.hidden = false;
-        };
-        code.onkeydown = (event) => {
-            if (event.isComposing) return;
-            const first = picker.results.hidden ? null : picker.results.querySelector("button");
-            if (event.key === "Enter") {
-                event.preventDefault();
-                if (first && code.value.trim()) first.click();
-                else updateCode(code.value.trim());
-                picker.results.hidden = true;
-            } else if (event.key === "ArrowDown" && first) {
-                event.preventDefault();
-                first.focus();
-            }
-        };
-        picker.contents.onkeydown = (event) => {
-            if (event.key !== "Escape" || picker.results.hidden) return;
-            event.stopPropagation();
-            code.value = M.splitModifiedKeycode(binding[property]).code;
-            code.focus();
-            picker.results.hidden = true;
-        };
-        picker.contents.onfocusout = (event) => {
-            if (picker.contents.contains(event.relatedTarget)) return;
-            picker.results.hidden = true;
-            updateCode(code.value.trim());
-        };
-        fields.append(picker.contents);
+        const code = keycodeField(t(kind === "code" ? "Кейкод или выражение" : "Tap · короткое нажатие"),
+            current.code, updateCode);
+        fields.append(code.contents);
         const checks = Object.entries(M.keycodeModifiers).map(([modifier, label]) => {
             const control = input("", {type: "checkbox", checked: current.modifiers.has(modifier)});
             control.onchange = () => {
                 if (control.checked) current.modifiers.add(modifier);
                 else current.modifiers.delete(modifier);
-                updateCode(code.value.trim());
+                updateCode(code.read());
             };
             return element("label", "check-row", [control, label]);
         });
@@ -818,11 +809,79 @@ function renderBindingControls(body, item) {
                 legends[index] = value;
                 layer.bindings[item.id] = binding;
             }, renderBoardAndGestures),
-            t(kind === "label" ? "Только текст" : "Легенды слоя · 12 позиций"));
+            t(kind === "label" ? "Только текст" : "Легенды слоя"));
         custom.open = kind === "label";
         fields.append(custom);
     }
+    renderAssignmentActions(fields, item, layer);
     body.append(fields);
+}
+
+let assignmentActionsOpen = false;
+function renderAssignmentActions(body, item, layer) {
+    const chords = layer.gestures.filter(({kind}) => kind === "chord");
+    const chord = chords.find(({keys}) => keys.includes(item.id));
+    const dances = layer.gestures.filter(({kind}) => kind === "dance");
+    const dance = dances.find(({keys}) => keys.includes(item.id));
+    const chordChoices = [["", t("Нет")], ...chords.map(({id, name}, index) => [
+        id, name ? tr`Аккорд ${index + 1}` + " · " + name : tr`Аккорд ${index + 1}`,
+    ])];
+    if (layer.gestures.length < 100) chordChoices.push([":new", t("Новый аккорд")]);
+    const chordSelect = select(chordChoices, chord?.id || "");
+    chordSelect.onchange = () => {
+        if (chordSelect.value === ":new") {
+            chordSelect.value = chord?.id || "";
+            openChordEditor(layer, null, [item.id], chord?.id);
+        } else edit(() => M.assignGesture(layer, "chord", item.id, chord?.id, chordSelect.value));
+    };
+
+    const binding = layer.bindings[item.id];
+    const macroIndex = M.macroSlot(binding);
+    const macroSelect = select([["", t("Без макроса")], ...Array.from({length: 32}, (_, index) =>
+        [String(index), "M" + index])], macroIndex >= 0 && macroIndex < 32 ? String(macroIndex) : "");
+    macroSelect.onchange = () => edit(() => {
+        if (macroSelect.value || macroIndex >= 0) {
+            const value = macroSelect.value ? M.numericCode(0x7700 + Number(macroSelect.value)) : "";
+            if (binding?.kind === "lt" || binding?.kind === "mt") binding.tap = value;
+            else layer.bindings[item.id] = {kind: "code", value, legends: binding?.kind === "code" ? binding.legends : []};
+        }
+    });
+
+    const chordControls = [field(t("Аккорды"), chordSelect)];
+    if (chord) {
+        if (chord.keys.length === 1) chordControls.push(element("p", "field-note", t("Выберите этот аккорд ещё на одной клавише.")));
+        chordControls.push(button(t("Изменить аккорд"), () => openGesture(chord.id)));
+    }
+    const danceChoices = [["", t("Нет")], ...dances.map(({id, name}, index) =>
+        [id, name ? `Tap Dance ${index + 1} · ${name}` : `Tap Dance ${index + 1}`])];
+    if (layer.gestures.length < 100) danceChoices.push([":new", t("Новый Tap Dance")]);
+    const danceSelect = select(danceChoices, dance?.id || "");
+    danceSelect.onchange = () => {
+        if (danceSelect.value === ":new") {
+            danceSelect.value = dance?.id || "";
+            openGesture(undefined, {kind: "dance", keys: [item.id]}, dance?.id);
+        } else edit(() => M.assignGesture(layer, "dance", item.id, dance?.id, danceSelect.value));
+    };
+    const danceControls = [field("Tap Dance", danceSelect)];
+    if (dance) danceControls.push(button(t("Изменить Tap Dance"), () => openGesture(dance.id)));
+    const macroControls = [field(t("Макросы"), macroSelect)];
+    if (macroIndex >= 0) {
+        const description = element("textarea");
+        Object.assign(description, {rows: 3, maxLength: 1000, value: project.macros[macroIndex] || "",
+            placeholder: t("Например: Ctrl+C, пауза 50 мс, Ctrl+V")});
+        description.onchange = () => edit(() => {
+            const value = description.value.trim();
+            if (value) project.macros[macroIndex] = value;
+            else delete project.macros[macroIndex];
+        }, renderBoard);
+        macroControls.push(field(t("Что делает макрос"), description));
+    }
+    const groups = [chordControls, danceControls, macroControls].map((controls) =>
+        element("div", "fields assignment-group", controls));
+    const menu = details(t("Дополнительно"), [element("div", "fields", groups)]);
+    menu.open = assignmentActionsOpen;
+    menu.ontoggle = () => { if (menu.isConnected) assignmentActionsOpen = menu.open; };
+    body.append(menu);
 }
 
 function renderInspector() {
@@ -835,6 +894,10 @@ function renderInspector() {
     $("selection-id").textContent = items.length > 1 ? items.length + t(" кл.") :
         item?.matrix?.join(", ") || (item ? String(project.keys.indexOf(item) + 1).padStart(2, "0") : "");
     body.replaceChildren();
+    if (chordDraft) {
+        renderChordEditor(body);
+        return;
+    }
     if (!item) {
         body.append(element("p", "field-note", t("Выберите клавишу на схеме.")));
         return;
@@ -911,22 +974,46 @@ function renderGestureRow(gesture, layer, printing) {
         keys.append(element("kbd", "", name));
     }
     const steps = element("div", "gesture-results", gesture.steps.filter(({trigger, action}) => trigger || action)
-        .map(({trigger, action}) => element("div", "gesture-result", [
-            ...(trigger ? [element("span", "gesture-trigger", trigger)] : []),
-            ...(action ? [element("strong", "", action)] : []),
+        .map((step) => element("div", "gesture-result" + (M.tapCount(step) ? " tap-result" : ""), [
+            ...(gestureCondition(step) ? [element("span", "gesture-trigger", gestureCondition(step))] : []),
+            ...(step.action ? [element("strong", "", actionCaption(step.action))] : []),
         ])));
-    row.append(heading, element("div", "gesture-flow", [keys, steps]));
-    if (!printing) row.append(button(t("Изменить"), () => openGesture(gesture.id)));
+    if (gesture.description) steps.prepend(element("p", "macro-description", gesture.description));
+    const flow = [...(keyNames.length ? [keys] : []), ...(steps.childElementCount ? [steps] : [])];
+    row.append(heading);
+    if (flow.length) row.append(element("div", "gesture-flow", flow));
+    if (!printing && gesture.kind !== "macro") row.append(button(t("Изменить"), () => openGesture(gesture.id)));
     return row;
+}
+
+function layerActions(layer, items) {
+    const slots = [...new Set(items.map((item) => M.macroSlot(layer.bindings[item.id])))]
+        .filter((slot) => slot >= 0).sort((a, b) => a - b);
+    return [...markerInfo(layer, items), ...slots.map((slot) => ({
+        kind: "macro", marker: "M" + slot, name: tr`Макрос ${slot}`,
+        keys: [], steps: [], description: project.macros[slot],
+    }))];
+}
+
+function actionGroups(layer, items, printing) {
+    const actions = layerActions(layer, items);
+    return [["chord", t("Аккорды")], ["dance", "Tap Dance"], ["macro", t("Макросы")], ["other", t("Другое")]]
+        .flatMap(([kind, name]) => {
+            const matches = actions.filter((action) => action.kind === kind);
+            return matches.length ? [element("section", "action-group", [
+                element("h3", "", name),
+                element("div", printing ? "print-gestures" : "action-grid",
+                    matches.map((action) => renderGestureRow(action, layer, printing))),
+            ])] : [];
+        });
 }
 
 function renderGestures() {
     const layer = activeLayer();
-    const gestures = markerInfo(layer, visibleKeys());
-    $("gestures-description").textContent = tr`Слой «${M.layerName(layer)}» · метки на клавишах попадут на распечатку.`;
-    $("add-gesture").disabled = !visibleKeys().length || layer.gestures.length >= 100;
-    $("gestures").replaceChildren(...(gestures.length ? gestures.map((gesture) => renderGestureRow(gesture, layer, false)) :
-        [element("p", "gesture-empty", t("Добавьте комбинацию клавиш, серию нажатий или своё действие."))]));
+    const groups = actionGroups(layer, visibleKeys(), false);
+    $("gestures-description").textContent = tr`Слой «${M.layerName(layer)}»`;
+    $("gestures").replaceChildren(...(groups.length ? groups :
+        [element("p", "gesture-empty", t("Добавьте аккорд или Tap Dance в назначении клавиши."))]));
 }
 
 function openDialog(title, content, action, confirm = t("Готово")) {
@@ -1142,7 +1229,8 @@ function pickerOptions() {
         const value = symbolic.startsWith("KC_") && (code <= 0xA4 || (code >= 0xE0 && code <= 0xE7))
             ? symbolic : hex;
         const search = [names, names.replace(/KC_/g, "K_"), keycodeSearchNames[symbolic]].filter(Boolean).join(" ");
-        options.set(value, {value, title, search});
+        const label = code >= 0x7700 && code <= 0x771F ? tr`Макрос ${code - 0x7700}` : title;
+        options.set(value, {value, title: label, search: search + " " + title});
     }
     options.set("KC_NO", {value: "KC_NO", title: t("Нет действия"), search: "none no key KC_NO K_NO K_NULL XXXXXXX"});
     options.set("KC_TRNS", {value: "KC_TRNS", title: t("Прозрачная клавиша"), search: "trans transparent passthrough KC_TRNS K_TRNS _______"});
@@ -1179,118 +1267,182 @@ function pickerOptions() {
     return [...options.values()];
 }
 
-function keycodePicker(action, fieldInput) {
-    const search = fieldInput || input("", {type: "search", placeholder: t("Кейкод, название или символ"), className: "choice-search"});
-    if (!fieldInput) search.setAttribute("aria-label", t("Поиск кейкодов"));
-    const results = element("div", "code-results");
-    const options = pickerOptions();
-    function filter() {
-        const matches = M.searchKeycodes(options, search.value);
-        const links = matches.map(({value, title}) => {
-            const node = button("", () => action(value));
-            node.append(element("span", "", title), element("code", "", value));
-            return node;
-        });
-        results.replaceChildren(...(links.length ? links : [element("p", "field-note", t("Совпадений нет."))]));
-        results.scrollTop = 0;
-    }
-    search.oninput = filter;
-    search.onkeydown = (event) => {
-        if (event.key !== "Enter" || event.isComposing) return;
-        event.preventDefault();
-        results.querySelector("button")?.click();
+function keycodeField(label, initialValue, change = () => {}, display = null) {
+    const readable = (value) => {
+        const slot = M.macroSlot({kind: "code", value});
+        return display ? display(value) : slot >= 0 ? tr`Макрос ${slot}` : /^0x/i.test(value) ? caption(value) : value;
     };
-    if (!fieldInput) filter();
-    return {contents: element("div", "", fieldInput ? [results] : [search, results]), search, results, filter};
+    let value = initialValue;
+    const search = input(readable(value), {type: "search", placeholder: t("Кейкод, название или символ"), autocomplete: "off"});
+    const results = element("div", "code-results");
+    results.hidden = true;
+    const contents = element("div", "keycode-field", [field(label, search), results]);
+    const options = pickerOptions();
+    const read = () => search.value.trim() === readable(value) ? value : search.value.trim();
+    const commit = (next) => {
+        value = next;
+        search.value = readable(next);
+        results.hidden = true;
+        change(next);
+    };
+    function show() {
+        const matches = M.searchKeycodes(options, search.value);
+        results.replaceChildren(...(matches.length ? matches.map(({value: code, title}) => {
+            const node = button("", () => {
+                search.focus();
+                commit(code);
+            });
+            node.append(element("span", "", title), element("code", "", code));
+            return node;
+        }) : [element("p", "field-note", t("Совпадений нет."))]));
+        results.scrollTop = 0;
+        results.hidden = false;
+    }
+    search.onfocus = search.oninput = show;
+    search.onkeydown = (event) => {
+        if (event.isComposing) return;
+        const first = results.hidden ? null : results.querySelector("button");
+        if (event.key === "Enter") {
+            event.preventDefault();
+            if (first && search.value.trim()) first.click();
+            else commit(read());
+        } else if (event.key === "ArrowDown" && first) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+    contents.onkeydown = (event) => {
+        if (event.key !== "Escape" || results.hidden) return;
+        event.preventDefault();
+        event.stopPropagation();
+        search.focus();
+        search.value = readable(value);
+        results.hidden = true;
+    };
+    contents.onfocusout = (event) => {
+        if (!contents.contains(event.relatedTarget)) commit(read());
+    };
+    return {contents, read};
 }
 
-function openGesture(gestureId) {
+function openChordEditor(layer, original, initialKeys, previousId) {
+    chordDraft = {
+        layer, original, previousId, firstKey: initialKeys[0], keys: new Set(initialKeys),
+        description: original?.description || "", action: original?.steps[0]?.action || "",
+    };
+    renderBoardAndGestures();
+    renderInspector();
+}
+
+function renderChordEditor(body) {
+    const draft = chordDraft;
+    const {layer, original} = draft;
+    $("inspector-title").textContent = t(original ? "Изменить аккорд" : "Новый аккорд");
+    $("selection-id").textContent = "";
+    const description = element("textarea");
+    Object.assign(description, {rows: 3, maxLength: 1000, value: draft.description});
+    description.oninput = () => { draft.description = description.value; };
+    const result = keycodeField(t("Кейкод аккорда"), draft.action, (value) => { draft.action = value; }, actionCaption);
+    const save = button(t("Сохранить"), () => {
+        if (!draft.keys.size) {
+            showNotice(t("Выберите клавишу."));
+            return;
+        }
+        const action = result.read();
+        const steps = [...(action ? [{trigger: original?.steps[0]?.trigger || "", action}] : []),
+            ...(original?.steps.slice(1) || [])];
+        const next = {id: original?.id || M.id("chord"), kind: "chord", name: original?.name || "",
+            keys: [...draft.keys], description: draft.description.trim(), steps};
+        chordDraft = null;
+        edit(() => {
+            if (original) layer.gestures[layer.gestures.indexOf(original)] = next;
+            else {
+                layer.gestures.push(next);
+                if (draft.previousId && draft.keys.has(draft.firstKey)) {
+                    M.assignGesture(layer, "chord", draft.firstKey, draft.previousId, next.id);
+                }
+            }
+        });
+    }, "primary");
+    const actions = element("div", "inspector-actions", [
+        save, button(t("Отмена"), () => { chordDraft = null; render(); }),
+    ]);
+    if (original) actions.append(button(t("Удалить аккорд"), () => {
+        chordDraft = null;
+        edit(() => { layer.gestures = layer.gestures.filter(({id}) => id !== original.id); });
+    }, "danger"));
+    body.append(element("div", "fields", [
+        element("p", "field-note", t("Щёлкните по клавишам аккорда на схеме.")),
+        field(t("Что делает аккорд"), description), result.contents, actions,
+    ]));
+}
+
+function openGesture(gestureId, defaults = {}, previousId) {
     const layer = activeLayer();
     const original = layer.gestures.find((gesture) => gesture.id === gestureId);
-    const source = original || {id: M.id("gesture"), kind: "chord", name: "", keys: [...selected], steps: []};
-    const kind = select([["chord", t("Аккорд")], ["dance", "Tap Dance"], ["other", t("Другое")]], source.kind);
-    const title = input(source.name, {placeholder: t("Например, выход или скриншот"), maxLength: 60});
-    const keys = element("div", "gesture-keys");
-    const steps = element("div", "gesture-steps");
-    const chosen = new Set(source.keys);
-    const hiddenIds = source.keys.filter((id) => !visibleKeys().some((item) => item.id === id));
-    function paintKeys() {
-        keys.replaceChildren(...visibleKeys().map((item) => {
-            const control = input(item.id, {type: kind.value === "dance" ? "radio" : "checkbox",
-                name: "gesture-keys", checked: chosen.has(item.id)});
-            control.onchange = () => {
-                if (kind.value === "dance") chosen.clear();
-                if (control.checked) chosen.add(item.id);
-                else chosen.delete(item.id);
-            };
-            return element("label", "", [control, keyTitle(item, layer)]);
-        }));
+    if (original?.kind === "chord") {
+        openChordEditor(layer, original, original.keys);
+        return;
     }
-    function addStep(trigger = "", action = "") {
-        if (steps.children.length >= 20) return;
-        const when = input(trigger, {placeholder: t("Условие")});
-        const result = input(action, {placeholder: t("Кейкод или текст")});
-        when.setAttribute("aria-label", t("Условие действия"));
-        result.setAttribute("aria-label", t("Результат действия"));
-        const remove = button("×", () => row.remove(), "icon-button");
+    const source = original || {id: M.id("gesture"), kind: "dance", name: "", keys: [...selected], steps: [], ...defaults};
+    const dance = source.kind === "dance";
+    const steps = [];
+    const list = element("div", "gesture-steps");
+    function addStep({trigger = "", action = "", taps} = {}) {
+        if (steps.length >= 20) return;
+        const count = dance && M.tapCount({trigger, taps});
+        const condition = count ? input(count, {type: "number", min: 1, max: 255, step: 1}) :
+            input(trigger, {placeholder: t("Условие")});
+        const keycode = keycodeField(t("Результат действия"), action, undefined, actionCaption);
+        const step = {condition, keycode};
+        const remove = button("×", () => {
+            steps.splice(steps.indexOf(step), 1);
+            row.remove();
+        }, "icon-button");
         remove.setAttribute("aria-label", t("Удалить условие"));
-        const panel = element("div", "gesture-picker");
-        panel.hidden = true;
-        const pick = button(t("Выбрать кейкод"), () => {
-            panel.hidden = !panel.hidden;
-            pick.setAttribute("aria-expanded", String(!panel.hidden));
-            if (panel.hidden) return;
-            const picker = keycodePicker((value) => {
-                result.value = value;
-                panel.hidden = true;
-                pick.setAttribute("aria-expanded", "false");
-                result.focus();
-            });
-            panel.replaceChildren(picker.contents);
-            picker.search.focus();
-        }, "soft");
-        pick.setAttribute("aria-expanded", "false");
-        const row = element("div", "gesture-step", [when, result, remove, pick, panel]);
-        steps.append(row);
+        const row = element("div", "gesture-step", [
+            field(t(count ? "Число нажатий" : "Условие"), condition), keycode.contents, remove,
+        ]);
+        steps.push(step);
+        list.append(row);
     }
-    kind.onchange = () => {
-        if (kind.value === "dance" && chosen.size > 1) {
-            const [first] = chosen;
-            chosen.clear();
-            chosen.add(first);
+    const initialSteps = source.steps.length ? source.steps : dance ? [{taps: 1}, {taps: 2}] : [{}];
+    for (const step of initialSteps) addStep(step);
+    const add = button(t(dance ? "＋ Число нажатий" : "＋ Условие"), () => {
+        if (!dance) {
+            addStep();
+            return;
         }
-        if (kind.value === "dance" && steps.children.length === 1 && [...steps.querySelectorAll(".gesture-step > input")].every((control) => !control.value)) {
-            steps.replaceChildren();
-            addStep(t("1 нажатие"));
-            addStep(t("2 нажатия"));
-        }
-        paintKeys();
-    };
-    if (source.steps.length) {
-        for (const {trigger, action} of source.steps) addStep(trigger, action);
-    } else addStep();
-    paintKeys();
-    const contents = element("div", "fields", [field(t("Тип"), kind), field(t("Название"), title),
-        element("h3", "", t("Клавиши на схеме")), keys, element("h3", "", t("Действия для шпаргалки")), steps,
-        button(t("＋ Условие"), () => addStep(), "soft")]);
-    if (hiddenIds.length) contents.append(element("p", "field-note", t("Часть клавиш этого действия находится в другом варианте геометрии.")));
-    if (original) contents.append(button(t("Удалить действие"), () => {
-        edit(() => { layer.gestures = layer.gestures.filter((gesture) => gesture.id !== original.id); });
+        const used = new Set(steps.map(({condition}) => condition.valueAsNumber));
+        let taps = 1;
+        while (used.has(taps)) taps++;
+        addStep({taps});
+    }, "soft");
+    const contents = element("div", "fields", [list, add]);
+    if (original) contents.append(button(t(dance ? "Удалить Tap Dance" : "Удалить действие"), () => {
+        edit(() => { layer.gestures = layer.gestures.filter(({id}) => id !== original.id); });
         dialog.close();
     }, "danger"));
-    openDialog(original ? t("Изменить действие") : t("Добавить действие"), contents, () => {
-        const minimum = kind.value === "chord" ? 2 : 1;
-        if (chosen.size < minimum) throw Error(kind.value === "chord" ? t("Выберите хотя бы две клавиши.") : t("Выберите клавишу."));
-        const records = [...steps.children].map((row) => {
-            const [trigger, action] = row.querySelectorAll(":scope > input");
-            return {trigger: trigger.value.trim(), action: action.value.trim()};
-        }).filter(({action}) => action);
+    const title = dance ? (original ? "Изменить Tap Dance" : "Добавить Tap Dance") : "Изменить действие";
+    openDialog(t(title), contents, () => {
+        const records = steps.flatMap(({condition, keycode}) => {
+            const action = keycode.read();
+            if (!action) return [];
+            if (condition.type !== "number") return [{trigger: condition.value.trim(), action}];
+            const taps = condition.valueAsNumber;
+            if (!Number.isInteger(taps) || taps < 1 || taps > 255) throw Error(t("Число нажатий должно быть от 1 до 255."));
+            return [{trigger: "", action, taps}];
+        });
         if (!records.length) throw Error(t("Укажите хотя бы одно действие."));
-        const entry = {id: source.id, kind: kind.value, name: title.value.trim(),
-            keys: kind.value === "dance" ? [...chosen].slice(0, 1) : [...chosen], steps: records};
+        const counts = records.flatMap(({taps}) => taps ? [taps] : []);
+        if (new Set(counts).size !== counts.length) throw Error(t("Для каждого числа нажатий укажите одно действие."));
+        const entry = {...source, steps: records};
         edit(() => {
             if (original) layer.gestures[layer.gestures.indexOf(original)] = entry;
-            else layer.gestures.push(entry);
+            else {
+                layer.gestures.push(entry);
+                if (dance && previousId) M.assignGesture(layer, "dance", entry.keys[0], previousId, entry.id);
+            }
         });
     }, t("Сохранить"));
 }
@@ -1451,6 +1603,7 @@ async function saveLayerSnapshot() {
     const board = element("div", "board");
     Object.assign(board.style, {width: width + "px", height: height + "px", background: "var(--stage)"});
     board.style.setProperty("--u", unit + "px");
+    board.dataset.keycapStyle = keycapStyle;
     const markers = markerInfo(layer, items);
     const entries = layerEntryKeys(layer);
     if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
@@ -1467,7 +1620,7 @@ async function saveLayerSnapshot() {
         if (property.startsWith("--")) svg.style.setProperty(property, theme.style.getPropertyValue(property));
     }
     const style = document.createElementNS(svg.namespaceURI, "style");
-    style.textContent = Array.from($("layout-styles").sheet.cssRules, (rule) => rule.cssText).join("\n");
+    style.textContent = ["keycap-styles", "layout-styles"].flatMap((id) => Array.from($(id).sheet.cssRules, (rule) => rule.cssText)).join("\n");
     const content = document.createElementNS(svg.namespaceURI, "foreignObject");
     content.setAttribute("width", "100%");
     content.setAttribute("height", "100%");
@@ -1486,12 +1639,14 @@ async function saveLayerSnapshot() {
     downloadBlob(blob, name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".png");
 }
 
+const keycapStyles = {fill: "Цветная заливка", outline: "Цветной контур", mono: "Монохром"};
+let keycapStyle = "fill";
 let printAppearance = {colors: true, highlight: true};
 
 function buildPrint({layers, compact = false, colors = printAppearance.colors, highlight = printAppearance.highlight}) {
     const container = $("print-sheet");
     container.classList.toggle("compact-print", compact);
-    container.classList.toggle("color-print", colors);
+    container.classList.toggle("color-print", colors && keycapStyle !== "mono");
     container.classList.toggle("highlight-print", highlight);
     const items = visibleKeys();
     container.replaceChildren(...layers.map((layer) => {
@@ -1502,20 +1657,8 @@ function buildPrint({layers, compact = false, colors = printAppearance.colors, h
         const diagram = element("div", "board");
         const sheet = element("section", "sheet", [header, element("figure", "", [diagram])]);
         renderBoard(diagram, layer, true, compact);
-        const gestures = markerInfo(layer, items);
-        if (gestures.length) sheet.append(element("h2", "", t("Аккорды и действия")),
-            element("div", "print-gestures", gestures.map((gesture) => renderGestureRow(gesture, layer, true))));
-        const metrics = M.bounds(items);
-        const longLegends = items.flatMap((item) => {
-            const cells = keyLegendsForDisplay(item, M.resolvedLegends(project, layer, item, caption), metrics);
-            const long = cells.filter((label, index) => label.length > (index === 4 ? 8 : 5));
-            if (!long.length) return [];
-            const position = item.matrix?.join(",") || `№${project.keys.indexOf(item) + 1}`;
-            return [element("p", "", [element("strong", "", (cells[4].length <= 8 && cells[4]) || position),
-                " · " + [...new Set(long)].join(" / ")])];
-        });
-        if (longLegends.length) sheet.append(element("h2", "print-notes-title", t("Легенды")),
-            element("div", "print-notes", longLegends));
+        const groups = actionGroups(layer, items, true);
+        if (groups.length) sheet.append(element("h2", "", t("Дополнительно")), ...groups);
         return sheet;
     }));
 }
@@ -1528,7 +1671,8 @@ function openPrint() {
         ["all", t("Все слои крупно"), t("Каждый слой начинается с нового листа.")],
     ]);
     const palette = select([["color", t("Цвета клавиш")], ["mono", t("Чёрно-белая печать")]],
-        printAppearance.colors ? "color" : "mono");
+        printAppearance.colors && keycapStyle !== "mono" ? "color" : "mono");
+    palette.disabled = keycapStyle === "mono";
     const highlight = input("", {type: "checkbox", checked: printAppearance.highlight});
     openDialog(t("Печать шпаргалки"), element("div", "fields", [
         formats, field(t("Цвет печати"), palette),
@@ -1536,7 +1680,8 @@ function openPrint() {
         element("p", "field-note", t("Формат A4, альбомная ориентация. В окне печати можно сохранить PDF.")),
     ]), () => {
         const scope = formats.querySelector(":checked").value;
-        printAppearance = {colors: palette.value === "color", highlight: highlight.checked};
+        printAppearance = {colors: palette.disabled ? printAppearance.colors : palette.value === "color",
+            highlight: highlight.checked};
         printSelection = {layers: scope === "active" ? [activeLayer()] : project.layers, compact: scope === "compact",
             ...printAppearance};
         dialog.close();
@@ -1664,6 +1809,13 @@ boardElement.addEventListener("click", (event) => {
         handledControlClick = null;
         return;
     }
+    if (chordDraft) {
+        const id = node.dataset.key;
+        if (chordDraft.keys.has(id)) chordDraft.keys.delete(id);
+        else chordDraft.keys.add(id);
+        node.setAttribute("aria-pressed", String(chordDraft.keys.has(id)));
+        return;
+    }
     pickKey(node.dataset.key, {
         toggle: mode === "geometry" && (event.ctrlKey || event.metaKey),
         range: mode === "geometry" && event.shiftKey,
@@ -1673,7 +1825,7 @@ boardElement.addEventListener("contextmenu", (event) => {
     if (mode === "geometry" && isMac && event.ctrlKey && event.target.closest("[data-key]")) event.preventDefault();
 });
 viewport.addEventListener("click", (event) => {
-    if ((event.target === viewport || event.target === boardElement) && !suppressClick) {
+    if (!chordDraft && (event.target === viewport || event.target === boardElement) && !suppressClick) {
         setSelection([]);
         updateSelection();
         viewport.focus({preventScroll: true});
@@ -1797,7 +1949,6 @@ for (const id of ["add-key-options", "snap-options"]) {
         options.querySelector("summary").focus();
     };
 }
-$("add-gesture").onclick = () => openGesture();
 $("snap").onclick = () => {
     snap = !snap;
     persist();
@@ -1855,7 +2006,22 @@ $("new-project").onclick = () => {
 };
 $("import-button").onclick = openImport;
 $("export-button").onclick = openExport;
-DmkTheme.preferences();
+const keycapStyleControl = select(Object.entries(keycapStyles), keycapStyle);
+const keycapStyleField = field("", keycapStyleControl);
+keycapStyleField.className = "site-preference-row";
+keycapStyleControl.onchange = () => {
+    keycapStyle = keycapStyleControl.value;
+    renderBoard();
+    persist();
+};
+DmkTheme.preferences(keycapStyleField);
+const openPreferences = $("siteSettings").onclick;
+$("siteSettings").onclick = () => {
+    keycapStyleField.firstElementChild.textContent = t("Стиль кейкапов");
+    keycapStyleControl.replaceChildren(...Object.entries(keycapStyles).map(([value, label]) => new Option(t(label), value)));
+    keycapStyleControl.value = keycapStyle;
+    openPreferences();
+};
 $("themeToggle").onclick = DmkTheme.toggle;
 $("print-button").onclick = openPrint;
 $("snapshot-button").onclick = () => saveLayerSnapshot().catch(() => showNotice(t("Не удалось сохранить снимок слоя.")));
@@ -1876,6 +2042,7 @@ function updateSiteLabels() {
 
 try {
     const saved = JSON.parse(localStorage.getItem(store));
+    if (Object.hasOwn(keycapStyles, saved?.keycapStyle)) keycapStyle = saved.keycapStyle;
     language = (localStorage.getItem("dmk_lang") || saved?.language) === "en" ? "en" : "ru";
     applyLocale(language);
     if (saved?.project) {

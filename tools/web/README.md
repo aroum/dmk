@@ -32,6 +32,8 @@ Open [the local DLE](http://127.0.0.1:8080/dle/). Tools served from the same ori
 
 Each palette inherits its base colors. Use `midnight` or `graphite` as the dark base. The tool switcher links to the published GitHub Pages site.
 
+DLE derives keycap role colors from the active palette. Set `key-modifier`, `key-layer`, `key-dance`, or `key-macro` to override individual roles in a theme.
+
 ## Standalone HTML
 
 Run `python3 tools/web/build_standalone.py dist` from the repository root to produce `dist/dia.html` and `dist/dle.html`. Each file embeds the CSS, scripts and data it needs. It can be opened directly from disk. DIA requires a browser with WebHID for hardware access.

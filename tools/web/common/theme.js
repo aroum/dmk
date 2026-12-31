@@ -8,6 +8,7 @@ const DmkTheme = (() => {
     const properties = [
         "bg", "panel", "panel-2", "border", "text", "muted", "accent", "accent-text", "accent-2",
         "warn", "danger", "ok", "stage", "dot", "key", "key-line", "key-shadow",
+        "key-modifier", "key-layer", "key-dance", "key-macro",
     ];
     const presetNames = {midnight: "Midnight", graphite: "Graphite", gruvbox: "Gruvbox"};
     const modes = ["light", "dark", "system"];

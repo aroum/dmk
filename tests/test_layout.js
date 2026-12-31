@@ -304,6 +304,94 @@ test("explicit geometry legend mode survives project reload", () => {
     assert.equal(model.resolvedLegends(loaded, loaded.layers[0], loaded.keys[0], (code) => code)[4], "Custom");
 });
 
+test("semantic keycap roles distinguish hold, layer, dance and transparent keys", () => {
+    assert.deepEqual(model.keyRole({kind: "mt", tap: "KC_ESC"}), {role: "modifier"});
+    assert.deepEqual(model.keyRole({kind: "lt", tap: "KC_SPC"}), {role: "layer"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "TG(2)"}), {role: "layer", badge: "TG"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "0x5242"}), {role: "layer", badge: "DF"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "MO(1)"}), {role: "layer", badge: "MO"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "MIDI_NOTE_C_SHARP_4"}), {role: "midi", glyph: "C♯4"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "0x7134"}), {role: "midi", glyph: "C♯4"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "LCTL(KC_Z)"}, [{kind: "dance"}]), {role: "dance"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "0x5702"}), {role: "dance"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "KC_TRNS"}), {role: "transparent", glyph: "▽"});
+});
+
+test("a chord can start on one key and gain another after reload", () => {
+    const board = model.fromKle([["A", "B"]]);
+    const layer = board.layers[0];
+    const [a, b] = board.keys.map(({id}) => id);
+    layer.gestures.push({id: "chord-1", kind: "chord", name: "", keys: [], steps: []});
+    model.assignGesture(layer, "chord", a, "", "chord-1");
+    const loaded = model.normalizeProject(board);
+    const current = loaded.layers[0];
+    assert.deepEqual(current.gestures[0].keys, [a]);
+    model.assignGesture(current, "chord", b, "", "chord-1");
+    model.assignGesture(current, "chord", b, "", "chord-1");
+    assert.deepEqual(current.gestures[0].keys, [a, b]);
+    model.assignGesture(current, "chord", a, "chord-1", "");
+    assert.deepEqual(current.gestures[0].keys, [b]);
+    model.assignGesture(current, "chord", b, "chord-1", "");
+    assert.equal(current.gestures.length, 0);
+});
+
+test("project reload preserves macro descriptions and counted tap dance actions", () => {
+    const board = model.fromKle([["A"]]);
+    const [key] = board.keys;
+    const [layer] = board.layers;
+    board.macros = {3: "Copy\nWait 50 ms\nPaste", 32: "Invalid slot"};
+    layer.bindings[key.id] = {kind: "code", value: "0x7703"};
+    layer.gestures.push({id: "dance-1", kind: "dance", keys: [key.id], steps: [
+        {trigger: "", taps: 2, action: "KC_A"},
+        {trigger: "", taps: 3, action: "KC_B"},
+        {trigger: "Hold", action: "KC_ESC"},
+    ]});
+    const restored = model.normalizeProject(board);
+    assert.deepEqual(restored.macros, {3: "Copy\nWait 50 ms\nPaste"});
+    assert.equal(model.macroSlot(restored.layers[0].bindings[key.id]), 3);
+    assert.equal(model.macroSlot({kind: "lt", tap: "0x7707"}), 7);
+    assert.deepEqual(restored.layers[0].gestures[0].steps, layer.gestures[0].steps);
+});
+
+test("tap counts are recognized in old and new project labels", () => {
+    assert.equal(model.tapCount({trigger: "Single tap"}), 1);
+    assert.equal(model.tapCount({trigger: "Double tap"}), 2);
+    assert.equal(model.tapCount({trigger: "2 taps"}), 2);
+    assert.equal(model.tapCount({trigger: "Нажатий: 3"}), 3);
+    assert.equal(model.tapCount({trigger: "", taps: 4}), 4);
+    assert.equal(model.tapCount({trigger: "Hold"}), 0);
+});
+
+test("DLE translates all literal Russian UI messages passed to the translator", () => {
+    const locale = require("../tools/web/dle/i18n.js");
+    locale.apply("en");
+    try {
+        for (const file of ["studio.js", "model.js", "templates.js"]) {
+            const code = readFileSync(require.resolve("../tools/web/dle/" + file), "utf8");
+            const messages = [...code.matchAll(/\bt\("([^"\n]*[А-Яа-яЁё][^"\n]*)"\s*[,)]/g)].map((match) => match[1]);
+            for (const message of new Set(messages)) assert.notEqual(locale.t(message), message, file + ": " + message);
+        }
+        assert.equal(locale.t("Нет"), "None");
+        assert.equal(locale.t("Макрос {0}", 7), "Macro 7");
+    } finally {
+        locale.apply("ru");
+    }
+});
+
+test("Tap Dance can be shared by keys and kept as an unassigned slot", () => {
+    const board = model.fromKle([["A", "B"]]);
+    const [a, b] = board.keys.map(({id}) => id);
+    const layer = board.layers[0];
+    layer.gestures.push({id: "dance-1", kind: "dance", keys: [a], steps: [{action: "KC_ESC"}]});
+    model.assignGesture(layer, "dance", b, "", "dance-1");
+    assert.deepEqual(model.normalizeProject(board).layers[0].gestures[0].keys, [a, b]);
+    model.assignGesture(layer, "dance", a, "dance-1", "");
+    model.assignGesture(layer, "dance", b, "dance-1", "");
+    const saved = model.normalizeProject(board).layers[0].gestures[0];
+    assert.deepEqual(saved.keys, []);
+    assert.equal(saved.steps[0].action, "KC_ESC");
+});
+
 test("new variants copy the first layout once and remain independent", () => {
     const board = model.fromKle([["A", "B"]]);
     const [source] = board.keys;

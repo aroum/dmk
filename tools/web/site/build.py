@@ -69,7 +69,7 @@ def inject_shell(html, page):
                    for name in ("i18n.js", "wizard_app.js")},
         "DLE": {
             **{f"./{name}": ROOT / "tools/web/dle" / name
-               for name in ("i18n.js", "model.js", "templates.js", "studio.js", "layout.css")},
+               for name in ("i18n.js", "model.js", "templates.js", "studio.js", "layout.css", "keycaps.css")},
         },
     }
     assets = {f"{prefix}site/{name}": TEMPLATES / name for name in ("site.css", "site.js")}
@@ -214,7 +214,7 @@ def build(output):
         (directory / "index.html").write_text(inject_shell(source.read_text(), page))
     for asset_dir in ("css", "js"):
         copytree(ROOT / "tools/web/wizard" / asset_dir, output / "wizard" / asset_dir, dirs_exist_ok=True)
-    for name in ("layout.css", "i18n.js", "model.js", "templates.js", "studio.js"):
+    for name in ("layout.css", "keycaps.css", "i18n.js", "model.js", "templates.js", "studio.js"):
         copy2(ROOT / "tools/web/dle" / name, output / "dle" / name)
 
     core, boards = markdown_paths()

@@ -88,7 +88,7 @@ const LayoutModel = (() => {
 
     function project(name) {
         return {format: FORMAT, version: 1, name: name || t("Моя клавиатура"),
-            defaultTitle: !name, keys: [], layers: [defaultLayer("base")], device: null};
+            defaultTitle: !name, keys: [], layers: [defaultLayer("base")], device: null, macros: {}};
     }
 
     function projectName(board) {
@@ -155,6 +155,12 @@ const LayoutModel = (() => {
         else if (matches(data.name, "Моя клавиатура")) board.defaultTitle = true;
         board.keys = data.keys.map(key);
         board.device = deviceInfo(data.device);
+        if (object(data.macros)) {
+            for (let slot = 0; slot < 32; slot++) {
+                const description = text(data.macros[slot], 1000);
+                if (description) board.macros[slot] = description;
+            }
+        }
         board.layers = data.layers.map((source, index) => {
             const result = layer(text(source.name, 60) || tr`Слой ${index}`, source.id);
             result.defaultName = Object.hasOwn(defaultLayerNames, source.defaultName) || uint(source.defaultName, MAX_LAYERS - 1)
@@ -178,11 +184,13 @@ const LayoutModel = (() => {
             for (const gesture of gestures) {
                 if (!validId(gesture?.id) || seen.has(gesture.id) || !["chord", "dance", "other"].includes(gesture.kind)) continue;
                 const keys = Array.isArray(gesture.keys) ? [...new Set(gesture.keys.filter((ref) => keyIds.has(ref)))] : [];
-                if (keys.length < (gesture.kind === "chord" ? 2 : 1)) continue;
+                if (!keys.length && gesture.kind !== "dance") continue;
                 const steps = Array.isArray(gesture.steps) ? gesture.steps.slice(0, 20).filter(object)
-                    .map(({trigger, action}) => ({trigger: text(trigger), action: text(action)})) : [];
+                    .map(({trigger, action, taps}) => ({trigger: text(trigger), action: text(action),
+                        ...(gesture.kind === "dance" && uint(taps, 255) && taps > 0 ? {taps} : {})})) : [];
                 result.gestures.push({id: gesture.id, kind: gesture.kind, name: text(gesture.name, 60),
-                    keys: gesture.kind === "dance" ? keys.slice(0, 1) : keys, steps});
+                    ...(gesture.description ? {description: text(gesture.description, 1000)} : {}),
+                    keys, steps});
                 seen.add(gesture.id);
             }
             return result;
@@ -394,6 +402,19 @@ const LayoutModel = (() => {
     }
 
     const numericCode = (code) => "0x" + code.toString(16).toUpperCase().padStart(4, "0");
+    function macroSlot(binding) {
+        const {code: value} = splitModifiedKeycode(binding?.value || binding?.tap || "");
+        const symbolic = /^M(\d+)$/i.exec(value);
+        const slot = symbolic ? Number(symbolic[1]) : /^0x77[01][\da-f]$/i.test(value) ? Number(value) - 0x7700 : -1;
+        return uint(slot, 31) ? slot : -1;
+    }
+
+    function tapCount({trigger = "", taps}) {
+        if (taps) return taps;
+        if (matches(trigger, "1 нажатие")) return 1;
+        if (matches(trigger, "2 нажатия")) return 2;
+        return Number(/^(?:Нажатий:\s*(\d+)|(\d+)\s+taps?)$/i.exec(trigger)?.slice(1).find(Boolean)) || 0;
+    }
     const keycodeModifiers = {
         LCTL: "L Ctrl", RCTL: "R Ctrl", LSFT: "L Shift", RSFT: "R Shift",
         LALT: "L Alt", RALT: "R Alt", LGUI: "L GUI", RGUI: "R GUI",
@@ -414,6 +435,32 @@ const LayoutModel = (() => {
         if (!code) return "";
         return Object.keys(keycodeModifiers).filter((modifier) => modifiers.has(modifier))
             .reduceRight((tap, modifier) => `${modifier}(${tap})`, code);
+    }
+
+    function keyRole(binding, marks = []) {
+        const {code: value, modifiers} = splitModifiedKeycode(binding?.value || "");
+        const numeric = /^0x[\da-f]{4}$/i.test(value) ? Number(value) : 0;
+        if (binding?.kind === "mt") return {role: "modifier"};
+        if (binding?.kind === "lt") return {role: "layer"};
+        if (marks.some(({kind}) => kind === "dance") || /^(?:TD\(|0x57[0-9a-f]{2}$)/i.test(value)) return {role: "dance"};
+        const layerAction = /^(MO|TO|DF|TG|OSL|OS_LAYER)\(/i.exec(value)?.[1]?.toUpperCase()
+            || ({0x5200: "TO", 0x5220: "MO", 0x5240: "DF", 0x5260: "TG", 0x5280: "OSL"})[numeric & 0xFFE0];
+        if (layerAction) return {role: "layer", badge: layerAction === "OSL" || layerAction === "OS_LAYER" ? "1×" : layerAction};
+        if (/^K_LYR(?:UP|DWN)$/i.test(value)) return {role: "layer", badge: "↑"};
+        if (/^(?:OSM|OS_MOD)\(/i.test(value)) return {role: "modifier", badge: "1×"};
+        if (/^(?:M(?:ACRO)?\(|0x77[01][0-9a-f]$)/i.test(value)) return {role: "macro", badge: "M"};
+        if (/^(?:(?:KC|K)_TRNS|_______|0x0*1)$/i.test(value)) return {role: "transparent", glyph: "▽"};
+        const notes = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+        const note = /^MIDI_NOTE_([A-G])(_SHARP)?_([0-5])$/i.exec(value);
+        if (note) return {role: "midi", glyph: note[1].toUpperCase() + (note[2] ? "♯" : "") + note[3]};
+        if (numeric >= 0x7103 && numeric <= 0x714A) {
+            const pitch = numeric - 0x7103;
+            return {role: "midi", glyph: notes[pitch % 12] + Math.floor(pitch / 12)};
+        }
+        if (/^(?:MIDI_|MI_)/i.test(value) || (numeric >= 0x7100 && numeric <= 0x71FF)) return {role: "midi"};
+        if (/^(?:(?:KC|K)_[LR](?:CTRL|CTL|SHIFT|SFT|ALT|GUI)|OSM\(.+\))$/i.test(value) ||
+            modifiers.size) return {role: "modifier"};
+        return {};
     }
     const variants = (board) => board.device?.labels || [];
     function setVariantGroup(board, name, options, index = variants(board).length) {
@@ -585,9 +632,23 @@ const LayoutModel = (() => {
         board.keys = board.keys.filter((item) => !ids.has(item.id));
         for (const current of board.layers) {
             for (const keyId of ids) delete current.bindings[keyId];
-            current.gestures = current.gestures.map((gesture) =>
-                ({...gesture, keys: gesture.keys.filter((keyId) => !ids.has(keyId))}))
-                .filter((gesture) => gesture.keys.length >= (gesture.kind === "chord" ? 2 : 1));
+            current.gestures = current.gestures.flatMap((gesture) => {
+                const keys = gesture.keys.filter((keyId) => !ids.has(keyId));
+                const minimum = gesture.kind === "dance" ? 0 : gesture.kind === "chord" && gesture.keys.length > 1 ? 2 : 1;
+                return keys.length >= minimum ? [{...gesture, keys}] : [];
+            });
+        }
+    }
+
+    function assignGesture(layer, kind, keyId, previousId, nextId) {
+        const next = layer.gestures.find((gesture) => gesture.kind === kind && gesture.id === nextId);
+        if (next && !next.keys.includes(keyId)) next.keys.push(keyId);
+        if (previousId && previousId !== nextId) {
+            const previous = layer.gestures.find((gesture) => gesture.kind === kind && gesture.id === previousId);
+            if (previous) {
+                previous.keys = previous.keys.filter((id) => id !== keyId);
+                if (!previous.keys.length && kind !== "dance") layer.gestures.splice(layer.gestures.indexOf(previous), 1);
+            }
         }
     }
 
@@ -781,7 +842,7 @@ const LayoutModel = (() => {
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, setVariantGroup, visibleKeys, variantOption, exportKle, exportKleLayers, exportVia, resolvedLegends,
-        removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode};
+        removeKeys, assignGesture, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, macroSlot, tapCount, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode, keyRole};
 })();
 
 if (typeof module !== "undefined") module.exports = LayoutModel;

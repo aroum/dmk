@@ -1,0 +1,73 @@
+/* Shared semantic palette and layout primitives for DLE and its keycap demo. */
+.keycap-visual {
+    --keycap-outline: var(--role-color, var(--key-line));
+    --keycap-fill: var(--key);
+    --keycap-ink: var(--text);
+    --keycap-bar-ink: var(--keycap-ink);
+    --keycap-bar-border: transparent;
+    --keycap-hold-fill: transparent;
+    --keycap-modifier-fill: transparent;
+    --keycap-border-style: solid;
+}
+.keycap-visual[data-role="modifier"] { --role-color: var(--role-modifier); }
+.keycap-visual[data-role="layer"] { --role-color: var(--role-layer); }
+.keycap-visual[data-role="dance"] { --role-color: var(--role-dance); }
+.keycap-visual[data-role="macro"] { --role-color: var(--role-macro); }
+.keycap-visual[data-role="midi"] { --role-color: var(--role-macro); }
+.keycap-visual[data-role="unknown"] { --role-color: var(--danger); }
+.keycap-visual[data-role="transparent"] { --keycap-ink: var(--muted); }
+.keycap-visual:is([data-role="dance"], [data-role="unknown"]) { --keycap-border-style: dashed; }
+
+[data-keycap-style="fill"] .keycap-visual {
+    --keycap-fill: color-mix(in srgb, var(--role-color, var(--key)) 24%, var(--key));
+    --keycap-hold-fill: color-mix(in srgb, var(--role-color, var(--accent)) 28%, var(--key));
+    --keycap-modifier-fill: color-mix(in srgb, var(--role-modifier) 38%, var(--key));
+}
+[data-keycap-style="fill"] .keycap-visual[data-held] {
+    --keycap-fill: var(--role-layer);
+    --keycap-outline: color-mix(in srgb, var(--role-layer) 70%, #fff);
+    --keycap-ink: #201609;
+    --keycap-bar-border: currentColor;
+    --keycap-hold-fill: color-mix(in srgb, var(--role-layer) 88%, #201609);
+}
+@supports (color: contrast-color(white)) {
+    [data-keycap-style="fill"] .keycap-visual[data-held] { --keycap-ink: contrast-color(var(--keycap-fill)); }
+}
+[data-keycap-style="outline"] .keycap-visual {
+    --keycap-bar-ink: var(--role-color, var(--text));
+    --keycap-bar-border: currentColor;
+}
+[data-keycap-style="outline"] .keycap-visual[data-held],
+[data-keycap-style="mono"] .keycap-visual[data-held] { --keycap-outline: var(--text); }
+[data-keycap-style="mono"] .keycap-visual {
+    --keycap-fill: transparent;
+    --keycap-outline: var(--key-line);
+    --keycap-bar-ink: var(--text);
+    --keycap-bar-border: currentColor;
+}
+.keycap-hold, .keycap-modifiers {
+    box-sizing: border-box;
+    min-width: 0;
+    border: 1px solid var(--keycap-bar-border);
+    border-radius: 4px;
+    color: var(--keycap-bar-ink);
+}
+.keycap-hold { background: var(--keycap-hold-fill); }
+.keycap-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 2px;
+}
+.keycap-modifiers {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1px .25em;
+    padding: 1px 2px;
+    background: var(--keycap-modifier-fill);
+}
+.keycap-modifiers > span { white-space: nowrap; }
