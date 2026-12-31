@@ -1,26 +1,9 @@
-/* Keep these palettes aligned with the built-in DIA themes. */
 :root {
-    color-scheme: dark;
-    --bg: #101218;
-    --panel: #171b24;
-    --panel-2: #222836;
-    --border: #323b50;
-    --text: #eff2fb;
-    --muted: #aeb8cb;
-    --accent: #b0c5ff;
-    --accent-2: #c7d6ff;
-    --accent-text: #101a35;
-    --warn: #f59e0b;
-    --danger: #ef4444;
-    --ok: #22c55e;
     --page: var(--bg);
     --line: var(--border);
     --soft: color-mix(in srgb, var(--accent) 15%, var(--panel-2));
     --stage: var(--bg);
     --dot: color-mix(in srgb, var(--border) 70%, var(--bg));
-    --key: var(--panel-2);
-    --key-line: var(--border);
-    --key-shadow: var(--bg);
     --radius: 8px;
     --ui-font: system-ui, sans-serif;
     --control-font-size: 13px;
@@ -28,33 +11,6 @@
     font: 14px/1.45 var(--ui-font);
     background: var(--page);
     color: var(--text);
-}
-
-:root[data-theme="graphite"] {
-    --bg: #151515;
-    --panel: #202020;
-    --panel-2: #2b2b2b;
-    --border: #454545;
-    --text: #f8f6f4;
-    --muted: #bdb8b5;
-    --accent: #ffcfb2;
-    --accent-2: #ffdfce;
-    --accent-text: #26180f;
-}
-
-:root[data-theme="light"] {
-    color-scheme: light;
-    --bg: #f1f4fa;
-    --panel: #fff;
-    --panel-2: #e9eef8;
-    --border: #adb9ce;
-    --text: #182234;
-    --muted: #465670;
-    --accent: #325bb3;
-    --accent-2: #2d50a0;
-    --accent-text: #fff;
-    --danger: #a22532;
-    --ok: #166534;
 }
 
 * { box-sizing: border-box; }
@@ -336,6 +292,13 @@ small { color: var(--muted); }
     line-height: 1.12;
     align-self: center;
 }
+[data-shifted-symbols="true"] .main-legend.keycap-shift-pair {
+    font-size: min(calc(var(--u) * .24), var(--legend-fit, 76cqi));
+    overflow: visible;
+}
+[data-shifted-symbols="true"] .tap-hold-labels:has(.keycap-shift-pair) {
+    grid-template-rows: minmax(0, .35fr) minmax(0, 1.65fr) minmax(0, 1fr);
+}
 .tap-hold-labels { grid-template-rows: minmax(0, .75fr) minmax(0, 1.25fr) minmax(0, 1fr); }
 .tap-hold-labels .main-legend { align-self: center; }
 .tap-hold-labels .hold-legend { align-self: center; }
@@ -586,12 +549,6 @@ dialog::backdrop { background: #15142870; }
     --face-border: var(--accent);
     --face-fill: var(--soft);
     --face-shadow: var(--accent);
-}
-:root {
-    --role-modifier: var(--key-modifier, var(--accent));
-    --role-layer: var(--key-layer, var(--warn));
-    --role-dance: var(--key-dance, color-mix(in oklab, var(--accent), var(--danger) 42%));
-    --role-macro: var(--key-macro, var(--ok));
 }
 #app .keycap-visual:not([aria-pressed="true"]),
 #print-sheet .keycap-visual {

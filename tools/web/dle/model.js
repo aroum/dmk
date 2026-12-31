@@ -3,6 +3,8 @@
 const LayoutModel = (() => {
     const {t, tr, matches} = typeof module === "undefined" ? LayoutI18n : require("./i18n.js");
 
+    const {keyRole, splitModifiedKeycode, wireModifiers} = typeof module === "undefined" ? DmkKeycaps : require("../common/keycaps.js");
+
     const FORMAT = "dmk-layout";
     const KEY_FRAGMENT = "dmk-layout-keys";
     const MAX_KEYS = 512;
@@ -11,7 +13,13 @@ const LayoutModel = (() => {
         LCTL: "LCTRL", LSFT: "LSHIFT", LALT: "LALT", LGUI: "LGUI",
         RCTL: "RCTRL", RSFT: "RSHIFT", RALT: "RALT", RGUI: "RGUI",
     };
-    const modifierMasks = { LCTL: 1, LSFT: 2, LALT: 4, LGUI: 8, RCTL: 17, RSFT: 18, RALT: 20, RGUI: 24 };
+    const modifierParts = (value) => typeof value === "string" ? value.split("+") : [];
+    const validHoldModifiers = (value) => {
+        const parts = modifierParts(value);
+        return parts.length > 0 && parts.length <= 4 && new Set(parts).size === parts.length &&
+            parts.every((part) => Object.hasOwn(modifierNames, part) && part[0] === parts[0][0]);
+    };
+    const holdModifierLabel = (value) => modifierParts(value).map((part) => modifierNames[part]).join("+");
     // KLE serializes legends in alignment-dependent order. Internally use a 3×3 face and 3 front positions.
     const kleAlignments = [
         [0, 6, 2, 8, 9, 11, 3, 5, 1, 4, 7, 10],
@@ -173,7 +181,7 @@ const LayoutModel = (() => {
                 else if (binding.kind === "lt" && layerIds.has(binding.target)) {
                     normalized.target = binding.target;
                     normalized.tap = text(binding.tap);
-                } else if (binding.kind === "mt" && Object.hasOwn(modifierNames, binding.modifier)) {
+                } else if (binding.kind === "mt" && validHoldModifiers(binding.modifier)) {
                     normalized.modifier = binding.modifier;
                     normalized.tap = text(binding.tap);
                 } else if (binding.kind !== "none") normalized.kind = "label";
@@ -324,7 +332,7 @@ const LayoutModel = (() => {
     function importBinding(layers, code, value) {
         if (typeof code === "number") {
             const tap = numericCode(code & 255);
-            const modifier = Object.keys(modifierMasks).find((name) => modifierMasks[name] === ((code >> 8) & 31));
+            const modifier = wireModifiers((code >> 8) & 31).join("+");
             const target = layers[(code >> 8) & 15];
             if (code >= 0x4000 && code <= 0x4FFF && target) return {kind: "lt", tap, target: target.id};
             if (code >= 0x2000 && code <= 0x3FFF && modifier) return {kind: "mt", tap, modifier};
@@ -334,7 +342,7 @@ const LayoutModel = (() => {
             const target = lt && layers[Number(lt[1] || lt[2])];
             const modifier = mt && (mt[1] || mt[2]).toUpperCase();
             if (target) return {kind: "lt", tap: lt[3].trim(), target: target.id};
-            if (modifier && Object.hasOwn(modifierMasks, modifier)) return {kind: "mt", tap: mt[3].trim(), modifier};
+            if (modifier && validHoldModifiers(modifier)) return {kind: "mt", tap: mt[3].trim(), modifier};
         }
         return {kind: "code", value};
     }
@@ -420,16 +428,7 @@ const LayoutModel = (() => {
         LALT: "L Alt", RALT: "R Alt", LGUI: "L GUI", RGUI: "R GUI",
     };
 
-    function splitModifiedKeycode(value) {
-        const modifiers = new Set();
-        let code = value;
-        let match;
-        while ((match = /^([LR](?:CTL|SFT|ALT|GUI))\((.+)\)$/.exec(code))) {
-            modifiers.add(match[1]);
-            code = match[2];
-        }
-        return {code, modifiers};
-    }
+
 
     function modifiedKeycode(code, modifiers) {
         if (!code) return "";
@@ -437,31 +436,7 @@ const LayoutModel = (() => {
             .reduceRight((tap, modifier) => `${modifier}(${tap})`, code);
     }
 
-    function keyRole(binding, marks = []) {
-        const {code: value, modifiers} = splitModifiedKeycode(binding?.value || "");
-        const numeric = /^0x[\da-f]{4}$/i.test(value) ? Number(value) : 0;
-        if (binding?.kind === "mt") return {role: "modifier"};
-        if (binding?.kind === "lt") return {role: "layer"};
-        if (marks.some(({kind}) => kind === "dance") || /^(?:TD\(|0x57[0-9a-f]{2}$)/i.test(value)) return {role: "dance"};
-        const layerAction = /^(MO|TO|DF|TG|OSL|OS_LAYER)\(/i.exec(value)?.[1]?.toUpperCase()
-            || ({0x5200: "TO", 0x5220: "MO", 0x5240: "DF", 0x5260: "TG", 0x5280: "OSL"})[numeric & 0xFFE0];
-        if (layerAction) return {role: "layer", badge: layerAction === "OSL" || layerAction === "OS_LAYER" ? "1×" : layerAction};
-        if (/^K_LYR(?:UP|DWN)$/i.test(value)) return {role: "layer", badge: "↑"};
-        if (/^(?:OSM|OS_MOD)\(/i.test(value)) return {role: "modifier", badge: "1×"};
-        if (/^(?:M(?:ACRO)?\(|0x77[01][0-9a-f]$)/i.test(value)) return {role: "macro", badge: "M"};
-        if (/^(?:(?:KC|K)_TRNS|_______|0x0*1)$/i.test(value)) return {role: "transparent", glyph: "▽"};
-        const notes = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
-        const note = /^MIDI_NOTE_([A-G])(_SHARP)?_([0-5])$/i.exec(value);
-        if (note) return {role: "midi", glyph: note[1].toUpperCase() + (note[2] ? "♯" : "") + note[3]};
-        if (numeric >= 0x7103 && numeric <= 0x714A) {
-            const pitch = numeric - 0x7103;
-            return {role: "midi", glyph: notes[pitch % 12] + Math.floor(pitch / 12)};
-        }
-        if (/^(?:MIDI_|MI_)/i.test(value) || (numeric >= 0x7100 && numeric <= 0x71FF)) return {role: "midi"};
-        if (/^(?:(?:KC|K)_[LR](?:CTRL|CTL|SHIFT|SFT|ALT|GUI)|OSM\(.+\))$/i.test(value) ||
-            modifiers.size) return {role: "modifier"};
-        return {};
-    }
+
     const variants = (board) => board.device?.labels || [];
     function setVariantGroup(board, name, options, index = variants(board).length) {
         const current = variants(board)[index];
@@ -623,7 +598,7 @@ const LayoutModel = (() => {
         if (binding.kind === "lt" || binding.kind === "mt") {
             cells[4] ||= labelFor(binding.tap);
             const target = board.layers.find((candidate) => candidate.id === binding.target);
-            cells[7] ||= binding.kind === "mt" ? modifierNames[binding.modifier] : target ? layerName(target) : "";
+            cells[7] ||= binding.kind === "mt" ? holdModifierLabel(binding.modifier) : target ? layerName(target) : "";
         }
         return cells;
     }
@@ -839,7 +814,7 @@ const LayoutModel = (() => {
             .map(({option}) => option);
     }
 
-    return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
+    return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, holdModifierLabel, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
         fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, setVariantGroup, visibleKeys, variantOption, exportKle, exportKleLayers, exportVia, resolvedLegends,
         removeKeys, assignGesture, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, macroSlot, tapCount, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode, keyRole};

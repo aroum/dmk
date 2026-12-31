@@ -52,7 +52,9 @@ def inject_shell(html, page):
     if page == "DLE":
         nav = nav.replace('aria-label="Switch DMK page"', 'aria-label="Перейти на другую страницу DMK" data-i18n-aria-label')
         nav = nav.replace('aria-label="DMK pages"', 'aria-label="Страницы DMK" data-i18n-aria-label')
+    theme_id = ' id="theme-styles"' if page == "DLE" else ""
     head = (
+        f'<link{theme_id} rel="stylesheet" href="{prefix}common/theme.css">\n'
         f'<link rel="stylesheet" href="{prefix}site/site.css">\n'
         f'<link rel="stylesheet" href="{prefix}common/ui.css">\n'
         f'<script src="{prefix}common/theme.js"></script>\n'
@@ -69,11 +71,11 @@ def inject_shell(html, page):
                    for name in ("i18n.js", "wizard_app.js")},
         "DLE": {
             **{f"./{name}": ROOT / "tools/web/dle" / name
-               for name in ("i18n.js", "model.js", "templates.js", "studio.js", "layout.css", "keycaps.css")},
+               for name in ("i18n.js", "model.js", "templates.js", "studio.js", "layout.css")},
         },
     }
     assets = {f"{prefix}site/{name}": TEMPLATES / name for name in ("site.css", "site.js")}
-    assets.update({f"{prefix}common/{name}": COMMON / name for name in ("ui.css", "theme.js", "keycodes.js", "via-keycodes.js")})
+    assets.update({f"{prefix}common/{name}": COMMON / name for name in ("ui.css", "theme.css", "theme.js", "keycodes.js", "via-keycodes.js", "keycaps.css", "keycaps.js")})
     assets.update(scripts.get(page, {}))
     for url, source in assets.items():
         version = sha256(source.read_bytes()).hexdigest()[:12]
@@ -214,7 +216,7 @@ def build(output):
         (directory / "index.html").write_text(inject_shell(source.read_text(), page))
     for asset_dir in ("css", "js"):
         copytree(ROOT / "tools/web/wizard" / asset_dir, output / "wizard" / asset_dir, dirs_exist_ok=True)
-    for name in ("layout.css", "keycaps.css", "i18n.js", "model.js", "templates.js", "studio.js"):
+    for name in ("layout.css", "i18n.js", "model.js", "templates.js", "studio.js"):
         copy2(ROOT / "tools/web/dle" / name, output / "dle" / name)
 
     core, boards = markdown_paths()

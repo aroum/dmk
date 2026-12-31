@@ -167,4 +167,4 @@ select:not([multiple]):not([size]) {
 .site-preference-row button[hidden], .site-preferences input[type="file"][hidden] { display: none; }
 .site-preference-actions { justify-content: flex-end; }
 .site-preferences output:not(:empty) { display: block; margin-top: 8px; }
-#diaPreferencesExtras { margin-top: 12px; border-top: 1px solid var(--border); }
+#diaPreferencesExtras { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }

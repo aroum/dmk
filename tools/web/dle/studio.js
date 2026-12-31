@@ -151,7 +151,7 @@ function showNotice(message) {
 function persist() {
     const status = $("save-status");
     try {
-        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode, snap, snapStep, keycapStyle}));
+        localStorage.setItem(store, JSON.stringify({project, language, activeId, choices, mode, snap, snapStep}));
         status.textContent = t("Сохранено в браузере");
         delete status.dataset.error;
     } catch {
@@ -206,6 +206,8 @@ function caption(value) {
             if (custom) return custom.shortName || custom.name;
         }
         if (code >= 0x7700 && code <= 0x771F) return "M" + (code - 0x7700);
+        const glyph = M.keyRole({kind: "code", value}).glyph;
+        if (glyph) return glyph;
         const entry = dmkViaCodes.get(code);
         if (entry) {
             const name = entry.names.split(" ")[0];
@@ -259,6 +261,60 @@ function markerInfo(layer, items) {
 function gestureCondition(step) {
     const taps = M.tapCount(step);
     return taps ? tr`Нажатий: ${taps}` : step.trigger;
+}
+
+function bindingTooltip(binding, appearance) {
+    if (!binding) return "";
+    if (binding.kind === "mt") {
+        return t("Mod-Tap: нажатие — {0}, удержание — {1}.",
+            actionCaption(binding.tap), M.holdModifierLabel(binding.modifier));
+    }
+    if (binding.kind === "lt") {
+        const target = project.layers.find(({id}) => id === binding.target);
+        return t("Layer-Tap: нажатие — {0}, удержание — слой «{1}».",
+            actionCaption(binding.tap), target ? M.layerName(target) : binding.target);
+    }
+    const value = M.splitModifiedKeycode(binding.value || "").code;
+    const macro = M.macroSlot(binding);
+    if (macro >= 0) return [tr`Макрос ${macro}`, project.macros[macro]].filter(Boolean).join(" — ");
+    const code = /^0x[\da-f]{1,4}$/i.test(value) ? Number(value) : -1;
+    const oneShot = /^(?:OSM|OS_MOD)\((.+)\)$/i.exec(value);
+    if (oneShot || (code >= 0x52A0 && code <= 0x52BF)) {
+        const modifiers = oneShot ? oneShot[1].split(/\s*\|\s*/).map((mod) => {
+            const name = mod.replace(/^MOD_/i, "").toUpperCase();
+            return M.keycodeModifiers[name] || mod;
+        }) : ["CTL", "SFT", "ALT", "GUI"].filter((_, bit) => code & (1 << bit))
+            .map((name) => M.keycodeModifiers[(code & 16 ? "R" : "L") + name]);
+        return t("OSM: {0} применяется к следующему нажатию.", modifiers.join(" + "));
+    }
+    const layerAction = /^(MO|TO|DF|TG|OSL|OS_LAYER)\(\s*(\d+)\s*\)$/i.exec(value);
+    const targetIndex = layerAction ? Number(layerAction[2]) : DmkKeycaps.layerTarget(code);
+    if (targetIndex != null) {
+        const target = project.layers[targetIndex];
+        const name = target ? M.layerName(target) : String(targetIndex);
+        const kind = layerAction?.[1].toUpperCase() || ({0x5200: "TO", 0x5220: "MO",
+            0x5240: "DF", 0x5260: "TG", 0x5280: "OSL"})[code & 0xFFE0];
+        const message = {MO: "Слой {0} при удержании", TO: "Перейти на слой {0}",
+            DF: "Слой {0} по умолчанию", TG: "Включить или выключить слой {0}",
+            OSL: "Слой {0} на одно нажатие", OS_LAYER: "Слой {0} на одно нажатие"}[kind];
+        if (message) return t(message, name);
+    }
+    if (appearance.role === "transparent") return t("Прозрачная клавиша: используется назначение с нижнего слоя.");
+    const custom = project.device?.customKeycodes[code - 0x7E00];
+    return custom?.title || "";
+}
+
+function gestureTooltip(gesture, layer) {
+    const type = ({chord: t("Аккорд"), dance: "Tap Dance", other: t("Действие")})[gesture.kind];
+    const heading = [gesture.marker, type, gesture.name].filter(Boolean).join(" · ");
+    const triggers = gesture.kind === "chord" ? gesture.keys.map((id) => project.keys.find((item) => item.id === id))
+        .filter(Boolean).map((item) => keyTitle(item, layer)).join(" + ") : "";
+    const actions = gesture.steps.map((step) => [gestureCondition(step), actionCaption(step.action)].filter(Boolean).join(" → "));
+    if (triggers) {
+        const chord = [t("Аккорд {0}", triggers), actions.join(" / ")].filter(Boolean).join(" → ");
+        return [chord, gesture.description].filter(Boolean).join("\n");
+    }
+    return [heading, gesture.description, ...actions].filter(Boolean).join("\n");
 }
 
 function setPosition(node, item, metrics, printing) {
@@ -331,7 +387,7 @@ function layerEntryKeys(layer) {
                 const expression = /^(?:TO|MO|DF|TG|OSL|OS_LAYER)\(\s*(\d+)\s*\)$/i.exec(binding.value.trim());
                 const wire = /^0x[\da-f]{1,4}$/i.test(binding.value) ? Number(binding.value) : -1;
                 if (Number(expression?.[1]) === index ||
-                    (wire >= 0x5200 && wire < 0x52A0 && (wire & 31) === index)) entries.add(id);
+                    DmkKeycaps.layerTarget(wire) === index) entries.add(id);
             }
         }
     }
@@ -353,15 +409,12 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const label = geometry ? legendTitle(item, cells) || tr`Клавиша ${project.keys.indexOf(item) + 1}` : keyTitle(item, layer);
         node.setAttribute("aria-label", label);
         node.setAttribute("aria-pressed", (chordDraft?.keys || selected).has(item.id));
-        node.title = [label, binding?.value || binding?.tap, item.matrix && tr`Матрица ${item.matrix.join(",")}`]
-            .filter(Boolean).join(" · ");
-        for (const mark of marks) {
-            const actions = mark.steps.map((step) => [gestureCondition(step), actionCaption(step.action)].filter(Boolean).join(" — "));
-            const summary = [mark.description, ...actions].filter(Boolean).join(" / ");
-            if (summary) node.title += "\n" + mark.marker + " · " + summary;
-        }
-        const macro = project.macros[M.macroSlot(binding)];
-        if (macro) node.title += "\n" + macro;
+        const location = item.matrix && tr`Матрица ${item.matrix.join(",")}`;
+        const details = bindingTooltip(binding, appearance);
+        const available = appearance.role === "dance" && !marks.some(({kind}) => kind === "dance")
+            ? t("Действия Tap Dance не указаны.") : "";
+        node.title = [[label, location].filter(Boolean).join(" · "), details, available,
+            ...marks.map((mark) => gestureTooltip(mark, layer))].filter(Boolean).join("\n");
         if (mode === "geometry") node.dataset.drag = "";
         else if (layerEntry) {
             const label = t("Переход на этот слой");
@@ -399,6 +452,10 @@ function makeKey(item, layer, marks, metrics, printing, layerEntry) {
         const classes = main ? " main-legend" :
             index === 7 && automaticHold ? " hold-legend keycap-hold" : "";
         const label = keyLegend(display, classes);
+        if (main && !geometry && binding && !binding.legends?.[4] && !modified) {
+            const pair = DmkKeycaps.shiftedPair(shortcut.code);
+            if (pair) DmkKeycaps.applyShiftedLegend(label, pair[1]);
+        }
         if (main && legendMeasure) {
             const width = Math.max(1, ...parts.map((part) => legendMeasure.measureText(part).width)) / 100;
             label.style.setProperty("--legend-fit", 76 / width + "cqi");
@@ -443,7 +500,7 @@ function metricsFor(items, printing) {
 }
 
 function renderBoard(target = boardElement, layer = mode === "geometry" ? project.layers[0] : activeLayer(), printing = false, compact = false) {
-    target.dataset.keycapStyle = printing && !$("print-sheet").classList.contains("color-print") ? "mono" : keycapStyle;
+    DmkKeycaps.applyView(target, printing && !$("print-sheet").classList.contains("color-print") ? "mono" : undefined);
     const items = visibleKeys();
     if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
     const metrics = metricsFor(items, printing);
@@ -793,7 +850,11 @@ function renderBindingControls(body, item) {
         fields.append(modifierMenu);
     }
     if (kind === "mt") {
-        const modifier = select(Object.entries(M.modifierNames), binding.modifier);
+        const options = Object.entries(M.modifierNames);
+        if (!Object.hasOwn(M.modifierNames, binding.modifier)) {
+            options.push([binding.modifier, M.holdModifierLabel(binding.modifier)]);
+        }
+        const modifier = select(options, binding.modifier);
         modifier.onchange = () => edit(() => { binding.modifier = modifier.value; }, renderBoard);
         fields.append(field(t("Hold · модификатор"), modifier));
     }
@@ -1261,6 +1322,7 @@ function pickerOptions() {
         }
     }
     for (const [i, custom] of customCodes.entries()) {
+        if (!custom) continue;
         const value = M.numericCode(0x7E00 + i);
         options.set(value, {value, title: custom.shortName || custom.name || value, search: [custom.name, custom.title].filter(Boolean).join(" ")});
     }
@@ -1603,7 +1665,7 @@ async function saveLayerSnapshot() {
     const board = element("div", "board");
     Object.assign(board.style, {width: width + "px", height: height + "px", background: "var(--stage)"});
     board.style.setProperty("--u", unit + "px");
-    board.dataset.keycapStyle = keycapStyle;
+    DmkKeycaps.applyView(board);
     const markers = markerInfo(layer, items);
     const entries = layerEntryKeys(layer);
     if (legendMeasure) legendMeasure.font = "650 100px " + getComputedStyle(boardElement).fontFamily;
@@ -1620,7 +1682,7 @@ async function saveLayerSnapshot() {
         if (property.startsWith("--")) svg.style.setProperty(property, theme.style.getPropertyValue(property));
     }
     const style = document.createElementNS(svg.namespaceURI, "style");
-    style.textContent = ["keycap-styles", "layout-styles"].flatMap((id) => Array.from($(id).sheet.cssRules, (rule) => rule.cssText)).join("\n");
+    style.textContent = ["theme-styles", "keycap-styles", "layout-styles"].flatMap((id) => Array.from($(id).sheet.cssRules, (rule) => rule.cssText)).join("\n");
     const content = document.createElementNS(svg.namespaceURI, "foreignObject");
     content.setAttribute("width", "100%");
     content.setAttribute("height", "100%");
@@ -1639,14 +1701,12 @@ async function saveLayerSnapshot() {
     downloadBlob(blob, name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".png");
 }
 
-const keycapStyles = {fill: "Цветная заливка", outline: "Цветной контур", mono: "Монохром"};
-let keycapStyle = "fill";
 let printAppearance = {colors: true, highlight: true};
 
 function buildPrint({layers, compact = false, colors = printAppearance.colors, highlight = printAppearance.highlight}) {
     const container = $("print-sheet");
     container.classList.toggle("compact-print", compact);
-    container.classList.toggle("color-print", colors && keycapStyle !== "mono");
+    container.classList.toggle("color-print", colors && DmkKeycaps.readStyle() !== "mono");
     container.classList.toggle("highlight-print", highlight);
     const items = visibleKeys();
     container.replaceChildren(...layers.map((layer) => {
@@ -1671,8 +1731,8 @@ function openPrint() {
         ["all", t("Все слои крупно"), t("Каждый слой начинается с нового листа.")],
     ]);
     const palette = select([["color", t("Цвета клавиш")], ["mono", t("Чёрно-белая печать")]],
-        printAppearance.colors && keycapStyle !== "mono" ? "color" : "mono");
-    palette.disabled = keycapStyle === "mono";
+        printAppearance.colors && DmkKeycaps.readStyle() !== "mono" ? "color" : "mono");
+    palette.disabled = DmkKeycaps.readStyle() === "mono";
     const highlight = input("", {type: "checkbox", checked: printAppearance.highlight});
     openDialog(t("Печать шпаргалки"), element("div", "fields", [
         formats, field(t("Цвет печати"), palette),
@@ -2006,22 +2066,8 @@ $("new-project").onclick = () => {
 };
 $("import-button").onclick = openImport;
 $("export-button").onclick = openExport;
-const keycapStyleControl = select(Object.entries(keycapStyles), keycapStyle);
-const keycapStyleField = field("", keycapStyleControl);
-keycapStyleField.className = "site-preference-row";
-keycapStyleControl.onchange = () => {
-    keycapStyle = keycapStyleControl.value;
-    renderBoard();
-    persist();
-};
-DmkTheme.preferences(keycapStyleField);
-const openPreferences = $("siteSettings").onclick;
-$("siteSettings").onclick = () => {
-    keycapStyleField.firstElementChild.textContent = t("Стиль кейкапов");
-    keycapStyleControl.replaceChildren(...Object.entries(keycapStyles).map(([value, label]) => new Option(t(label), value)));
-    keycapStyleControl.value = keycapStyle;
-    openPreferences();
-};
+const keycapPreferences = DmkKeycaps.preferences(() => renderBoard());
+DmkTheme.preferences(keycapPreferences.element, keycapPreferences.refresh);
 $("themeToggle").onclick = DmkTheme.toggle;
 $("print-button").onclick = openPrint;
 $("snapshot-button").onclick = () => saveLayerSnapshot().catch(() => showNotice(t("Не удалось сохранить снимок слоя.")));
@@ -2042,7 +2088,7 @@ function updateSiteLabels() {
 
 try {
     const saved = JSON.parse(localStorage.getItem(store));
-    if (Object.hasOwn(keycapStyles, saved?.keycapStyle)) keycapStyle = saved.keycapStyle;
+    DmkKeycaps.migrateStyle(saved?.keycapStyle);
     language = (localStorage.getItem("dmk_lang") || saved?.language) === "en" ? "en" : "ru";
     applyLocale(language);
     if (saved?.project) {

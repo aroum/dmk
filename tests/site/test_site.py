@@ -78,6 +78,27 @@ class SiteTests(unittest.TestCase):
                 for url in assets.urls:
                     self.assertTrue((directory / urlsplit(url).path).is_file(), url)
 
+    def test_dia_and_dle_load_shared_keycap_assets(self):
+        for tool in ("dia", "dle"):
+            html = (self.site / tool / "index.html").read_text()
+            for asset in ("keycaps.css", "keycaps.js"):
+                self.assertIn(f"../common/{asset}?", html)
+                self.assertTrue((self.site / "common" / asset).is_file())
+
+    def test_dle_snapshot_assets_survive_site_and_standalone_builds(self):
+        html = (self.site / "dle" / "index.html").read_text()
+        self.assertIn('id="snapshot-button"', html)
+        for asset in ("theme-styles", "keycap-styles", "layout-styles"):
+            self.assertIn(f'<link id="{asset}" rel="stylesheet"', html)
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([sys.executable, ROOT / "tools/web/build_standalone.py", temp], check=True)
+            standalone = (Path(temp) / "dle.html").read_text()
+        for asset in ("theme-styles", "keycap-styles", "layout-styles"):
+            self.assertIn(f'<style id="{asset}">', standalone)
+        self.assertIn('$("snapshot-button").onclick = () => saveLayerSnapshot()', standalone)
+        self.assertIn('DmkKeycaps.applyView(board)', standalone)
+        self.assertFalse((self.site / "dle" / "keycaps.html").exists())
+
     def test_home_and_docs_have_bilingual_content(self):
         home = (self.site / "index.html").read_text()
         copy = re.findall(r'<(?:h1|p) data-site-ru="([^"]+)">([^<]+)</(?:h1|p)>', home)

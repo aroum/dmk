@@ -1,4 +1,10 @@
-/* Shared semantic palette and layout primitives for DLE and its keycap demo. */
+/* Shared semantic keycap palette and layout primitives. */
+:root {
+    --role-modifier: var(--key-modifier, var(--accent));
+    --role-layer: var(--key-layer, var(--warn));
+    --role-dance: var(--key-dance, color-mix(in oklab, var(--accent), var(--danger) 42%));
+    --role-macro: var(--key-macro, var(--ok));
+}
 .keycap-visual {
     --keycap-outline: var(--role-color, var(--key-line));
     --keycap-fill: var(--key);
@@ -71,3 +77,34 @@
     background: var(--keycap-modifier-fill);
 }
 .keycap-modifiers > span { white-space: nowrap; }
+
+.keycap-preferences { display: grid; gap: 10px; }
+.site-preferences > .keycap-preferences {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+.keycap-preferences input[type="checkbox"] { accent-color: var(--accent); }
+[data-shifted-symbols="true"] .keycap-visual .keycap-shift-pair::before {
+    content: attr(data-shifted);
+    display: block;
+    font-size: 1em;
+    line-height: 1;
+    margin-bottom: .09em;
+}
+
+.keycap-tooltip {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 12%, transparent);
+}

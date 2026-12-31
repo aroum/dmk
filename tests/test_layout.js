@@ -313,7 +313,7 @@ test("semantic keycap roles distinguish hold, layer, dance and transparent keys"
     assert.deepEqual(model.keyRole({kind: "code", value: "MIDI_NOTE_C_SHARP_4"}), {role: "midi", glyph: "C♯4"});
     assert.deepEqual(model.keyRole({kind: "code", value: "0x7134"}), {role: "midi", glyph: "C♯4"});
     assert.deepEqual(model.keyRole({kind: "code", value: "LCTL(KC_Z)"}, [{kind: "dance"}]), {role: "dance"});
-    assert.deepEqual(model.keyRole({kind: "code", value: "0x5702"}), {role: "dance"});
+    assert.deepEqual(model.keyRole({kind: "code", value: "0x5702"}), {role: "dance", glyph: "T3"});
     assert.deepEqual(model.keyRole({kind: "code", value: "KC_TRNS"}), {role: "transparent", glyph: "▽"});
 });
 
@@ -438,4 +438,20 @@ test("keys pasted into an active variant do not appear in another variant", () =
     const [inserted] = model.pasteKeys(board, fragment, choices, 1, 0, group);
     assert.ok(model.visibleKeys(board, choices).includes(inserted));
     assert.ok(!model.visibleKeys(board, {}).includes(inserted));
+});
+
+test("shared shifted legends accept the wire codes and expressions used by DLE", () => {
+    const {shiftedPair} = require("../tools/web/common/keycaps.js");
+    for (const [wire, symbolic, base, shifted] of [
+        [0x38, "KC_SLSH", "/", "?"], [0x1E, "K_1", "1", "!"],
+        [0x2F, "KC_LBRC", "[", "{"], [0x34, "KC_QUOTE", "'", '"'],
+        [0x31, "K_BSLS", "\\", "|"],
+    ]) {
+        assert.deepEqual(shiftedPair(wire), [base, shifted]);
+        assert.deepEqual(shiftedPair(model.numericCode(wire)), [base, shifted]);
+        assert.deepEqual(shiftedPair(symbolic), [base, shifted]);
+    }
+    assert.deepEqual(shiftedPair("KC_3", "en-uk"), ["3", "£"]);
+    assert.equal(shiftedPair("KC_A"), null);
+    assert.equal(shiftedPair("LALT(KC_SLSH)"), null);
 });

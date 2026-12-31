@@ -194,7 +194,7 @@ const DmkTheme = (() => {
         });
     }
 
-    function preferences(extra) {
+    function preferences(extra, refreshExtra) {
         const trigger = document.getElementById("siteSettings");
         trigger.onclick = () => {
             const local = (en, ru) => document.documentElement.lang === "ru" ? ru : en;
@@ -285,6 +285,7 @@ const DmkTheme = (() => {
                 field(local("Appearance", "Режим"), appearanceSelect),
                 actions, input, status, ...(extra ? [extra] : []));
             if (extra) extra.hidden = false;
+            refreshExtra?.();
             if (!dialog.open) dialog.showModal();
         };
     }

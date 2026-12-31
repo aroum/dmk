@@ -6,21 +6,6 @@
 <title>DIA — DMK Configurator</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000000'/%3E%3Ctext x='32' y='43' font-family='Arial, Helvetica, sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'%3EDIA%3C/text%3E%3C/svg%3E">
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #101218;
-    --panel: #171b24;
-    --panel-2: #222836;
-    --border: #323b50;
-    --text: #eff2fb;
-    --muted: #aeb8cb;
-    --accent: #b0c5ff;
-    --accent-text: #101a35;
-    --accent-2: #c7d6ff;
-    --warn: #f59e0b;
-    --danger: #ef4444;
-    --ok: #22c55e;
-  }
   * { box-sizing: border-box; }
   body {
     display: flex;
@@ -533,15 +518,6 @@
   #kbdTravel .keycap .fill { transition: height 70ms linear; }
   #designStatus { display: block; white-space: pre-wrap; margin-top: 12px; }
   #designStatus[data-error="true"] { color: var(--danger); }
-  :root[data-theme="graphite"] {
-    --bg: #151515; --panel: #202020; --panel-2: #2b2b2b; --border: #454545;
-    --text: #f8f6f4; --muted: #bdb8b5; --accent: #ffcfb2; --accent-2: #ffdfce; --accent-text: #26180f;
-  }
-  :root[data-theme="light"] {
-    color-scheme: light; --bg: #f1f4fa; --panel: #fff; --panel-2: #e9eef8; --border: #adb9ce;
-    --text: #182234; --muted: #465670; --accent: #325bb3; --accent-2: #2d50a0; --accent-text: white;
-    --danger: #b91c1c; --ok: #166534;
-  }
   .app-header { flex-wrap: nowrap; padding: 0 14px; gap: 10px; }
   .app-header h1 { font-size: 17px; margin: 0; }
   @media (max-width: 930px) {
@@ -608,13 +584,6 @@
   .mod-checks label:has(:disabled) { opacity: .5; cursor: default; }
   .mod-checks input { margin: 0; accent-color: var(--accent); }
   .dia-dialog .dialog-hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
-  #keyTooltip {
-    position: fixed; z-index: 20; pointer-events: none;
-    max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--panel-2); color: var(--text); font-size: 12px;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 12%, transparent);
-  }
   @media (max-width: 700px) {
     #tab-keymap > .via-bottom { grid-template-rows: auto minmax(0, 1fr); }
   }
@@ -656,9 +625,36 @@
   :is(#kbdKeymap, #kbdTravel) .keycap .key-short { font-size: 16px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.has-secondary .key-legend { font-size: 13px; }
   :is(#kbdKeymap, #kbdTravel) .keycap.is-compact .key-legend { font-size: 10px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual {
+    background: var(--keycap-fill);
+    border-color: var(--keycap-outline);
+    border-style: var(--keycap-border-style);
+    color: var(--keycap-ink);
+    text-align: center;
+    box-shadow: inset 0 -2px color-mix(in srgb, var(--keycap-outline) 22%, transparent);
+  }
+  :is(#kbdKeymap, #kbdTravel)[data-keycap-style="mono"] .keycap-visual { box-shadow: none; }
+  #kbdKeymap .keycap-visual.selected, #kbdTravel .keycap-visual.is-down { border-color: var(--accent); }
+  #kbdTravel .keycap-visual.was-down:not(.is-down) { border-color: var(--ok); }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual .key-legend { align-items: stretch; }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual .key-legend-with-hold { padding-bottom: 12px; }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual .keycap-hold {
+    position: absolute; inset-inline: 3px; bottom: 3px;
+    font-size: 9px; font-weight: 700; line-height: 1.15;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual .keycap-top {
+    position: absolute; inset: 2px 2px auto; justify-content: flex-end; z-index: 2;
+    font-size: 8px; font-weight: 750; line-height: 1;
+  }
+  :is(#kbdKeymap, #kbdTravel) .keycap-visual:has(.keycap-modifiers) .key-legend { padding-top: 9px; }
+  .dia-keycap-markers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+  .dia-keycap-markers > span {
+    padding: 1px 2px; border: 1px solid currentColor; border-radius: 3px;
+    background: var(--keycap-hold-fill);
+  }
   #kbdTravel.is-analog .keycap .key-legend { transition: opacity 180ms ease-out 1s; }
   #kbdTravel.is-analog .keycap.is-down .key-legend { opacity: 0; transition: none; }
-  #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) .key-legend-secondary { visibility: hidden; }
+  #kbdTravel.is-analog .keycap:has(.pct:not(:empty)) :is(.key-legend-secondary, .keycap-hold) { visibility: hidden; }
   #kbdTravel.is-analog .keycap { container-type: inline-size; }
   #kbdTravel .keycap .pct {
     position: absolute; bottom: 7px; inset-inline: 2px;
@@ -668,9 +664,12 @@
   #kbdTravel .keycap .pct:empty { display: none; }
 </style>
 <!-- site-head-start -->
+<link rel="stylesheet" href="../common/theme.css">
 <link rel="stylesheet" href="../common/ui.css">
 <script src="../common/theme.js"></script>
 <!-- site-head-end -->
+<link rel="stylesheet" href="../common/keycaps.css">
+<script src="../common/keycaps.js"></script>
 <script src="../common/via-keycodes.js"></script>
 </head>
 <body>
@@ -748,13 +747,14 @@
 </dialog>
   <dialog id="diaPreferences">
     <div id="diaPreferencesExtras">
+      <div id="diaKeycapPreferences"></div>
       <label class="ctrl-row">Enable demos<span class="via-toggle"><input id="demoEnabled" type="checkbox" role="switch"><span class="via-toggle-track"><span class="via-toggle-thumb"></span></span></span></label>
       <div id="demoActions" class="ctrl-row" hidden><span>Demo keyboard</span><div class="toolbar">
         <button id="btnDemoAnalog">HHKB Analog</button><button id="btnDemoDigital">HHKB Mechanical</button>
       </div></div>
     </div>
   </dialog>
-<div id="keyTooltip" role="tooltip" hidden></div>
+<div id="keyTooltip" class="keycap-tooltip" role="tooltip" hidden></div>
 <section id="startChoice" aria-labelledby="startChoiceTitle">
   <div>
     <h2 id="startChoiceTitle">Connect a keyboard or try the demo</h2>
@@ -1400,6 +1400,19 @@ const diaRu = {
   "Disable Analog Stream": "Выключить поток аналоговых данных",
   "Travel curve": "Кривая хода",
   "Read from Keyboard": "Считать с клавиатуры",
+  "Tap Dance {0}: the action depends on how you press the key.": "Tap Dance {0}: действие зависит от способа нажатия.",
+  "The keyboard does not provide the individual actions.": "Клавиатура не передаёт список действий.",
+  "Macro {0}": "Макрос {0}",
+  "No macro contents available.": "Содержимое макроса недоступно.",
+  "Mod-Tap: tap → {0}; hold → {1}": "Mod-Tap: нажатие → {0}; удержание → {1}",
+  "Layer-Tap: tap → {0}; hold → layer {1}": "Layer-Tap: нажатие → {0}; удержание → слой {1}",
+  "OSM: {0} applies to the next keypress.": "OSM: {0} применяется к следующему нажатию.",
+  "Hold to activate layer {0}. Release to return.": "Удерживайте для активации слоя {0}. Отпустите для возврата.",
+  "Switch to layer {0}.": "Переключиться на слой {0}.",
+  "Set layer {0} as the default.": "Сделать слой {0} слоем по умолчанию.",
+  "Toggle layer {0} on or off.": "Включить или выключить слой {0}.",
+  "Activate layer {0} for the next keypress.": "Активировать слой {0} для следующего нажатия.",
+  "Transparent: use the assignment from the layer below.": "Прозрачная клавиша: используется назначение с нижнего слоя.",
   "Read from keyboard": "Считать с клавиатуры",
   "Save Macros": "Сохранить макросы",
   "Macro #": "Макрос №",
@@ -1416,7 +1429,10 @@ const diaRu = {
 };
 let diaLanguage = "en";
 try { if (localStorage.getItem("dmk_lang") === "ru") diaLanguage = "ru"; } catch {}
-const diaText = (message) => diaLanguage === "ru" && Object.hasOwn(diaRu, message) ? diaRu[message] : message;
+const diaText = (message, ...values) => {
+  const text = diaLanguage === "ru" && Object.hasOwn(diaRu, message) ? diaRu[message] : message;
+  return values.length ? text.replace(/\{(\d+)\}/g, (match, index) => values[index] ?? match) : text;
+};
 let diaLabels;
 function collectDiaLabels() {
   const labels = [];
@@ -2652,12 +2668,6 @@ function testerLegendKeycode(lines, modifierIndex = 0, hhkbVariant = "") {
   return key >= 0x0200 && key <= 0x02FF ? key & 0xFF : key;
 }
 
-const shiftedKeyLegends = ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"];
-const punctuationKeyLegends = {
-  45: ["_", "-"], 46: ["+", "="], 47: ["{", "["], 48: ["}", "]"],
-  49: ["|", "\\"], 50: ["~", "#"], 51: [":", ";"], 52: ['"', "'"],
-  53: ["~", "`"], 54: ["<", ","], 55: [">", "."], 56: ["?", "/"],
-};
 const speakerPath = "M3 9h4l5-4v14l-5-4H3z";
 const sunPath = "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0";
 const mediaIconPaths = {
@@ -2740,10 +2750,8 @@ function keycapLegends(lines, code, displayLayout, showMatrix) {
     const hold = modifierLabel((code >> 8) & 31, "hold");
     if (hold) return [`${hold}/`, shortKeyLabels[code & 255] || fmtKeycode(code & 255)];
   }
-  if (!DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code]) {
-    if (code >= 30 && code <= 39) return [shiftedKeyLegends[code - 30], String((code - 29) % 10)];
-    if (punctuationKeyLegends[code]) return punctuationKeyLegends[code];
-  }
+  const pair = !DISPLAY_LAYOUT_OVERRIDES[displayLayout]?.[code] && DmkKeycaps.shiftedPair(code, displayLayout);
+  if (pair) return [pair[1], pair[0]];
   return [fmtKeycode(code), ""];
 }
 
@@ -2782,6 +2790,63 @@ class LocalKeymap {
 const localKeymap = new LocalKeymap();
 function keymapBackend() { return state.keyboard || localKeymap; }
 
+function keycapIndication(code, legend, secondary) {
+  if (code == null) return {legend, secondary, code};
+  const appearance = DmkKeycaps.keyRole({kind: "code", value: `0x${code.toString(16).padStart(4, "0")}`});
+  const isModifierTap = code >= 0x2000 && code < 0x4000;
+  const isLayerTap = code >= 0x4000 && code < 0x5000;
+  let modifiers = [];
+  let hold = "";
+  if (isModifierTap || isLayerTap) {
+    hold = isLayerTap ? `L${DmkKeycaps.layerTarget(code)}` : modifierLabel((code >> 8) & 31, "hold").replace(/CTL$/, "CTRL").replace(/SFT$/, "SHIFT");
+    code &= 255;
+  } else if (code >= 0x100 && code < 0x2000) {
+    modifiers = DmkKeycaps.wireModifiers(code >> 8).map((name) => name.slice(0, 2));
+    code &= 255;
+  } else if (appearance.role === "layer") {
+    legend = `L${DmkKeycaps.layerTarget(code)}`;
+  }
+  if (hold || modifiers.length) [legend, secondary] = keycapLegends([], code, state.displayLayout, false);
+  const pair = !DISPLAY_LAYOUT_OVERRIDES[state.displayLayout]?.[code] && DmkKeycaps.shiftedPair(code, state.displayLayout);
+  if (pair) {
+    [legend] = pair;
+    secondary = "";
+  }
+  if (code === 1) legend = "▽";
+  if (code === 0x2C) legend = "␣";
+  return {...appearance, legend: appearance.glyph || legend, secondary, code, modifiers, hold,
+    shifted: pair && !modifiers.length ? pair[1] : ""};
+}
+
+function decorateKeycap(cap, indication, held) {
+  cap.classList.add("keycap-visual");
+  if (held || indication.role) cap.dataset.role = held ? "layer" : indication.role;
+  if (held) cap.dataset.held = "";
+  if (indication.hold) {
+    const hold = document.createElement("span");
+    hold.className = "keycap-hold";
+    hold.textContent = indication.hold;
+    cap.children[1].classList.add("key-legend-with-hold");
+    cap.children[1].append(hold);
+  }
+  const badges = [held ? "↓" : indication.badge].filter(Boolean);
+  if (!indication.modifiers?.length && !badges.length) return;
+  const top = document.createElement("span");
+  top.className = "keycap-top";
+  for (const [className, labels] of [["keycap-modifiers", indication.modifiers], ["dia-keycap-markers", badges]]) {
+    if (!labels?.length) continue;
+    const group = document.createElement("span");
+    group.className = className;
+    for (const label of labels) {
+      const part = document.createElement("span");
+      part.textContent = label;
+      group.append(part);
+    }
+    top.append(group);
+  }
+  cap.append(top);
+}
+
 function renderKeyboard(containerId, definition = state.def) {
   if (containerId === "kbdKeymap" || containerId === "kbdTravel") hideKeyTooltip();
   if (containerId === "kbdTravel") {
@@ -2790,6 +2855,8 @@ function renderKeyboard(containerId, definition = state.def) {
   }
   const el = $(containerId);
   el.innerHTML = "";
+  const semantic = containerId === "kbdKeymap" || (containerId === "kbdTravel" && !$("testerMatrix").checked);
+  if (semantic) DmkKeycaps.applyView(el);
   const rows = definition?.layouts?.keymap || [];
   const U = 50, G = 4;
   let y = 0, rotation = 0, resetX = 0, resetY = 0;
@@ -2922,9 +2989,24 @@ function renderKeyboard(containerId, definition = state.def) {
         const modifier = testerLegendKeycode(lines, modifierIndex, hhkbVariant);
         if (modifier >= 0xE0 && modifier <= 0xE7) legend = shortKeyLabels[modifier];
       }
+      const indication = semantic ? keycapIndication(legendCode, legend, secondary) : null;
+      if (indication) ({legend, secondary} = indication);
       cap.innerHTML = '<div class="fill"></div><span class="key-legend"><span></span><span class="key-legend-secondary"></span></span><span class="pct"></span>';
       if (legendCode != null) cap.dataset.keyTooltip = describeKeycode(legendCode);
-      renderKeyLabel(cap.children[1].children[0], legend, legendCode);
+      renderKeyLabel(cap.children[1].children[0], legend, indication?.code ?? legendCode);
+      if (indication) {
+        if (indication.shifted) DmkKeycaps.applyShiftedLegend(cap.children[1].children[0], indication.shifted);
+        const key = encoder ? `${encoder.id}:${Number(encoder.clockwise)}` : `${r},${c}`;
+        const assignments = encoder ? state.encoderMap : state.keymap;
+        const held = Array.from({length: state.layerCount}, (_, layer) => layer).some((layer) => {
+          if (layer === state.activeLayer) return false;
+          const source = assignments.get(`${layer}:${key}`) ??
+            (demo && !encoder && layer === 0 && lines[1]?.trim().toUpperCase() === "FN" ? LAYER_CODES.MO + 1 : null);
+          return DmkKeycaps.layerTarget(source) === state.activeLayer;
+        });
+        if (held && !indication.hold) indication.hold = `L${state.activeLayer}`;
+        decorateKeycap(cap, indication, held);
+      }
       const secondaryLabel = cap.children[1].children[1];
       const tapCode = legendCode >= 0x2000 && legendCode <= 0x4FFF ? legendCode & 0xFF : undefined;
       renderKeyLabel(secondaryLabel, secondary, tapCode);
@@ -3036,7 +3118,7 @@ const MOD_CODES = { LCTL: 1, LSFT: 2, LALT: 4, LGUI: 8, RCTL: 17, RSFT: 18, RALT
 
 const DISPLAY_LAYOUT_OVERRIDES = {
   "en-us": {},
-  "en-uk": { 0x0020: "3 £", 0x0034: "' @", 0x0031: "# ~" },
+  "en-uk": {},
   "ru": {
     0x0004: "A Ф", 0x0005: "B И", 0x0006: "C С", 0x0007: "D В", 0x0008: "E У",
     0x0009: "F А", 0x000A: "G П", 0x000B: "H Р", 0x000C: "I Ш", 0x000D: "J О",
@@ -3063,19 +3145,38 @@ function modifierLabel(mask, style = "short") {
     modifiers.map((mod) => mod[0]).join(""));
 }
 
+const layerTooltips = {
+  MO: "Hold to activate layer {0}. Release to return.",
+  TO: "Switch to layer {0}.",
+  DF: "Set layer {0} as the default.",
+  TG: "Toggle layer {0} on or off.",
+  OSL: "Activate layer {0} for the next keypress.",
+};
+
 function describeKeycode(code) {
   if (code >= 0x0100 && code <= 0x1FFF) {
     return `${modifierLabel(code >> 8, "full")} + ${fmtKeycode(code & 255)}`;
   }
   if (code >= 0x2000 && code <= 0x3FFF) {
-    return `Hold: ${modifierLabel((code >> 8) & 31, "full")} · Tap: ${fmtKeycode(code & 255)}`;
+    return diaText("Mod-Tap: tap → {0}; hold → {1}", fmtKeycode(code & 255), modifierLabel((code >> 8) & 31, "full"));
   }
   if (code >= 0x4000 && code <= 0x4FFF) {
-    return `Hold: momentary layer ${(code >> 8) & 15} · Tap: ${fmtKeycode(code & 255)}`;
+    return diaText("Layer-Tap: tap → {0}; hold → layer {1}", fmtKeycode(code & 255), DmkKeycaps.layerTarget(code));
   }
-  if ((code & 0xFFE0) === 0x52A0) return `One-shot modifier: ${modifierLabel(code & 31, "full")}`;
+  if ((code & 0xFFE0) === 0x52A0) return diaText("OSM: {0} applies to the next keypress.", modifierLabel(code & 31, "full"));
+  if (code === 1) return diaText("Transparent: use the assignment from the layer below.");
+  if (code >= 0x5700 && code < 0x5800) {
+    return diaText("Tap Dance {0}: the action depends on how you press the key.", code - 0x5700 + 1) + "\n" +
+      diaText("The keyboard does not provide the individual actions.");
+  }
+  if (code >= 0x7700 && code <= 0x771F) {
+    const slot = code - 0x7700;
+    return diaText("Macro {0}", slot) + " · " + (state.macros[slot] || diaText("No macro contents available."));
+  }
+  const custom = state.def?.customKeycodes?.[code - 0x7E00];
+  if (custom?.title && custom.title !== fmtKeycode(code)) return fmtKeycode(code) + " · " + custom.title;
   for (const [kind, base] of Object.entries(LAYER_CODES)) {
-    if ((code & 0xFFE0) === base) return `${layerLabels[kind]} ${code & 31}`;
+    if ((code & 0xFFE0) === base && layerTooltips[kind]) return `${kind} · ${diaText(layerTooltips[kind], code & 31)}`;
   }
   return fmtKeycode(code);
 }
@@ -3093,6 +3194,8 @@ function fmtKeycode(code) {
     if (mod) return `MT(${mod},${fmtKeycode(code & 255)})`;
   }
   if (code >= 0x7700 && code <= 0x771F) return `M${code - 0x7700}`;
+  const custom = state.def?.customKeycodes?.[code - 0x7E00];
+  if (custom?.shortName || custom?.name) return custom.shortName || custom.name;
   if (KEY_NAMES[code]) return KEY_NAMES[code];
   if (code >= 0x52A0 && code <= 0x52BF) {
     const mod = modifierLabel(code & 31, "hold");
@@ -3103,10 +3206,6 @@ function fmtKeycode(code) {
   if ((code & 0xFFE0) === 0x5240) return `DF(${code & 0x1F})`;
   if ((code & 0xFFE0) === 0x5260) return `TG(${code & 0x1F})`;
   if ((code & 0xFFE0) === 0x5280) return `OSL(${code & 0x1F})`;
-  const custom = state.def?.customKeycodes;
-  if (custom && code >= 0x7E00 && code < 0x7E00 + custom.length) {
-    return custom[code - 0x7E00].shortName || custom[code - 0x7E00].name;
-  }
   return `0x${code.toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
@@ -3840,15 +3939,8 @@ function scheduleKeyTooltip(target) {
   keyTooltipTimer = setTimeout(() => {
     if (!target.isConnected) return;
     const tooltip = $("keyTooltip");
-    const anchor = target.getBoundingClientRect();
     tooltip.textContent = target.dataset.keyTooltip;
-    tooltip.hidden = false;
-    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - tooltip.offsetWidth - 8));
-    const below = anchor.bottom + 6;
-    const top = below + tooltip.offsetHeight <= window.innerHeight - 8
-      ? below : Math.max(8, anchor.top - tooltip.offsetHeight - 6);
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${top}px`;
+    DmkKeycaps.showTooltip(tooltip, target);
   }, 350);
 }
 for (const [enter, leave] of [["pointerover", "pointerout"], ["focusin", "focusout"]]) {
@@ -5137,7 +5229,12 @@ if (savedDisplayLayout && [...($("selDisplayLayout").options || [])].some((o) =>
   state.displayLayout = savedDisplayLayout;
 }
 $("selDisplayLayout").value = state.displayLayout;
-DmkTheme.preferences($("diaPreferencesExtras"));
+const diaKeycapPreferences = DmkKeycaps.preferences(() => {
+  renderKeyboard("kbdKeymap");
+  renderKeyboard("kbdTravel");
+});
+$("diaKeycapPreferences").append(diaKeycapPreferences.element);
+DmkTheme.preferences($("diaPreferencesExtras"), diaKeycapPreferences.refresh);
 $("themeToggle").onclick = DmkTheme.toggle;
 $("siteLanguage").onclick = () => {
   diaLanguage = diaLanguage === "ru" ? "en" : "ru";

@@ -80,7 +80,7 @@ function loadDia(extraContext = {}) {
         querySelectorAll() { return []; },
         getElementById(id) {
             if (!elements.has(id)) {
-                const el = createElement(id.startsWith("sel") || id === "themeSelect" ? "select" : "div");
+                const el = createElement(id.startsWith("sel") || ["themeSelect", "comboSlot", "comboLayer"].includes(id) ? "select" : "div");
                 if (id === "themeSelect") el.options = ["midnight", "graphite", "light"].map((value) => ({value}));
                 if (id === "modComboForm") {
                     for (const [, side, value] of html.matchAll(/data-mod-side="(left|right)" value="(\d+)"/g)) {
@@ -109,6 +109,7 @@ function loadDia(extraContext = {}) {
         definition: structuredClone(definition),
         ...extraContext,
     });
+    vm.runInContext(readFileSync(path.join(root, "tools/web/common/keycaps.js"), "utf8"), context);
     vm.runInContext(themeScript, context, { filename: "theme.js" });
     vm.runInContext(keycodeScript, context, { filename: "via-keycodes.js" });
     vm.runInContext(script, context, { filename: "dia.html" });
@@ -706,7 +707,7 @@ test("DIA copies a layer and pastes its keys and encoder actions into another la
     assert.equal(run('$("layerTransferStatus").textContent'), "");
 });
 
-test("DIA applies single compact font step when keycap legend overflows (MT(MOD_LCTL,KC_A))", () => {
+test("DIA displays the tap legend and modifier hold bar separately", () => {
     const run = loadDia();
     const res = run(`(() => {
         const origCreate = document.createElement;
@@ -723,6 +724,7 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
                 {},
                 {
                     classList: { add: () => {} },
+                    append(node) { this.children.push(node); },
                     children: [
                         { textContent: "", clientWidth: 0, scrollWidth: 0 },
                         { textContent: "", clientWidth: 0, scrollWidth: 0 },
@@ -742,14 +744,24 @@ test("DIA applies single compact font step when keycap legend overflows (MT(MOD_
         return {
             mtCode,
             mtLabel: created[0].children[1].children[0].textContent,
+            hold: created[0].children[1].children[2].textContent,
+            role: created[0].dataset.role,
             mtCompact: created[0].classList.contains("is-compact"),
-            aCompact: created[1].classList.contains("is-compact"),
         };
     })()`);
     assert.equal(res.mtCode, 0x2104);
-    assert.equal(res.mtLabel, "LCTL/");
-    assert.equal(res.mtCompact, true);
-    assert.equal(res.aCompact, false);
+    assert.equal(res.mtLabel, "A");
+    assert.equal(res.hold, "LCTRL");
+    assert.equal(res.role, "modifier");
+    assert.equal(res.mtCompact, false);
+    const legend = (code) => JSON.parse(run(`JSON.stringify(keycapIndication(${code}, "Original", ""))`));
+    assert.deepEqual(legend(0x1104).modifiers, ["RC"]);
+    assert.equal(legend(0x5262).badge, "TG");
+    assert.equal(legend(0x5241).badge, "DF");
+    assert.equal(legend(0x5221).badge, "MO");
+    assert.equal(legend(0x5701).legend, "T2");
+    assert.equal(legend(0x7701).role, "macro");
+    assert.equal(legend(1).legend, "▽");
     assert.match(html, /\.keycap\.is-compact\s+\.key-legend\s*\{\s*font-size:\s*10px;\s*\}/);
 });
 
@@ -1553,4 +1565,29 @@ test("DIA translates its controls when switching languages", () => {
     run('$("siteLanguage").onclick()');
     assert.equal(run("document.documentElement.lang"), "en");
     assert.equal(run('diaText("Try demo")'), "Try demo");
+});
+
+test("DIA uses the shared preference to reveal shifted legends on the board", () => {
+    const values = new Map();
+    const run = loadDia({localStorage: {
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, String(value)),
+    }});
+    const result = JSON.parse(run(`(() => {
+        $("hhkbDemoDefinition").textContent = JSON.stringify(definition);
+        startDemo("analog");
+        const board = $("kbdKeymap");
+        const control = diaKeycapPreferences.element.children.at(-1).children[1];
+        const initial = board.dataset.shiftedSymbols;
+        control.checked = true;
+        control.onchange();
+        const slash = board.children.find((cap) => Number(cap.dataset.demoKeycode) === 0x38);
+        const label = slash.children[1].children[0];
+        const enabled = board.dataset.shiftedSymbols;
+        control.checked = false;
+        control.onchange();
+        return JSON.stringify({initial, enabled, disabled: board.dataset.shiftedSymbols,
+            glyph: label.textContent, shifted: label.dataset.shifted});
+    })()`));
+    assert.deepEqual(result, {initial: "false", enabled: "true", disabled: "false", glyph: "/", shifted: "?"});
 });
