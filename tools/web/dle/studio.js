@@ -454,10 +454,15 @@ function renderVariants() {
     const labels = M.variants(project);
     const bar = $("variant-bar");
     bar.hidden = !labels.length;
+    const editVariants = $("add-variant-group");
+    editVariants.hidden = mode !== "geometry";
+    editVariants.textContent = t(labels.length ? "Редактировать варианты раскладки" : "＋ Варианты раскладки");
     bar.replaceChildren(...labels.map((label, index) => {
         const options = Array.isArray(label) ? label.slice(1) : [t("Выкл."), t("Вкл.")];
         const control = select(options.map((text, value) => [value, text]), String(choices[index] ?? 0));
+        control.onfocus = () => { variantGroupIndex = index; };
         control.onchange = () => {
+            variantGroupIndex = index;
             choices[index] = Number(control.value);
             setSelection([]);
             persist();
@@ -465,6 +470,49 @@ function renderVariants() {
         };
         return field(Array.isArray(label) ? label[0] : label, control);
     }));
+}
+
+let variantGroupIndex = 0;
+$("add-variant-group").onclick = openVariantGroup;
+
+function openVariantGroup() {
+    const labels = M.variants(project);
+    const name = input("", {placeholder: "Layout", required: true});
+    const options = element("textarea");
+    Object.assign(options, {rows: 3, placeholder: "ANSI\nJIS", required: true});
+    const index = Math.min(variantGroupIndex, Math.max(0, labels.length - 1));
+    const label = labels[index];
+    name.value = (Array.isArray(label) ? label[0] : label) || "";
+    options.value = (Array.isArray(label) ? label.slice(1) : label ? [t("Выкл."), t("Вкл.")] : []).join("\n");
+    openDialog(t("Варианты раскладки"), element("div", "fields", [
+        field(t("Подпись рядом со списком"), name),
+        field(t("Пункты списка, по одному на строку"), options),
+    ]), () => edit(() => M.setVariantGroup(project, name.value, options.value.trim().split(/\r?\n/), index)),
+    t(labels.length ? "Сохранить" : "Добавить"));
+}
+
+function renderVariantAssignment(body, items) {
+    const labels = M.variants(project);
+    if (!labels.length) return;
+    const value = items[0].option?.join(",") || "";
+    const mixed = items.some((item) => (item.option?.join(",") || "") !== value);
+    const options = [["", t("Общая для всех вариантов")]];
+    for (const [index, label] of labels.entries()) {
+        const [name, ...values] = Array.isArray(label) ? label : [label, t("Выкл."), t("Вкл.")];
+        for (const [choice, title] of values.entries()) options.push([`${index},${choice}`, name + " · " + title]);
+    }
+    if (mixed) options.unshift([":mixed", t("Разные варианты")]);
+    const control = select(options, mixed ? ":mixed" : value);
+    if (mixed) control.options[0].disabled = true;
+    control.onchange = () => edit(() => {
+        const option = control.value ? control.value.split(",").map(Number) : null;
+        for (const item of items) item.option = option && [...option];
+        if (option) {
+            variantGroupIndex = option[0];
+            choices[option[0]] = option[1];
+        }
+    });
+    body.append(field(t("Вариант геометрии"), control));
 }
 
 function renderLayers() {
@@ -602,7 +650,7 @@ function renderGeometryControls(body, item) {
     color.onchange = () => edit(() => { item.color = color.value; }, renderBoard);
     main.push(field(t("Цвет"), color));
     body.append(element("div", "fields fields-2", main));
-    if (item.option) body.append(element("p", "inspector-section", tr`Вариант VIA ${item.option.join(", ")}`));
+    renderVariantAssignment(body, [item]);
 
     const matrix = input(item.matrix?.join(",") || "", {placeholder: t("Например, 0,4"), pattern: "\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*"});
     matrix.onchange = () => {
@@ -801,6 +849,7 @@ function renderInspector() {
             [button(t("Цвет темы"), () => edit(() => { item.color = ""; }))]));
         return;
     }
+    renderVariantAssignment(body, items);
     body.append(element("p", "field-note", t("Перетащите одну из выбранных клавиш, чтобы переместить группу.")));
     const dx = input(0, {type: "number", step: "any", min: -256, max: 256});
     const dy = input(0, {type: "number", step: "any", min: -256, max: 256});
@@ -1003,7 +1052,9 @@ function insertKeys(shapes) {
     const anchor = shapes.length === 1 && current ? M.bounds([current]) : null;
     const x = anchor ? anchor.left + anchor.width + 0.25 : visible.length ? Math.ceil(bounds.left) : 0;
     const y = anchor ? anchor.top : visible.length ? Math.ceil(bounds.top + bounds.height + 0.25) : 0;
-    const items = shapes.map((shape) => M.key({...shape, option: current?.option}));
+    const group = Math.min(variantGroupIndex, M.variants(project).length - 1);
+    const option = M.variantOption(project, choices, group);
+    const items = shapes.map((shape) => M.key({...shape, option}));
     const inserted = M.bounds(items);
     edit(() => {
         for (const item of items) {
@@ -1052,7 +1103,9 @@ function pasteGeometry(fragment) {
     const chosen = selectedKeys();
     const anchor = chosen.length ? M.bounds(chosen) : original;
     edit(() => {
-        const copies = M.pasteKeys(project, fragment, choices, anchor.left - original.left + 0.25, anchor.top - original.top + 0.25);
+        const group = Math.min(variantGroupIndex, M.variants(project).length - 1);
+        const copies = M.pasteKeys(project, fragment, choices, anchor.left - original.left + 0.25,
+            anchor.top - original.top + 0.25, group);
         setSelection(copies.map(({id}) => id));
     });
     focusSelectedKey();
@@ -1792,8 +1845,7 @@ $("new-project").onclick = () => {
         ["empty", t("Пустая геометрия")],
         ["split", "Split 36"],
         ["split42", "Split 42"],
-        ["hhkbAnsi", "HHKB ANSI"],
-        ["hhkbJis", "HHKB JIS"],
+        ["hhkb", "HHKB"],
         ["pncateho", "PNCATEHO"],
     ]);
     const templates = {empty: M.project, split: M.splitExample, ...LayoutTemplates};

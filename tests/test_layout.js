@@ -303,3 +303,51 @@ test("explicit geometry legend mode survives project reload", () => {
     assert.equal(loaded.layers[0].bindings[loaded.keys[0].id].kind, "none");
     assert.equal(model.resolvedLegends(loaded, loaded.layers[0], loaded.keys[0], (code) => code)[4], "Custom");
 });
+
+test("new variants copy the first layout once and remain independent", () => {
+    const board = model.fromKle([["A", "B"]]);
+    const [source] = board.keys;
+    board.layers[0].bindings[source.id] = {kind: "code", value: "KC_A"};
+    board.layers[0].gestures.push({id: "dance-a", kind: "dance", keys: [source.id], steps: [{action: "KC_ESC"}]});
+    const group = model.setVariantGroup(board, "Layout", ["ANSI", "JIS"]);
+    const saved = model.normalizeProject(board);
+    const [first] = model.visibleKeys(saved, {});
+    const [second] = model.visibleKeys(saved, {[group]: 1});
+    assert.notEqual(first.id, second.id);
+    assert.equal(first.x, second.x);
+    assert.equal(saved.layers[0].bindings[second.id].value, "KC_A");
+    assert.deepEqual(saved.layers[0].gestures[1].keys, [second.id]);
+    model.moveKey(second, 5, 0);
+    model.setVariantGroup(saved, "Physical layout", ["ANSI", "Japanese", "ISO"], group);
+    assert.equal(model.visibleKeys(saved, {[group]: 1})[0].x, 5);
+    assert.equal(model.visibleKeys(saved, {[group]: 2})[0].x, first.x);
+    assert.equal(saved.keys.length, 6);
+    assert.throws(() => model.setVariantGroup(saved, "Layout", ["ANSI", "JIS"], group));
+});
+
+test("HHKB contains aligned ANSI and JIS geometry in one variant group", () => {
+    const catalog = readFileSync(require.resolve("../tools/web/common/via-keycodes.js"), "utf8");
+    const templates = readFileSync(require.resolve("../tools/web/dle/templates.js"), "utf8");
+    const board = vm.runInNewContext(catalog + "\n" + templates + "\nLayoutTemplates.hhkb()", {LayoutModel: model});
+    assert.equal(board.name, "HHKB");
+    assert.equal(JSON.stringify(model.variants(board)), '[["Layout","ANSI","JIS"]]');
+    const ansi = model.visibleKeys(board, {});
+    const jis = model.visibleKeys(board, {0: 1});
+    assert.equal(ansi.length, 60);
+    assert.equal(jis.length, 69);
+    assert.equal(model.bounds(ansi).top, 0);
+    assert.equal(model.bounds(jis).top, 0);
+    assert.ok(ansi.every(({option}) => option[1] === 0));
+    assert.ok(jis.every(({option}) => option[1] === 1));
+});
+
+test("keys pasted into an active variant do not appear in another variant", () => {
+    const board = model.fromKle([["A"]]);
+    const fragment = model.copyKeys(board, board.keys);
+    const group = model.setVariantGroup(board, "Layout", ["ANSI", "JIS"]);
+    const choices = {[group]: 1};
+    assert.deepEqual(model.variantOption(board, choices, group), [group, 1]);
+    const [inserted] = model.pasteKeys(board, fragment, choices, 1, 0, group);
+    assert.ok(model.visibleKeys(board, choices).includes(inserted));
+    assert.ok(!model.visibleKeys(board, {}).includes(inserted));
+});

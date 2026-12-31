@@ -416,8 +416,61 @@ const LayoutModel = (() => {
             .reduceRight((tap, modifier) => `${modifier}(${tap})`, code);
     }
     const variants = (board) => board.device?.labels || [];
+    function setVariantGroup(board, name, options, index = variants(board).length) {
+        const current = variants(board)[index];
+        if (index >= 32) throw Error(t("Можно добавить не больше 32 групп вариантов."));
+        const label = text(name.trim());
+        const values = options.map((option) => text(option.trim()));
+        if (!label || values.length < 2 || values.length > 255 || values.some((option) => !option) ||
+            new Set(values).size !== values.length) {
+            throw Error(t("Укажите название группы и от 2 до 255 разных вариантов."));
+        }
+        const previousCount = Array.isArray(current) ? current.length - 1 : current ? 2 : 0;
+        if (values.length < previousCount) {
+            throw Error(t("Сохраните существующие варианты, чтобы не потерять привязки клавиш."));
+        }
+        const seedFirst = !current && index === 0;
+        const first = board.keys.filter((item) => seedFirst ? !item.option :
+            item.option?.[0] === index && item.option[1] === 0);
+        const start = Math.max(1, previousCount);
+        if (board.keys.length + first.length * (values.length - start) > MAX_KEYS) {
+            throw Error(t("Слишком много клавиш для копирования вариантов."));
+        }
+        const firstIds = new Set(first.map(({id: keyId}) => keyId));
+        for (const layer of board.layers) {
+            const copies = layer.gestures.filter(({keys}) => keys.some((keyId) => firstIds.has(keyId))).length;
+            if (layer.gestures.length + copies * (values.length - start) > 100) {
+                throw Error(t("Слишком много действий для копирования вариантов."));
+            }
+        }
+        board.device ||= deviceInfo({});
+        board.device.labels[index] = [label, ...values];
+        if (seedFirst) for (const item of first) item.option = [index, 0];
+        for (let variant = start; variant < values.length; variant++) {
+            const ids = new Map();
+            for (const item of first) {
+                const copy = key({...item, id: null, option: [index, variant]});
+                board.keys.push(copy);
+                ids.set(item.id, copy.id);
+            }
+            for (const layer of board.layers) {
+                for (const [source, target] of ids) {
+                    if (layer.bindings[source]) layer.bindings[target] = structuredClone(layer.bindings[source]);
+                }
+                for (const gesture of [...layer.gestures]) {
+                    if (gesture.keys.some((keyId) => ids.has(keyId))) {
+                        layer.gestures.push({...structuredClone(gesture), id: id("gesture"),
+                            keys: gesture.keys.map((keyId) => ids.get(keyId) || keyId)});
+                    }
+                }
+            }
+        }
+        return index;
+    }
     const visibleKeys = (board, choices) => board.keys.filter((item) => !item.option ||
         item.option[1] === (choices[item.option[0]] ?? 0));
+    const variantOption = (board, choices, group) =>
+        variants(board)[group] == null ? null : [group, choices[group] ?? 0];
 
     function kleRows(items, serialize) {
         let y = 0, rx = 0, ry = 0, r = 0, color = "#cccccc";
@@ -595,7 +648,7 @@ const LayoutModel = (() => {
         }
     }
 
-    function pasteKeys(board, fragment, choices, dx, dy) {
+    function pasteKeys(board, fragment, choices, dx, dy, variantGroup) {
         if (board.keys.length + fragment.keys.length > MAX_KEYS) return [];
         const layers = new Map(fragment.layers.map((source) => [source.id,
             board.layers.find((target) => target.id === source.id) ??
@@ -603,8 +656,7 @@ const LayoutModel = (() => {
         const occupied = new Set(board.keys.flatMap(({matrix, encoder}) =>
             matrix ? ["m:" + matrix] : encoder ? ["e:" + encoder] : []));
         return fragment.keys.map((item) => {
-            const group = item.option?.[0];
-            const option = variants(board)[group] == null ? null : [group, choices[group] ?? 0];
+            const option = variantOption(board, choices, variantGroup ?? item.option?.[0]);
             const address = item.matrix ? "m:" + item.matrix : item.encoder ? "e:" + item.encoder : "";
             const preserveAddress = fragment.cut && address && !occupied.has(address);
             if (preserveAddress) occupied.add(address);
@@ -728,7 +780,7 @@ const LayoutModel = (() => {
 
     return {FORMAT, MAX_KEYS, MAX_LAYERS, modifierNames, keyPresets, id, key, layer, layerName, numberedLayer,
         project, projectName, splitExample, normalizeProject,
-        fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, visibleKeys, exportKle, exportKleLayers, exportVia, resolvedLegends,
+        fromKle, fromQmk, fromDiaBackup, fromVialLayout, variants, setVariantGroup, visibleKeys, variantOption, exportKle, exportKleLayers, exportVia, resolvedLegends,
         removeKeys, moveKey, rotateKey, transformKeys, copyKeys, readKeys, pasteKeys, keyOutline, bounds, round, numericCode, searchKeycodes, keycodeModifiers, splitModifiedKeycode, modifiedKeycode};
 })();
 

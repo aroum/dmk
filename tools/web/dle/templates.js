@@ -67,31 +67,29 @@ const LayoutTemplates = (() => {
         return board;
     }
 
-    function hhkbLayout(variant) {
-        const name = "HHKB " + (variant === 0 ? "ANSI" : "JIS");
-        const board = fromDefinition(hhkb, name);
+    function hhkbLayout() {
+        const board = fromDefinition(hhkb, "HHKB");
         const legends = hhkb.layouts.keymap.flat().filter((entry) => typeof entry === "string");
         board.keys.forEach((key, index) => {
             const [, primary, secondary] = legends[index].split("\n");
             if (secondary) key.legends[1] = primary || "";
             key.legends[4] = secondary || primary || "";
         });
-        board.keys = LayoutModel.visibleKeys(board, {0: variant});
-        const {left, width, top} = LayoutModel.bounds(board.keys);
-        for (const key of board.keys) {
-            key.option = null;
-            const side = key.x + key.w / 2 < left + width / 2 ? "L" : "R";
-            key.legends[4] = modifierKeyLegend(key.legends[4], side);
-            LayoutModel.moveKey(key, key.x, key.y - top);
+        for (const variant of [0, 1]) {
+            const keys = LayoutModel.visibleKeys(board, {0: variant});
+            const {left, width, top} = LayoutModel.bounds(keys);
+            for (const key of keys) {
+                const side = key.x + key.w / 2 < left + width / 2 ? "L" : "R";
+                key.legends[4] = modifierKeyLegend(key.legends[4], side);
+                LayoutModel.moveKey(key, key.x, key.y - top);
+            }
         }
-        board.device.labels = [];
         return board;
     }
 
     return {
         split42: () => fromDefinition(kabarga, "Split 42"),
-        hhkbAnsi: () => hhkbLayout(0),
-        hhkbJis: () => hhkbLayout(1),
+        hhkb: hhkbLayout,
         pncateho: () => fromDefinition(pncateho, "PNCATEHO"),
     };
 })();

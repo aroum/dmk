@@ -225,9 +225,9 @@ small { color: var(--muted); }
 .add-key-menu section + section { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); }
 .count { font: 600 11px/1.4 ui-monospace, monospace; color: var(--muted); background: var(--page); border: 1px solid var(--line); padding: 3px 7px; border-radius: 5px; white-space: nowrap; }
 .count:empty { display: none; }
-.subbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 9px 16px; border-top: 1px solid var(--line); }
-.subbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.subbar select { width: auto; }
+.variant-controls { display: flex; align-items: center; gap: var(--dle-button-gap, 8px); flex-wrap: wrap; min-width: 0; }
+.variant-controls label { display: flex; align-items: center; gap: var(--dle-button-gap, 8px); font-size: 12px; }
+.variant-controls select { width: auto; min-width: 6rem; max-width: 100%; min-height: 36px; }
 .layer-bar .layer-button[aria-pressed="true"] { background: var(--soft); color: var(--accent); border-color: var(--accent); }
 
 .viewport {

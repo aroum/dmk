@@ -72,12 +72,14 @@
             <div class="work-grid">
                 <section class="canvas-card" aria-label="Раскладка" data-i18n-aria-label>
                     <div class="canvas-header">
+                        <div id="variant-bar" class="variant-controls" hidden></div>
                         <div id="layer-bar" class="layer-bar" hidden></div>
                         <div class="canvas-tools">
                             <div class="undo-group">
                                 <button id="undo" class="icon-button" title="Отменить (Ctrl/⌘ Z)" data-i18n-title aria-label="Отменить" data-i18n-aria-label>↶</button>
                                 <button id="redo" class="icon-button" title="Повторить (Ctrl/⌘ Shift Z)" data-i18n-title aria-label="Повторить" data-i18n-aria-label>↷</button>
                             </div>
+                            <button id="add-variant-group" data-i18n>＋ Варианты раскладки</button>
                             <div id="layer-actions" class="layer-actions" hidden></div>
                             <div id="add-key-group" class="add-key-group">
                                 <button id="add-key" class="soft"><span aria-hidden="true">＋</span><span data-i18n>Добавить</span></button>
@@ -93,7 +95,6 @@
                             </button>
                         </div>
                     </div>
-                    <div id="variant-bar" class="subbar" hidden></div>
                     <div id="viewport" class="viewport" tabindex="0" aria-label="Геометрия клавиатуры">
                         <div id="board" class="board"></div>
                     </div>
