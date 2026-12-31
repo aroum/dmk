@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DLE · Keycap Design</title>
+<link rel="stylesheet" href="./keycaps.css">
+<style>
+:root{color-scheme:dark;--bg:#111216;--panel:#191b21;--ink:#f5f5f7;--muted:#aaafbb;--line:#3f4452;--face:#252831;--mod:#82b6ff;--layer:#ffc36d;--dance:#d6a3fa;--macro:#65d7cf;--unknown:#ff8a8a;--size:66px}
+:root[data-theme=light]{color-scheme:light;--bg:#edf0f5;--panel:#fff;--ink:#171c25;--muted:#505969;--line:#a0a9ba;--face:#e9edf4;--mod:#235ab1;--layer:#895000;--dance:#7a36a7;--macro:#006d62;--unknown:#b02235}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1240px;margin:auto;padding:22px clamp(14px,4vw,40px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,4vw,30px)}h2{font-size:18px}h3{font-size:15px;margin-bottom:10px}
+.controls,.controls label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls{gap:16px}
+select,input{font:inherit;accent-color:var(--mod)}
+select{color:var(--ink);background:var(--face);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+main{display:grid;gap:16px}
+section{padding:18px;border:1px solid var(--line);background:var(--panel);border-radius:10px}
+section p{color:var(--muted);font-size:13px;margin-bottom:16px}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(var(--size),95px),1fr));gap:12px}
+figure{margin:0;display:grid;justify-items:center;align-content:start;gap:6px;text-align:center}
+figcaption{font-size:12px;line-height:1.25;color:var(--muted)}
+.cap{position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:1;background:var(--face);border:2px solid var(--line);border-radius:calc(var(--size)*.14);font-weight:760;font-size:calc(var(--size)*.29);line-height:1;--role:var(--line)}
+:root{--key:var(--face);--key-line:var(--line);--muted:#aaafbb;--accent:var(--mod);--danger:var(--unknown);--role-modifier:var(--mod);--role-layer:var(--layer);--role-dance:var(--dance);--role-macro:var(--macro)}
+.glyph.long{font-size:.75em}
+.cap:has(.keycap-modifiers){grid-template-rows:auto minmax(0,1fr) auto;place-items:stretch;padding:calc(var(--size)*.05)}
+.keycap-top .badge{position:static;margin-inline-start:auto;min-width:1.5em;min-height:1.5em}
+.cap:has(.keycap-top) .glyph{grid-row:2;place-self:center;translate:none}
+.cap:has(.keycap-top) .hold{position:static;grid-row:3;min-height:1.35em}
+.cap .keycap-modifiers{font:750 calc(var(--size)*.125)/1.05 ui-monospace,monospace}
+.cap[data-mode=accidental] .glyph{color:var(--keycap-bar-ink)}
+.midi{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.midi .samples + .samples{margin-top:12px}
+.cap.keycap-visual{background:var(--keycap-fill);color:var(--keycap-ink);border-color:var(--keycap-outline);border-style:var(--keycap-border-style)}
+.cap[data-held]{translate:0 2px}
+.cap:has(.hold):not(:has(.keycap-top)) .glyph{translate:0 -17%}
+.hold,.badge{position:absolute;display:grid;place-items:center;font:750 calc(var(--size)*.15)/1 ui-monospace,monospace}
+.hold{inset:auto 8% 6%;min-height:23%}
+.badge{inset:6% 6% auto auto;min-width:24%;min-height:23%;padding:1px;border:1px solid currentColor;border-radius:4px;font-size:calc(var(--size)*.13)}
+.cap:focus-visible{outline:2px solid var(--mod);outline-offset:3px}
+.tooltip{position:fixed;z-index:5;max-width:min(270px,calc(100vw - 16px));padding:8px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);box-shadow:0 6px 20px #0005;font-size:13px;pointer-events:none}
+.tooltip p+p{margin-top:2px;color:var(--muted)}
+:root{--border:var(--line);--text:var(--ink);--panel-2:var(--face)}
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%237887a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+}
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select:not([multiple]):not([size]) {
+    align-items: center;
+    background-image: none;
+    padding-inline-end: 11px;
+  }
+  select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: -3px 1px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    flex: none;
+  }
+  select::picker(select) {
+    inline-size: anchor-size(width);
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 20px);
+    max-height: min(300px, 70dvh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+  }
+  select:not([multiple]):not([size]) option { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; }
+  select:not([multiple]):not([size]) option:is(:hover, :checked) { background: var(--panel-2); }
+}
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]) { appearance: auto; background-image: none; padding-inline-end: 11px; }
+}
+@media print {
+  :root[data-theme]{color-scheme:light;--ink:#000;--muted:#222;--line:#333;--panel:#fff;--bg:#fff}
+  header,.tooltip,.fill,.outline{display:none!important}
+  section,main{padding:0;border:0}
+  .mono .cap,.plain .hold,.plain .modifier-strip,.plain .badge{color:#000;border-color:#000;background:transparent}
+  figure{break-inside:avoid}
+}
+</style>
+<header>
+<h1>DLE Keycaps</h1>
+<div class="controls">
+<label for="size">Size <input id="size" type="range" min="32" max="100" value="66"><output id="size-label" for="size">66 px</output></label>
+<label for="theme">Theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+</div>
+</header>
+<main id="variants"></main>
+<script>
+const keys = [
+  {glyph:"A", name:"Letter"}, {glyph:"⇧", role:"mod", name:"Modifier"},
+  {glyph:"Esc", hold:"LS", role:"mod", name:"Mod Tap"},
+  {glyph:"Spc", hold:"SYM", role:"layer", name:"Layer Tap"},
+  {glyph:"SYM", badge:"MO", role:"layer", name:"Momentary layer", keycode:"MO(1)"},
+  {glyph:"Spc", badge:"↓", hold:"SYM", role:"layer", mode:"held", name:"Held on SYM"},
+  {glyph:"NAV", badge:"TG", role:"layer", mode:"toggle", name:"Layer toggle", keycode:"TG(2)", description:"Toggle layer 2 on or off."},
+  {glyph:"BASE", badge:"DF", role:"layer", name:"Default layer", keycode:"DF(0)", description:"Set the default layer for this session."},
+  {glyph:"NAV", badge:"TO", role:"layer", name:"Target layer", keycode:"TO(2)", description:"Replace latched overlays with layer 2. Held layers stay active."},
+  {glyph:"SYM", badge:"1×", role:"layer", name:"One-shot layer", keycode:"OS_LAYER(1)", description:"Use layer 1 for the next keypress."},
+  {glyph:"⇧", badge:"1×", role:"mod", name:"One-shot modifier", keycode:"OS_MOD(MOD_LSFT)", description:"Apply Left Shift to the next keypress."},
+  {glyph:"Esc", badge:"2", role:"dance", name:"Tap Dance", taps:["Esc","Tab"]},
+  {glyph:"M3", role:"macro", badge:"M", name:"Macro"},
+  {glyph:"J", badge:"C1", name:"Combo"},
+  {glyph:"LC", role:"mod", name:"Left Ctrl"}, {glyph:"RC", role:"mod", name:"Right Ctrl"},
+  {glyph:"LS", role:"mod", name:"Left Shift"}, {glyph:"RS", role:"mod", name:"Right Shift"},
+  {glyph:"LA", role:"mod", name:"Left Alt"}, {glyph:"RA", role:"mod", name:"Right Alt"},
+  {glyph:"LG", role:"mod", name:"Left GUI"}, {glyph:"RG", role:"mod", name:"Right GUI"},
+  {glyph:"Z", role:"mod", name:"Modified key", modifiers:[
+    ["LC","Left Ctrl"], ["RC","Right Ctrl"], ["LS","Left Shift"]
+  ]},
+  {glyph:"Esc", badge:"2", role:"dance", name:"Modifiers + Tap Dance",
+    modifiers:[["LC","Left Ctrl"], ["LS","Left Shift"]], taps:["Left Ctrl + Left Shift + Esc","Left Ctrl + Left Shift + Tab"]},
+  {glyph:"J", badge:"C1", role:"mod", name:"Modifiers + Combo",
+    modifiers:[["RC","Right Ctrl"], ["RA","Right Alt"]]},
+  {glyph:"Spc", badge:"↓", hold:"SYM", role:"layer", mode:"held", name:"Modifiers + Held Layer",
+    modifiers:[["LS","Left Shift"]]},
+  {glyph:"▽", role:"transparent", name:"Transparent", description:"Inherits the assignment from the layer below."},
+  {glyph:"?", badge:"!", role:"unknown", name:"Unknown keycode"}
+];
+const tooltip = element("div", "", "tooltip");
+tooltip.id = "keycap-tooltip";
+tooltip.setAttribute("role", "tooltip");
+tooltip.hidden = true;
+document.body.append(tooltip);
+
+function showTooltip(cap, key) {
+  const {glyph, name, hold, badge, mode, taps, modifiers, keycode, description} = key;
+  const holds = {LS:"Left Shift", SYM:"SYM layer"};
+  const badges = {MO:"Layer active while held", "↓":"Release to return to the previous layer", M:"Macro 3",
+    C1:"Part of combo C1", "!":"Unrecognized keycode"};
+  tooltip.replaceChildren(element("strong", name + " · " + glyph));
+  if (mode === "held") tooltip.append(element("p", "Space is held, keeping the SYM layer active"));
+  else if (hold) tooltip.append(element("p", "Hold: " + holds[hold]));
+  if (modifiers) tooltip.append(element("p", "With " + modifiers.map(([, label]) => label).join(" + ")));
+  if (taps) {
+    tooltip.append(element("p", "Single tap: " + taps[0]),
+      element("p", "Double tap: " + taps[1]));
+  } else if (badge && badges[badge]) tooltip.append(element("p", badges[badge]));
+  if (description) tooltip.append(element("p", description));
+  if (keycode) tooltip.append(element("p", keycode));
+  tooltip.hidden = false;
+  const box = cap.getBoundingClientRect();
+  const width = tooltip.offsetWidth;
+  const height = tooltip.offsetHeight;
+  tooltip.style.left = Math.max(8, Math.min(innerWidth - width - 8, box.left + (box.width - width) / 2)) + "px";
+  tooltip.style.top = (box.bottom + height + 8 < innerHeight ? box.bottom + 7 : Math.max(8, box.top - height - 7)) + "px";
+}
+
+const styles = [
+  ["fill","Color fills","Fill and border distinguish key roles. Hold actions appear in the bottom strip."],
+  ["outline","Color outlines","Neutral keycaps with color on the outline, hold label, and badge."],
+  ["mono","Monochrome","Glyphs, hold labels, and badges identify each role in black-and-white printing."]
+];
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function renderSamples(examples) {
+  const samples = element("div", "", "samples");
+  for (const key of examples) {
+    const {glyph, name, role, mode, hold, badge, modifiers} = key;
+    const figure = element("figure");
+    const cap = element("div", "", "cap keycap-visual");
+    cap.tabIndex = 0;
+    cap.setAttribute("aria-describedby", tooltip.id);
+    cap.onpointerenter = cap.onfocus = () => showTooltip(cap, key);
+    cap.onpointerleave = () => { if (document.activeElement !== cap) tooltip.hidden = true; };
+    cap.onblur = () => { tooltip.hidden = true; };
+    cap.onkeydown = (event) => { if (event.key === "Escape") tooltip.hidden = true; };
+    if (role) cap.dataset.role = role === "mod" ? "modifier" : role;
+    if (mode) cap.dataset.mode = mode;
+    if (mode === "held") cap.dataset.held = "";
+    cap.append(element("span", glyph, glyph.length > 2 && role !== "midi" ? "glyph long" : "glyph"));
+    if (modifiers) {
+      const top = element("span", "", "keycap-top");
+      const strip = element("span", "", "keycap-modifiers");
+      strip.append(...modifiers.map(([short]) => element("span", short)));
+      top.append(strip);
+      if (badge) top.append(element("span", badge, "badge"));
+      cap.prepend(top);
+    }
+    if (hold) cap.append(element("span", hold, "hold keycap-hold"));
+    if (badge && !modifiers) cap.append(element("span", badge, "badge"));
+    figure.append(cap, element("figcaption", name));
+    samples.append(figure);
+  }
+  return samples;
+}
+const notes = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"].map((pitch) => ({
+  glyph:pitch + "4", name:pitch + "4", role:"midi", mode:pitch.includes("♯") ? "accidental" : "",
+  keycode:"MIDI_NOTE_" + pitch.replace("♯", "_SHARP") + "_4",
+  description:"Plays a note at the current velocity. Octave and transpose controls shift the resulting pitch."
+}));
+const midiControls = [
+  {glyph:"Oct+", name:"Octave up", keycode:"MIDI_OCTAVE_UP"},
+  {glyph:"Tr−", name:"Transpose down", keycode:"MIDI_TRANSPOSE_DOWN"},
+  {glyph:"Vel+", name:"Velocity up", keycode:"MIDI_VELOCITY_UP"},
+  {glyph:"Ch1", name:"Channel 1", keycode:"MIDI_CHANNEL_1"},
+  {glyph:"Sus", name:"Sustain", keycode:"MIDI_SUSTAIN"},
+  {glyph:"Off", name:"All notes off", keycode:"MIDI_ALL_NOTES_OFF"},
+].map((key) => ({...key, role:"midi"}));
+for (const [style, title, description] of styles) {
+  const section = element("section", "", style);
+  section.dataset.keycapStyle = style;
+  const midi = element("div", "", "midi");
+  midi.append(element("h3", "MIDI"), renderSamples(notes), renderSamples(midiControls));
+  section.append(element("h2", title), element("p", description), renderSamples(keys), midi);
+  document.querySelector("#variants").append(section);
+}
+document.querySelector("#size").oninput = ({target}) => {
+  document.documentElement.style.setProperty("--size", target.value + "px");
+  document.querySelector("#size-label").value = target.value + " px";
+};
+window.addEventListener("scroll", () => { tooltip.hidden = true; }, {passive:true});
+window.addEventListener("resize", () => { tooltip.hidden = true; });
+document.querySelector("#theme").onchange = ({target}) => document.documentElement.dataset.theme = target.value;
+</script>
+</html>
