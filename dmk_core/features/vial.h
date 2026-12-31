@@ -32,6 +32,10 @@ typedef struct {
     uint16_t output;
 } vial_combo_entry_t;
 
+#define VIAL_COMBO_SCOPE_MAGIC UINT32_C(0x434b4d44)
+#define VIAL_COMBO_MATRIX 0x80u
+#define VIAL_COMBO_LAYER_MASK 0x7fu
+
 typedef struct {
     uint32_t magic;
     uint32_t keymap[DYNAMIC_KEYMAP_MAX_LAYERS][NUM_KEYS];
@@ -55,6 +59,8 @@ typedef struct {
     uint32_t key_overrides_magic;
     hhkb_key_override_t key_overrides[HHKB_KEY_OVERRIDE_COUNT];
 #endif
+    uint32_t combo_scope_magic;
+    uint8_t combo_layers[VIAL_COMBO_ENTRIES]; /* High bit: matrix triggers. Low bits: layer + 1, or 0 for all. */
 } vial_storage_data_t;
 
 #ifdef VIA_FULL_SETTINGS_RESET
@@ -74,6 +80,14 @@ extern vial_storage_t vial_storage;
 #define dynamic_encoder_keymap (vial_storage.data.encoder_keymap)
 #define dynamic_macro_buffer (vial_storage.data.macro_buffer)
 #define vial_combos (vial_storage.data.combos)
+
+static inline uint8_t vial_combo_scope(unsigned slot) {
+    return vial_storage.data.combo_scope_magic == VIAL_COMBO_SCOPE_MAGIC ? vial_storage.data.combo_layers[slot] : 0;
+}
+
+static inline uint16_t vial_combo_matrix_key(uint8_t row, uint8_t col) {
+    return (uint16_t)(((uint16_t)row << 8) + col + 1);
+}
 
 uint32_t vial_eeprom_magic(void);
 void vial_storage_init_default(void);

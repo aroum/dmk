@@ -55,6 +55,23 @@ static void power_cuts(size_t size, bool rollover) {
         assert(r.data && !memcmp(r.data, next, size));
     }
 }
+static void migrate_record_size(void) {
+    memset(flash, 0xff, sizeof(flash));
+    budget = -1;
+    assert(dmk_journal_save(&journal, old, 3800));
+    dmk_journal_record_t previous = dmk_journal_latest(&journal, 3800);
+    assert(previous.data && previous.bank == 0);
+    budget = 260;
+    assert(!dmk_journal_save_migrating(&journal, next, 4096, previous));
+    assert(!dmk_journal_latest(&journal, 4096).data);
+    previous = dmk_journal_latest(&journal, 3800);
+    assert(previous.data && !memcmp(previous.data, old, 3800));
+    budget = -1;
+    assert(dmk_journal_save_migrating(&journal, next, 4096, previous));
+    const dmk_journal_record_t migrated = dmk_journal_latest(&journal, 4096);
+    assert(migrated.data && migrated.bank != previous.bank && migrated.generation == previous.generation + 1);
+}
+
 int main(void) {
     power_cuts(700, false);
     power_cuts(700, true);
@@ -75,5 +92,6 @@ int main(void) {
     ((uint8_t *)r.data)[1] ^= 1;
     r = dmk_journal_latest(&journal, 700);
     assert(r.data && r.data[0] == 98);
+    migrate_record_size();
     puts("Flash journal power-cut, rollover, unchanged-save and corruption tests passed");
 }

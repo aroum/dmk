@@ -52,6 +52,16 @@ static dmk_journal_t vial_journal(void) {
 bool vial_platform_storage_load(void) {
     dmk_journal_t journal = vial_journal();
     dmk_journal_record_t record = dmk_journal_latest(&journal, sizeof(vial_storage_data_t));
+    if (!record.data) {
+        const size_t legacy_size = offsetof(vial_storage_data_t, combo_scope_magic);
+        record = dmk_journal_latest(&journal, legacy_size);
+        if (record.data && ((const vial_storage_data_t *)record.data)->magic == vial_eeprom_magic()) {
+            memset(&vial_storage, 0, sizeof(vial_storage));
+            memcpy(&vial_storage.data, record.data, legacy_size);
+            rgb_set_config(vial_storage.data.rgb_cfg);
+            return true;
+        }
+    }
 #if defined(DMK_VIAL_SETTINGS) && !defined(DMK_VIAL_SKIP_LEGACY_STORAGE)
     if (!record.data) {
         const size_t legacy_size = offsetof(vial_storage_data_t, settings_magic);
@@ -83,6 +93,7 @@ void vial_platform_storage_save_now(void) {
     vial_storage.data.magic = vial_eeprom_magic();
     rgb_get_config(vial_storage.data.rgb_cfg);
     dmk_journal_t journal = vial_journal();
-    (void)dmk_journal_save(&journal, &vial_storage.data, sizeof(vial_storage_data_t));
+    dmk_journal_record_t previous = dmk_journal_latest(&journal, offsetof(vial_storage_data_t, combo_scope_magic));
+    (void)dmk_journal_save_migrating(&journal, &vial_storage.data, sizeof(vial_storage_data_t), previous);
 }
 #endif

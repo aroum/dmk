@@ -9,6 +9,7 @@
 #define NUM_KEYS 60
 #endif
 #define VIAL_COMBO_ENTRIES 8
+#define VIAL_COMBO_SCOPE_MAGIC UINT32_C(0x434b4d44)
 #ifndef DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE
 #define DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE 224
 #endif
@@ -25,6 +26,8 @@ typedef struct {
     uint8_t rgb_cfg[8];
     uint8_t macro_buffer[DYNAMIC_KEYMAP_MACRO_BUFFER_SIZE];
     vial_combo_entry_t combos[VIAL_COMBO_ENTRIES];
+    uint32_t combo_scope_magic;
+    uint8_t combo_layers[VIAL_COMBO_ENTRIES];
 } vial_storage_data_t;
 
 typedef union {

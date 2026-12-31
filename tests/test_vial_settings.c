@@ -29,9 +29,69 @@ static uint16_t setting(uint8_t command, uint16_t id, uint16_t value, uint8_t *r
     return reply[1] | ((uint16_t)reply[2] << 8);
 }
 
+static void test_combo_protocol(void) {
+    uint8_t reply[32];
+    uint8_t request[32] = {0x01};
+    vial_process_packet(request, reply);
+#ifdef VIA_PROTOCOL_VERSION
+    assert(reply[0] == 0x01 && reply[2] == VIA_PROTOCOL_VERSION);
+#else
+    assert(reply[0] == 0x01 && reply[2] == 9);
+#endif
+
+    const uint8_t combo[10] = {4, 0, 5, 0, 0, 0, 0, 0, 40, 0};
+    request[0] = 0xFE;
+    request[1] = 0x0D;
+    request[2] = 4;
+    memcpy(request + 4, combo, sizeof(combo));
+    memcpy(request + 14, "DMKC", 4);
+    request[18] = 1;
+    vial_process_packet(request, reply);
+    assert(reply[0] == 0 && reply[11] == 1 && memcmp(reply + 12, "DMKC", 4) == 0);
+    assert(vial_combo_scope(0) == 1);
+
+    request[18] = 2;
+    vial_process_packet(request, reply);
+    assert(reply[0] == 1 && vial_combo_scope(0) == 1);
+
+    request[2] = 3;
+    vial_process_packet(request, reply);
+    assert(reply[0] == 0 && reply[11] == 1 && memcmp(reply + 1, combo, sizeof(combo)) == 0);
+
+    memset(request + 14, 0, 5);
+    vial_process_packet(request, reply);
+    assert(reply[0] == 0 && reply[11] == 0 && memcmp(reply + 1, combo, sizeof(combo)) == 0);
+    assert(vial_combo_scope(0) == 1);
+
+    request[2] = 4;
+    vial_process_packet(request, reply);
+    assert(reply[0] == 0 && vial_combo_scope(0) == 0);
+
+    const uint8_t matrix_combo[10] = {1, 0, 2, 0, 0, 0, 0, 0, 40, 0};
+    memcpy(request + 4, matrix_combo, sizeof(matrix_combo));
+    memcpy(request + 14, "DMKC", 4);
+    request[18] = VIAL_COMBO_MATRIX | 1;
+    request[19] = VIAL_COMBO_MATRIX;
+    vial_process_packet(request, reply);
+    assert(reply[0] == 0 && reply[11] == (VIAL_COMBO_MATRIX | 1) && reply[16] == VIAL_COMBO_MATRIX);
+    assert(vial_combos[0].input[0] == vial_combo_matrix_key(0, 0));
+
+    request[4] = 2; /* duplicate physical position */
+    vial_process_packet(request, reply);
+    assert(reply[0] == 1 && vial_combos[0].input[0] == 1);
+    memset(request + 14, 0, 6);
+    vial_process_packet(request, reply);
+    assert(reply[0] == 1 && vial_combo_scope(0) == (VIAL_COMBO_MATRIX | 1));
+    request[2] = 3;
+    vial_process_packet(request, reply);
+    const uint8_t empty[10] = {0};
+    assert(reply[0] == 0 && memcmp(reply + 1, empty, sizeof(empty)) == 0);
+}
+
 int main(void) {
     uint8_t reply[32];
     vial_init();
+    test_combo_protocol();
     setting(9, 6, 0, reply);
     assert(reply[0] == 7 && reply[1] == 0);
     setting(9, 25, 0, reply);

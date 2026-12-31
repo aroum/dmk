@@ -206,6 +206,15 @@ const Chord my_chords[] = {
 #define CHORDS_COUNT (sizeof(my_chords) / sizeof(my_chords[0]))
 ```
 
+### Runtime combos in DIA
+
+New DMK combos use matrix positions on a specific active layer. Changing a keycode at a trigger position leaves the combo intact. Existing keycode combos retain their behavior. To convert one, select **Use matrix positions**, then pick its trigger keys again. DIA hides **Combos** if the device reports no slots or does not support the combo commands.
+
+Standard VIA has no combo command. DIA uses Vial Dynamic Entry (`FE 0D`, operations `03` and `04`) whether DMK negotiates as VIA or Vial. The DMK extension uses ASCII `DMKC` at request bytes 14–17. Byte 18 on writes encodes the layer scope in bits 0–6 (0 = all layers; otherwise layer + 1) and the trigger type in bit 7 (0 = keycodes, 1 = matrix). A matrix combo requires a specific layer. Its four 16-bit little-endian input fields encode `((row << 8) | column) + 1`; zero means unused. The output field is still a keycode.
+
+Set request byte 19 to `0x80` to declare matrix support. A tagged reply returns the stored flags at byte 11, `DMKC` at bytes 12–15 and `0x80` at byte 16 when the firmware supports matrix triggers. Clients without matrix support see matrix slots as empty, and writes to those slots are rejected. Untagged writes to ordinary keycode slots remain global.
+
+
 ## Modifiers and Layers (Mod/Layer)
 
 Supports up to 16 layers.

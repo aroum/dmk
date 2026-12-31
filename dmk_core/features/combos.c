@@ -17,9 +17,7 @@
 typedef struct {
     uint8_t row;
     uint8_t col;
-#ifdef CHORDS_COUNT
     uint8_t layer;
-#endif
     bool consumed;
     uint16_t via_kc;
     TickType_t press_time;
@@ -106,10 +104,13 @@ TickType_t combos_check_timeouts(TickType_t now) {
 }
 
 #ifdef VIAL
-static bool check_vial_combos(uint8_t row, uint8_t col) {
+static bool check_vial_combos(uint8_t row, uint8_t col, uint8_t layer) {
     for (int i = 0; i < VIAL_COMBO_ENTRIES; i++) {
         vial_combo_entry_t *c = &vial_combos[i];
-        if (c->output == 0)
+        const uint8_t flags = vial_combo_scope(i);
+        const uint8_t scope = flags & VIAL_COMBO_LAYER_MASK;
+        const bool matrix = (flags & VIAL_COMBO_MATRIX) != 0;
+        if (c->output == 0 || (scope && scope != layer + 1))
             continue;
 
         int input_count = 0, match_count = 0, match_indices[4];
@@ -120,7 +121,9 @@ static bool check_vial_combos(uint8_t row, uint8_t col) {
                 continue;
             input_count++;
             for (int p = 0; p < s_keys_count; p++) {
-                if (s_keys[p].via_kc == c->input[k] && !s_keys[p].consumed) {
+                const uint16_t trigger = matrix ? vial_combo_matrix_key(s_keys[p].row, s_keys[p].col) : s_keys[p].via_kc;
+                if (trigger == c->input[k] && !s_keys[p].consumed &&
+                    (!scope || s_keys[p].layer == layer)) {
                     match_indices[match_count++] = p;
                     if (s_keys[p].press_time < min_t)
                         min_t = s_keys[p].press_time;
@@ -190,29 +193,34 @@ static bool process_vial_release(uint8_t row, uint8_t col) {
 }
 #endif
 
-static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint16_t *via_kc) {
+static bool is_key_in_any_combo(uint8_t row, uint8_t col, uint8_t layer, uint16_t *via_kc) {
 #ifdef VIAL
+    bool resolved = false;
     for (int i = 0; i < VIAL_COMBO_ENTRIES; i++) {
         const vial_combo_entry_t *combo = &vial_combos[i];
-        if (!combo->output)
+        const uint8_t flags = vial_combo_scope(i);
+        const uint8_t scope = flags & VIAL_COMBO_LAYER_MASK;
+        const bool matrix = (flags & VIAL_COMBO_MATRIX) != 0;
+        if (!combo->output || (scope && scope != layer + 1))
             continue;
-        if (!*via_kc) {
+        // Keep the resolved keycode even when a matrix combo buffers this key:
+        // it may also participate in a legacy keycode combo.
+        if (!resolved) {
             *via_kc = to_via_keycode(layers_lookup_key(row, col));
-            if (!*via_kc)
-                break;
+            resolved = true;
         }
-        for (int k = 0; k < 4; k++) {
-            if (combo->input[k] == *via_kc)
+        const uint16_t trigger = matrix ? vial_combo_matrix_key(row, col) : *via_kc;
+        for (int k = 0; trigger && k < 4; k++) {
+            if (combo->input[k] == trigger)
                 return true;
         }
     }
 #endif
 #ifdef CHORDS_COUNT
-    uint8_t cur_layer = layers_get_active();
     for (uint8_t c = 0; c < CHORDS_COUNT; ++c) {
         const Chord *chord = &my_chords[c];
         for (uint8_t k = 0; k < chord->key_count; ++k) {
-            if (chord->keys[k].row == row && chord->keys[k].col == col && chord->keys[k].layer == cur_layer) {
+            if (chord->keys[k].row == row && chord->keys[k].col == col && chord->keys[k].layer == layer) {
                 return true;
             }
         }
@@ -260,10 +268,11 @@ bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now
 
     if (pressed) {
         uint16_t via_kc = 0;
+        const uint8_t layer = layers_get_active();
 
         // Zero-delay fast-path: if this key does not participate in any active combo or chord,
         // bypass combo buffering completely and send immediately to USB (0ms latency).
-        if (!is_key_in_any_combo(row, col, &via_kc)) {
+        if (!is_key_in_any_combo(row, col, layer, &via_kc)) {
             if (s_keys_count > 0) {
                 chords_flush();
             }
@@ -273,16 +282,14 @@ bool combos_process_event(uint8_t row, uint8_t col, bool pressed, TickType_t now
         if (s_keys_count < MAX_BUFFERED_KEYS) {
             s_keys[s_keys_count++] = (combo_key_t){.row = row,
                                                    .col = col,
-#ifdef CHORDS_COUNT
-                                                   .layer = layers_get_active(),
-#endif
+                                                   .layer = layer,
                                                    .via_kc = via_kc,
                                                    .press_time = now,
                                                    .consumed = false};
             s_last_press_time = now;
 
 #ifdef VIAL
-            if (check_vial_combos(row, col)) {
+            if (check_vial_combos(row, col, layer)) {
                 return true;
             }
 #endif

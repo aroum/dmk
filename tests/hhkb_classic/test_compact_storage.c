@@ -361,6 +361,21 @@ int main(int argc, char **argv) {
             assert(!memcmp(memory,saved,sizeof(memory)));
         }
     }
+    /* A scoped combo upgrades an existing compact snapshot without moving calibration. */
+    fresh(); poll(); reboot();
+    assert(c_image[0] == C_MAGIC && vial_storage.data.combo_scope_magic == 0);
+    vial_storage.data.combos[0].input[0] = 4;
+    vial_storage.data.combos[0].input[1] = 5;
+    vial_storage.data.combos[0].output = 40;
+    vial_storage.data.combo_scope_magic = VIAL_COMBO_SCOPE_MAGIC;
+    vial_storage.data.combo_layers[0] = 2;
+    vial_keyboard_keymap_save(); poll(); reboot();
+    assert(c_image[0] == C_SCOPED_MAGIC && vial_storage.data.combo_layers[0] == 2);
+    assert(vial_storage.data.combos[0].output == 40 && cal.rt.act_pm == 750);
+    vial_storage.data.combo_layers[0] = 0;
+    vial_keyboard_keymap_save(); poll(); reboot();
+    assert(c_image[0] == C_MAGIC && vial_storage.data.combos[0].input[1] == 5);
+
     // Explicit modifier-tap tags survive repeated saves and reboot (ANSI/JIS).
     fresh();poll();
     const uint32_t modtaps[]={HT(K_RCTL,K_APP),HT(K_RSFT,K_RGUI),HT(K_A,K_B),HT(MO(1),TG(2))};

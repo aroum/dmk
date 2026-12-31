@@ -213,13 +213,15 @@ clang -Wall -Wextra -Wno-unused-variable -DVIAL -DMCU_stm32l072 -DconfigTICK_RAT
 "${SCRIPT_DIR}/tests/test_vial_keycodes"
 rm -f "${SCRIPT_DIR}/tests/test_vial_keycodes"
 
-clang -Wall -Wextra -Wno-unused-variable -DVIAL -DVIAL_SETTINGS -DconfigTICK_RATE_HZ=1000 \
-    -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/keyboards/kabarga" \
-    -I "${SCRIPT_DIR}/dmk_core/include" -I "${SCRIPT_DIR}/dmk_core/config" \
-    -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/features" \
-    "${SCRIPT_DIR}/tests/test_vial_settings.c" "${SCRIPT_DIR}/dmk_core/features/vial.c" \
-    -o "${SCRIPT_DIR}/tests/test_vial_settings"
-"${SCRIPT_DIR}/tests/test_vial_settings"
+for via_version in 9 11 12; do
+    clang -Wall -Wextra -Wno-unused-variable -DVIAL -DVIAL_SETTINGS -DVIA_PROTOCOL_VERSION="$via_version" -DconfigTICK_RATE_HZ=1000 \
+        -I "${SCRIPT_DIR}/tests/mocks" -I "${SCRIPT_DIR}/keyboards/kabarga" \
+        -I "${SCRIPT_DIR}/dmk_core/include" -I "${SCRIPT_DIR}/dmk_core/config" \
+        -I "${SCRIPT_DIR}/dmk_core/drivers" -I "${SCRIPT_DIR}/dmk_core/features" \
+        "${SCRIPT_DIR}/tests/test_vial_settings.c" "${SCRIPT_DIR}/dmk_core/features/vial.c" \
+        -o "${SCRIPT_DIR}/tests/test_vial_settings"
+    "${SCRIPT_DIR}/tests/test_vial_settings"
+done
 rm -f "${SCRIPT_DIR}/tests/test_vial_settings"
 
 if [[ -f "${SCRIPT_DIR}/modules/analog/rapid_trigger/rapid_trigger.c" ]]; then

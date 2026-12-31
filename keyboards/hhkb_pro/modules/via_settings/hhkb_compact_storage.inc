@@ -21,6 +21,7 @@
 #define C_HEADER_BYTES 20U
 #define C_CAPACITY (C_SLOT_BYTES - C_HEADER_BYTES)
 #define C_MAGIC (0x33434d00U | NUM_KEYS)
+#define C_SCOPED_MAGIC (0x34434d00U | NUM_KEYS)
 #define C_OWNER (0x33484b00U | NUM_KEYS)
 #define C_DONE 0x444f4e45U
 #define C_RESET 0x52534554U
@@ -83,11 +84,14 @@ static uint32_t c_hash(const uint32_t *p) {
     for (unsigned i = 5; i < C_SLOT_BYTES/4; ++i) h = hash_word(h, p[i]);
     return h;
 }
+static size_t c_raw_size(uint32_t magic) {
+    return C_RAW_BYTES + (magic == C_SCOPED_MAGIC ? sizeof(vial_storage.data.combo_layers) : 0);
+}
 static bool c_read(unsigned n) {
     for (unsigned i = 0; i < C_SLOT_BYTES/4; ++i) c_image[i] = *c_word(n,i);
-    return c_image[0] == C_MAGIC && c_image[4] == SLOT_COMMIT &&
+    return (c_image[0] == C_MAGIC || c_image[0] == C_SCOPED_MAGIC) && c_image[4] == SLOT_COMMIT &&
         c_image[2] > 0 && c_image[2] <= C_CAPACITY && c_image[3] == c_hash(c_image) &&
-        hhkb_unpack_stream((uint8_t *)&c_image[5], c_image[2], C_RAW_BYTES, NULL, NULL);
+        hhkb_unpack_stream((uint8_t *)&c_image[5], c_image[2], c_raw_size(c_image[0]), NULL, NULL);
 }
 static bool c_owner_valid(void) {
     uint32_t f = *c_phys(0x1704);
@@ -166,7 +170,7 @@ static void c_extract(size_t i, uint8_t value, void *ctx) {
 }
 static void c_decode_range(size_t start, size_t size, void *dest) {
     c_range range={start,size,dest};
-    hhkb_unpack_stream((uint8_t *)&c_image[5],c_image[2],C_RAW_BYTES,c_extract,&range);
+    hhkb_unpack_stream((uint8_t *)&c_image[5],c_image[2],c_raw_size(c_image[0]),c_extract,&range);
 }
 bool hhkb_compact_load_cal(hhkb_eeprom_cal_t *cal) {
     c_init(); if(c_active<0) return false;
@@ -222,12 +226,17 @@ void vial_keyboard_keymap_load(void) {
         if (c_image[2] <= C_CAPACITY - sizeof(hhkb_key_overrides))
             memcpy(hhkb_key_overrides, (uint8_t *)&c_image[5] + c_image[2], sizeof(hhkb_key_overrides));
 #endif
+        if (c_image[0] == C_SCOPED_MAGIC) {
+            c_decode_range(C_RAW_BYTES, sizeof(vial_storage.data.combo_layers), vial_storage.data.combo_layers);
+            vial_storage.data.combo_scope_magic = VIAL_COMBO_SCOPE_MAGIC;
+        }
     }
     c_keymap_ready=true; if(c_active<0) c_pending=true;
 }
 void vial_keyboard_keymap_save(void) { c_packing=false; c_pending=true; if(!c_blocked) c_status="Pending"; }
 static uint8_t c_input(size_t i, void *ctx) {
     (void)ctx;
+    if (i >= C_RAW_BYTES) return vial_storage.data.combo_layers[i - C_RAW_BYTES];
     if(i<sizeof(dynamic_keymap)) {
         unsigned plane=0;
         while(i>=KEYMAP_WORDS) { i-=KEYMAP_WORDS; ++plane; }
@@ -264,7 +273,12 @@ static bool c_build(void) {
     /* No task can change calibration while this bounded slice reads it.
      * IRQs stay enabled; USB gets control back after at most 512 reads. */
     HHKB_STORAGE_LOCK();
-    int result=hhkb_pack_step(&c_pack,c_input,NULL,C_RAW_BYTES,
+    uint32_t magic = C_MAGIC;
+    if (vial_storage.data.combo_scope_magic == VIAL_COMBO_SCOPE_MAGIC) {
+        for (unsigned i = 0; i < VIAL_COMBO_ENTRIES; ++i)
+            if (vial_storage.data.combo_layers[i]) { magic = C_SCOPED_MAGIC; break; }
+    }
+    int result=hhkb_pack_step(&c_pack,c_input,NULL,c_raw_size(magic),
                             (uint8_t *)&c_image[5],C_CAPACITY,512);
     HHKB_STORAGE_UNLOCK();
     if(!result) return false;
@@ -287,7 +301,7 @@ static bool c_build(void) {
             }
     }
 #endif
-    if(c_active>=0 && *c_word((unsigned)c_active,2)==size) {
+    if(c_active>=0 && *c_word((unsigned)c_active,0)==magic && *c_word((unsigned)c_active,2)==size) {
         bool equal=true;
         for(unsigned i=5;i<C_SLOT_BYTES/4;++i) if(c_image[i]!=*c_word((unsigned)c_active,i)) { equal=false; break; }
         if(equal) {
@@ -296,7 +310,7 @@ static bool c_build(void) {
             return false;
         }
     }
-    c_image[0]=C_MAGIC; c_image[1]=c_generation+1; c_image[2]=size;
+    c_image[0]=magic; c_image[1]=c_generation+1; c_image[2]=size;
     c_image[3]=c_hash(c_image); c_image[4]=SLOT_COMMIT;
     return true;
 }

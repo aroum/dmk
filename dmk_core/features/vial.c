@@ -662,6 +662,22 @@ static void vial_settings_command(const uint8_t *request, uint8_t *response) {
 }
 #endif
 
+static bool vial_combo_matrix_valid(const vial_combo_entry_t *combo) {
+    unsigned count = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        if (!combo->input[i])
+            continue;
+        uint16_t position = combo->input[i] - 1;
+        if ((position >> 8) >= NUM_ROWS || (position & 0xff) >= NUM_COLS)
+            return false;
+        for (unsigned j = 0; j < i; ++j)
+            if (combo->input[i] == combo->input[j])
+                return false;
+        ++count;
+    }
+    return count >= 2;
+}
+
 void vial_process_packet(uint8_t const *request, uint8_t *response) {
     // Fill response with request values as a default/fallback
     memcpy(response, request, 32);
@@ -1074,27 +1090,48 @@ void vial_process_packet(uint8_t const *request, uint8_t *response) {
             memset(response, 0x00, 32);
             if (op == 0) {                        // DynamicVialGetNumberOfEntries
                 response[0] = 0;                  // Tap dance entries
+#ifndef NO_COMBOS
                 response[1] = VIAL_COMBO_ENTRIES; // Combo entries
+#endif
                 response[2] = 0;                  // Key override entries
                 response[3] = 0;                  // Alt repeat key entries
-            } else if (op == 3) {                 // dynamic_vial_combo_get
-                uint8_t idx = request[3];
-                response[0] = (idx < VIAL_COMBO_ENTRIES) ? 0 : 1;
-                if (idx < VIAL_COMBO_ENTRIES) {
-                    const uint8_t *src = (const uint8_t *)&vial_combos[idx];
-                    for (size_t i = 0; i < sizeof(vial_combo_entry_t); i++) {
-                        response[1 + i] = src[i];
+            } else if (op == 3 || op == 4) {
+                const uint8_t slot = request[3];
+                // DMK extension after the standard 10-byte combo payload.
+                const bool scoped = memcmp(&request[14], "DMKC", 4) == 0;
+                const bool matrix_client = scoped && (request[19] & VIAL_COMBO_MATRIX) != 0;
+                const uint8_t flags = scoped ? request[18] : 0;
+                const uint8_t scope = flags & VIAL_COMBO_LAYER_MASK;
+                const bool matrix = (flags & VIAL_COMBO_MATRIX) != 0;
+                response[0] = 1;
+                if (slot >= VIAL_COMBO_ENTRIES)
+                    break;
+                const bool stored_matrix = (vial_combo_scope(slot) & VIAL_COMBO_MATRIX) != 0;
+                if (op == 3) {
+                    response[0] = 0;
+                    if (matrix_client || !stored_matrix)
+                        memcpy(&response[1], &vial_combos[slot], sizeof(vial_combo_entry_t));
+                } else {
+                    vial_combo_entry_t combo;
+                    memcpy(&combo, &request[4], sizeof(combo));
+                    if ((!matrix_client && stored_matrix) || scope > keymap_layers || scope > DYNAMIC_KEYMAP_MAX_LAYERS ||
+                        (matrix && (!matrix_client || !scope || !combo.output || !vial_combo_matrix_valid(&combo))))
+                        break;
+                    taskENTER_CRITICAL();
+                    if (vial_storage.data.combo_scope_magic != VIAL_COMBO_SCOPE_MAGIC) {
+                        memset(vial_storage.data.combo_layers, 0, sizeof(vial_storage.data.combo_layers));
+                        vial_storage.data.combo_scope_magic = VIAL_COMBO_SCOPE_MAGIC;
                     }
-                }
-            } else if (op == 4) { // dynamic_vial_combo_set
-                uint8_t idx = request[3];
-                response[0] = (idx < VIAL_COMBO_ENTRIES) ? 0 : 1;
-                if (idx < VIAL_COMBO_ENTRIES) {
-                    uint8_t *dst = (uint8_t *)&vial_combos[idx];
-                    for (size_t i = 0; i < sizeof(vial_combo_entry_t); i++) {
-                        dst[i] = request[4 + i];
-                    }
+                    vial_combos[slot] = combo;
+                    vial_storage.data.combo_layers[slot] = combo.output ? flags : 0;
+                    taskEXIT_CRITICAL();
                     vial_eeprom_save();
+                    response[0] = 0;
+                }
+                if (scoped) {
+                    if (matrix_client || !stored_matrix) response[11] = vial_combo_scope(slot);
+                    memcpy(&response[12], "DMKC", 4);
+                    response[16] = VIAL_COMBO_MATRIX;
                 }
             } else {
                 memset(response, 0xFF, 32);

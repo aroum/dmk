@@ -61,13 +61,16 @@ static inline bool dmk_journal_blank(const uint8_t *p, size_t size) {
             return false;
     return true;
 }
-static inline bool dmk_journal_save(const dmk_journal_t *j, const void *data, size_t size) {
+static inline bool dmk_journal_save_migrating(const dmk_journal_t *j, const void *data, size_t size,
+                                              dmk_journal_record_t previous) {
     size_t stride = dmk_journal_stride(size);
     if (!size || stride > j->bank_size)
         return false;
     dmk_journal_record_t latest = dmk_journal_latest(j, size);
     if (latest.data && memcmp(latest.data, data, size) == 0)
         return true;
+    if (!latest.data)
+        latest = previous;
     unsigned bank = latest.data ? latest.bank : 0;
     size_t off;
     for (off = 0; off + stride <= j->bank_size; off += stride)
@@ -101,5 +104,8 @@ static inline bool dmk_journal_save(const dmk_journal_t *j, const void *data, si
     memset(page, 0xff, sizeof(page));
     memcpy(page, &h, sizeof(h));
     return j->program(bank, off, page) && memcmp(j->bank[bank] + off, page, sizeof(page)) == 0;
+}
+static inline bool dmk_journal_save(const dmk_journal_t *j, const void *data, size_t size) {
+    return dmk_journal_save_migrating(j, data, size, (dmk_journal_record_t){0});
 }
 #endif
