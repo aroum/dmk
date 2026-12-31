@@ -253,6 +253,10 @@ test('i18n Dictionary Integrity & Language Switching', () => {
 
     assert.deepStrictEqual(missingInEn, [], `Keys missing in English: ${missingInEn.join(', ')}`);
     assert.deepStrictEqual(missingInRu, [], `Keys missing in Russian: ${missingInRu.join(', ')}`);
+    const html = fs.readFileSync(WIZARD_HTML_PATH, 'utf8');
+    for (const [, key] of html.matchAll(/\bdata-i18n="([^"]+)"/g)) {
+        assert.ok(ru[key] && en[key], `Missing Wizard control translation: ${key}`);
+    }
 
     ruKeys.forEach(k => {
         assert.ok(ru[k] && ru[k].length > 0, `RU key "${k}" must not be empty`);

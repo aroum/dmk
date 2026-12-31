@@ -78,6 +78,19 @@ class SiteTests(unittest.TestCase):
                 for url in assets.urls:
                     self.assertTrue((directory / urlsplit(url).path).is_file(), url)
 
+    def test_home_and_docs_have_bilingual_content(self):
+        home = (self.site / "index.html").read_text()
+        copy = re.findall(r'<(?:h1|p) data-site-ru="([^"]+)">([^<]+)</(?:h1|p)>', home)
+        self.assertGreaterEqual(len(copy), 3)
+        for russian, english in copy:
+            self.assertRegex(russian, r"[А-Яа-яЁё]")
+            self.assertNotRegex(english, r"[А-Яа-яЁё]")
+        core = {entry["id"]: entry for entry in self.sections[0]["docs"]}
+        for path in ("README.md", "build.md", "vial.md"):
+            self.assertEqual(core[f"docs/ru/{path}"]["lang"], "ru")
+            self.assertEqual(core[f"docs/en/{path}"]["lang"], "en")
+            self.assertRegex(core[f"docs/ru/{path}"]["text"], r"[А-Яа-яЁё]")
+
     def test_source_tools_link_to_published_pages(self):
         paths = {ROOT / path for path in ("tools/web/dia/index.html", "tools/web/wizard/index.html", "tools/web/dle/index.html")}
         for source in paths:

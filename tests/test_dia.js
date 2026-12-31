@@ -1539,3 +1539,18 @@ test("DIA start screen wires all three entry points", async () => {
     `);
     assert.equal(calls, "connect,analog,design");
 });
+
+test("DIA translates its controls when switching languages", () => {
+    const run = loadDia();
+    assert.equal(run('diaText("Try demo")'), "Try demo");
+    run('$("siteLanguage").onclick()');
+    assert.equal(run("document.documentElement.lang"), "ru");
+    assert.match(run('diaText("Try demo")'), /[А-Яа-яЁё]/);
+    assert.match(run('$("siteSettings").title'), /[А-Яа-яЁё]/);
+    for (const [, message] of script.matchAll(/\bdiaText\("([^"\n]+)"\)/g)) {
+        assert.notEqual(run("diaText(" + JSON.stringify(message) + ")"), message);
+    }
+    run('$("siteLanguage").onclick()');
+    assert.equal(run("document.documentElement.lang"), "en");
+    assert.equal(run('diaText("Try demo")'), "Try demo");
+});
